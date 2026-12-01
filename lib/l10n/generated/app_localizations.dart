@@ -14901,6 +14901,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 guest isn\'t saved yet} other{{count} guests aren\'t saved yet}}'**
   String guestsNotSaved(int count);
+
+  /// No description provided for @whoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come?'**
+  String get whoTitle;
+
+  /// No description provided for @whoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come'**
+  String get whoLabel;
+
+  /// No description provided for @whoPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get whoPrivate;
+
+  /// No description provided for @whoPrivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the people you add can see it.'**
+  String get whoPrivateBody;
+
+  /// No description provided for @whoPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get whoPublic;
+
+  /// No description provided for @whoPublicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on FoxPassport will be able to find it and join for free.'**
+  String get whoPublicBody;
+
+  /// No description provided for @whoPublicValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Public, 1 open spot} other{Public, {count} open spots}}'**
+  String whoPublicValue(int count);
+
+  /// No description provided for @whoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Event name'**
+  String get whoName;
+
+  /// No description provided for @whoAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get whoAbout;
+
+  /// No description provided for @whoSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Open spots'**
+  String get whoSpots;
+
+  /// No description provided for @whoSpotsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {room}'**
+  String whoSpotsUpTo(int room);
+
+  /// No description provided for @whoSpotsUpToListed.
+  ///
+  /// In en, this message translates to:
+  /// **'{listed, plural, =1{Up to {room}. Your listed guest keeps a place.} other{Up to {room}. Your {listed} listed guests keep theirs.}}'**
+  String whoSpotsUpToListed(int room, int listed);
+
+  /// No description provided for @whoFewerSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer open spots'**
+  String get whoFewerSpots;
+
+  /// No description provided for @whoMoreSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'More open spots'**
+  String get whoMoreSpots;
+
+  /// No description provided for @whoTooManySpots.
+  ///
+  /// In en, this message translates to:
+  /// **'{room, plural, =1{Only 1 place is free. Lower the open spots, or book for more guests.} other{Only {room} places are free. Lower the open spots, or book for more guests.}}'**
+  String whoTooManySpots(int room);
+
+  /// No description provided for @whoNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guest list takes every place. Remove someone, or book for more guests.'**
+  String get whoNoRoom;
+
+  /// No description provided for @whoSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving who can come'**
+  String get whoSaving;
+
+  /// No description provided for @whoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is still private: we couldn\'t save who can come'**
+  String get whoNotSaved;
 }
 
 class _AppLocalizationsDelegate

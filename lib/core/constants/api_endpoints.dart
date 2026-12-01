@@ -223,6 +223,7 @@ class ApiEndpoints {
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
+  static String bookingVisibility(String id) => '/bookings/$id/visibility';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';

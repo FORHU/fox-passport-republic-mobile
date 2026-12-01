@@ -8651,4 +8651,89 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get whoTitle => 'Who can come?';
+
+  @override
+  String get whoLabel => 'Who can come';
+
+  @override
+  String get whoPrivate => 'Private';
+
+  @override
+  String get whoPrivateBody => 'Only the people you add can see it.';
+
+  @override
+  String get whoPublic => 'Public';
+
+  @override
+  String get whoPublicBody =>
+      'Anyone on FoxPassport will be able to find it and join for free.';
+
+  @override
+  String whoPublicValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Public, $count open spots',
+      one: 'Public, 1 open spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoName => 'Event name';
+
+  @override
+  String get whoAbout => 'What is it about?';
+
+  @override
+  String get whoSpots => 'Open spots';
+
+  @override
+  String whoSpotsUpTo(int room) {
+    return 'Up to $room';
+  }
+
+  @override
+  String whoSpotsUpToListed(int room, int listed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      listed,
+      locale: localeName,
+      other: 'Up to $room. Your $listed listed guests keep theirs.',
+      one: 'Up to $room. Your listed guest keeps a place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoFewerSpots => 'Fewer open spots';
+
+  @override
+  String get whoMoreSpots => 'More open spots';
+
+  @override
+  String whoTooManySpots(int room) {
+    String _temp0 = intl.Intl.pluralLogic(
+      room,
+      locale: localeName,
+      other:
+          'Only $room places are free. Lower the open spots, or book for more guests.',
+      one:
+          'Only 1 place is free. Lower the open spots, or book for more guests.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoNoRoom =>
+      'Your guest list takes every place. Remove someone, or book for more guests.';
+
+  @override
+  String get whoSaving => 'Saving who can come';
+
+  @override
+  String get whoNotSaved =>
+      'Your event is still private: we couldn\'t save who can come';
 }

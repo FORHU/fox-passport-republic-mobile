@@ -7,6 +7,7 @@ import 'package:flutter_template/app.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/logger.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Gives Stripe its publishable key so the payment sheet can open. Skipped
@@ -50,7 +51,11 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
 
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        publicEventsEnabledProvider
+            .overrideWithValue(AppConfig.instance.publicEventsEnabled),
+      ],
       child: const MyApp(),
     ),
   );
