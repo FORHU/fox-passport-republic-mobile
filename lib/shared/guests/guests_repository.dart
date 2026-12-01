@@ -27,6 +27,15 @@ class GuestsRepository {
     await _api.delete(ApiEndpoints.bookingAttendee(guestId));
   }
 
+  /// Closes the list, so the host sees who is coming, or opens it again.
+  Future<void> setLocked(String bookingId, {required bool locked}) async {
+    await _api.post(
+      locked
+          ? ApiEndpoints.bookingCloseGuests(bookingId)
+          : ApiEndpoints.bookingReopenGuests(bookingId),
+    );
+  }
+
   /// Adds [guests] to a booking. A [retry] first reads what is already there
   /// and sends only the rest: the attempt before may have saved some of them,
   /// or all of them with the answer lost on the way.
@@ -57,8 +66,8 @@ final guestsRepositoryProvider = Provider<GuestsRepository>(
 /// it gave none, for the screen's general message.
 String _messageOf(Object error) => error is AppException ? error.message : '';
 
-/// One booking's guest list, and changes to it. [add] and [remove] return null
-/// when it worked, else what to say ('' for a general message).
+/// One booking's guest list, and changes to it. Each change returns null when
+/// it worked, else what to say ('' for a general message).
 class BookingGuestsController extends AsyncNotifier<BookingGuests> {
   BookingGuestsController(this.bookingId);
 
@@ -76,6 +85,9 @@ class BookingGuestsController extends AsyncNotifier<BookingGuests> {
     if (id == null) return '';
     return _change((repo) => repo.remove(id));
   }
+
+  Future<String?> setLocked({required bool locked}) =>
+      _change((repo) => repo.setLocked(bookingId, locked: locked));
 
   Future<String?> _change(
     Future<void> Function(GuestsRepository repo) change,

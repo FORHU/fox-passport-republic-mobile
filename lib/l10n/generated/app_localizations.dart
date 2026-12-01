@@ -7048,6 +7048,12 @@ abstract class AppLocalizations {
   /// **'Open tickets'**
   String get calendarOpenTickets;
 
+  /// No description provided for @calendarOpenEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open event'**
+  String get calendarOpenEvent;
+
   /// No description provided for @calendarManageOnWeb.
   ///
   /// In en, this message translates to:
@@ -14859,6 +14865,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This guest list is closed and can\'t be changed.'**
   String get guestsLocked;
+
+  /// No description provided for @guestsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the list'**
+  String get guestsClose;
+
+  /// No description provided for @guestsCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host sees who is coming once you close it.'**
+  String get guestsCloseHint;
+
+  /// No description provided for @guestsCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the guest list?'**
+  String get guestsCloseTitle;
+
+  /// No description provided for @guestsCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.'**
+  String get guestsCloseBody;
+
+  /// No description provided for @guestsReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the list'**
+  String get guestsReopen;
+
+  /// No description provided for @guestsReopenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host stops seeing the names until you close it again.'**
+  String get guestsReopenHint;
+
+  /// No description provided for @guestsReopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the guest list?'**
+  String get guestsReopenTitle;
+
+  /// No description provided for @guestsReopenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add and remove guests again. The host won\'t see the names until you close it.'**
+  String get guestsReopenBody;
+
+  /// No description provided for @guestsLockedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'This guest list is closed. The host can see the names.'**
+  String get guestsLockedByYou;
+
+  /// No description provided for @guestsLockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t change the guest list. Try again.'**
+  String get guestsLockFailed;
+
+  /// No description provided for @guestsSaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all your guests before you close the list.'**
+  String get guestsSaveFirst;
+
+  /// No description provided for @guestsHostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get guestsHostTitle;
+
+  /// No description provided for @guestsHostOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest list is still open. You\'ll see the names once it is closed.'**
+  String get guestsHostOpen;
+
+  /// No description provided for @guestsCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get guestsCheckedIn;
+
+  /// No description provided for @guestsComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming'**
+  String get guestsComing;
+
+  /// No description provided for @guestsNotComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not coming'**
+  String get guestsNotComing;
 
   /// No description provided for @guestsFull.
   ///
