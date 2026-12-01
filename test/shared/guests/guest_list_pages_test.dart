@@ -262,7 +262,7 @@ void main() {
       await open(tester);
       expect(find.text('Mika Santos'), findsOneWidget);
       expect(
-        find.text("This guest list is closed and can't be changed."),
+        find.text('This guest list is closed. The host can see the names.'),
         findsOneWidget,
       );
       expect(_openAdd, findsNothing);
@@ -274,7 +274,7 @@ void main() {
       await open(tester);
       expect(_openAdd, findsNothing);
       expect(find.byTooltip('Remove Mika Santos'), findsNothing);
-      expect(find.textContaining('closed'), findsNothing);
+      expect(find.text('Guests'), findsOneWidget);
     });
 
     testWidgets('a failed load can be tried again', (tester) async {

@@ -3944,6 +3944,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarOpenTickets => 'Open tickets';
 
   @override
+  String get calendarOpenEvent => 'Open event';
+
+  @override
   String get calendarManageOnWeb => 'Manage this on the web.';
 
   @override
@@ -8598,6 +8601,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guestsLocked => 'This guest list is closed and can\'t be changed.';
+
+  @override
+  String get guestsClose => 'Close the list';
+
+  @override
+  String get guestsCloseHint =>
+      'The host sees who is coming once you close it.';
+
+  @override
+  String get guestsCloseTitle => 'Close the guest list?';
+
+  @override
+  String get guestsCloseBody =>
+      'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.';
+
+  @override
+  String get guestsReopen => 'Reopen the list';
+
+  @override
+  String get guestsReopenHint =>
+      'The host stops seeing the names until you close it again.';
+
+  @override
+  String get guestsReopenTitle => 'Reopen the guest list?';
+
+  @override
+  String get guestsReopenBody =>
+      'You can add and remove guests again. The host won\'t see the names until you close it.';
+
+  @override
+  String get guestsLockedByYou =>
+      'This guest list is closed. The host can see the names.';
+
+  @override
+  String get guestsLockFailed =>
+      'We couldn\'t change the guest list. Try again.';
+
+  @override
+  String get guestsSaveFirst =>
+      'Save all your guests before you close the list.';
+
+  @override
+  String get guestsHostTitle => 'Guests';
+
+  @override
+  String get guestsHostOpen =>
+      'The guest list is still open. You\'ll see the names once it is closed.';
+
+  @override
+  String get guestsCheckedIn => 'Checked in';
+
+  @override
+  String get guestsComing => 'Coming';
+
+  @override
+  String get guestsNotComing => 'Not coming';
 
   @override
   String guestsFull(int capacity) {

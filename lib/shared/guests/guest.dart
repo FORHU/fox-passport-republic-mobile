@@ -1,5 +1,18 @@
 import 'package:equatable/equatable.dart';
 
+/// What a guest answered to their invitation.
+enum GuestAnswer {
+  pending,
+  accepted,
+  declined;
+
+  static GuestAnswer parse(Object? raw) => switch (raw) {
+        'accepted' => accepted,
+        'declined' => declined,
+        _ => pending,
+      };
+}
+
 /// Someone on a booking's guest list. [id] is null until the server has it.
 class Guest extends Equatable {
   const Guest({
@@ -7,6 +20,8 @@ class Guest extends Equatable {
     required this.lastName,
     this.id,
     this.email,
+    this.answer = GuestAnswer.pending,
+    this.checkedIn = false,
   });
 
   factory Guest.fromJson(Map<String, dynamic> json) {
@@ -16,6 +31,8 @@ class Guest extends Equatable {
       firstName: '${json['firstName'] ?? ''}',
       lastName: '${json['lastName'] ?? ''}',
       email: email == null || email.isEmpty ? null : email,
+      answer: GuestAnswer.parse(json['inviteStatus']),
+      checkedIn: json['checkedIn'] == true,
     );
   }
 
@@ -23,6 +40,8 @@ class Guest extends Equatable {
   final String firstName;
   final String lastName;
   final String? email;
+  final GuestAnswer answer;
+  final bool checkedIn;
 
   String get name => '$firstName $lastName'.trim();
 
@@ -45,7 +64,8 @@ class Guest extends Equatable {
       };
 
   @override
-  List<Object?> get props => [id, firstName, lastName, email];
+  List<Object?> get props =>
+      [id, firstName, lastName, email, answer, checkedIn];
 }
 
 /// A booking's guest list as the server has it.
@@ -55,16 +75,24 @@ class BookingGuests extends Equatable {
     required this.capacity,
     this.locked = false,
     this.isMine = false,
+    this.open = true,
+    this.total,
   });
 
   factory BookingGuests.fromJson(Map<String, dynamic> json, String? userId) {
     final rows = json['attendees'];
+    final status = json['status'];
+    final start = DateTime.tryParse('${json['startAt']}');
     return BookingGuests(
       guests: [
         if (rows is List)
           for (final row in rows)
             if (row is Map) Guest.fromJson(row.cast<String, dynamic>()),
       ],
+      total: (json['attendeeCount'] as num?)?.toInt(),
+      open: (status == 'pending' || status == 'confirmed') &&
+          start != null &&
+          start.isAfter(DateTime.now()),
       capacity: (json['guestCount'] as num?)?.toInt() ?? 0,
       locked: json['isGuestListLocked'] == true,
       isMine: userId != null && json['userId'] == userId,
@@ -82,10 +110,22 @@ class BookingGuests extends Equatable {
   /// The signed-in person made the booking.
   final bool isMine;
 
+  /// The booking is live and hasn't started.
+  final bool open;
+
+  /// What the server counts on the list; null from an older one.
+  final int? total;
+
+  /// How many are on the list, including those this person can't see.
+  int get count => total ?? guests.length;
+
   bool get canEdit => isMine && !locked;
 
+  /// The person who booked can close the list, or open a closed one again.
+  bool get canLock => isMine && open;
+
   @override
-  List<Object?> get props => [guests, capacity, locked, isMine];
+  List<Object?> get props => [guests, capacity, locked, isMine, open, total];
 }
 
 /// Of [wanted], the guests [saved] doesn't have yet. Two guests with the same
