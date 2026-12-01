@@ -8546,4 +8546,109 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestsTitle => 'Guest list';
+
+  @override
+  String get guestsYours => 'Your guests';
+
+  @override
+  String guestsOf(int count, int capacity) {
+    return '$count of $capacity';
+  }
+
+  @override
+  String get guestsAdd => 'Add a guest';
+
+  @override
+  String get guestsAddAnother => 'Save and add another';
+
+  @override
+  String get guestsFirstName => 'First name';
+
+  @override
+  String get guestsLastName => 'Last name';
+
+  @override
+  String get guestsEmail => 'Email (optional)';
+
+  @override
+  String get guestsNameRequired => 'Enter a name';
+
+  @override
+  String get guestsEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get guestsEmailTaken => 'This email is already on your list';
+
+  @override
+  String get guestsAddFailed => 'We couldn\'t add this guest. Try again.';
+
+  @override
+  String guestsRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get guestsRemoveFailed => 'We couldn\'t remove this guest. Try again.';
+
+  @override
+  String get guestsLoadFailed => 'We couldn\'t load the guest list';
+
+  @override
+  String get guestsLocked => 'This guest list is closed and can\'t be changed.';
+
+  @override
+  String guestsFull(int capacity) {
+    String _temp0 = intl.Intl.pluralLogic(
+      capacity,
+      locale: localeName,
+      other: '$capacity guests',
+      one: '1 guest',
+    );
+    return 'Your list is full: you booked for $_temp0.';
+  }
+
+  @override
+  String get guestsEmpty => 'No guests added yet';
+
+  @override
+  String get guestsOptional => 'Optional. You can do this later.';
+
+  @override
+  String guestsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests added',
+      one: '1 guest added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestsOverBooked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'Your guest list has $_temp0. Remove some, or book for more guests.';
+  }
+
+  @override
+  String get guestsSaving => 'Saving your guest list';
+
+  @override
+  String guestsNotSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests aren\'t saved yet',
+      one: '1 guest isn\'t saved yet',
+    );
+    return '$_temp0';
+  }
 }

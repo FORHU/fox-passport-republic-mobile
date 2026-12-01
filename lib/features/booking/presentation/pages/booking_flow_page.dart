@@ -17,6 +17,10 @@ import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/guests/guest.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
+import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -73,6 +77,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   VenuePricing? _pricing;
   String? _priceError;
   bool _priceLoading = false;
+
+  /// The guest list, kept here until there is a booking to save it to.
+  List<Guest> _guestList = const [];
 
   BookingReceipt? _receipt;
 
@@ -172,6 +179,30 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     }
   }
 
+  /// More people are on the guest list than are being booked for.
+  bool get _listTooLong => _guestList.length > _selection.guests;
+
+  void _openGuestList() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GuestDraftPage(
+          guests: _guestList,
+          capacity: _selection.guests,
+          onChanged: (guests) => setState(() => _guestList = guests),
+        ),
+      ),
+    );
+  }
+
+  /// The booking exists: its guest list can be saved. The booking stands
+  /// whether or not this works; the result screen says, and can try again.
+  void _saveGuestList(BookingReceipt receipt) {
+    if (receipt.isSample || _guestList.isEmpty) return;
+    unawaited(
+      ref.read(unsavedGuestsProvider.notifier).save(receipt.id, _guestList),
+    );
+  }
+
   /// Review's button: a request is sent as is; otherwise on to payment.
   Future<void> _continueFromReview() async {
     final price = _pricing;
@@ -190,6 +221,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         _receiptFor = _selection;
         _step = _Step.done;
       });
+      _saveGuestList(receipt);
     } on Object catch (e) {
       if (mounted) {
         showTopToast(
@@ -245,7 +277,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // Suppliers asked first answer before it can be paid; it is paid later
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) await repo.pay(receipt);
-      if (mounted) setState(() => _step = _Step.done);
+      if (mounted) {
+        setState(() => _step = _Step.done);
+        _saveGuestList(receipt);
+      }
     } on PaymentsUnavailable {
       if (mounted) showTopToast(context, l10n.bookPaymentsSoon);
     } on PaymentCancelled {
@@ -278,6 +313,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                 : _receipt!.awaitingSuppliers > 0
                     ? BookingAwaitingSuppliersView(
                         receipt: _receipt!,
+                        notice: _guestNotice,
                         onViewBooking: () => context.go(RouteNames.tickets),
                         onBackHome: () => context.go(RouteNames.home),
                       )
@@ -285,12 +321,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                         ? BookingRequestSentView(
                             selection: _selection,
                             receipt: _receipt!,
+                            notice: _guestNotice,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
                           )
                         : BookingConfirmedView(
                             selection: _selection,
                             receipt: _receipt!,
+                            notice: _guestNotice,
                             onViewTicket: () => context.go(RouteNames.tickets),
                             onMessageOwner: _messageOwner,
                           ),
@@ -329,6 +367,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       ),
     );
   }
+
+  Widget? get _guestNotice => _receipt == null || _guestList.isEmpty
+      ? null
+      : UnsavedGuestsNotice(bookingId: _receipt!.id);
 
   Widget _body(AppLocalizations l10n, String locale) {
     return switch (_step) {
@@ -387,6 +429,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               hint: l10n.bookNotesHint,
               onChanged: (v) => _selection = _selection.copyWith(notes: v),
             ),
+            const SizedBox(height: 24),
+            _GuestListTile(count: _guestList.length, onTap: _openGuestList),
+            if (_listTooLong) ...[
+              const SizedBox(height: 12),
+              _Notice(text: l10n.guestsOverBooked(_guestList.length)),
+            ],
           ],
         ),
       _Step.review => _Review(
@@ -438,7 +486,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           subtitle: l10n.guestsCount(_selection.guests),
           button: _PillButton(
             label: l10n.bookNext,
-            onTap: () => _go(_Step.review),
+            onTap: _listTooLong ? null : () => _go(_Step.review),
           ),
         ),
       _Step.review => wide(
@@ -850,6 +898,60 @@ class _RoundButton extends StatelessWidget {
             border: Border.all(color: AppColors.borderStrong),
           ),
           child: Icon(icon, size: 20),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the guest list, and says how many are on it.
+class _GuestListTile extends StatelessWidget {
+  const _GuestListTile({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: AppRadius.brCard,
+      child: InkWell(
+        key: const Key('booking-guest-list'),
+        borderRadius: AppRadius.brCard,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.brCard,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.person_add_alt_1_outlined, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.guestsTitle, style: AppTypography.display()),
+                    Text(
+                      count == 0
+                          ? l10n.guestsOptional
+                          : l10n.guestsAdded(count),
+                      style: AppTypography.body(),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.textMuted,
+              ),
+            ],
+          ),
         ),
       ),
     );
