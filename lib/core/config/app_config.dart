@@ -25,6 +25,7 @@ class AppConfig {
     this.mapboxToken = '',
     this.assetHostOverride = '',
     this.stripePublishableKey = '',
+    this.publicEventsEnabled = false,
   });
 
   /// Builds config from `flutter_dotenv` values loaded at runtime.
@@ -50,6 +51,8 @@ class AppConfig {
       mapboxToken: (dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '').trim(),
       assetHostOverride: (dotenv.env['ASSET_HOST_OVERRIDE'] ?? '').trim(),
       stripePublishableKey: (dotenv.env['STRIPE_PUBLISHABLE_KEY'] ?? '').trim(),
+      publicEventsEnabled:
+          (dotenv.env['PUBLIC_EVENTS'] ?? 'false').toLowerCase() == 'true',
     );
   }
 
@@ -67,7 +70,8 @@ class AppConfig {
         webAppUrl = '',
         mapboxToken = '',
         assetHostOverride = '',
-        stripePublishableKey = '';
+        stripePublishableKey = '',
+        publicEventsEnabled = false;
 
   /// Explicit production config used by `main_prod.dart` — logging off.
   const AppConfig.prod()
@@ -85,6 +89,7 @@ class AppConfig {
         mapboxToken = 'pk.eyJ1IjoianVuZ2t3YW5zaGluIiwiYSI6ImNtb3RrbmhrZjA0eWUyc'
             '3MzYnJ0aDdlaWIifQ.PkygYuCy9efMS-jANxgRDw',
         assetHostOverride = '',
+        publicEventsEnabled = false,
         stripePublishableKey =
             'pk_test_51TQkfCANSxp9smLear8QSQ7cVUKEbvkIewgIAVfO5sum'
                 'VGVSmpVdpUSuXJ638qVuMie7DmKlKZ4tsJ7yLZ4fI26y007wvzwq7f';
@@ -138,6 +143,10 @@ class AppConfig {
   /// API's secret key. Never put a secret `sk_…` key here. Empty leaves card
   /// payments off.
   final String stripePublishableKey;
+
+  /// Whether people can choose to make a booked event public (mobile#561).
+  /// Off until public events are agreed and the steps after it are built.
+  final bool publicEventsEnabled;
 
   /// The scheme part of [socialRedirectOrigin], e.g. `foxpassport`.
   String get socialRedirectScheme => Uri.parse(socialRedirectOrigin).scheme;
