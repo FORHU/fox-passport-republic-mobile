@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter_template/features/roles/domain/experience.dart';
+import 'package:flutter_template/features/roles/domain/tax_id.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
 
 /// The roles that apply from the phone. The investor still applies on the
@@ -69,6 +71,7 @@ class RoleApplicationDraft extends Equatable {
     required this.roleType,
     this.businessName = '',
     this.contactNumber = '',
+    this.phoneCode = '',
     this.address = '',
     this.description = '',
     this.bio = '',
@@ -79,6 +82,7 @@ class RoleApplicationDraft extends Equatable {
     this.types = '',
     this.portfolio = '',
     this.experience = '',
+    this.claimingExperience = false,
     this.nbiNumber = '',
     this.tinNumber = '',
     this.tinCountry = '',
@@ -95,6 +99,10 @@ class RoleApplicationDraft extends Equatable {
   /// Venue only: how to reach them, where the venues are, and a few words
   /// about them (optional).
   final String contactNumber;
+
+  /// Venue only: the calling code of the application's country, e.g. "63".
+  /// [contactNumber] is sent with it (mobile#537).
+  final String phoneCode;
   final String address;
   final String description;
 
@@ -117,6 +125,10 @@ class RoleApplicationDraft extends Equatable {
 
   /// Years, as typed. Not for gear.
   final String experience;
+
+  /// "I have more than 30 years of experience" (mobile#535): [experience]
+  /// may go up to 50, with a PDF CV as [portfolioFile].
+  final bool claimingExperience;
   final String nbiNumber;
   final String tinNumber;
 
@@ -212,10 +224,16 @@ class RoleApplicationDraft extends Equatable {
     return d.length > max ? d.substring(0, max) : d;
   }
 
-  int? get years {
-    final n = int.tryParse(experience.trim());
-    return n != null && n >= 0 && n <= 100 ? n : null;
-  }
+  /// Whole years up to 30, or 50 when claiming more (mobile#535).
+  int? get years =>
+      wholeYears(experience, yearsMax(claiming: claimingExperience));
+
+  /// What stops a claim of more than 30 years. Its CV is [portfolioFile].
+  ExperienceClaimProblem? get experienceProblem => experienceClaimProblem(
+        experience: experience,
+        claiming: claimingExperience,
+        cv: portfolioFile,
+      );
 
   /// What the API asks for before it takes the application. It also wants the
   /// documents, as the web does.
@@ -238,11 +256,13 @@ class RoleApplicationDraft extends Equatable {
                       split(types).isNotEmpty &&
                       specializations.isNotEmpty) &&
       portfolioProblem == null &&
+      experienceProblem == null &&
       requiredDocuments.every(documents.containsKey);
 
   RoleApplicationDraft copyWith({
     String? businessName,
     String? contactNumber,
+    String? phoneCode,
     String? address,
     String? description,
     String? bio,
@@ -254,6 +274,7 @@ class RoleApplicationDraft extends Equatable {
     String? types,
     String? portfolio,
     String? experience,
+    bool? claimingExperience,
     String? nbiNumber,
     String? tinNumber,
     String? tinCountry,
@@ -265,6 +286,7 @@ class RoleApplicationDraft extends Equatable {
         roleType: roleType,
         businessName: businessName ?? this.businessName,
         contactNumber: contactNumber ?? this.contactNumber,
+        phoneCode: phoneCode ?? this.phoneCode,
         address: address ?? this.address,
         description: description ?? this.description,
         bio: bio ?? this.bio,
@@ -276,6 +298,7 @@ class RoleApplicationDraft extends Equatable {
         types: types ?? this.types,
         portfolio: portfolio ?? this.portfolio,
         experience: experience ?? this.experience,
+        claimingExperience: claimingExperience ?? this.claimingExperience,
         nbiNumber: nbiNumber ?? this.nbiNumber,
         tinNumber: tinNumber ?? this.tinNumber,
         tinCountry: tinCountry ?? this.tinCountry,
@@ -288,7 +311,7 @@ class RoleApplicationDraft extends Equatable {
   Map<String, dynamic> toData() => {
         if (isVenue) ...{
           'businessName': businessName.trim(),
-          'contactNumber': contactNumber.trim(),
+          'contactNumber': internationalPhone(contactNumber, phoneCode),
           'address': address.trim(),
           if (description.trim().isNotEmpty) 'description': description.trim(),
         } else if (isOrganizer) ...{
@@ -298,7 +321,7 @@ class RoleApplicationDraft extends Equatable {
         } else if (isEvent) ...{
           'bio': bio.trim(),
           'location': location,
-          if (experience.trim().isNotEmpty) 'experience': experience.trim(),
+          if (years != null) 'experience': years,
           if (portfolioLinks.isNotEmpty) 'portfolioUrls': portfolioLinks,
         } else if (isProvider) ...{
           'businessName': businessName.trim(),
@@ -337,6 +360,7 @@ class RoleApplicationDraft extends Equatable {
         roleType,
         businessName,
         contactNumber,
+        phoneCode,
         address,
         description,
         bio,
@@ -347,6 +371,7 @@ class RoleApplicationDraft extends Equatable {
         types,
         portfolio,
         experience,
+        claimingExperience,
         nbiNumber,
         tinNumber,
         tinCountry,

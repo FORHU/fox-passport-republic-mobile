@@ -205,8 +205,8 @@ void main() {
     expect(find.byKey(const Key('tax-country')), findsNothing);
 
     countries.complete(const [
-      TaxCountry(code: 'CA', name: 'Canada'),
-      TaxCountry(code: 'PH', name: 'Philippines'),
+      TaxCountry(code: 'CA', name: 'Canada', phoneCode: '1'),
+      TaxCountry(code: 'PH', name: 'Philippines', phoneCode: '63'),
     ]);
     await tester.pumpAndSettle();
 
@@ -216,7 +216,9 @@ void main() {
     expect(find.text('For example 12345678-9'), findsOneWidget);
 
     await fillField(tester, 'Business or venue name', 'Maple Hall');
-    await fillField(tester, 'Contact number', '+1 416 555 0100');
+    // The contact number takes the country's code (mobile#537).
+    expect(find.text('+1 '), findsOneWidget);
+    await fillField(tester, 'Contact number', '416 555 0100');
     await fillField(tester, 'Complete address', '1 King St, Toronto');
     final tin = find.byKey(const Key('tax-id'));
     await tester.enterText(tin, 'ABC');
@@ -233,6 +235,13 @@ void main() {
     await tester.enterText(tin, '12345678-9');
     await tester.pumpAndSettle();
     expect(button(tester, 'Next: categories').onPressed, isNotNull);
+    expect(
+      container
+          .read(roleApplicationProvider('venueFoxer'))
+          .draft
+          .toData()['contactNumber'],
+      '+14165550100',
+    );
 
     // Another country checks the same number by its own formats.
     await tester.tap(find.byKey(const Key('tax-country')));
@@ -243,6 +252,8 @@ void main() {
     expect(button(tester, 'Next: categories').onPressed, isNull);
     final draft = container.read(roleApplicationProvider('venueFoxer')).draft;
     expect(draft.tinCountry, 'PH');
+    expect(draft.toData()['contactNumber'], '+634165550100');
+    expect(find.text('+63 '), findsOneWidget);
   });
 
   testWidgets('an Event Foxer can fill the city from the location', (
@@ -301,6 +312,40 @@ void main() {
       reason: 'portfolio and business registration',
     );
     expect(find.text('4 documents still to add'), findsOneWidget);
+  });
+
+  testWidgets('an Event Foxer claiming over 30 years must give a PDF CV', (
+    tester,
+  ) async {
+    await open(tester, 'eventFoxer');
+    await tapText(tester, 'Start');
+    await fillField(tester, 'About you and your event experience', 'Weddings');
+    await fillField(tester, 'City', 'Cebu City');
+    await fillField(tester, 'Country', 'Philippines');
+
+    final years = find.byKey(const Key('years-of-experience'));
+    await tester.ensureVisible(years);
+    await tester.enterText(years, '38');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'I have more than 30 years of experience');
+    await tester.enterText(years, '38');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('38 years counts as 35+.'), findsOneWidget);
+    expect(button(tester, 'Next: categories').onPressed, isNull);
+
+    c('eventFoxer').edit((d) => d.copyWith(portfolioFile: _photo('cv.pdf')));
+    await tester.pumpAndSettle();
+    expect(button(tester, 'Next: categories').onPressed, isNotNull);
+    await tapText(tester, 'Next: categories');
+    await tapText(tester, 'Wedding');
+    await tapText(tester, 'Next: documents');
+
+    // The portfolio slot is the CV now: named so, and required.
+    expect(find.text('CV with references (PDF)'), findsOneWidget);
+    expect(find.text('Portfolio or resume'), findsNothing);
+    expect(find.text('Optional'), findsOneWidget, reason: 'only business');
+    final sent = container.read(roleApplicationProvider('eventFoxer')).draft;
+    expect(sent.toData()['experience'], 38);
   });
 
   testWidgets('an Event Coordinator sees the Provider switch and needs years', (
