@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+
 /// The categories the API accepts for a venue.
 const venueCategories = [
   'indoor',
@@ -145,6 +147,7 @@ class VenueDraft {
     this.country = '',
     this.center,
     this.radiusMeters = 300,
+    this.coverageArea,
     this.photos = const [],
     this.spaceType = const [],
     this.amenities = const [],
@@ -152,9 +155,11 @@ class VenueDraft {
     this.staffing = const [],
     this.policies = const [],
     this.price,
+    this.cancellation,
     this.billingRate = 'daily',
     this.extraGuestRate,
     this.cancellationPolicyId,
+    this.closedDays = const [],
   });
 
   final String name;
@@ -170,6 +175,11 @@ class VenueDraft {
   final String country;
   final GeoPoint? center;
   final double radiusMeters;
+
+  /// How far the venue serves (mobile#498): one of the API's six areas
+  /// (`venueCoverageAreas` in shared/venues), or
+  /// null for a venue saved before it was asked.
+  final String? coverageArea;
   final List<VenuePhoto> photos;
   final List<String> spaceType;
   final List<String> amenities;
@@ -177,9 +187,19 @@ class VenueDraft {
   final List<String> staffing;
   final List<String> policies;
   final double? price;
+
+  /// Flexible or Non-refundable, as the owner chose it (mobile#502); null
+  /// until chosen, when the API keeps its default.
+  final CancellationTerms? cancellation;
+
   final String billingRate;
   final double? extraGuestRate;
   final String? cancellationPolicyId;
+
+  /// Days a new venue is closed, chosen while creating it (mobile#506); sent
+  /// once as `blockedDates`. A saved venue's closed days are changed one by
+  /// one instead, so saving never replaces them.
+  final List<DateTime> closedDays;
 
   List<List<double>>? get boundary =>
       center == null ? null : circlePolygon(center!, radiusMeters);
@@ -224,6 +244,7 @@ class VenueDraft {
     String? country,
     GeoPoint? center,
     double? radiusMeters,
+    String? coverageArea,
     List<VenuePhoto>? photos,
     List<String>? spaceType,
     List<String>? amenities,
@@ -231,10 +252,12 @@ class VenueDraft {
     List<String>? staffing,
     List<String>? policies,
     double? price,
+    CancellationTerms? cancellation,
     bool clearPrice = false,
     String? billingRate,
     double? extraGuestRate,
     String? cancellationPolicyId,
+    List<DateTime>? closedDays,
   }) =>
       VenueDraft(
         name: name ?? this.name,
@@ -248,6 +271,7 @@ class VenueDraft {
         country: country ?? this.country,
         center: center ?? this.center,
         radiusMeters: radiusMeters ?? this.radiusMeters,
+        coverageArea: coverageArea ?? this.coverageArea,
         photos: photos ?? this.photos,
         spaceType: spaceType ?? this.spaceType,
         amenities: amenities ?? this.amenities,
@@ -255,9 +279,11 @@ class VenueDraft {
         staffing: staffing ?? this.staffing,
         policies: policies ?? this.policies,
         price: clearPrice ? null : price ?? this.price,
+        cancellation: cancellation ?? this.cancellation,
         billingRate: billingRate ?? this.billingRate,
         extraGuestRate: extraGuestRate ?? this.extraGuestRate,
         cancellationPolicyId: cancellationPolicyId ?? this.cancellationPolicyId,
+        closedDays: closedDays ?? this.closedDays,
       );
 
   /// The body for create or update. [status] is only ever `draft` or
@@ -272,7 +298,10 @@ class VenueDraft {
         if (state.trim().isNotEmpty) 'state': state.trim(),
         if (district.trim().isNotEmpty) 'district': district.trim(),
         'country': country.trim(),
-        if (boundary != null) 'boundary': boundary,
+        // The pin, not a drawn area (mobile#498); the API keeps it as the
+        // venue's point.
+        if (center != null) ...{'lat': center!.lat, 'lng': center!.lng},
+        if (coverageArea != null) 'coverageArea': coverageArea,
         'imgIds': [for (final p in photos) p.fileId],
         'spaceType': spaceType,
         'amenities': amenities,
@@ -281,9 +310,20 @@ class VenueDraft {
         'policies': policies,
         if (price != null) 'price': price,
         'billingRate': billingRate,
+        // Chosen terms win over a policy id: the API reads the type first and
+        // makes or reuses a policy for it (mobile#502).
+        if (cancellation != null) ...cancellation!.toJson(),
         if (extraGuestRate != null) 'extraGuestRate': extraGuestRate,
         if (cancellationPolicyId != null)
           'cancellationPolicyId': cancellationPolicyId,
+        // Only when chosen: an update without them keeps the venue's own.
+        if (closedDays.isNotEmpty)
+          'blockedDates': [for (final d in closedDays) dayKey(d)],
         if (status != null) 'status': status,
       };
 }
+
+/// `YYYY-MM-DD` of a local calendar day, as the API takes dates.
+String dayKey(DateTime day) => '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';

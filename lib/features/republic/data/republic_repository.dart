@@ -178,7 +178,9 @@ class RepublicRepository {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(photo.bytes, filename: photo.name),
     });
-    final body = photo.isVideo
+    // A video always gets the long upload; a photo too when someone is
+    // following its progress (the Posting bar, mobile#497).
+    final body = photo.isVideo || onProgress != null
         ? await _api.upload(
             ApiEndpoints.uploadFile,
             form,
@@ -224,6 +226,29 @@ class RepublicRepository {
   Future<void> repost(String postId, String caption) async {
     await _api
         .post(ApiEndpoints.feedRepost(postId), {'caption': caption.trim()});
+  }
+
+  /// Counts a share by link. The server counts each person once per post, so
+  /// a repeat changes nothing. Returns the post's share count, or null when
+  /// the server didn't say.
+  Future<int?> trackShare(String postId) async {
+    final body = await _api.post(ApiEndpoints.feedShare(postId));
+    final data = body is Map ? body['data'] : null;
+    final count = data is Map ? data['sharesCount'] : null;
+    return count is num ? count.toInt() : null;
+  }
+
+  /// Records that the signed-in person saw these posts. Returns the ids the
+  /// server counted: a first view, by someone other than the author.
+  Future<List<String>> recordViews(List<String> postIds) async {
+    final body = await _api.post(ApiEndpoints.feedViews, {'postIds': postIds});
+    final data = body is Map ? body['data'] : null;
+    final recorded = data is Map ? data['recorded'] : null;
+    return [
+      if (recorded is List)
+        for (final id in recorded)
+          if (id is String) id,
+    ];
   }
 
   /// Saves a post, or takes it back out. Returns whether it is now saved.

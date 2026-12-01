@@ -1,4 +1,5 @@
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
+import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 
 List<String> _strings(Object? raw) =>
     raw is List ? [for (final v in raw) v.toString()] : const [];
@@ -117,6 +118,10 @@ class VenueDetail {
         country: '${raw['country'] ?? ''}',
         center: center,
         radiusMeters: circle?.radiusMeters ?? 300,
+        // The API only stores one of its six areas (mobile#498).
+        coverageArea: raw['coverageArea'] is String
+            ? raw['coverageArea'] as String
+            : null,
         photos: photos,
         spaceType: _strings(raw['spaceType']),
         amenities: _strings(raw['amenities']),
@@ -127,6 +132,7 @@ class VenueDetail {
         billingRate: '${raw['billingRate'] ?? 'daily'}',
         extraGuestRate: _number(raw['extraGuestRate']),
         cancellationPolicyId: raw['cancellationPolicyId'] as String?,
+        cancellation: CancellationTerms.fromPolicy(raw['cancellationPolicy']),
       ),
     );
   }

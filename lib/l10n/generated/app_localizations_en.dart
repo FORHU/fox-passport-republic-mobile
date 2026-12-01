@@ -2471,6 +2471,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioStepPricing => 'Pricing';
 
   @override
+  String get studioStepAvailability => 'Availability';
+
+  @override
+  String get studioAvailabilityHint =>
+      'Tap a day to close it, and again to open it. Citizens can\'t book closed days.';
+
+  @override
+  String get studioAvailabilityHintSaved =>
+      'Tap an open day to close it, and again to open it. Booked days stay as they are. Changes save at once.';
+
+  @override
+  String get studioDayBooked => 'Booked';
+
+  @override
+  String get studioDayClosed => 'Closed by you';
+
+  @override
+  String get studioDayOpen => 'Open';
+
+  @override
+  String studioDaysClosedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days closed',
+      one: '1 day closed',
+      zero: 'No days closed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studioDayFailed => 'That day didn\'t change. Try again.';
+
+  @override
+  String get studioPrevMonth => 'Previous month';
+
+  @override
+  String get studioNextMonth => 'Next month';
+
+  @override
+  String studioDaySemantics(String date, String state) {
+    return '$date, $state';
+  }
+
+  @override
   String get studioStepReview => 'Review';
 
   @override
@@ -2535,6 +2581,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioRadius => 'Radius';
 
   @override
+  String get studioCoverage => 'Where is it available?';
+
+  @override
+  String get coverageLocal => 'Local';
+
+  @override
+  String get coverageLocalHint => 'Within the immediate locality or barangay.';
+
+  @override
+  String get coverageMunicipal => 'Municipal';
+
+  @override
+  String get coverageMunicipalHint => 'Within the municipality or town.';
+
+  @override
+  String get coverageCity => 'City-wide';
+
+  @override
+  String get coverageCityHint => 'Throughout the city.';
+
+  @override
+  String get coverageProvince => 'Province-wide';
+
+  @override
+  String get coverageProvinceHint => 'Across the entire province.';
+
+  @override
+  String get coverageNational => 'National';
+
+  @override
+  String get coverageNationalHint => 'Throughout the country.';
+
+  @override
+  String get coverageInternational => 'International';
+
+  @override
+  String get coverageInternationalHint => 'Across more than one country.';
+
+  @override
+  String get venueCoverageLabel => 'Available';
+
+  @override
   String studioRadiusValue(int meters) {
     return '$meters m';
   }
@@ -2548,10 +2636,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioNoPin => 'No pin yet';
 
   @override
-  String get studioPhotosHint => 'Add 1 to 5 photos. The first is the cover.';
+  String get studioPhotosHint =>
+      'Add 1 to 5 photos. You can pick several at once. The first is the cover.';
 
   @override
   String get studioAddPhoto => 'Add photo';
+
+  @override
+  String get studioAddPhotos => 'Add photos';
+
+  @override
+  String get studioPhotoUploading => 'Uploading photo';
 
   @override
   String get studioPhotoFailed => 'That photo didn\'t upload. Try again.';
@@ -2606,6 +2701,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studioCancellation => 'Cancellation policy';
+
+  @override
+  String get studioCancelFlexible => 'Flexible';
+
+  @override
+  String get studioCancelFlexibleHint =>
+      'Guests get some or all of their money back if they cancel in time.';
+
+  @override
+  String get studioCancelNonRefundable => 'Non-refundable';
+
+  @override
+  String get studioCancelNonRefundableHint =>
+      'Guests get nothing back if they cancel.';
+
+  @override
+  String get studioCancelRefund => 'Refund';
+
+  @override
+  String get studioCancelDeadline => 'If they cancel at least';
+
+  @override
+  String studioCancelPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String studioCancelBefore(String when) {
+    return '$when before';
+  }
+
+  @override
+  String studioCancelPreview(String terms) {
+    return 'Guests will see: $terms';
+  }
+
+  @override
+  String cancelTermsFlexible(int percent, String when) {
+    return '$percent% refund if cancelled at least $when before the booking.';
+  }
+
+  @override
+  String get cancelTermsNonRefundable =>
+      'Non-refundable: no refund if the booking is cancelled.';
+
+  @override
+  String cancelTermsHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cancelTermsDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get studioReviewReady => 'Ready to send for review';
@@ -2664,6 +2825,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioSavedDraft => 'Draft saved.';
 
   @override
+  String get studioSaveDraftShort => 'Save draft';
+
+  @override
+  String get studioDraftNeedsName =>
+      'Add the venue\'s name first, then you can save it as a draft.';
+
+  @override
+  String get studioLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get studioLeaveBody =>
+      'Your changes to this venue aren\'t saved yet. Save them as a draft to come back to later.';
+
+  @override
+  String get studioLeaveKeep => 'Keep editing';
+
+  @override
+  String get studioLeaveDiscard => 'Discard';
+
+  @override
   String get studioSubmitted =>
       'Sent for review. We\'ll tell you when it\'s live.';
 
@@ -2699,6 +2880,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String studioPhotoFailedWhy(String reason) {
     return 'That photo didn\'t upload: $reason';
+  }
+
+  @override
+  String studioPhotosFailed(int count) {
+    return '$count photos didn\'t upload. Try again.';
+  }
+
+  @override
+  String studioPhotosFailedWhy(int count, String reason) {
+    return '$count photos didn\'t upload: $reason';
   }
 
   @override
@@ -4947,6 +5138,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicPosting => 'Posting…';
 
   @override
+  String republicPostingPercent(int percent) {
+    return 'Posting… $percent%';
+  }
+
+  @override
   String get republicPollHint => 'Ask the Republic a question…';
 
   @override
@@ -5001,6 +5197,44 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count comments',
       one: '1 comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicRepostsCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n reposts',
+      one: '$n repost',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicViewsCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n views',
+      one: '$n view',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicSendsCount(String n) {
+    return '$n sent';
+  }
+
+  @override
+  String republicSharesCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n shares',
+      one: '$n share',
     );
     return '$_temp0';
   }
@@ -5625,7 +5859,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get provApplyYears => 'Years doing events';
 
   @override
-  String get provApplyYearsInvalid => 'Enter 0 to 100';
+  String expWholeYears(int max) {
+    return 'Enter whole years (0–$max)';
+  }
+
+  @override
+  String expMaxYears(int max) {
+    return 'Maximum is $max years. More than that? Tick the box below.';
+  }
+
+  @override
+  String expMaxYearsClaim(int max) {
+    return 'Maximum is $max years';
+  }
+
+  @override
+  String expClaimTitle(int years) {
+    return 'I have more than $years years of experience';
+  }
+
+  @override
+  String expClaimHint(int max) {
+    return 'You can then enter up to $max years, with a CV that proves them.';
+  }
+
+  @override
+  String expClaimBracket(int years, String bracket) {
+    return '$years years counts as $bracket. Experience over 30 is grouped: 30+, 35+, 40+, 45+, 50.';
+  }
+
+  @override
+  String get expClaimCvRules =>
+      'Your CV must be a PDF. It must list every role behind the years you\'re claiming, with dates, and at least 2 references (name, relationship, phone or email) who can confirm them. Our team will contact them before your application is approved.';
+
+  @override
+  String get expClaimCvLabel => 'CV with references (PDF)';
+
+  @override
+  String expClaimTooFew(int years) {
+    return 'Enter more than $years years, or untick the box';
+  }
+
+  @override
+  String get expClaimCvPdf => 'Upload your CV as a PDF';
+
+  @override
+  String expClaimReview(String bracket) {
+    return '$bracket (CV attached)';
+  }
 
   @override
   String get provApplyLinks => 'Links to your work (optional)';
@@ -6500,6 +6781,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listingPhotosLocked =>
       'Photos cannot be changed after the listing is saved.';
+
+  @override
+  String get listingPreview => 'Preview';
+
+  @override
+  String get listingPreviewBanner =>
+      'Preview, not yet published. This is how guests will see your listing.';
+
+  @override
+  String get listingPreviewUntitled => 'Untitled listing';
+
+  @override
+  String get listingPreviewAbout => 'About';
+
+  @override
+  String get listingPreviewNoDescription => 'No description yet.';
+
+  @override
+  String get listingPreviewNoPlace => 'No place yet.';
+
+  @override
+  String get listingPreviewTravels => 'Willing to travel to the event';
+
+  @override
+  String listingPreviewAvailable(int count) {
+    return '$count available';
+  }
+
+  @override
+  String get listingPreviewPhotos => 'Photos';
+
+  @override
+  String get listingPreviewBookOff =>
+      'Guests book here once your listing is published.';
 
   @override
   String get listingCatDesign => 'Design';

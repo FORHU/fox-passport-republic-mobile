@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
+import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
 import 'package:flutter_template/features/spaces/presentation/controllers/venue_studio_controller.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/coverage_area_choice.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/service_area_map.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/studio_chrome.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_template/shared/widgets/app_button.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -55,6 +60,54 @@ class VenueStudioPage extends ConsumerWidget {
     if (context.canPop()) context.pop();
   }
 
+  /// Saves what is there as a draft from any step (mobile#501). A draft needs
+  /// its name, as the API does.
+  Future<void> _saveDraft(BuildContext context, WidgetRef ref) async {
+    if (!ref.read(venueStudioProvider(venueId)).canSaveDraft) {
+      showTopToast(context, context.l10n.studioDraftNeedsName);
+      ref.read(venueStudioProvider(venueId).notifier).goTo(StudioStep.basics);
+      return;
+    }
+    await _save(context, ref, submit: false);
+  }
+
+  /// Leaving with changes not saved: save them, drop them, or stay.
+  Future<void> _confirmLeave(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final live = ref.read(venueStudioProvider(venueId)).live;
+    final choice = await showDialog<_Leave>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.studioLeaveTitle),
+        content: Text(l10n.studioLeaveBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_Leave.stay),
+            child: Text(l10n.studioLeaveKeep),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_Leave.discard),
+            child: Text(l10n.studioLeaveDiscard),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_Leave.save),
+            child: Text(live ? l10n.studioSaveChanges : l10n.studioSaveDraft),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case _Leave.save:
+        await _saveDraft(context, ref);
+      case _Leave.discard:
+        // Navigator.pop is not held back by the PopScope.
+        Navigator.of(context).pop();
+      case _Leave.stay || null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -100,60 +153,81 @@ class VenueStudioPage extends ConsumerWidget {
             StudioStep.pricing => StudioCard(
                 child: _PricingStep(state: state, ref: ref, id: venueId),
               ),
+            StudioStep.availability => StudioCard(
+                child: _AvailabilityStep(state: state, ref: ref, id: venueId),
+              ),
             StudioStep.review => StudioCard(child: _ReviewStep(state: state)),
           },
         ],
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: Text(
-          venueId == null ? l10n.studioTitleNew : l10n.studioTitleEdit,
-          style: AppTypography.display(size: 18),
+    // Leaving with changes not saved asks first (mobile#501).
+    return PopScope(
+      canPop: !state.dirty || state.saving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_confirmLeave(context, ref));
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: AppBar(
+          title: Text(
+            venueId == null ? l10n.studioTitleNew : l10n.studioTitleEdit,
+            style: AppTypography.display(size: 18),
+          ),
+          actions: [
+            // A draft can be kept from any step; the review has its own.
+            if (!state.live && !state.loading && !state.loadFailed && !last)
+              TextButton(
+                onPressed: state.saving ? null : () => _saveDraft(context, ref),
+                child: Text(l10n.studioSaveDraftShort),
+              ),
+          ],
         ),
-      ),
-      body: Column(
-        children: [
-          if (!state.loading && !state.loadFailed)
-            StudioHeader(
-              current: step.index,
-              total: StudioStep.values.length,
-              title: _stepLabel(l10n, step),
-              onSelect: (i) => controller.goTo(StudioStep.values[i]),
-            ),
-          Expanded(child: body),
-        ],
-      ),
-      bottomNavigationBar: state.loading || state.loadFailed
-          ? null
-          : StudioBar(
-              child: last
-                  ? _FinalActions(
-                      state: state,
-                      onBack: controller.back,
-                      onDraft: () => _save(context, ref, submit: false),
-                      onSubmit: () => _save(context, ref, submit: true),
-                    )
-                  : Row(
-                      children: [
-                        if (step != StudioStep.basics) ...[
-                          StudioBackButton(onPressed: controller.back),
-                          const SizedBox(width: 12),
-                        ],
-                        Expanded(
-                          child: AppButton(
-                            label: l10n.studioNext,
-                            onPressed: controller.next,
+        body: Column(
+          children: [
+            if (!state.loading && !state.loadFailed)
+              StudioHeader(
+                current: step.index,
+                total: StudioStep.values.length,
+                title: _stepLabel(l10n, step),
+                onSelect: (i) => controller.goTo(StudioStep.values[i]),
+              ),
+            Expanded(child: body),
+          ],
+        ),
+        bottomNavigationBar: state.loading || state.loadFailed
+            ? null
+            : StudioBar(
+                child: last
+                    ? _FinalActions(
+                        state: state,
+                        onBack: controller.back,
+                        onDraft: () => _save(context, ref, submit: false),
+                        onSubmit: () => _save(context, ref, submit: true),
+                      )
+                    : Row(
+                        children: [
+                          if (step != StudioStep.basics) ...[
+                            StudioBackButton(onPressed: controller.back),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: AppButton(
+                              label: l10n.studioNext,
+                              onPressed: controller.next,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-            ),
+                        ],
+                      ),
+              ),
+      ),
     );
   }
 }
+
+/// What to do with changes not saved when leaving.
+enum _Leave { save, discard, stay }
 
 String _stepLabel(AppLocalizations l10n, StudioStep step) => switch (step) {
       StudioStep.basics => l10n.studioStepBasics,
@@ -161,6 +235,7 @@ String _stepLabel(AppLocalizations l10n, StudioStep step) => switch (step) {
       StudioStep.photos => l10n.studioStepPhotos,
       StudioStep.details => l10n.studioStepDetails,
       StudioStep.pricing => l10n.studioStepPricing,
+      StudioStep.availability => l10n.studioStepAvailability,
       StudioStep.review => l10n.studioStepReview,
     };
 
@@ -440,28 +515,16 @@ class _LocationStep extends StatelessWidget {
             children: [
               ServiceAreaMap(
                 center: d.center,
-                radiusMeters: d.radiusMeters,
                 neighbours: state.neighbours,
                 onPin: (p) => edit((x) => x.copyWith(center: p)),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Text(l10n.studioRadius, style: AppTypography.label()),
-                  Expanded(
-                    child: Slider(
-                      value: d.radiusMeters.clamp(100, 2000).toDouble(),
-                      min: 100,
-                      max: 2000,
-                      divisions: 19,
-                      activeColor: AppColors.accent,
-                      onChanged: (v) =>
-                          edit((x) => x.copyWith(radiusMeters: v)),
-                    ),
-                  ),
-                  Text(l10n.studioRadiusValue(d.radiusMeters.round())),
-                ],
+              const SizedBox(height: 16),
+              // How far it serves, in place of a drawn radius (mobile#498).
+              CoverageAreaChoice(
+                value: d.coverageArea,
+                onChanged: (v) => edit((x) => x.copyWith(coverageArea: v)),
               ),
+              const SizedBox(height: 8),
               if (d.center == null)
                 Text(
                   l10n.studioNoPin,
@@ -492,10 +555,22 @@ class _PhotosStep extends StatelessWidget {
   final WidgetRef ref;
   final String? id;
 
+  /// Lets the host pick as many photos as there is room for, at once
+  /// (mobile#499), where the device can.
   Future<void> _add(WidgetRef ref) async {
-    final photo = await ref.read(photoPickerProvider).pick();
-    if (photo == null) return;
-    await ref.read(venueStudioProvider(id).notifier).addPhoto(photo);
+    final controller = ref.read(venueStudioProvider(id).notifier);
+    final room = controller.photoRoom;
+    if (room <= 0) return;
+    final picker = ref.read(photoPickerProvider);
+    final List<PickedPhoto> chosen;
+    if (picker is MultiPhotoPicker) {
+      chosen = await (picker as MultiPhotoPicker).pickMany(limit: room);
+    } else {
+      final one = await picker.pick();
+      chosen = [if (one != null) one];
+    }
+    if (chosen.isEmpty) return;
+    await controller.addPhotos(chosen);
   }
 
   @override
@@ -559,7 +634,41 @@ class _PhotosStep extends StatelessWidget {
                         ),
                       ],
                     ),
-                  if (photos.length < 5)
+                  // Chosen and still uploading: a preview with a spinner.
+                  for (final pending in state.pendingPhotos)
+                    Semantics(
+                      label: l10n.studioPhotoUploading,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Image.memory(
+                              pending.bytes,
+                              width: size,
+                              height: size,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, __, ___) => Container(
+                                width: size,
+                                height: size,
+                                color: AppColors.canvas,
+                              ),
+                            ),
+                            Container(
+                              width: size,
+                              height: size,
+                              color: AppColors.canvas.withValues(alpha: 0.5),
+                            ),
+                            const CircularProgressIndicator(
+                              color: AppColors.accent,
+                              strokeWidth: 2,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (photos.length + state.pendingPhotos.length < 5)
                     InkWell(
                       onTap: state.uploading ? null : () => _add(ref),
                       borderRadius: BorderRadius.circular(12),
@@ -572,26 +681,25 @@ class _PhotosStep extends StatelessWidget {
                           border: Border.all(color: AppColors.borderStrong),
                         ),
                         alignment: Alignment.center,
-                        child: state.uploading
-                            ? const CircularProgressIndicator(
+                        // The previews carry the spinners; this waits dimmed.
+                        child: Opacity(
+                          opacity: state.uploading ? 0.4 : 1,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.add_a_photo_outlined,
                                 color: AppColors.accent,
-                                strokeWidth: 2,
-                              )
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.add_a_photo_outlined,
-                                    color: AppColors.accent,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10n.studioAddPhoto,
-                                    textAlign: TextAlign.center,
-                                    style: AppTypography.label(),
-                                  ),
-                                ],
                               ),
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.studioAddPhotos,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.label(),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -602,9 +710,16 @@ class _PhotosStep extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                state.errorDetail == null
-                    ? l10n.studioPhotoFailed
-                    : l10n.studioPhotoFailedWhy(state.errorDetail!),
+                state.failedPhotos > 1
+                    ? state.errorDetail == null
+                        ? l10n.studioPhotosFailed(state.failedPhotos)
+                        : l10n.studioPhotosFailedWhy(
+                            state.failedPhotos,
+                            state.errorDetail!,
+                          )
+                    : state.errorDetail == null
+                        ? l10n.studioPhotoFailed
+                        : l10n.studioPhotoFailedWhy(state.errorDetail!),
                 style: AppTypography.body(size: 13, color: AppColors.error),
               ),
             ),
@@ -795,7 +910,7 @@ class _PricingStep extends StatelessWidget {
       children: [
         StudioField(
           label: l10n.studioPrice,
-          value: d.price?.toString() ?? '',
+          value: plainNumber(d.price),
           hintText: 'e.g. 15000',
           number: true,
           required: true,
@@ -830,33 +945,267 @@ class _PricingStep extends StatelessWidget {
         const SizedBox(height: 16),
         StudioField(
           label: l10n.studioExtraGuest,
-          value: d.extraGuestRate?.toString() ?? '',
+          value: plainNumber(d.extraGuestRate),
           number: true,
           onChanged: (v) {
             final n = double.tryParse(v);
             if (n != null) edit((x) => x.copyWith(extraGuestRate: n));
           },
         ),
-        if (state.policies.isNotEmpty) ...[
-          Text(l10n.studioCancellation, style: AppTypography.label()),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final policy in state.policies)
-                ChoiceChip(
-                  label: Text(policy.name),
-                  selected: d.cancellationPolicyId == policy.id,
-                  onSelected: (_) =>
-                      edit((x) => x.copyWith(cancellationPolicyId: policy.id)),
-                ),
-            ],
-          ),
-        ],
+        _CancellationChoice(
+          terms: d.cancellation,
+          onChanged: (t) => edit((x) => x.copyWith(cancellation: t)),
+        ),
       ],
     );
   }
+}
+
+/// The days the venue is closed (mobile#506): a month calendar where a tap
+/// closes an open day and opens a closed one, as on the web's Venue Studio.
+/// A saved venue also shows the days citizens booked, which stay as they are.
+class _AvailabilityStep extends StatefulWidget {
+  const _AvailabilityStep({
+    required this.state,
+    required this.ref,
+    required this.id,
+  });
+
+  final VenueStudioState state;
+  final WidgetRef ref;
+  final String? id;
+
+  @override
+  State<_AvailabilityStep> createState() => _AvailabilityStepState();
+}
+
+class _AvailabilityStepState extends State<_AvailabilityStep> {
+  late DateTime _month = _firstOf(DateTime.now());
+
+  static DateTime _firstOf(DateTime d) => DateTime(d.year, d.month);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final material = MaterialLocalizations.of(context);
+    final state = widget.state;
+    final closed = state.closedDays;
+    final controller = widget.ref.read(venueStudioProvider(widget.id).notifier);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final thisMonth = _firstOf(now);
+    final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
+    final firstWeekday = material.firstDayOfWeekIndex; // 0 is Sunday
+    final lead = (_month.weekday % 7 - firstWeekday) % 7;
+    final names = [
+      for (var i = 0; i < 7; i++)
+        material.narrowWeekdays[(firstWeekday + i) % 7],
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.id == null
+              ? l10n.studioAvailabilityHint
+              : l10n.studioAvailabilityHintSaved,
+          style: AppTypography.body(size: 13, color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            IconButton(
+              tooltip: l10n.studioPrevMonth,
+              onPressed: _month.isAfter(thisMonth)
+                  ? () => setState(
+                        () => _month = DateTime(_month.year, _month.month - 1),
+                      )
+                  : null,
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
+            Expanded(
+              child: Text(
+                material.formatMonthYear(_month),
+                textAlign: TextAlign.center,
+                style: AppTypography.body(weight: FontWeight.w600),
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.studioNextMonth,
+              onPressed: () => setState(
+                () => _month = DateTime(_month.year, _month.month + 1),
+              ),
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            for (final n in names)
+              Expanded(
+                child: Text(
+                  n,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.label(),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        GridView.count(
+          crossAxisCount: 7,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 4,
+          children: [
+            for (var i = 0; i < lead; i++) const SizedBox.shrink(),
+            for (var day = 1; day <= daysInMonth; day++)
+              _DayCell(
+                day: DateTime(_month.year, _month.month, day),
+                past: DateTime(_month.year, _month.month, day).isBefore(today),
+                booked: state.bookedDays
+                    .contains(DateTime(_month.year, _month.month, day)),
+                closed:
+                    closed.contains(DateTime(_month.year, _month.month, day)),
+                onTap: () => controller
+                    .toggleDay(DateTime(_month.year, _month.month, day)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            if (widget.id != null)
+              _Legend(color: AppColors.pink, label: l10n.studioDayBooked),
+            _Legend(color: AppColors.textMuted, label: l10n.studioDayClosed),
+            _Legend(
+              color: AppColors.borderStrong,
+              label: l10n.studioDayOpen,
+              outlined: true,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.studioDaysClosedCount(
+            closed.where((d) => !d.isBefore(today)).length,
+          ),
+          style: AppTypography.body(size: 13),
+        ),
+        if (state.daysFailed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l10n.studioDayFailed,
+              style: AppTypography.body(size: 13, color: AppColors.error),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DayCell extends StatelessWidget {
+  const _DayCell({
+    required this.day,
+    required this.past,
+    required this.booked,
+    required this.closed,
+    required this.onTap,
+  });
+
+  final DateTime day;
+  final bool past;
+  final bool booked;
+  final bool closed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final label = booked
+        ? l10n.studioDayBooked
+        : closed
+            ? l10n.studioDayClosed
+            : l10n.studioDayOpen;
+    final tappable = !past && !booked;
+    final Color fill;
+    final Color text;
+    if (booked) {
+      fill = AppColors.pink.withValues(alpha: 0.35);
+      text = AppColors.textPrimary;
+    } else if (closed && !past) {
+      fill = AppColors.textMuted;
+      text = AppColors.canvas;
+    } else {
+      fill = AppColors.clear;
+      text = past ? AppColors.textFaint : AppColors.textPrimary;
+    }
+    return Semantics(
+      button: tappable,
+      enabled: tappable,
+      label: l10n.studioDaySemantics(
+        MaterialLocalizations.of(context).formatFullDate(day),
+        label,
+      ),
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('day-${dayKey(day)}'),
+        onTap: tappable ? onTap : null,
+        borderRadius: AppRadius.brMd,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: AppRadius.brMd,
+            border: Border.all(
+              color: past || booked || closed
+                  ? AppColors.clear
+                  : AppColors.borderStrong,
+            ),
+          ),
+          child: Text(
+            '${day.day}',
+            style: AppTypography.body(size: 13, color: text),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({
+    required this.color,
+    required this.label,
+    this.outlined = false,
+  });
+
+  final Color color;
+  final String label;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: outlined ? AppColors.clear : color,
+              shape: BoxShape.circle,
+              border: outlined ? Border.all(color: color) : null,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(label, style: AppTypography.label()),
+        ],
+      );
 }
 
 class _ReviewStep extends StatelessWidget {
@@ -915,4 +1264,176 @@ class _ReviewStep extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Flexible or Non-refundable (mobile#502), as on the web. Flexible asks for
+/// the refund and how long before the booking it applies; Non-refundable asks
+/// nothing. The sentence guests will see is shown under the choice.
+class _CancellationChoice extends StatelessWidget {
+  const _CancellationChoice({required this.terms, required this.onChanged});
+
+  final CancellationTerms? terms;
+  final ValueChanged<CancellationTerms> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final t = terms;
+    final flexible = t != null && !t.nonRefundable;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.studioCancellation, style: AppTypography.label()),
+        const SizedBox(height: 8),
+        _PolicyOption(
+          key: const Key('cancel-flexible'),
+          title: l10n.studioCancelFlexible,
+          hint: l10n.studioCancelFlexibleHint,
+          selected: flexible,
+          onTap: () {
+            if (!flexible) onChanged(const CancellationTerms.flexible());
+          },
+        ),
+        const SizedBox(height: 8),
+        _PolicyOption(
+          key: const Key('cancel-non-refundable'),
+          title: l10n.studioCancelNonRefundable,
+          hint: l10n.studioCancelNonRefundableHint,
+          selected: t?.nonRefundable ?? false,
+          onTap: () => onChanged(const CancellationTerms.nonRefundable()),
+        ),
+        if (flexible) ...[
+          const SizedBox(height: 14),
+          Text(l10n.studioCancelRefund, style: AppTypography.label()),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final p in {
+                ...CancellationTerms.percentChoices,
+                t.refundPercent,
+              }.toList()
+                ..sort())
+                ChoiceChip(
+                  label: Text(l10n.studioCancelPercent(p)),
+                  selected: t.refundPercent == p,
+                  onSelected: (_) => onChanged(
+                    CancellationTerms.flexible(
+                      refundPercent: p,
+                      hoursBefore: t.hoursBefore,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(l10n.studioCancelDeadline, style: AppTypography.label()),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final h in {
+                ...CancellationTerms.hourChoices,
+                t.hoursBefore,
+              }.toList()
+                ..sort())
+                ChoiceChip(
+                  label: Text(
+                    l10n.studioCancelBefore(cancellationDeadline(l10n, h)),
+                  ),
+                  selected: t.hoursBefore == h,
+                  onSelected: (_) => onChanged(
+                    CancellationTerms.flexible(
+                      refundPercent: t.refundPercent,
+                      hoursBefore: h,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (t != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            l10n.studioCancelPreview(cancellationTermsText(l10n, t)),
+            key: const Key('cancel-preview'),
+            style: AppTypography.body(size: 13, color: AppColors.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One choice of [_CancellationChoice]: a radio mark, a title and a line.
+class _PolicyOption extends StatelessWidget {
+  const _PolicyOption({
+    required this.title,
+    required this.hint,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String title;
+  final String hint;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.brMd,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.accentTintBg : AppColors.clear,
+              borderRadius: AppRadius.brMd,
+              border: Border.all(
+                color: selected
+                    ? AppColors.accentTintBorder
+                    : AppColors.borderStrong,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 20,
+                  color: selected ? AppColors.accent : AppColors.textMuted,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTypography.body(weight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hint,
+                        style: AppTypography.body(
+                          size: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
