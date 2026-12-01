@@ -14763,6 +14763,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{and 1 more package is waiting} other{and {count} more packages are waiting}}'**
   String pkgHomeMore(int count);
+
+  /// No description provided for @guestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest list'**
+  String get guestsTitle;
+
+  /// No description provided for @guestsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guests'**
+  String get guestsYours;
+
+  /// No description provided for @guestsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {capacity}'**
+  String guestsOf(int count, int capacity);
+
+  /// No description provided for @guestsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a guest'**
+  String get guestsAdd;
+
+  /// No description provided for @guestsAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and add another'**
+  String get guestsAddAnother;
+
+  /// No description provided for @guestsFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get guestsFirstName;
+
+  /// No description provided for @guestsLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get guestsLastName;
+
+  /// No description provided for @guestsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get guestsEmail;
+
+  /// No description provided for @guestsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get guestsNameRequired;
+
+  /// No description provided for @guestsEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get guestsEmailInvalid;
+
+  /// No description provided for @guestsEmailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already on your list'**
+  String get guestsEmailTaken;
+
+  /// No description provided for @guestsAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add this guest. Try again.'**
+  String get guestsAddFailed;
+
+  /// No description provided for @guestsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String guestsRemove(String name);
+
+  /// No description provided for @guestsRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t remove this guest. Try again.'**
+  String get guestsRemoveFailed;
+
+  /// No description provided for @guestsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the guest list'**
+  String get guestsLoadFailed;
+
+  /// No description provided for @guestsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This guest list is closed and can\'t be changed.'**
+  String get guestsLocked;
+
+  /// No description provided for @guestsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your list is full: you booked for {capacity, plural, =1{1 guest} other{{capacity} guests}}.'**
+  String guestsFull(int capacity);
+
+  /// No description provided for @guestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No guests added yet'**
+  String get guestsEmpty;
+
+  /// No description provided for @guestsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. You can do this later.'**
+  String get guestsOptional;
+
+  /// No description provided for @guestsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 guest added} other{{count} guests added}}'**
+  String guestsAdded(int count);
+
+  /// No description provided for @guestsOverBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guest list has {count, plural, =1{1 person} other{{count} people}}. Remove some, or book for more guests.'**
+  String guestsOverBooked(int count);
+
+  /// No description provided for @guestsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving your guest list'**
+  String get guestsSaving;
+
+  /// No description provided for @guestsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 guest isn\'t saved yet} other{{count} guests aren\'t saved yet}}'**
+  String guestsNotSaved(int count);
 }
 
 class _AppLocalizationsDelegate
