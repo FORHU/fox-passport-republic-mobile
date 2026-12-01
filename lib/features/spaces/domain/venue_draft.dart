@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+
 /// The categories the API accepts for a venue.
 const venueCategories = [
   'indoor',
@@ -152,6 +154,7 @@ class VenueDraft {
     this.staffing = const [],
     this.policies = const [],
     this.price,
+    this.cancellation,
     this.billingRate = 'daily',
     this.extraGuestRate,
     this.cancellationPolicyId,
@@ -178,6 +181,11 @@ class VenueDraft {
   final List<String> staffing;
   final List<String> policies;
   final double? price;
+
+  /// Flexible or Non-refundable, as the owner chose it (mobile#502); null
+  /// until chosen, when the API keeps its default.
+  final CancellationTerms? cancellation;
+
   final String billingRate;
   final double? extraGuestRate;
   final String? cancellationPolicyId;
@@ -237,6 +245,7 @@ class VenueDraft {
     List<String>? staffing,
     List<String>? policies,
     double? price,
+    CancellationTerms? cancellation,
     bool clearPrice = false,
     String? billingRate,
     double? extraGuestRate,
@@ -262,6 +271,7 @@ class VenueDraft {
         staffing: staffing ?? this.staffing,
         policies: policies ?? this.policies,
         price: clearPrice ? null : price ?? this.price,
+        cancellation: cancellation ?? this.cancellation,
         billingRate: billingRate ?? this.billingRate,
         extraGuestRate: extraGuestRate ?? this.extraGuestRate,
         cancellationPolicyId: cancellationPolicyId ?? this.cancellationPolicyId,
@@ -289,6 +299,9 @@ class VenueDraft {
         'policies': policies,
         if (price != null) 'price': price,
         'billingRate': billingRate,
+        // Chosen terms win over a policy id: the API reads the type first and
+        // makes or reuses a policy for it (mobile#502).
+        if (cancellation != null) ...cancellation!.toJson(),
         if (extraGuestRate != null) 'extraGuestRate': extraGuestRate,
         if (cancellationPolicyId != null)
           'cancellationPolicyId': cancellationPolicyId,
