@@ -12,6 +12,7 @@ import 'package:flutter_template/shared/citizens/citizen_hero.dart';
 import 'package:flutter_template/shared/citizens/citizen_profile.dart';
 import 'package:flutter_template/shared/citizens/citizen_repository.dart';
 import 'package:flutter_template/shared/citizens/citizen_widgets.dart';
+import 'package:flutter_template/shared/fox_stamp/fox_stamp.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/avatar_image.dart';
@@ -459,30 +460,12 @@ class _StampsTab extends StatelessWidget {
             borderColor: AppColors.warning.withValues(alpha: 0.25),
             child: Row(
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceRaised,
-                    border: Border.all(
-                      color: AppColors.warning.withValues(alpha: 0.6),
-                      width: 2,
-                    ),
-                  ),
-                  child: ClipOval(
-                    child: s.imageUrl == null
-                        ? const Icon(
-                            Icons.verified_outlined,
-                            color: AppColors.warning,
-                          )
-                        : NetworkImageBox(
-                            url: s.imageUrl!,
-                            width: 44,
-                            height: 44,
-                          ),
-                  ),
+                // The fox stamp (mobile#572). Someone else's profile has no
+                // date, so its second line is the city.
+                FoxStamp(
+                  placeName: s.place,
+                  detail: s.date != null ? formatStampDate(s.date!) : s.city,
+                  width: 120,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

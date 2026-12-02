@@ -1605,6 +1605,15 @@
   "citizenTabBadges": "Badges",
   "citizenTabActivity": "Activity",
   "citizenTabOfferings": "Offerings",
+  "foxStampLabel": "Passport stamp: {details}",
+  "@foxStampLabel": {
+    "description": "Screen reader label for a passport stamp; details is the place and the date or city.",
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
   "citizenNoStamps": "No venue stamps yet",
   "citizenNoStampsBody": "Going to events at verified Republic venues earns collectible passport stamps.",
   "citizenNoBadges": "No badges earned yet",

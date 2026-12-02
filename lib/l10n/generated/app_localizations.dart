@@ -8674,6 +8674,12 @@ abstract class AppLocalizations {
   /// **'Offerings'**
   String get citizenTabOfferings;
 
+  /// Screen reader label for a passport stamp; details is the place and the date or city.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport stamp: {details}'**
+  String foxStampLabel(String details);
+
   /// No description provided for @citizenNoStamps.
   ///
   /// In en, this message translates to:
