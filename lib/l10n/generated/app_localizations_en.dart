@@ -8810,4 +8810,116 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whoNotSaved =>
       'Your event is still private: we couldn\'t save who can come';
+
+  @override
+  String get publicEventsTitle => 'Free events to join';
+
+  @override
+  String get publicEventsFree => 'Free';
+
+  @override
+  String publicEventsFreeSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots left',
+      one: '1 spot left',
+    );
+    return 'Free · $_temp0';
+  }
+
+  @override
+  String get publicEventsFreeFull => 'Free · Full';
+
+  @override
+  String get publicEventsEmptyTitle => 'No free events here yet';
+
+  @override
+  String get publicEventsEmptyBody =>
+      'When someone opens their event to the public, it shows up here.';
+
+  @override
+  String get publicEventsLoadError => 'We couldn\'t load free events.';
+
+  @override
+  String get publicEventHostedBy => 'Hosted by';
+
+  @override
+  String get publicEventAddressAfterJoin => 'Full address after you join';
+
+  @override
+  String publicEventSpotsOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open spots left',
+      one: '1 open spot left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String publicEventSpotsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots left',
+      one: '1 spot left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get publicEventAbout => 'About';
+
+  @override
+  String get publicEventJoin => 'Join event';
+
+  @override
+  String get publicEventFull => 'Full';
+
+  @override
+  String get publicEventFullNotice => 'All open spots are taken.';
+
+  @override
+  String get publicEventFullHint => 'A spot opens again if someone can\'t go.';
+
+  @override
+  String get publicEventSeeOthers => 'See other events';
+
+  @override
+  String get publicEventGoingTitle => 'You\'re going';
+
+  @override
+  String get publicEventGoingBody => 'Show this ticket at the door.';
+
+  @override
+  String publicEventTicketCode(String code) {
+    return 'Ticket code $code';
+  }
+
+  @override
+  String get publicEventCantGo => 'I can\'t go anymore';
+
+  @override
+  String get publicEventLeaveTitle => 'Give up your spot?';
+
+  @override
+  String get publicEventLeaveBody =>
+      'Your ticket stops working and the spot opens for someone else.';
+
+  @override
+  String get publicEventLeaveConfirm => 'Give up my spot';
+
+  @override
+  String get publicEventKeep => 'Keep my spot';
+
+  @override
+  String get publicEventLeft => 'You gave up your spot.';
+
+  @override
+  String get publicEventFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get publicEventGone => 'This event isn\'t available any more.';
 }

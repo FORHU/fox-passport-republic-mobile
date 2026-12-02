@@ -49,6 +49,8 @@ import 'package:flutter_template/features/profile/presentation/pages/edit_profil
 import 'package:flutter_template/features/profile/presentation/pages/identity_page.dart';
 import 'package:flutter_template/features/profile/presentation/pages/people_page.dart';
 import 'package:flutter_template/features/profile/presentation/pages/profile_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -591,6 +593,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/perks/:id',
         builder: (context, state) =>
             PerkDetailPage(perkId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: RouteNames.publicEvents,
+        builder: (context, state) => const PublicEventsPage(),
+      ),
+      GoRoute(
+        path: '/free-events/:id',
+        builder: (context, state) =>
+            PublicEventPage(eventId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/perk-code/:id',
