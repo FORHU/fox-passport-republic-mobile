@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
+import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/ticket_scanner_page.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/widgets/app_input.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -41,9 +43,9 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
     final l10n = context.l10n;
     setState(() => _checking = true);
     String message;
+    CheckInResult? result;
     try {
-      final result =
-          await ref.read(spacesRepositoryProvider).checkIn(_code.text);
+      result = await ref.read(spacesRepositoryProvider).checkIn(_code.text);
       message = result.message ?? l10n.checkInDone;
       _code.clear();
     } on AppException catch (e) {
@@ -54,6 +56,18 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
     if (!mounted) return;
     setState(() => _checking = false);
     showTopToast(context, message);
+    // A booking with guests: the door checks each of them in from its list.
+    final bookingId = result?.bookingId;
+    if (bookingId != null && (result?.guestCount ?? 0) > 0) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DoorGuestListPage(
+            bookingId: bookingId,
+            scan: ref.read(ticketScannerProvider),
+          ),
+        ),
+      );
+    }
   }
 
   /// Opens the camera; a code it reads is checked in straight away.

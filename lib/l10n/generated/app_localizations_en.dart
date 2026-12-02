@@ -3122,6 +3122,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t check that guest in. Check the code and try again.';
 
   @override
+  String get doorGuestScan => 'Scan a guest\'s ticket';
+
+  @override
+  String get doorGuestCodeLabel => 'Guest\'s ticket code';
+
+  @override
+  String doorGuestCheckedIn(String name) {
+    return '$name is checked in.';
+  }
+
+  @override
   String get blockedTitle => 'Blocked users';
 
   @override
