@@ -5596,6 +5596,24 @@ abstract class AppLocalizations {
   /// **'We couldn\'t check that guest in. Check the code and try again.'**
   String get checkInFailed;
 
+  /// No description provided for @doorGuestScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a guest\'s ticket'**
+  String get doorGuestScan;
+
+  /// No description provided for @doorGuestCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest\'s ticket code'**
+  String get doorGuestCodeLabel;
+
+  /// No description provided for @doorGuestCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is checked in.'**
+  String doorGuestCheckedIn(String name);
+
   /// No description provided for @blockedTitle.
   ///
   /// In en, this message translates to:

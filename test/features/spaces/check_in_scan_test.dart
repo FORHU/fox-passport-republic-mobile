@@ -9,11 +9,16 @@ import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/check_in_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/ticket_scanner_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/guests/guest.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
+import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockRepo extends Mock implements SpacesRepository {}
+
+class _MockGuests extends Mock implements GuestsRepository {}
 
 class _Session extends AuthController {
   @override
@@ -29,11 +34,13 @@ class _Session extends AuthController {
 
 void main() {
   late _MockRepo repo;
+  late _MockGuests guests;
   String? scanned;
   var scans = 0;
 
   setUp(() {
     repo = _MockRepo();
+    guests = _MockGuests();
     scanned = 'TKT-001';
     scans = 0;
   });
@@ -46,6 +53,7 @@ void main() {
         retry: (_, __) => null,
         overrides: [
           spacesRepositoryProvider.overrideWithValue(repo),
+          guestsRepositoryProvider.overrideWithValue(guests),
           sharedPreferencesProvider.overrideWithValue(prefs),
           authControllerProvider.overrideWith(_Session.new),
           ticketScannerProvider.overrideWithValue((_) async {
@@ -125,5 +133,40 @@ void main() {
 
     verify(() => repo.checkIn('ABC')).called(1);
     expect(scans, 0);
+  });
+
+  testWidgets('a booking with guests opens its guest list for the door', (
+    tester,
+  ) async {
+    when(() => repo.checkIn('TKT-001')).thenAnswer(
+      (_) async => const CheckInResult(bookingId: 'b1', guestCount: 2),
+    );
+    when(() => guests.fetch('b1')).thenAnswer(
+      (_) async => const BookingGuests(
+        guests: [Guest(id: 'a1', firstName: 'Jo', lastName: 'Reyes')],
+        capacity: 2,
+        locked: true,
+      ),
+    );
+    await pump(tester);
+
+    await tester.tap(find.text('Scan ticket'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DoorGuestListPage), findsOneWidget);
+    expect(find.text('Jo Reyes'), findsOneWidget);
+  });
+
+  testWidgets('a booking without guests stays on Check-in', (tester) async {
+    when(() => repo.checkIn('TKT-001')).thenAnswer(
+      (_) async => const CheckInResult(bookingId: 'b1'),
+    );
+    await pump(tester);
+
+    await tester.tap(find.text('Scan ticket'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DoorGuestListPage), findsNothing);
+    verifyNever(() => guests.fetch(any()));
   });
 }
