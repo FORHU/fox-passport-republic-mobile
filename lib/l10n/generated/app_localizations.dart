@@ -15435,6 +15435,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'House rules'**
   String get publicEventHouseRules;
+
+  /// No description provided for @publicRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to go public'**
+  String get publicRequestsTitle;
+
+  /// No description provided for @requestsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your requests.'**
+  String get requestsLoadError;
+
+  /// No description provided for @publicRequestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests are waiting for you.'**
+  String get publicRequestsEmpty;
+
+  /// No description provided for @requestsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String requestsFrom(String name);
+
+  /// No description provided for @requestsAnswerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by {when}'**
+  String requestsAnswerBy(String when);
+
+  /// No description provided for @requestsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This request was already answered.'**
+  String get requestsGone;
+
+  /// No description provided for @requestsOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to open this event to the public'**
+  String requestsOwnerTitle(String name);
+
+  /// No description provided for @requestsFoxerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to open your package event to the public'**
+  String requestsFoxerTitle(String name);
+
+  /// No description provided for @requestsOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pays, and it goes public, only after you agree.'**
+  String requestsOwnerBody(String name);
+
+  /// No description provided for @requestsFoxerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pays only after you and the venue owner agree.'**
+  String requestsFoxerBody(String name);
+
+  /// No description provided for @requestsBookedGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked guests'**
+  String get requestsBookedGuests;
+
+  /// No description provided for @requestsOpenToPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to the public'**
+  String get requestsOpenToPublic;
+
+  /// No description provided for @requestsSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 spot} other{{count} spots}}'**
+  String requestsSpots(int count);
+
+  /// No description provided for @requestsPriceToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Price to join'**
+  String get requestsPriceToJoin;
+
+  /// No description provided for @requestsAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to these terms'**
+  String get requestsAgree;
+
+  /// No description provided for @requestsChangeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Change terms'**
+  String get requestsChangeTerms;
+
+  /// No description provided for @requestsDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get requestsDecline;
+
+  /// No description provided for @requestsDeclineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline the public event?'**
+  String get requestsDeclineTitle;
+
+  /// No description provided for @requestsDeclineReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get requestsDeclineReason;
+
+  /// No description provided for @requestsDeclineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host sees this. Their booking stays, as a private event.'**
+  String get requestsDeclineHint;
+
+  /// No description provided for @requestsAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'You agreed.'**
+  String get requestsAgreed;
+
+  /// No description provided for @requestsDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined.'**
+  String get requestsDeclined;
+
+  /// No description provided for @requestsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get requestsFailed;
+
+  /// No description provided for @requestsYourTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Your terms'**
+  String get requestsYourTerms;
+
+  /// No description provided for @requestsYourTermsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can accept them before paying.'**
+  String requestsYourTermsBody(String name);
+
+  /// No description provided for @requestsMostSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Most open spots'**
+  String get requestsMostSpots;
+
+  /// No description provided for @requestsAskedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asked for {count}'**
+  String requestsAskedFor(String name, int count);
+
+  /// No description provided for @requestsFewerSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer open spots'**
+  String get requestsFewerSpots;
+
+  /// No description provided for @requestsMoreSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'More open spots'**
+  String get requestsMoreSpots;
+
+  /// No description provided for @requestsRulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People who join will see these rules.'**
+  String get requestsRulesHint;
+
+  /// No description provided for @requestsSendTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {name}'**
+  String requestsSendTerms(String name);
+
+  /// No description provided for @requestsTermsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}.'**
+  String requestsTermsSent(String name);
+
+  /// No description provided for @agreementSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get agreementSendRequest;
+
+  /// No description provided for @agreementSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your request. Try again.'**
+  String get agreementSendFailed;
+
+  /// No description provided for @agreementLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load where your request stands.'**
+  String get agreementLoadError;
+
+  /// No description provided for @agreementFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get agreementFailed;
+
+  /// No description provided for @agreementSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get agreementSent;
+
+  /// No description provided for @agreementSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the venue owner to agree to a public event.'**
+  String get agreementSentBody;
+
+  /// No description provided for @agreementWaitingAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for everyone to agree'**
+  String get agreementWaitingAll;
+
+  /// No description provided for @agreementWaitingAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For a package, the venue owner and the Event Foxer must both say yes before you pay.'**
+  String get agreementWaitingAllBody;
+
+  /// No description provided for @agreementDateHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your date is held'**
+  String get agreementDateHeld;
+
+  /// No description provided for @agreementDateHeldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else can book it while you wait.'**
+  String get agreementDateHeldBody;
+
+  /// No description provided for @agreementPayAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay only after everyone agrees'**
+  String get agreementPayAfter;
+
+  /// No description provided for @agreementPayAfterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If they decline or don\'t answer, nothing is charged.'**
+  String get agreementPayAfterBody;
+
+  /// No description provided for @agreementBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get agreementBackHome;
+
+  /// No description provided for @agreementBookPrivateInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Book as private instead'**
+  String get agreementBookPrivateInstead;
+
+  /// No description provided for @agreementBookPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Book as private'**
+  String get agreementBookPrivate;
+
+  /// No description provided for @agreementOwnerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue owner changed the terms'**
+  String get agreementOwnerChanged;
+
+  /// No description provided for @agreementFoxerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The Event Foxer changed the terms'**
+  String get agreementFoxerChanged;
+
+  /// No description provided for @agreementChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept them, then pay to go public.'**
+  String get agreementChangedBody;
+
+  /// No description provided for @agreementOpenSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Open spots'**
+  String get agreementOpenSpots;
+
+  /// No description provided for @agreementHeldNoCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Your date is held while you decide. You haven\'t been charged.'**
+  String get agreementHeldNoCharge;
+
+  /// No description provided for @agreementAcceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept terms'**
+  String get agreementAcceptTerms;
+
+  /// No description provided for @agreementAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'You all agreed'**
+  String get agreementAgreed;
+
+  /// No description provided for @agreementAgreedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay to confirm your booking. Your event goes public right after.'**
+  String get agreementAgreedBody;
+
+  /// No description provided for @agreementWhatAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'What you agreed'**
+  String get agreementWhatAgreed;
+
+  /// No description provided for @agreementTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get agreementTotal;
+
+  /// No description provided for @agreementPayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {when} or your booking is cancelled. After you pay, the venue\'s cancellation rules apply.'**
+  String agreementPayBy(String when);
+
+  /// No description provided for @agreementContinuePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to payment'**
+  String get agreementContinuePay;
+
+  /// No description provided for @agreementPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re booked.'**
+  String get agreementPaid;
+
+  /// No description provided for @agreementBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re booked'**
+  String get agreementBooked;
+
+  /// No description provided for @agreementBookedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is public now. Your ticket is in the Bookings tab.'**
+  String get agreementBookedBody;
+
+  /// No description provided for @agreementWhoCanCome.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come'**
+  String get agreementWhoCanCome;
+
+  /// No description provided for @agreementViewTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'View ticket'**
+  String get agreementViewTicket;
+
+  /// No description provided for @agreementDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner said no to a public event'**
+  String get agreementDeclined;
+
+  /// No description provided for @agreementNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner didn\'t answer in time'**
+  String get agreementNoAnswer;
+
+  /// No description provided for @agreementNotCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not charged.'**
+  String get agreementNotCharged;
+
+  /// No description provided for @agreementStaysPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking stays, as a private event.'**
+  String get agreementStaysPrivate;
+
+  /// No description provided for @agreementReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason from the owner'**
+  String get agreementReason;
+
+  /// No description provided for @agreementCanBookPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still book it as a private event and add people to your guest list.'**
+  String get agreementCanBookPrivate;
+
+  /// No description provided for @agreementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking isn\'t waiting on anyone.'**
+  String get agreementNone;
+
+  /// No description provided for @agreementVenueOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue owner'**
+  String get agreementVenueOwner;
+
+  /// No description provided for @agreementEventFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer'**
+  String get agreementEventFoxer;
+
+  /// No description provided for @agreementPartyAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get agreementPartyAgreed;
+
+  /// No description provided for @agreementPartyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed the terms'**
+  String get agreementPartyChanged;
+
+  /// No description provided for @agreementPartyDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get agreementPartyDeclined;
+
+  /// No description provided for @agreementPartyNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t answer'**
+  String get agreementPartyNoAnswer;
+
+  /// No description provided for @agreementPartyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get agreementPartyWaiting;
+
+  /// No description provided for @agreementPartyWaitingUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting, until {when}'**
+  String agreementPartyWaitingUntil(String when);
 }
 
 class _AppLocalizationsDelegate

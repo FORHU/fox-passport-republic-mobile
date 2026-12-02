@@ -135,7 +135,9 @@ class NotificationsPage extends ConsumerWidget {
     // A chat is pushed over the tabs; any other target is a tab to switch to.
     if (route.startsWith('${RouteNames.messages}/') ||
         route.startsWith('${RouteNames.republic}/post/') ||
-        route.startsWith('${RouteNames.publicEvents}/')) {
+        route.startsWith('${RouteNames.publicEvents}/') ||
+        route.startsWith(RouteNames.publicRequests) ||
+        route.startsWith('/public-agreement/')) {
       unawaited(context.push(route));
     } else {
       context.go(route);

@@ -49,8 +49,10 @@ import 'package:flutter_template/features/profile/presentation/pages/edit_profil
 import 'package:flutter_template/features/profile/presentation/pages/identity_page.dart';
 import 'package:flutter_template/features/profile/presentation/pages/people_page.dart';
 import 'package:flutter_template/features/profile/presentation/pages/profile_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_agreement_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -593,6 +595,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/perks/:id',
         builder: (context, state) =>
             PerkDetailPage(perkId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: RouteNames.publicRequests,
+        builder: (context, state) => const PublicRequestsPage(),
+      ),
+      GoRoute(
+        path: '/public-requests/:id',
+        builder: (context, state) =>
+            PublicRequestPage(requestId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/public-agreement/:bookingId',
+        builder: (context, state) =>
+            PublicAgreementPage(bookingId: state.pathParameters['bookingId']!),
       ),
       GoRoute(
         path: RouteNames.publicEvents,

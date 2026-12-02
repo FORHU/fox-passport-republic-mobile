@@ -9013,4 +9013,283 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publicEventHouseRules => 'House rules';
+
+  @override
+  String get publicRequestsTitle => 'Requests to go public';
+
+  @override
+  String get requestsLoadError => 'We couldn\'t load your requests.';
+
+  @override
+  String get publicRequestsEmpty => 'No requests are waiting for you.';
+
+  @override
+  String requestsFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String requestsAnswerBy(String when) {
+    return 'Answer by $when';
+  }
+
+  @override
+  String get requestsGone => 'This request was already answered.';
+
+  @override
+  String requestsOwnerTitle(String name) {
+    return '$name wants to open this event to the public';
+  }
+
+  @override
+  String requestsFoxerTitle(String name) {
+    return '$name wants to open your package event to the public';
+  }
+
+  @override
+  String requestsOwnerBody(String name) {
+    return '$name pays, and it goes public, only after you agree.';
+  }
+
+  @override
+  String requestsFoxerBody(String name) {
+    return '$name pays only after you and the venue owner agree.';
+  }
+
+  @override
+  String get requestsBookedGuests => 'Booked guests';
+
+  @override
+  String get requestsOpenToPublic => 'Open to the public';
+
+  @override
+  String requestsSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots',
+      one: '1 spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get requestsPriceToJoin => 'Price to join';
+
+  @override
+  String get requestsAgree => 'Agree to these terms';
+
+  @override
+  String get requestsChangeTerms => 'Change terms';
+
+  @override
+  String get requestsDecline => 'Decline';
+
+  @override
+  String get requestsDeclineTitle => 'Decline the public event?';
+
+  @override
+  String get requestsDeclineReason => 'Reason (optional)';
+
+  @override
+  String get requestsDeclineHint =>
+      'The host sees this. Their booking stays, as a private event.';
+
+  @override
+  String get requestsAgreed => 'You agreed.';
+
+  @override
+  String get requestsDeclined => 'You declined.';
+
+  @override
+  String get requestsFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get requestsYourTerms => 'Your terms';
+
+  @override
+  String requestsYourTermsBody(String name) {
+    return '$name can accept them before paying.';
+  }
+
+  @override
+  String get requestsMostSpots => 'Most open spots';
+
+  @override
+  String requestsAskedFor(String name, int count) {
+    return '$name asked for $count';
+  }
+
+  @override
+  String get requestsFewerSpots => 'Fewer open spots';
+
+  @override
+  String get requestsMoreSpots => 'More open spots';
+
+  @override
+  String get requestsRulesHint => 'People who join will see these rules.';
+
+  @override
+  String requestsSendTerms(String name) {
+    return 'Send to $name';
+  }
+
+  @override
+  String requestsTermsSent(String name) {
+    return 'Sent to $name.';
+  }
+
+  @override
+  String get agreementSendRequest => 'Send request';
+
+  @override
+  String get agreementSendFailed =>
+      'We couldn\'t send your request. Try again.';
+
+  @override
+  String get agreementLoadError =>
+      'We couldn\'t load where your request stands.';
+
+  @override
+  String get agreementFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get agreementSent => 'Request sent';
+
+  @override
+  String get agreementSentBody =>
+      'Waiting for the venue owner to agree to a public event.';
+
+  @override
+  String get agreementWaitingAll => 'Waiting for everyone to agree';
+
+  @override
+  String get agreementWaitingAllBody =>
+      'For a package, the venue owner and the Event Foxer must both say yes before you pay.';
+
+  @override
+  String get agreementDateHeld => 'Your date is held';
+
+  @override
+  String get agreementDateHeldBody => 'Nobody else can book it while you wait.';
+
+  @override
+  String get agreementPayAfter => 'Pay only after everyone agrees';
+
+  @override
+  String get agreementPayAfterBody =>
+      'If they decline or don\'t answer, nothing is charged.';
+
+  @override
+  String get agreementBackHome => 'Back to home';
+
+  @override
+  String get agreementBookPrivateInstead => 'Book as private instead';
+
+  @override
+  String get agreementBookPrivate => 'Book as private';
+
+  @override
+  String get agreementOwnerChanged => 'The venue owner changed the terms';
+
+  @override
+  String get agreementFoxerChanged => 'The Event Foxer changed the terms';
+
+  @override
+  String get agreementChangedBody => 'Accept them, then pay to go public.';
+
+  @override
+  String get agreementOpenSpots => 'Open spots';
+
+  @override
+  String get agreementHeldNoCharge =>
+      'Your date is held while you decide. You haven\'t been charged.';
+
+  @override
+  String get agreementAcceptTerms => 'Accept terms';
+
+  @override
+  String get agreementAgreed => 'You all agreed';
+
+  @override
+  String get agreementAgreedBody =>
+      'Pay to confirm your booking. Your event goes public right after.';
+
+  @override
+  String get agreementWhatAgreed => 'What you agreed';
+
+  @override
+  String get agreementTotal => 'Total';
+
+  @override
+  String agreementPayBy(String when) {
+    return 'Pay by $when or your booking is cancelled. After you pay, the venue\'s cancellation rules apply.';
+  }
+
+  @override
+  String get agreementContinuePay => 'Continue to payment';
+
+  @override
+  String get agreementPaid => 'You\'re booked.';
+
+  @override
+  String get agreementBooked => 'You\'re booked';
+
+  @override
+  String get agreementBookedBody =>
+      'Your event is public now. Your ticket is in the Bookings tab.';
+
+  @override
+  String get agreementWhoCanCome => 'Who can come';
+
+  @override
+  String get agreementViewTicket => 'View ticket';
+
+  @override
+  String get agreementDeclined => 'The owner said no to a public event';
+
+  @override
+  String get agreementNoAnswer => 'The owner didn\'t answer in time';
+
+  @override
+  String get agreementNotCharged => 'You were not charged.';
+
+  @override
+  String get agreementStaysPrivate => 'Your booking stays, as a private event.';
+
+  @override
+  String get agreementReason => 'Reason from the owner';
+
+  @override
+  String get agreementCanBookPrivate =>
+      'You can still book it as a private event and add people to your guest list.';
+
+  @override
+  String get agreementNone => 'This booking isn\'t waiting on anyone.';
+
+  @override
+  String get agreementVenueOwner => 'Venue owner';
+
+  @override
+  String get agreementEventFoxer => 'Event Foxer';
+
+  @override
+  String get agreementPartyAgreed => 'Agreed';
+
+  @override
+  String get agreementPartyChanged => 'Changed the terms';
+
+  @override
+  String get agreementPartyDeclined => 'Declined';
+
+  @override
+  String get agreementPartyNoAnswer => 'Didn\'t answer';
+
+  @override
+  String get agreementPartyWaiting => 'Waiting';
+
+  @override
+  String agreementPartyWaitingUntil(String when) {
+    return 'Waiting, until $when';
+  }
 }

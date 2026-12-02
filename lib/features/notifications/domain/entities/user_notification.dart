@@ -74,12 +74,31 @@ class UserNotification extends Equatable {
   /// A public event someone joined turned private (api#577): open it, where
   /// they say whether they still go.
   static String? _publicEventLinkOf(Object? type, Object? metadata) {
-    if (type != publicEventPrivateType || metadata is! Map) return null;
+    if (type is! String || metadata is! Map) return null;
+    // A request for the venue owner or Event Foxer to answer (api#578).
+    if (agreementRequestTypes.contains(type)) return '/public-requests';
     final id = metadata['bookingId'];
-    return id is String && id.isNotEmpty
-        ? '/free-events/${Uri.encodeComponent(id)}'
-        : null;
+    if (id is! String || id.isEmpty) return null;
+    final encoded = Uri.encodeComponent(id);
+    if (type == publicEventPrivateType) return '/free-events/$encoded';
+    // Where the citizen's agreement stands (api#578).
+    if (agreementCitizenTypes.contains(type)) {
+      return '/public-agreement/$encoded';
+    }
+    return null;
   }
+
+  static const agreementRequestTypes = {
+    'PUBLIC_EVENT_AGREEMENT_REQUESTED',
+    'PUBLIC_EVENT_AGREEMENT_REMINDER',
+  };
+
+  static const agreementCitizenTypes = {
+    'PUBLIC_EVENT_AGREED',
+    'PUBLIC_EVENT_AGREEMENT_DECLINED',
+    'PUBLIC_EVENT_AGREEMENT_COUNTERED',
+    'PUBLIC_EVENT_AGREEMENT_EXPIRED',
+  };
 
   /// The `type` of that notification.
   static const publicEventPrivateType = 'PUBLIC_EVENT_TURNED_PRIVATE';

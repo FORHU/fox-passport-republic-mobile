@@ -14,6 +14,7 @@ import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockVisibility extends Mock implements VisibilityRepository {}
@@ -61,13 +62,17 @@ class _FakeBookings extends BookingRepository {
         needsApproval: p.needsApproval,
       );
 
+  /// How many times a booking was paid.
+  int paid = 0;
+
   @override
-  Future<void> pay(BookingReceipt booking) async {}
+  Future<void> pay(BookingReceipt booking) async => paid++;
 }
 
 void main() {
   late _MockVisibility visibility;
   late _MockGuests guests;
+  late _FakeBookings bookings;
 
   setUpAll(() {
     registerFallbackValue(const EventVisibility());
@@ -76,6 +81,7 @@ void main() {
   setUp(() {
     visibility = _MockVisibility();
     guests = _MockGuests();
+    bookings = _FakeBookings();
     when(() => visibility.save(any(), any())).thenAnswer((_) async {});
     when(() => guests.addAll(any(), any())).thenAnswer((_) async {});
   });
@@ -100,7 +106,7 @@ void main() {
         retry: (_, __) => null,
         overrides: [
           if (on) publicEventsEnabledProvider.overrideWithValue(true),
-          bookingRepositoryProvider.overrideWithValue(_FakeBookings()),
+          bookingRepositoryProvider.overrideWithValue(bookings),
           venueCancellationProvider.overrideWith((ref, venue) async => null),
           visibilityRepositoryProvider.overrideWithValue(visibility),
           guestsRepositoryProvider.overrideWithValue(guests),
@@ -108,10 +114,23 @@ void main() {
           displayCurrencyProvider.overrideWithValue('PHP'),
           fxRatesProvider.overrideWith((ref) async => null),
         ],
-        child: const MaterialApp(
+        child: MaterialApp.router(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: BookingFlowPage(venue: _venue),
+          routerConfig: GoRouter(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (_, __) => const BookingFlowPage(venue: _venue),
+              ),
+              // A public booking asks the owner first (mobile#571).
+              GoRoute(
+                path: '/public-agreement/:id',
+                builder: (_, state) =>
+                    Text('agreement ${state.pathParameters['id']}'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -185,7 +204,9 @@ void main() {
     verifyNever(() => visibility.save(any(), any()));
   });
 
-  testWidgets('a public choice is saved once it is paid', (tester) async {
+  testWidgets('a public choice asks the owner first and pays nothing yet', (
+    tester,
+  ) async {
     await start(tester);
     await addGuest(tester, 'Jo');
     await tap(tester, 'Next');
@@ -198,9 +219,11 @@ void main() {
     expect(find.text('Public, 2 open spots'), findsOneWidget);
     verifyNever(() => visibility.save(any(), any()));
 
-    await tap(tester, 'Continue to payment');
-    await tap(tester, 'Pay ₱105');
-    expect(find.text("You're booked"), findsOneWidget);
+    expect(find.text('Continue to payment'), findsNothing);
+    await tap(tester, 'Send request');
+    // On to where the agreement stands; nothing is paid before it.
+    expect(find.text('agreement b1'), findsOneWidget);
+    expect(bookings.paid, 0);
     verify(
       () => visibility.save(
         'b1',
@@ -303,7 +326,7 @@ void main() {
     expect(find.text('Songs'), findsOneWidget);
   });
 
-  testWidgets('a failed save leaves the booking, and can be tried again', (
+  testWidgets('a request that fails to send can be sent again', (
     tester,
   ) async {
     when(() => visibility.save(any(), any()))
@@ -312,14 +335,30 @@ void main() {
     await tap(tester, 'Next');
     await goPublic(tester);
     await tap(tester, 'Next');
+    await tester.tap(find.text('Send request'));
+    await tester.pump();
+    expect(
+      find.text("We couldn't send your request. Try again."),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(bookings.paid, 0);
+
+    when(() => visibility.save(any(), any())).thenAnswer((_) async {});
+    await tap(tester, 'Send request');
+    expect(find.text('agreement b1'), findsOneWidget);
+    expect(bookings.paid, 0);
+  });
+
+  testWidgets('a private booking still pays straight away', (tester) async {
+    await start(tester);
+    await tap(tester, 'Next');
+    await tap(tester, 'Next');
     await tap(tester, 'Continue to payment');
     await tap(tester, 'Pay ₱105');
     expect(find.text("You're booked"), findsOneWidget);
-    const failed = "Your event is still private: we couldn't save who can come";
-    expect(find.text(failed), findsOneWidget);
-    when(() => visibility.save(any(), any())).thenAnswer((_) async {});
-    await tap(tester, 'Try again');
-    expect(find.text(failed), findsNothing);
+    expect(bookings.paid, 1);
+    verifyNever(() => visibility.save(any(), any()));
   });
 
   testWidgets('fits a narrow phone with large text', (tester) async {

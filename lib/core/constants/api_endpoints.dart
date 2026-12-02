@@ -234,6 +234,15 @@ class ApiEndpoints {
       '/bookings/public/${Uri.encodeComponent(id)}';
   static String publicEventJoin(String id) => '${publicEvent(id)}/join';
   static String publicEventAnswer(String id) => '${publicEvent(id)}/answer';
+
+  /// The venue owner's agreement before an event goes public (api#578).
+  static const String publicAgreements = '/public-agreements';
+  static String publicAgreementAct(String id, String action) =>
+      '/public-agreements/${Uri.encodeComponent(id)}/$action';
+  static String publicAgreementOfBooking(String bookingId) =>
+      '/public-agreements/booking/${Uri.encodeComponent(bookingId)}';
+  static String publicAgreementAccept(String bookingId) =>
+      '${publicAgreementOfBooking(bookingId)}/accept';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';

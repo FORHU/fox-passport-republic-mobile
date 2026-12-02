@@ -226,10 +226,61 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     }
   }
 
+  /// A public event (api#578): the booking is made and the owner asked;
+  /// it is paid only once everyone agreed, from the agreement page.
+  bool get _asksOwner => _asksWho && _visibility.isPublic;
+
+  Future<void> _requestPublic(VenuePricing price) async {
+    setState(() => _paying = true);
+    try {
+      final selection = _selection;
+      final existing = _receipt;
+      final receipt = existing != null && _receiptFor == selection
+          ? existing
+          : await ref.read(bookingRepositoryProvider).create(selection, price);
+      _receipt = receipt;
+      _receiptFor = selection;
+      if (receipt.isSample) {
+        if (mounted) setState(() => _step = _Step.done);
+        return;
+      }
+      if (_guestList.isNotEmpty) {
+        unawaited(
+          ref.read(unsavedGuestsProvider.notifier).save(receipt.id, _guestList),
+        );
+      }
+      try {
+        await ref
+            .read(visibilityRepositoryProvider)
+            .save(receipt.id, _visibility);
+      } on Object {
+        // Nobody was asked yet; Send request tries again with this booking.
+        if (mounted) showTopToast(context, context.l10n.agreementSendFailed);
+        return;
+      }
+      if (mounted) {
+        context.pushReplacement(RouteNames.publicAgreement(receipt.id));
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          e is AppException ? e.message : context.l10n.bookFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _paying = false);
+    }
+  }
+
   /// Review's button: a request is sent as is; otherwise on to payment.
   Future<void> _continueFromReview() async {
     final price = _pricing;
     if (price == null) return;
+    if (_asksOwner) {
+      await _requestPublic(price);
+      return;
+    }
     if (!price.needsApproval) {
       _go(_Step.pay);
       return;
@@ -543,9 +594,11 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           ),
         ),
       _Step.review => wide(
-          (_pricing?.needsApproval ?? _selection.isOverCapacity)
-              ? l10n.bookRequestToBook
-              : l10n.bookContinuePay,
+          _asksOwner
+              ? l10n.agreementSendRequest
+              : (_pricing?.needsApproval ?? _selection.isOverCapacity)
+                  ? l10n.bookRequestToBook
+                  : l10n.bookContinuePay,
           _pricing == null ? null : _continueFromReview,
           loading: _paying,
         ),
