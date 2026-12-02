@@ -4870,6 +4870,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get citizenTabOfferings => 'Offerings';
 
   @override
+  String foxStampLabel(String details) {
+    return 'Passport stamp: $details';
+  }
+
+  @override
   String get citizenNoStamps => 'No venue stamps yet';
 
   @override

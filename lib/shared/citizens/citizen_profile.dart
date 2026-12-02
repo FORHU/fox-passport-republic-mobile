@@ -8,14 +8,15 @@ int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
 DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
-/// A stamp earned by attending an event at a venue.
+/// A stamp earned by attending an event at a Venue or a Place. It is drawn
+/// as the fox stamp from its place and date (mobile#572); no image is used.
 class CitizenStamp extends Equatable {
   const CitizenStamp({
     required this.id,
     required this.eventName,
     this.place,
+    this.city,
     this.date,
-    this.imageUrl,
   });
 
   static CitizenStamp? tryParse(Object? row) {
@@ -25,20 +26,24 @@ class CitizenStamp extends Equatable {
     return CitizenStamp(
       id: '${row['id']}',
       eventName: _text(row['eventName']) ?? _text(venueMap['name']) ?? '',
-      place: _text(venueMap['name']) ?? _text(row['location']),
+      // The name and city as when attended. Someone else's profile carries
+      // only the venue, and no date (the API's getCitizenProfile).
+      place: _text(row['locationName']) ??
+          _text(venueMap['name']) ??
+          _text(row['location']),
+      city: _text(row['locationCity']) ?? _text(venueMap['city']),
       date: _date(row['eventDate']),
-      imageUrl: _text(venueMap['stampIconUrl']) ?? _text(row['imageUrl']),
     );
   }
 
   final String id;
   final String eventName;
   final String? place;
+  final String? city;
   final DateTime? date;
-  final String? imageUrl;
 
   @override
-  List<Object?> get props => [id, eventName, place, date];
+  List<Object?> get props => [id, eventName, place, city, date];
 }
 
 /// A milestone badge a citizen has earned.
