@@ -3944,6 +3944,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarOpenTickets => 'Open tickets';
 
   @override
+  String get calendarOpenEvent => 'Open event';
+
+  @override
   String get calendarManageOnWeb => 'Manage this on the web.';
 
   @override
@@ -8550,4 +8553,250 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestsTitle => 'Guest list';
+
+  @override
+  String get guestsYours => 'Your guests';
+
+  @override
+  String guestsOf(int count, int capacity) {
+    return '$count of $capacity';
+  }
+
+  @override
+  String get guestsAdd => 'Add a guest';
+
+  @override
+  String get guestsAddAnother => 'Save and add another';
+
+  @override
+  String get guestsFirstName => 'First name';
+
+  @override
+  String get guestsLastName => 'Last name';
+
+  @override
+  String get guestsEmail => 'Email (optional)';
+
+  @override
+  String get guestsNameRequired => 'Enter a name';
+
+  @override
+  String get guestsEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get guestsEmailTaken => 'This email is already on your list';
+
+  @override
+  String get guestsAddFailed => 'We couldn\'t add this guest. Try again.';
+
+  @override
+  String guestsRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get guestsRemoveFailed => 'We couldn\'t remove this guest. Try again.';
+
+  @override
+  String get guestsLoadFailed => 'We couldn\'t load the guest list';
+
+  @override
+  String get guestsLocked => 'This guest list is closed and can\'t be changed.';
+
+  @override
+  String get guestsClose => 'Close the list';
+
+  @override
+  String get guestsCloseHint =>
+      'The host sees who is coming once you close it.';
+
+  @override
+  String get guestsCloseTitle => 'Close the guest list?';
+
+  @override
+  String get guestsCloseBody =>
+      'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.';
+
+  @override
+  String get guestsReopen => 'Reopen the list';
+
+  @override
+  String get guestsReopenHint =>
+      'The host stops seeing the names until you close it again.';
+
+  @override
+  String get guestsReopenTitle => 'Reopen the guest list?';
+
+  @override
+  String get guestsReopenBody =>
+      'You can add and remove guests again. The host won\'t see the names until you close it.';
+
+  @override
+  String get guestsLockedByYou =>
+      'This guest list is closed. The host can see the names.';
+
+  @override
+  String get guestsLockFailed =>
+      'We couldn\'t change the guest list. Try again.';
+
+  @override
+  String get guestsSaveFirst =>
+      'Save all your guests before you close the list.';
+
+  @override
+  String get guestsHostTitle => 'Guests';
+
+  @override
+  String get guestsHostOpen =>
+      'The guest list is still open. You\'ll see the names once it is closed.';
+
+  @override
+  String get guestsCheckedIn => 'Checked in';
+
+  @override
+  String get guestsComing => 'Coming';
+
+  @override
+  String get guestsNotComing => 'Not coming';
+
+  @override
+  String guestsFull(int capacity) {
+    String _temp0 = intl.Intl.pluralLogic(
+      capacity,
+      locale: localeName,
+      other: '$capacity guests',
+      one: '1 guest',
+    );
+    return 'Your list is full: you booked for $_temp0.';
+  }
+
+  @override
+  String get guestsEmpty => 'No guests added yet';
+
+  @override
+  String get guestsOptional => 'Optional. You can do this later.';
+
+  @override
+  String guestsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests added',
+      one: '1 guest added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestsOverBooked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'Your guest list has $_temp0. Remove some, or book for more guests.';
+  }
+
+  @override
+  String get guestsSaving => 'Saving your guest list';
+
+  @override
+  String guestsNotSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests aren\'t saved yet',
+      one: '1 guest isn\'t saved yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoTitle => 'Who can come?';
+
+  @override
+  String get whoLabel => 'Who can come';
+
+  @override
+  String get whoPrivate => 'Private';
+
+  @override
+  String get whoPrivateBody => 'Only the people you add can see it.';
+
+  @override
+  String get whoPublic => 'Public';
+
+  @override
+  String get whoPublicBody =>
+      'Anyone on FoxPassport will be able to find it and join for free.';
+
+  @override
+  String whoPublicValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Public, $count open spots',
+      one: 'Public, 1 open spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoName => 'Event name';
+
+  @override
+  String get whoAbout => 'What is it about?';
+
+  @override
+  String get whoSpots => 'Open spots';
+
+  @override
+  String whoSpotsUpTo(int room) {
+    return 'Up to $room';
+  }
+
+  @override
+  String whoSpotsUpToListed(int room, int listed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      listed,
+      locale: localeName,
+      other: 'Up to $room. Your $listed listed guests keep theirs.',
+      one: 'Up to $room. Your listed guest keeps a place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoFewerSpots => 'Fewer open spots';
+
+  @override
+  String get whoMoreSpots => 'More open spots';
+
+  @override
+  String whoTooManySpots(int room) {
+    String _temp0 = intl.Intl.pluralLogic(
+      room,
+      locale: localeName,
+      other:
+          'Only $room places are free. Lower the open spots, or book for more guests.',
+      one:
+          'Only 1 place is free. Lower the open spots, or book for more guests.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoNoRoom =>
+      'Your guest list takes every place. Remove someone, or book for more guests.';
+
+  @override
+  String get whoSaving => 'Saving who can come';
+
+  @override
+  String get whoNotSaved =>
+      'Your event is still private: we couldn\'t save who can come';
 }

@@ -223,9 +223,13 @@ class ApiEndpoints {
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
+  static String bookingVisibility(String id) => '/bookings/$id/visibility';
+  static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';
+  static String bookingCloseGuests(String id) => '/bookings/$id/finalize';
+  static String bookingReopenGuests(String id) => '/bookings/$id/reopen-guests';
   static const String bookingEditRequests = '/booking-edit-requests';
   static String bookingEditRequestWithdraw(String id) =>
       '/booking-edit-requests/$id/withdraw';

@@ -9,6 +9,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/who_can_come_step.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -17,7 +18,14 @@ import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/guests/guest.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
+import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/visibility/event_visibility.dart';
+import 'package:flutter_template/shared/visibility/unsaved_visibility_notice.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -26,7 +34,7 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
-enum _Step { dates, guests, review, pay, done }
+enum _Step { dates, guests, who, review, pay, done }
 
 /// Venue booking, full screen: dates, guests, review, pay, then the ticket or
 /// the "request sent" notice. The selection and the next action stay pinned
@@ -73,6 +81,13 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   VenuePricing? _pricing;
   String? _priceError;
   bool _priceLoading = false;
+
+  /// The guest list, kept here until there is a booking to save it to.
+  List<Guest> _guestList = const [];
+
+  /// "Who can come?" is a step of its own while public events are on.
+  late final bool _asksWho = ref.read(publicEventsEnabledProvider);
+  EventVisibility _visibility = const EventVisibility();
 
   BookingReceipt? _receipt;
 
@@ -165,10 +180,49 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         context.pop();
       case _Step.guests:
         _go(_Step.dates);
-      case _Step.review:
+      case _Step.who:
         _go(_Step.guests);
+      case _Step.review:
+        _go(_asksWho ? _Step.who : _Step.guests);
       case _Step.pay:
         _go(_Step.review);
+    }
+  }
+
+  /// More people are on the guest list than are being booked for.
+  bool get _listTooLong => _guestList.length > _selection.guests;
+
+  /// Booked places that are not on the guest list.
+  int get _room => math.max(0, _selection.guests - _guestList.length);
+
+  void _openGuestList() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GuestDraftPage(
+          guests: _guestList,
+          capacity: _selection.guests,
+          onChanged: (guests) => setState(() => _guestList = guests),
+        ),
+      ),
+    );
+  }
+
+  /// The booking exists: its guest list and who can come can be saved. The
+  /// booking stands whether or not this works; the result screen says, and can
+  /// try again.
+  void _saveChoices(BookingReceipt receipt) {
+    if (receipt.isSample) return;
+    if (_guestList.isNotEmpty) {
+      unawaited(
+        ref.read(unsavedGuestsProvider.notifier).save(receipt.id, _guestList),
+      );
+    }
+    if (_asksWho && _visibility.isPublic) {
+      unawaited(
+        ref
+            .read(unsavedVisibilityProvider.notifier)
+            .save(receipt.id, _visibility),
+      );
     }
   }
 
@@ -190,6 +244,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         _receiptFor = _selection;
         _step = _Step.done;
       });
+      _saveChoices(receipt);
     } on Object catch (e) {
       if (mounted) {
         showTopToast(
@@ -245,7 +300,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // Suppliers asked first answer before it can be paid; it is paid later
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) await repo.pay(receipt);
-      if (mounted) setState(() => _step = _Step.done);
+      if (mounted) {
+        setState(() => _step = _Step.done);
+        _saveChoices(receipt);
+      }
     } on PaymentsUnavailable {
       if (mounted) showTopToast(context, l10n.bookPaymentsSoon);
     } on PaymentCancelled {
@@ -263,6 +321,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
+    final steps = _asksWho ? 4 : 3;
+    final filled = switch (_step) {
+      _Step.dates => 1,
+      _Step.guests => 2,
+      _Step.who => 3,
+      _Step.review => steps,
+      _ => 0,
+    };
 
     return PopScope(
       canPop: _step == _Step.dates || _step == _Step.done,
@@ -278,6 +344,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                 : _receipt!.awaitingSuppliers > 0
                     ? BookingAwaitingSuppliersView(
                         receipt: _receipt!,
+                        notice: _guestNotice,
                         onViewBooking: () => context.go(RouteNames.tickets),
                         onBackHome: () => context.go(RouteNames.home),
                       )
@@ -285,12 +352,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                         ? BookingRequestSentView(
                             selection: _selection,
                             receipt: _receipt!,
+                            notice: _guestNotice,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
                           )
                         : BookingConfirmedView(
                             selection: _selection,
                             receipt: _receipt!,
+                            notice: _guestNotice,
                             onViewTicket: () => context.go(RouteNames.tickets),
                             onMessageOwner: _messageOwner,
                           ),
@@ -306,18 +375,11 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                     leadingLabel:
                         _step == _Step.dates ? l10n.bookClose : l10n.bookBack,
                     onLeading: _back,
-                    counter: switch (_step) {
-                      _Step.dates => l10n.bookStepCounter(1, 3),
-                      _Step.guests => l10n.bookStepCounter(2, 3),
-                      _Step.review => l10n.bookStepCounter(3, 3),
-                      _ => null,
-                    },
-                    filled: switch (_step) {
-                      _Step.dates => 1,
-                      _Step.guests => 2,
-                      _Step.review => 3,
-                      _ => 0,
-                    },
+                    counter: filled == 0
+                        ? null
+                        : l10n.bookStepCounter(filled, steps),
+                    filled: filled,
+                    steps: steps,
                     title2: _step == _Step.review ? l10n.bookReviewTitle : null,
                   ),
                   Expanded(child: _body(l10n, locale)),
@@ -328,6 +390,17 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         ),
       ),
     );
+  }
+
+  Widget? get _guestNotice {
+    final receipt = _receipt;
+    if (receipt == null) return null;
+    final notices = [
+      if (_guestList.isNotEmpty) UnsavedGuestsNotice(bookingId: receipt.id),
+      if (_asksWho && _visibility.isPublic)
+        UnsavedVisibilityNotice(bookingId: receipt.id),
+    ];
+    return notices.isEmpty ? null : Column(children: notices);
   }
 
   Widget _body(AppLocalizations l10n, String locale) {
@@ -387,10 +460,28 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               hint: l10n.bookNotesHint,
               onChanged: (v) => _selection = _selection.copyWith(notes: v),
             ),
+            const SizedBox(height: 24),
+            _GuestListTile(count: _guestList.length, onTap: _openGuestList),
+            if (_listTooLong) ...[
+              const SizedBox(height: 12),
+              _Notice(text: l10n.guestsOverBooked(_guestList.length)),
+            ],
           ],
+        ),
+      _Step.who => WhoCanComeStep(
+          visibility: _visibility,
+          room: _room,
+          listed: _guestList.length,
+          onChanged: (v) => setState(() => _visibility = v),
         ),
       _Step.review => _Review(
           selection: _selection,
+          who: !_asksWho
+              ? null
+              : _visibility.isPublic
+                  ? l10n.whoPublicValue(_visibility.openSpots)
+                  : l10n.whoPrivate,
+          onEditWho: () => _go(_Step.who),
           pricing: _pricing,
           loading: _priceLoading,
           error: _priceError,
@@ -438,7 +529,17 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           subtitle: l10n.guestsCount(_selection.guests),
           button: _PillButton(
             label: l10n.bookNext,
-            onTap: () => _go(_Step.review),
+            onTap: _listTooLong
+                ? null
+                : () => _go(_asksWho ? _Step.who : _Step.review),
+          ),
+        ),
+      _Step.who => _SummaryRow(
+          title: _visibility.isPublic ? l10n.whoPublic : l10n.whoPrivate,
+          subtitle: l10n.guestsCount(_selection.guests),
+          button: _PillButton(
+            label: l10n.bookNext,
+            onTap: _visibility.fits(_room) ? () => _go(_Step.review) : null,
           ),
         ),
       _Step.review => wide(
@@ -481,6 +582,7 @@ class _Header extends StatelessWidget {
     required this.leadingLabel,
     required this.onLeading,
     required this.filled,
+    required this.steps,
     this.counter,
     this.title2,
   });
@@ -492,6 +594,7 @@ class _Header extends StatelessWidget {
   final VoidCallback onLeading;
   final String? counter;
   final int filled;
+  final int steps;
 
   @override
   Widget build(BuildContext context) {
@@ -537,7 +640,7 @@ class _Header extends StatelessWidget {
               padding: const EdgeInsets.only(left: 12, top: 4),
               child: Row(
                 children: [
-                  for (var i = 0; i < 3; i++) ...[
+                  for (var i = 0; i < steps; i++) ...[
                     if (i > 0) const SizedBox(width: 6),
                     Expanded(
                       child: Container(
@@ -856,6 +959,60 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
+/// Opens the guest list, and says how many are on it.
+class _GuestListTile extends StatelessWidget {
+  const _GuestListTile({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: AppRadius.brCard,
+      child: InkWell(
+        key: const Key('booking-guest-list'),
+        borderRadius: AppRadius.brCard,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.brCard,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.person_add_alt_1_outlined, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.guestsTitle, style: AppTypography.display()),
+                    Text(
+                      count == 0
+                          ? l10n.guestsOptional
+                          : l10n.guestsAdded(count),
+                      style: AppTypography.body(),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Notice extends StatelessWidget {
   const _Notice({required this.text});
 
@@ -952,7 +1109,9 @@ class _Review extends StatelessWidget {
     required this.formatter,
     required this.onEditDate,
     required this.onEditGuests,
+    required this.onEditWho,
     required this.onVoucher,
+    this.who,
     this.cancellation,
   });
 
@@ -964,7 +1123,11 @@ class _Review extends StatelessWidget {
   final MoneyFormatter formatter;
   final VoidCallback onEditDate;
   final VoidCallback onEditGuests;
+  final VoidCallback onEditWho;
   final VoidCallback onVoucher;
+
+  /// Who can come; null while that isn't asked.
+  final String? who;
 
   /// The venue's own cancellation terms (mobile#502), when known.
   final CancellationTerms? cancellation;
@@ -1019,6 +1182,14 @@ class _Review extends StatelessWidget {
                 value: '${selection.guests}',
                 onEdit: onEditGuests,
               ),
+              if (who != null) ...[
+                const SizedBox(height: 4),
+                _EditRow(
+                  label: l10n.whoLabel,
+                  value: who!,
+                  onEdit: onEditWho,
+                ),
+              ],
             ],
           ),
         ),
@@ -1169,17 +1340,27 @@ class _EditRow extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: AppTypography.body()),
-            Row(
-              children: [
-                Text(value, style: AppTypography.display(size: 14)),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.edit_outlined,
-                  size: 14,
-                  color: AppColors.textMuted,
-                ),
-              ],
+            Flexible(child: Text(label, style: AppTypography.body())),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: AppTypography.display(size: 14),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.edit_outlined,
+                    size: 14,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

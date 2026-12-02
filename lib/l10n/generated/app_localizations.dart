@@ -7048,6 +7048,12 @@ abstract class AppLocalizations {
   /// **'Open tickets'**
   String get calendarOpenTickets;
 
+  /// No description provided for @calendarOpenEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open event'**
+  String get calendarOpenEvent;
+
   /// No description provided for @calendarManageOnWeb.
   ///
   /// In en, this message translates to:
@@ -14769,6 +14775,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{and 1 more package is waiting} other{and {count} more packages are waiting}}'**
   String pkgHomeMore(int count);
+
+  /// No description provided for @guestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest list'**
+  String get guestsTitle;
+
+  /// No description provided for @guestsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guests'**
+  String get guestsYours;
+
+  /// No description provided for @guestsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {capacity}'**
+  String guestsOf(int count, int capacity);
+
+  /// No description provided for @guestsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a guest'**
+  String get guestsAdd;
+
+  /// No description provided for @guestsAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and add another'**
+  String get guestsAddAnother;
+
+  /// No description provided for @guestsFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get guestsFirstName;
+
+  /// No description provided for @guestsLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get guestsLastName;
+
+  /// No description provided for @guestsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get guestsEmail;
+
+  /// No description provided for @guestsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get guestsNameRequired;
+
+  /// No description provided for @guestsEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get guestsEmailInvalid;
+
+  /// No description provided for @guestsEmailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already on your list'**
+  String get guestsEmailTaken;
+
+  /// No description provided for @guestsAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add this guest. Try again.'**
+  String get guestsAddFailed;
+
+  /// No description provided for @guestsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String guestsRemove(String name);
+
+  /// No description provided for @guestsRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t remove this guest. Try again.'**
+  String get guestsRemoveFailed;
+
+  /// No description provided for @guestsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the guest list'**
+  String get guestsLoadFailed;
+
+  /// No description provided for @guestsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This guest list is closed and can\'t be changed.'**
+  String get guestsLocked;
+
+  /// No description provided for @guestsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the list'**
+  String get guestsClose;
+
+  /// No description provided for @guestsCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host sees who is coming once you close it.'**
+  String get guestsCloseHint;
+
+  /// No description provided for @guestsCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the guest list?'**
+  String get guestsCloseTitle;
+
+  /// No description provided for @guestsCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.'**
+  String get guestsCloseBody;
+
+  /// No description provided for @guestsReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the list'**
+  String get guestsReopen;
+
+  /// No description provided for @guestsReopenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host stops seeing the names until you close it again.'**
+  String get guestsReopenHint;
+
+  /// No description provided for @guestsReopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the guest list?'**
+  String get guestsReopenTitle;
+
+  /// No description provided for @guestsReopenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add and remove guests again. The host won\'t see the names until you close it.'**
+  String get guestsReopenBody;
+
+  /// No description provided for @guestsLockedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'This guest list is closed. The host can see the names.'**
+  String get guestsLockedByYou;
+
+  /// No description provided for @guestsLockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t change the guest list. Try again.'**
+  String get guestsLockFailed;
+
+  /// No description provided for @guestsSaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all your guests before you close the list.'**
+  String get guestsSaveFirst;
+
+  /// No description provided for @guestsHostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get guestsHostTitle;
+
+  /// No description provided for @guestsHostOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest list is still open. You\'ll see the names once it is closed.'**
+  String get guestsHostOpen;
+
+  /// No description provided for @guestsCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get guestsCheckedIn;
+
+  /// No description provided for @guestsComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming'**
+  String get guestsComing;
+
+  /// No description provided for @guestsNotComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not coming'**
+  String get guestsNotComing;
+
+  /// No description provided for @guestsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your list is full: you booked for {capacity, plural, =1{1 guest} other{{capacity} guests}}.'**
+  String guestsFull(int capacity);
+
+  /// No description provided for @guestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No guests added yet'**
+  String get guestsEmpty;
+
+  /// No description provided for @guestsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. You can do this later.'**
+  String get guestsOptional;
+
+  /// No description provided for @guestsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 guest added} other{{count} guests added}}'**
+  String guestsAdded(int count);
+
+  /// No description provided for @guestsOverBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guest list has {count, plural, =1{1 person} other{{count} people}}. Remove some, or book for more guests.'**
+  String guestsOverBooked(int count);
+
+  /// No description provided for @guestsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving your guest list'**
+  String get guestsSaving;
+
+  /// No description provided for @guestsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 guest isn\'t saved yet} other{{count} guests aren\'t saved yet}}'**
+  String guestsNotSaved(int count);
+
+  /// No description provided for @whoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come?'**
+  String get whoTitle;
+
+  /// No description provided for @whoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come'**
+  String get whoLabel;
+
+  /// No description provided for @whoPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get whoPrivate;
+
+  /// No description provided for @whoPrivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the people you add can see it.'**
+  String get whoPrivateBody;
+
+  /// No description provided for @whoPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get whoPublic;
+
+  /// No description provided for @whoPublicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on FoxPassport will be able to find it and join for free.'**
+  String get whoPublicBody;
+
+  /// No description provided for @whoPublicValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Public, 1 open spot} other{Public, {count} open spots}}'**
+  String whoPublicValue(int count);
+
+  /// No description provided for @whoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Event name'**
+  String get whoName;
+
+  /// No description provided for @whoAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get whoAbout;
+
+  /// No description provided for @whoSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Open spots'**
+  String get whoSpots;
+
+  /// No description provided for @whoSpotsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {room}'**
+  String whoSpotsUpTo(int room);
+
+  /// No description provided for @whoSpotsUpToListed.
+  ///
+  /// In en, this message translates to:
+  /// **'{listed, plural, =1{Up to {room}. Your listed guest keeps a place.} other{Up to {room}. Your {listed} listed guests keep theirs.}}'**
+  String whoSpotsUpToListed(int room, int listed);
+
+  /// No description provided for @whoFewerSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer open spots'**
+  String get whoFewerSpots;
+
+  /// No description provided for @whoMoreSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'More open spots'**
+  String get whoMoreSpots;
+
+  /// No description provided for @whoTooManySpots.
+  ///
+  /// In en, this message translates to:
+  /// **'{room, plural, =1{Only 1 place is free. Lower the open spots, or book for more guests.} other{Only {room} places are free. Lower the open spots, or book for more guests.}}'**
+  String whoTooManySpots(int room);
+
+  /// No description provided for @whoNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guest list takes every place. Remove someone, or book for more guests.'**
+  String get whoNoRoom;
+
+  /// No description provided for @whoSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving who can come'**
+  String get whoSaving;
+
+  /// No description provided for @whoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is still private: we couldn\'t save who can come'**
+  String get whoNotSaved;
 }
 
 class _AppLocalizationsDelegate

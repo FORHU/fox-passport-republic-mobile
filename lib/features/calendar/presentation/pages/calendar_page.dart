@@ -7,12 +7,14 @@ import 'package:flutter_template/features/calendar/presentation/widgets/venue_ho
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/calendar/calendar_entry.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 /// Calendar: everything the person booked, hosts, organizes or supplies, in
@@ -750,6 +752,16 @@ class _EntryTile extends StatelessWidget {
                       onOpenTickets();
                     },
                     child: Text(l10n.calendarOpenTickets),
+                  )
+                else if (entry.hostedEventId case final eventId?)
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(sheet);
+                      unawaited(
+                        context.push(RouteNames.bookedEvent(eventId)),
+                      );
+                    },
+                    child: Text(l10n.calendarOpenEvent),
                   )
                 else
                   Text(

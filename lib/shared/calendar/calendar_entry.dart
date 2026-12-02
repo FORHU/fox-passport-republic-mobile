@@ -117,6 +117,17 @@ class CalendarEntry extends Equatable {
   /// For a booking at the viewer's venue: where it stands with the venue.
   final VenueHold? hold;
 
+  /// The event the viewer hosts, as the API names it (`event:<id>`); null for
+  /// anything else.
+  String? get hostedEventId {
+    const prefix = 'event:';
+    return role == CalendarRole.host &&
+            id.startsWith(prefix) &&
+            id.length > prefix.length
+        ? id.substring(prefix.length)
+        : null;
+  }
+
   /// A day a venue's owner closed, not a booking.
   bool get isBlock => kind == 'block';
 
