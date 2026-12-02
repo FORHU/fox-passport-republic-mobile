@@ -14,6 +14,10 @@ class PublicEvent {
     this.joined = false,
     this.ticketCode,
     this.address,
+    this.isPublic = true,
+    this.askedToStay = false,
+    this.stays,
+    this.houseRules,
   });
 
   factory PublicEvent.fromJson(Map<String, dynamic> json) {
@@ -37,6 +41,10 @@ class PublicEvent {
       joined: json['joined'] == true,
       ticketCode: text(json['ticketCode']),
       address: text(json['address']),
+      isPublic: json['isPublic'] != false,
+      askedToStay: json['askedToStay'] == true,
+      stays: json['stays'] is bool ? json['stays'] as bool : null,
+      houseRules: text(json['houseRules']),
     );
   }
 
@@ -58,6 +66,18 @@ class PublicEvent {
 
   /// The full address, only once they joined.
   final String? address;
+
+  /// Still public; false once the citizen who booked made it private.
+  final bool isPublic;
+
+  /// Asked whether they still go after it turned private, no answer yet.
+  final bool askedToStay;
+
+  /// Their answer once given: true = still going.
+  final bool? stays;
+
+  /// House rules agreed with the venue owner, if any.
+  final String? houseRules;
 
   bool get isFull => spotsLeft < 1;
 

@@ -25,7 +25,8 @@ class UserNotification extends Equatable {
       message: (json['message'] ?? '').toString(),
       createdAt: createdAt.toLocal(),
       isRead: json['isRead'] == true,
-      link: _linkOf(json['metadata']) ??
+      link: _publicEventLinkOf(json['type'], json['metadata']) ??
+          _linkOf(json['metadata']) ??
           _postLinkOf(json['type'], json['metadata']),
       eventTemplateId: _waitlistTemplateOf(json['type'], json['metadata']),
     );
@@ -69,6 +70,19 @@ class UserNotification extends Equatable {
       queryParameters: {'postId': postId, if (about) 'comments': '1'},
     ).toString();
   }
+
+  /// A public event someone joined turned private (api#577): open it, where
+  /// they say whether they still go.
+  static String? _publicEventLinkOf(Object? type, Object? metadata) {
+    if (type != publicEventPrivateType || metadata is! Map) return null;
+    final id = metadata['bookingId'];
+    return id is String && id.isNotEmpty
+        ? '/free-events/${Uri.encodeComponent(id)}'
+        : null;
+  }
+
+  /// The `type` of that notification.
+  static const publicEventPrivateType = 'PUBLIC_EVENT_TURNED_PRIVATE';
 
   static String? _linkOf(Object? metadata) {
     final link = metadata is Map ? metadata['link'] : null;

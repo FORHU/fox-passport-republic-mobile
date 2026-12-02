@@ -15303,6 +15303,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This event isn\'t available any more.'**
   String get publicEventGone;
+
+  /// No description provided for @peoplePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get peoplePublic;
+
+  /// No description provided for @peoplePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get peoplePrivate;
+
+  /// No description provided for @peopleSpotsTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{taken} of {total} open spots taken'**
+  String peopleSpotsTaken(int taken, int total);
+
+  /// No description provided for @peopleMakePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Make private'**
+  String get peopleMakePrivate;
+
+  /// No description provided for @peopleMakePrivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this event private?'**
+  String get peopleMakePrivateTitle;
+
+  /// No description provided for @peopleMakePrivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will no longer show in free events, and nobody new can join.'**
+  String get peopleMakePrivateBody;
+
+  /// No description provided for @peopleMakePrivateAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody has joined yet.} =1{We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.} other{We\'ll tell the {count} people who joined and ask if they still want to come. Their spots are held until they answer.}}'**
+  String peopleMakePrivateAsk(int count);
+
+  /// No description provided for @peopleKeepPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep public'**
+  String get peopleKeepPublic;
+
+  /// No description provided for @peopleMadePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is private now.'**
+  String get peopleMadePrivate;
+
+  /// No description provided for @peopleChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change who can come. Try again.'**
+  String get peopleChangeFailed;
+
+  /// No description provided for @peoplePrivateAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nobody new can join. We asked the 1 person who joined.} other{Nobody new can join. We asked the {count} who joined.}}'**
+  String peoplePrivateAsked(int count);
+
+  /// No description provided for @peopleJoinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People who joined'**
+  String get peopleJoinedTitle;
+
+  /// No description provided for @peopleStaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Staying'**
+  String get peopleStaying;
+
+  /// No description provided for @peopleNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get peopleNoAnswer;
+
+  /// No description provided for @peopleJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get peopleJoined;
+
+  /// No description provided for @publicEventStillGoingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you still want to come?'**
+  String get publicEventStillGoingTitle;
+
+  /// No description provided for @publicEventStillGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This event is now private. Nobody new can join, but you still have a spot. If you don\'t answer, you keep it.'**
+  String get publicEventStillGoingBody;
+
+  /// No description provided for @publicEventKeepSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my spot'**
+  String get publicEventKeepSpot;
+
+  /// No description provided for @publicEventLeaveEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave event'**
+  String get publicEventLeaveEvent;
+
+  /// No description provided for @publicEventStaying.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re still going. Your ticket works as before.'**
+  String get publicEventStaying;
+
+  /// No description provided for @publicEventNowPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'This event is now private. Your spot is still yours.'**
+  String get publicEventNowPrivate;
+
+  /// No description provided for @publicEventHouseRules.
+  ///
+  /// In en, this message translates to:
+  /// **'House rules'**
+  String get publicEventHouseRules;
 }
 
 class _AppLocalizationsDelegate

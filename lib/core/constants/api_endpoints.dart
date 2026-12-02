@@ -233,6 +233,7 @@ class ApiEndpoints {
   static String publicEvent(String id) =>
       '/bookings/public/${Uri.encodeComponent(id)}';
   static String publicEventJoin(String id) => '${publicEvent(id)}/join';
+  static String publicEventAnswer(String id) => '${publicEvent(id)}/answer';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';

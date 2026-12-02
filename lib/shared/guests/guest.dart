@@ -22,6 +22,9 @@ class Guest extends Equatable {
     this.email,
     this.answer = GuestAnswer.pending,
     this.checkedIn = false,
+    this.joinedAt,
+    this.askedToStay = false,
+    this.stays,
   });
 
   factory Guest.fromJson(Map<String, dynamic> json) {
@@ -33,6 +36,11 @@ class Guest extends Equatable {
       email: email == null || email.isEmpty ? null : email,
       answer: GuestAnswer.parse(json['inviteStatus']),
       checkedIn: json['checkedIn'] == true,
+      joinedAt: DateTime.tryParse('${json['joinedAt']}')?.toLocal(),
+      askedToStay: json['askedToStayAt'] != null,
+      stays: json['staysAfterPrivate'] is bool
+          ? json['staysAfterPrivate'] as bool
+          : null,
     );
   }
 
@@ -42,6 +50,18 @@ class Guest extends Equatable {
   final String? email;
   final GuestAnswer answer;
   final bool checkedIn;
+
+  /// When they joined from the public list (api#566); null for everyone the
+  /// citizen who booked added.
+  final DateTime? joinedAt;
+
+  /// Asked whether they still go after the event turned private (api#577).
+  final bool askedToStay;
+
+  /// Their answer: true = still going; null = no answer yet.
+  final bool? stays;
+
+  bool get joined => joinedAt != null;
 
   String get name => '$firstName $lastName'.trim();
 
@@ -64,8 +84,17 @@ class Guest extends Equatable {
       };
 
   @override
-  List<Object?> get props =>
-      [id, firstName, lastName, email, answer, checkedIn];
+  List<Object?> get props => [
+        id,
+        firstName,
+        lastName,
+        email,
+        answer,
+        checkedIn,
+        joinedAt,
+        askedToStay,
+        stays,
+      ];
 }
 
 /// A booking's guest list as the server has it.

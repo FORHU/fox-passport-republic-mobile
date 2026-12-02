@@ -43,6 +43,11 @@ class PublicEventsRepository {
     await _api.delete(ApiEndpoints.publicEventJoin(id));
   }
 
+  /// Still going after it turned private, or not (api#577).
+  Future<void> answer(String id, {required bool stay}) async {
+    await _api.post(ApiEndpoints.publicEventAnswer(id), {'stay': stay});
+  }
+
   static PublicEvent _event(Object? body) {
     final data = body is Map ? body['data'] : null;
     if (data is! Map) {
@@ -96,6 +101,19 @@ class PublicEventActions {
   Future<String?> leave(String id) async {
     try {
       await _ref.read(publicEventsRepositoryProvider).leave(id);
+      _refresh(id);
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    } on Object {
+      return '';
+    }
+  }
+
+  /// null when answered, or the reason it couldn't be.
+  Future<String?> answer(String id, {required bool stay}) async {
+    try {
+      await _ref.read(publicEventsRepositoryProvider).answer(id, stay: stay);
       _refresh(id);
       return null;
     } on AppException catch (e) {
