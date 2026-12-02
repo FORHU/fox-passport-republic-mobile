@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/roles/domain/provider_application.dart';
 import 'package:flutter_template/features/roles/domain/role_application.dart';
+import 'package:flutter_template/features/roles/presentation/controllers/provider_application_controller.dart';
 import 'package:flutter_template/features/roles/presentation/controllers/role_application_controller.dart';
 import 'package:flutter_template/features/roles/presentation/pages/role_application_page.dart'
     show specializationLabel;
 import 'package:flutter_template/features/roles/presentation/widgets/apply_wizard.dart';
 import 'package:flutter_template/features/roles/presentation/widgets/document_row.dart';
+import 'package:flutter_template/features/roles/presentation/widgets/experience_field.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/roles/role_catalog.dart';
@@ -71,20 +77,24 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
     });
   }
 
-  bool _aboutDone(RoleApplicationDraft d) {
+  bool _aboutDone(RoleApplicationState state) {
+    final d = state.draft;
     if (_isVenue) {
       return d.businessName.trim().isNotEmpty &&
           d.contactNumber.trim().isNotEmpty &&
           d.address.trim().isNotEmpty &&
-          d.tinNumber.isNotEmpty;
+          state.tinFits;
     }
     final placed = d.bio.trim().isNotEmpty &&
         d.city.trim().isNotEmpty &&
         d.country.trim().isNotEmpty;
-    if (_isCoordinator) return placed && d.years != null;
+    if (_isCoordinator) {
+      return placed && d.years != null && d.experienceProblem == null;
+    }
     return placed &&
         d.portfolioProblem == null &&
-        (d.experience.trim().isEmpty || d.years != null);
+        (d.experience.trim().isEmpty || d.years != null) &&
+        d.experienceProblem == null;
   }
 
   @override
@@ -116,8 +126,30 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
 
   // ------------------------------------------------------------- intro
 
+  /// Sends someone who isn't a Provider yet to the Provider application with
+  /// Event coordinators already picked (api#527), as the web does; picking it
+  /// there asks for the background clearance.
+  void _applyAsProvider() {
+    const slug = ProviderApplicationDraft.coordinatorSpecialty;
+    if (!ref
+        .read(providerApplicationProvider)
+        .draft
+        .specializations
+        .contains(slug)) {
+      ref.read(providerApplicationProvider.notifier).toggle(slug);
+    }
+    context.pushReplacement(RouteNames.roleApply('providerFoxer'));
+  }
+
   Widget _intro(BuildContext context) {
     final l10n = context.l10n;
+    // Event coordination is a Provider specialty (api#527): someone who is
+    // not a Provider yet applies through the Provider application.
+    final needsProvider = _isCoordinator &&
+        !ref.watch(
+          authControllerProvider
+              .select((s) => s.user?.hasRole('providerFoxer') ?? false),
+        );
     final docsHint = _isCoordinator
         ? l10n.roleWizCoordDocsHint
         : _isEvent
@@ -125,7 +157,10 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
             : l10n.provApplyStepDocumentsHint;
     return ApplyIntro(
       top: _isCoordinator ? const ApplyRoleSwitch(current: 'organizer') : null,
-      eyebrow: roleTitleFor(_role) ?? '',
+      // Event coordination is applied for from the Provider Foxer path
+      // (mobile#526), so its intro keeps the Provider Foxer eyebrow.
+      eyebrow:
+          _isCoordinator ? l10n.provApplyEyebrow : roleTitleFor(_role) ?? '',
       eyebrowColor: _isVenue
           ? AppColors.roleVenue
           : _isEvent
@@ -140,7 +175,9 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
           ? l10n.roleWizVenueIntroBody
           : _isEvent
               ? l10n.roleWizEventIntroBody
-              : l10n.roleWizCoordIntroBody,
+              : needsProvider
+                  ? l10n.roleWizCoordNeedsProviderBody
+                  : l10n.roleWizCoordIntroBody,
       steps: [
         if (_isVenue)
           (l10n.provApplyStepBusiness, l10n.roleWizVenueAboutHint)
@@ -158,7 +195,7 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
       ],
       duration: l10n.roleWizDuration,
       onClose: _leave,
-      onStart: () => _go(_Step.about),
+      onStart: needsProvider ? _applyAsProvider : () => _go(_Step.about),
     );
   }
 
@@ -169,7 +206,6 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
     final state = ref.watch(roleApplicationProvider(_role));
     final d = state.draft;
     final c = _controller;
-    final yearsBad = d.experience.trim().isNotEmpty && d.years == null;
 
     Widget text(
       String label,
@@ -183,6 +219,7 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
       Key? key,
       Widget? suffix,
       String? note,
+      String? prefix,
     }) =>
         ApplyField(
           label: label,
@@ -200,6 +237,7 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
             decoration: InputDecoration(
               errorText: error,
               errorMaxLines: 2,
+              prefixText: prefix,
               suffixIcon: suffix,
               helperText: note,
               helperMaxLines: 3,
@@ -222,11 +260,41 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
           d.businessName,
           (v) => c.edit((x) => x.copyWith(businessName: v)),
         ),
+        // One country, before the fields that follow it, as the web has it
+        // (app#330): the contact number takes its calling code (mobile#537)
+        // and the tax number its formats (mobile#529).
+        if (state.taxCountries.isNotEmpty)
+          ApplyField(
+            label: l10n.onboardingCountry,
+            help: l10n.roleApplyCountryHelp,
+            child: DropdownButtonFormField<String>(
+              key: const Key('tax-country'),
+              initialValue:
+                  state.taxCountries.any((x) => x.code == d.tinCountry)
+                      ? d.tinCountry
+                      : null,
+              isExpanded: true,
+              items: [
+                for (final country in state.taxCountries)
+                  DropdownMenuItem(
+                    value: country.code,
+                    child: Text(country.name, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (code) {
+                if (code != null) unawaited(c.setTinCountry(code));
+              },
+            ),
+          ),
         text(
           l10n.roleApplyContact,
           d.contactNumber,
           (v) => c.edit((x) => x.copyWith(contactNumber: v)),
+          key: const Key('contact-number'),
           keyboard: TextInputType.phone,
+          prefix: d.phoneCode.isEmpty || d.contactNumber.trim().startsWith('+')
+              ? null
+              : '+${d.phoneCode} ',
         ),
         text(
           l10n.roleApplyAddress,
@@ -240,16 +308,26 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
           lines: 3,
         ),
         text(
-          l10n.roleApplyTinRequired,
+          switch (state.tinFormats?.label) {
+            final name? when name.isNotEmpty => l10n.roleApplyTaxIdNamed(name),
+            _ => l10n.roleApplyTaxId,
+          },
           d.tinNumber,
-          (v) => c.edit(
-            (x) => x.copyWith(tinNumber: RoleApplicationDraft.digits(v, 9)),
-          ),
-          keyboard: TextInputType.number,
-          formatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(9),
-          ],
+          (v) => c.edit((x) => x.copyWith(tinNumber: v)),
+          key: const Key('tax-id'),
+          formatters: [LengthLimitingTextInputFormatter(32)],
+          help: switch (state.tinFormats?.example) {
+            final example? when example.isNotEmpty =>
+              l10n.roleApplyTaxIdExample(example),
+            _ => null,
+          },
+          error: d.tinNumber.trim().isNotEmpty && !state.tinFits
+              ? switch (state.tinFormats?.example) {
+                  final example? when example.isNotEmpty =>
+                    l10n.roleApplyTaxIdInvalid(example),
+                  _ => l10n.roleApplyTaxIdInvalidAny,
+                }
+              : null,
         ),
       ] else ...[
         text(
@@ -296,16 +374,20 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
           d.country,
           (v) => c.edit((x) => x.copyWith(country: v)),
         ),
-        text(
-          _isCoordinator ? l10n.provApplyYears : l10n.roleWizYearsOptional,
-          d.experience,
-          (v) => c.edit((x) => x.copyWith(experience: v)),
-          keyboard: TextInputType.number,
-          formatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(3),
-          ],
-          error: yearsBad ? l10n.provApplyYearsInvalid : null,
+        // Up to 30, or a CV-backed claim up to 50 (mobile#535). The CV is
+        // the application's portfolio file.
+        ApplyYearsOfExperience(
+          label:
+              _isCoordinator ? l10n.provApplyYears : l10n.roleWizYearsOptional,
+          experience: d.experience,
+          claiming: d.claimingExperience,
+          cv: d.portfolioFile,
+          onExperienceChanged: (v) => c.edit((x) => x.copyWith(experience: v)),
+          onClaimingChanged: (v) =>
+              c.edit((x) => x.copyWith(claimingExperience: v)),
+          onCvPicked: (p) => c.edit((x) => x.copyWith(portfolioFile: p)),
+          onCvRemoved: () =>
+              c.edit((x) => x.copyWith(clearPortfolioFile: true)),
         ),
         if (_isEvent)
           text(
@@ -333,7 +415,7 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
       footer: [
         AppButton(
           label: l10n.provApplyNextCategories,
-          onPressed: _aboutDone(d) ? () => _go(_Step.categories) : null,
+          onPressed: _aboutDone(state) ? () => _go(_Step.categories) : null,
         ),
       ],
       children: children,
@@ -412,21 +494,27 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
       ],
       children: [
         ApplyTitle(l10n.provApplyDocumentsTitle, l10n.provApplyDocumentsBody),
-        for (final doc in d.requiredDocuments)
+        for (final doc in d.askedDocuments)
           DocumentRow(
             boxed: true,
+            optional: !d.requiredDocuments.contains(doc),
             label: applyDocumentLabel(l10n, doc),
+            note: applyDocumentNote(l10n, doc),
             photo: d.documents[doc],
             frontCamera: doc == KycDocument.selfie,
             onPicked: (p) => c.setDocument(doc, p),
             onRemove: () => c.removeDocument(doc),
           ),
+        // The same file is the CV behind a claim of more than 30 years
+        // (mobile#535); then it's required and named as the CV.
         if (_isEvent)
           DocumentRow(
             boxed: true,
-            optional: true,
+            optional: !d.claimingExperience,
             document: true,
-            label: l10n.roleWizPortfolioFile,
+            label: d.claimingExperience
+                ? l10n.expClaimCvLabel
+                : l10n.roleWizPortfolioFile,
             photo: d.portfolioFile,
             onPicked: (p) => c.edit((x) => x.copyWith(portfolioFile: p)),
             onRemove: () => c.edit((x) => x.copyWith(clearPortfolioFile: true)),
@@ -447,7 +535,12 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
         ? [d.contactNumber.trim(), d.address.trim()].join(' · ')
         : [
             d.location,
-            if (years != null) l10n.provApplyYearsCount(years),
+            if (years != null)
+              experienceReviewLabel(
+                l10n,
+                years,
+                claiming: d.claimingExperience,
+              ),
           ].join(' · ');
     return ApplyScreen(
       header: ApplyTitleHeader(title: l10n.provApplyReview, onBack: _back),
@@ -502,7 +595,11 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
         ApplyReviewSection(
           title: l10n.provApplyDocumentsSection,
           onEdit: () => _go(_Step.documents),
-          children: [ApplyAllDocuments(count: d.requiredDocuments.length)],
+          children: [
+            ApplyAllDocuments(
+              count: d.askedDocuments.where(d.documents.containsKey).length,
+            ),
+          ],
         ),
         ApplyAgreement(
           agreed: _agreed,

@@ -9,7 +9,15 @@ import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 
 /// The steps of the studio, in order.
-enum StudioStep { basics, location, photos, details, pricing, review }
+enum StudioStep {
+  basics,
+  location,
+  photos,
+  details,
+  pricing,
+  availability,
+  review,
+}
 
 /// Which of [VenueDraft.missing]'s keys each step is responsible for. A step
 /// not listed here asks for nothing.
@@ -28,7 +36,8 @@ class VenueStudioState {
     this.loading = false,
     this.loadFailed = false,
     this.saving = false,
-    this.uploading = false,
+    this.pendingPhotos = const [],
+    this.failedPhotos = 0,
     this.error,
     this.live = false,
     this.neighbours = const [],
@@ -40,9 +49,13 @@ class VenueStudioState {
     this.districts = const [],
     this.countryCode,
     this.stateCode,
+    this.bookedDays = const {},
+    this.savedClosedDays = const {},
+    this.daysFailed = false,
     this.locating = false,
     this.locateProblem,
     this.showErrors = false,
+    this.dirty = false,
   });
 
   final VenueDraft draft;
@@ -51,6 +64,12 @@ class VenueStudioState {
   /// True once the host tried to leave a step that is not complete, so its
   /// missing fields are flagged.
   final bool showErrors;
+
+  /// Changes not saved yet: leaving asks first (mobile#501).
+  final bool dirty;
+
+  /// The API needs a name to keep a draft.
+  bool get canSaveDraft => draft.name.trim().isNotEmpty;
 
   /// What the draft still lacks on [s], in the order the steps ask for it.
   List<String> missingIn(StudioStep s) {
@@ -65,7 +84,14 @@ class VenueStudioState {
   final bool loading;
   final bool loadFailed;
   final bool saving;
-  final bool uploading;
+
+  /// Photos chosen and still uploading, shown as previews until they land
+  /// (mobile#499).
+  final List<PickedPhoto> pendingPhotos;
+  bool get uploading => pendingPhotos.isNotEmpty;
+
+  /// How many of the last photos chosen did not upload.
+  final int failedPhotos;
 
   /// Why the last save or upload did not work, in words for the host.
   final String? error;
@@ -88,6 +114,14 @@ class VenueStudioState {
   final String? countryCode;
   final String? stateCode;
 
+  /// A saved venue's days citizens booked, and those it closed (mobile#506).
+  /// A new venue has none booked; its closed days are in the draft.
+  final Set<DateTime> bookedDays;
+  final Set<DateTime> savedClosedDays;
+
+  /// The last day could not be closed or opened.
+  final bool daysFailed;
+
   /// Finding the phone's position for the pin.
   final bool locating;
 
@@ -95,16 +129,15 @@ class VenueStudioState {
   final String? locateProblem;
 
   /// Names of the venues whose service area this one runs into.
-  List<String> get overlapping {
-    final ring = draft.boundary;
-    if (ring == null) return const [];
-    return [
-      for (final n in neighbours)
-        if (ringsOverlap(ring, n.ring)) n.name,
-    ];
-  }
+  ///
+  /// None now: a venue no longer draws an area, only drops its pin and picks
+  /// a coverage area (mobile#498), so venues no longer run into each other.
+  List<String> get overlapping => const [];
 
   bool get canSubmit => draft.readyToSubmit && overlapping.isEmpty;
+
+  /// The days the venue is closed: chosen in the draft while new, or saved.
+  Set<DateTime> get closedDays => {...draft.closedDays, ...savedClosedDays};
 
   VenueStudioState copyWith({
     VenueDraft? draft,
@@ -112,7 +145,8 @@ class VenueStudioState {
     bool? loading,
     bool? loadFailed,
     bool? saving,
-    bool? uploading,
+    List<PickedPhoto>? pendingPhotos,
+    int? failedPhotos,
     String? error,
     bool clearError = false,
     bool? live,
@@ -125,20 +159,28 @@ class VenueStudioState {
     List<String>? districts,
     String? countryCode,
     String? stateCode,
+    Set<DateTime>? bookedDays,
+    Set<DateTime>? savedClosedDays,
+    bool? daysFailed,
     bool clearStateCode = false,
     bool? locating,
     String? locateProblem,
     bool clearLocateProblem = false,
     bool? showErrors,
+    bool? dirty,
   }) =>
       VenueStudioState(
         showErrors: showErrors ?? this.showErrors,
+        // Any change to the draft is unsaved until saved; loading and saving
+        // say otherwise.
+        dirty: dirty ?? (draft != null || this.dirty),
         draft: draft ?? this.draft,
         step: step ?? this.step,
         loading: loading ?? this.loading,
         loadFailed: loadFailed ?? this.loadFailed,
         saving: saving ?? this.saving,
-        uploading: uploading ?? this.uploading,
+        pendingPhotos: pendingPhotos ?? this.pendingPhotos,
+        failedPhotos: failedPhotos ?? this.failedPhotos,
         error: clearError ? null : error ?? this.error,
         live: live ?? this.live,
         neighbours: neighbours ?? this.neighbours,
@@ -150,6 +192,9 @@ class VenueStudioState {
         districts: districts ?? this.districts,
         countryCode: countryCode ?? this.countryCode,
         stateCode: clearStateCode ? null : stateCode ?? this.stateCode,
+        bookedDays: bookedDays ?? this.bookedDays,
+        savedClosedDays: savedClosedDays ?? this.savedClosedDays,
+        daysFailed: daysFailed ?? this.daysFailed,
         locating: locating ?? this.locating,
         locateProblem:
             clearLocateProblem ? null : locateProblem ?? this.locateProblem,
@@ -176,6 +221,7 @@ class VenueStudioController extends Notifier<VenueStudioState> {
     // them.
     unawaited(_loadNeighbours());
     unawaited(_loadPolicies());
+    unawaited(_loadDays());
     final countries = _loadCountries();
     final id = venueId;
     if (id == null) return;
@@ -184,6 +230,7 @@ class VenueStudioController extends Notifier<VenueStudioState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         draft: detail.draft,
+        dirty: false,
         live: detail.isLive,
         loading: false,
       );
@@ -381,6 +428,67 @@ class VenueStudioController extends Notifier<VenueStudioState> {
     }
   }
 
+  /// A saved venue's booked and closed days, for its Availability step.
+  Future<void> _loadDays() async {
+    final id = venueId;
+    if (id == null) return;
+    try {
+      final days = await _repo.venueDays(id, _today());
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        bookedDays: days.booked,
+        savedClosedDays: days.closed,
+      );
+    } on Object {
+      // The calendar shows every day open; closing one still works.
+    }
+  }
+
+  static DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  /// Closes [day], or opens it again (mobile#506). A new venue keeps it in
+  /// the draft, sent when the venue is saved; a saved venue changes at once,
+  /// as the web's calendar does, so saving never replaces its closed days.
+  /// A past or booked day is left as it is.
+  Future<void> toggleDay(DateTime day) async {
+    final d = DateTime(day.year, day.month, day.day);
+    if (d.isBefore(_today()) || state.bookedDays.contains(d)) return;
+    final id = venueId;
+    if (id == null) {
+      final now = state.draft.closedDays;
+      edit(
+        (x) => x.copyWith(
+          closedDays: now.contains(d)
+              ? [
+                  for (final c in now)
+                    if (c != d) c,
+                ]
+              : ([...now, d]..sort()),
+        ),
+      );
+      return;
+    }
+    final closing = !state.savedClosedDays.contains(d);
+    final before = state.savedClosedDays;
+    state = state.copyWith(
+      savedClosedDays: closing ? {...before, d} : ({...before}..remove(d)),
+      daysFailed: false,
+    );
+    try {
+      if (closing) {
+        await _repo.blockDay(id, d);
+      } else {
+        await _repo.unblockDay(id, d);
+      }
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(savedClosedDays: before, daysFailed: true);
+    }
+  }
+
   void edit(VenueDraft Function(VenueDraft draft) change) {
     state = state.copyWith(draft: change(state.draft), clearError: true);
   }
@@ -414,30 +522,61 @@ class VenueStudioController extends Notifier<VenueStudioState> {
     if (i > 0) goTo(StudioStep.values[i - 1]);
   }
 
+  /// The most photos a venue keeps (the API refuses a sixth).
+  static const maxPhotos = 5;
+
+  /// How many more photos can be chosen now.
+  int get photoRoom =>
+      maxPhotos - state.draft.photos.length - state.pendingPhotos.length;
+
   /// Uploads a photo and adds it, up to five.
-  Future<void> addPhoto(PickedPhoto photo) async {
-    if (state.draft.photos.length >= 5) return;
-    state = state.copyWith(uploading: true, clearError: true);
-    try {
-      final uploaded = await _repo.uploadVenuePhoto(photo);
-      if (!ref.mounted) return;
+  Future<void> addPhoto(PickedPhoto photo) => addPhotos([photo]);
+
+  /// Uploads several photos chosen at once (mobile#499), in the order chosen
+  /// so the first stays the cover, and adds each as it lands. One that fails
+  /// is left out and said; the rest still go in. Up to five in all.
+  Future<void> addPhotos(List<PickedPhoto> photos) async {
+    final batch = photos.take(photoRoom).toList();
+    if (batch.isEmpty) return;
+    state = state.copyWith(
+      pendingPhotos: [...state.pendingPhotos, ...batch],
+      failedPhotos: 0,
+      clearError: true,
+    );
+    var failed = 0;
+    String? why;
+    for (final photo in batch) {
+      try {
+        final uploaded = await _repo.uploadVenuePhoto(photo);
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          pendingPhotos: _without(photo),
+          draft: state.draft.copyWith(
+            photos: [...state.draft.photos, uploaded],
+          ),
+        );
+      } on Object catch (e) {
+        // Say why when the server did: a storage problem looks the same as a
+        // bad photo otherwise.
+        if (!ref.mounted) return;
+        failed++;
+        why ??= e is AppException ? e.message : null;
+        state = state.copyWith(pendingPhotos: _without(photo));
+      }
+    }
+    if (failed > 0) {
       state = state.copyWith(
-        uploading: false,
-        draft: state.draft.copyWith(
-          photos: [...state.draft.photos, uploaded],
-        ),
-      );
-    } on Object catch (e) {
-      // Say why when the server did: a storage problem looks the same as a
-      // bad photo otherwise.
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        uploading: false,
         error: 'photo',
-        errorDetail: e is AppException ? e.message : null,
+        errorDetail: why,
+        failedPhotos: failed,
       );
     }
   }
+
+  List<PickedPhoto> _without(PickedPhoto photo) => [
+        for (final p in state.pendingPhotos)
+          if (!identical(p, photo)) p,
+      ];
 
   void removePhoto(String fileId) {
     edit(
@@ -470,7 +609,7 @@ class VenueStudioController extends Notifier<VenueStudioState> {
       }
       // It was saved even if the screen has gone.
       if (!ref.mounted) return true;
-      state = state.copyWith(saving: false);
+      state = state.copyWith(saving: false, dirty: false);
       return true;
     } on Object catch (e) {
       if (!ref.mounted) return false;

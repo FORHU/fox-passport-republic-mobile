@@ -7,6 +7,7 @@ import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -66,6 +67,15 @@ class BookedEventPage extends ConsumerWidget {
                 : (s) => _findReplacement(context, ref, s, eventId),
             onWithdraw: (proposalId) =>
                 _withdrawProposal(context, ref, proposalId, eventId),
+            onGuests: e.editableBookingId == null
+                ? null
+                : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BookingGuestsPage(
+                          bookingId: e.editableBookingId!,
+                        ),
+                      ),
+                    ),
             onDecline: e.declinableBookingId == null
                 ? null
                 : () => _declineAsHost(
@@ -375,10 +385,14 @@ class _Body extends StatelessWidget {
     required this.event,
     required this.onWithdraw,
     this.onReplace,
+    this.onGuests,
     this.onDecline,
   });
 
   final BookedEvent event;
+
+  /// Opens the guest list of the live booking.
+  final VoidCallback? onGuests;
 
   /// Set while the booking is unpaid and a Supplier may still be replaced.
   final void Function(BookedSupplier)? onReplace;
@@ -477,6 +491,25 @@ class _Body extends StatelessWidget {
                     : () => onWithdraw(s.pendingProposalId!),
               ),
             ),
+        if (onGuests != null) ...[
+          const SizedBox(height: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: OutlinedButton.icon(
+              onPressed: onGuests,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.borderStrong),
+                shape: RoundedRectangleBorder(borderRadius: AppRadius.brMd),
+              ),
+              icon: const Icon(Icons.people_outline_rounded, size: 18),
+              label: Text(
+                l10n.guestsTitle,
+                style: AppTypography.display(size: 15),
+              ),
+            ),
+          ),
+        ],
         if (onDecline != null) ...[
           const SizedBox(height: 24),
           OutlinedButton(

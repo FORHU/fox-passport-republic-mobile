@@ -13,8 +13,12 @@ class BookingConfirmedView extends StatelessWidget {
     required this.receipt,
     required this.onViewTicket,
     required this.onMessageOwner,
+    this.notice,
     super.key,
   });
+
+  /// Shown under what was booked: the guest list, until it is saved.
+  final Widget? notice;
 
   final BookingSelection selection;
   final BookingReceipt receipt;
@@ -72,7 +76,7 @@ class BookingConfirmedView extends StatelessWidget {
               ),
               _KeyValue(
                 label: l10n.bookReference,
-                value: receipt.reference,
+                value: receipt.shownReference,
                 mono: true,
               ),
               const SizedBox(height: 8),
@@ -106,6 +110,7 @@ class BookingConfirmedView extends StatelessWidget {
             ),
           ],
         ),
+        if (notice != null) notice!,
       ],
       actions: [
         _PrimaryButton(label: l10n.bookViewTicket, onTap: onViewTicket),
@@ -128,8 +133,12 @@ class BookingRequestSentView extends StatelessWidget {
     required this.receipt,
     required this.onMessageOwner,
     required this.onBackHome,
+    this.notice,
     super.key,
   });
+
+  /// Shown under what was booked: the guest list, until it is saved.
+  final Widget? notice;
 
   final BookingSelection selection;
   final BookingReceipt receipt;
@@ -178,7 +187,7 @@ class BookingRequestSentView extends StatelessWidget {
             children: [
               _KeyValue(
                 label: l10n.bookReference,
-                value: receipt.reference,
+                value: receipt.shownReference,
                 mono: true,
               ),
               const SizedBox(height: 8),
@@ -194,6 +203,7 @@ class BookingRequestSentView extends StatelessWidget {
             ],
           ),
         ),
+        if (notice != null) notice!,
       ],
       actions: [
         _PrimaryButton(label: l10n.bookMessageOwner, onTap: onMessageOwner),
@@ -212,8 +222,12 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
     required this.receipt,
     required this.onViewBooking,
     required this.onBackHome,
+    this.notice,
     super.key,
   });
+
+  /// Shown under what was booked: the guest list, until it is saved.
+  final Widget? notice;
 
   final BookingReceipt receipt;
   final VoidCallback onViewBooking;
@@ -249,7 +263,7 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
             children: [
               _KeyValue(
                 label: l10n.bookReference,
-                value: receipt.reference,
+                value: receipt.shownReference,
                 mono: true,
               ),
               const SizedBox(height: 8),
@@ -265,6 +279,7 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
             ],
           ),
         ),
+        if (notice != null) notice!,
       ],
       actions: [
         _PrimaryButton(label: l10n.bookViewTicket, onTap: onViewBooking),

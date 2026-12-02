@@ -53,6 +53,7 @@ class ApiEndpoints {
   static const String roleRequestsApply = '/role-requests/apply';
   static String roleRequestResubmit(String id) =>
       '/role-requests/$id/resubmit-documents';
+  static String roleRequestWithdraw(String id) => '/role-requests/$id/withdraw';
   static const String locationCountries = '/locations/countries';
   static String locationStates(String countryCode) =>
       '/locations/countries/$countryCode/states';
@@ -60,6 +61,8 @@ class ApiEndpoints {
       '/locations/countries/$countryCode/barangays';
   static String locationCities(String countryCode) =>
       '/locations/countries/$countryCode/cities';
+  static String locationTinFormats(String countryCode) =>
+      '/locations/countries/$countryCode/tin-formats';
 
   // ── Browse ──────────────────────────────────────────────────────────────
   static const String events = '/event-templates';
@@ -193,6 +196,9 @@ class ApiEndpoints {
 
   /// Checks a guest in by the code on their ticket.
   static const String bookingCheckIn = '/bookings/check-in';
+
+  /// Checks one guest on a booking's list in by the code on their own ticket.
+  static const String bookingAttendeeCheckIn = '/bookings/attendees/check-in';
   static const String venues = '/venues';
   static const String venuesNear = '/venues/near';
   static const String venuesCatalog = '/venues/catalog';
@@ -220,9 +226,13 @@ class ApiEndpoints {
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
+  static String bookingVisibility(String id) => '/bookings/$id/visibility';
+  static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';
+  static String bookingCloseGuests(String id) => '/bookings/$id/finalize';
+  static String bookingReopenGuests(String id) => '/bookings/$id/reopen-guests';
   static const String bookingEditRequests = '/booking-edit-requests';
   static String bookingEditRequestWithdraw(String id) =>
       '/booking-edit-requests/$id/withdraw';
@@ -250,6 +260,8 @@ class ApiEndpoints {
   static String feedPost(String id) => '/feed/$id';
   static String feedSave(String id) => '/feed/$id/save';
   static String feedRepost(String id) => '/feed/$id/repost';
+  static String feedShare(String id) => '/feed/$id/share';
+  static const String feedViews = '/feed/views';
   static String feedPollVote(String id) => '/feed/$id/poll/vote';
   static String feedHide(String id) => '/feed/$id/hide';
   static const String feedSaved = '/feed/saved';

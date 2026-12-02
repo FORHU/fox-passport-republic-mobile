@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter_template/features/roles/domain/experience.dart';
 import 'package:flutter_template/features/roles/domain/role_application.dart';
+import 'package:flutter_template/features/roles/domain/work_links.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
 
 /// How far a Provider travels for an event. The API stores the name.
@@ -45,7 +47,9 @@ class ProviderApplicationDraft extends Equatable {
     this.basedInPoint,
     this.travelRange,
     this.experience = '',
-    this.portfolio = '',
+    this.claimingExperience = false,
+    this.experienceCv,
+    this.links = const {},
     this.specializations = const [],
     this.mainSpecialty,
     this.details = const {},
@@ -64,8 +68,15 @@ class ProviderApplicationDraft extends Equatable {
   /// Years, as typed.
   final String experience;
 
-  /// Links to their work, separated by commas. Optional.
-  final String portfolio;
+  /// "I have more than 30 years of experience" (mobile#535): [experience]
+  /// may go up to 50, with [experienceCv] behind it.
+  final bool claimingExperience;
+
+  /// The CV with references behind a claim, a PDF. Sent as `portfolioFile`.
+  final PickedPhoto? experienceCv;
+
+  /// Links to their work, one per place, as typed. All optional.
+  final Map<WorkLinkKind, String> links;
 
   /// Catalog slugs, in the order picked.
   final List<String> specializations;
@@ -83,7 +94,18 @@ class ProviderApplicationDraft extends Equatable {
   static const maxPhotos = 6;
   static const maxDescription = 500;
 
+  /// The documents it can't be sent without, out of [askedDocuments]. A
+  /// business registration is optional, since many countries let people work
+  /// without one (mobile#529).
   static const List<KycDocument> requiredDocuments = [
+    KycDocument.validId,
+    KycDocument.nbi,
+    KycDocument.tinId,
+    KycDocument.selfie,
+  ];
+
+  /// The documents the wizard asks for, in order.
+  static const List<KycDocument> askedDocuments = [
     KycDocument.validId,
     KycDocument.nbi,
     KycDocument.tinId,
@@ -91,17 +113,50 @@ class ProviderApplicationDraft extends Equatable {
     KycDocument.selfie,
   ];
 
-  // The portfolio rules live with the other roles' application.
-  RoleApplicationDraft get _links =>
-      RoleApplicationDraft(roleType: 'providerFoxer', portfolio: portfolio);
+  /// The Provider specialty that makes someone an Event Coordinator (api#527).
+  static const coordinatorSpecialty = 'event_coordinators';
 
-  List<String> get portfolioLinks => _links.portfolioLinks;
-  PortfolioLinksProblem? get portfolioProblem => _links.portfolioProblem;
+  /// Picking Event coordinators asks for a background clearance, since
+  /// Coordinators see guest lists and sales (api#527).
+  bool get picksCoordinator =>
+      specializations.contains(coordinatorSpecialty) ||
+      mainSpecialty == coordinatorSpecialty;
 
-  int? get years {
-    final n = int.tryParse(experience.trim());
-    return n != null && n >= 0 && n <= 100 ? n : null;
-  }
+  /// [requiredDocuments], plus the clearance when [picksCoordinator].
+  List<KycDocument> get requiredDocumentsNow => [
+        ...requiredDocuments,
+        if (picksCoordinator) KycDocument.backgroundClearance,
+      ];
+
+  /// [askedDocuments], plus the clearance when [picksCoordinator].
+  List<KycDocument> get askedDocumentsNow => [
+        ...askedDocuments,
+        if (picksCoordinator) KycDocument.backgroundClearance,
+      ];
+
+  /// The filled links as full addresses, in field order, each once.
+  List<String> get portfolioLinks => [
+        ...{
+          for (final kind in WorkLinkKind.values)
+            if (normalizeWorkLink(links[kind] ?? '') case final link?) link,
+        },
+      ];
+
+  /// The fields whose link can't be sent, and why.
+  Map<WorkLinkKind, WorkLinkProblem> get linkProblems => {
+        for (final kind in WorkLinkKind.values)
+          if (workLinkProblem(kind, links[kind] ?? '') case final p?) kind: p,
+      };
+
+  /// Whole years up to 30, or 50 when claiming more (mobile#535).
+  int? get years =>
+      wholeYears(experience, yearsMax(claiming: claimingExperience));
+
+  ExperienceClaimProblem? get experienceProblem => experienceClaimProblem(
+        experience: experience,
+        claiming: claimingExperience,
+        cv: experienceCv,
+      );
 
   /// The picked specialties with the main one first.
   List<String> get orderedSpecializations => [
@@ -117,7 +172,8 @@ class ProviderApplicationDraft extends Equatable {
       businessName.trim().isNotEmpty &&
       basedIn.trim().isNotEmpty &&
       (experience.trim().isEmpty || years != null) &&
-      portfolioProblem == null;
+      experienceProblem == null &&
+      linkProblems.isEmpty;
 
   bool get categoriesDone => specializations.isNotEmpty;
 
@@ -125,7 +181,7 @@ class ProviderApplicationDraft extends Equatable {
       categoriesDone && specializations.every((s) => detailFor(s).isDone);
 
   int get documentsMissing =>
-      requiredDocuments.where((d) => !documents.containsKey(d)).length;
+      requiredDocumentsNow.where((d) => !documents.containsKey(d)).length;
 
   bool get documentsDone => documentsMissing == 0;
 
@@ -138,7 +194,10 @@ class ProviderApplicationDraft extends Equatable {
     bool clearBasedInPoint = false,
     TravelRange? travelRange,
     String? experience,
-    String? portfolio,
+    bool? claimingExperience,
+    PickedPhoto? experienceCv,
+    bool clearExperienceCv = false,
+    Map<WorkLinkKind, String>? links,
     List<String>? specializations,
     String? mainSpecialty,
     bool clearMain = false,
@@ -153,7 +212,10 @@ class ProviderApplicationDraft extends Equatable {
             clearBasedInPoint ? null : basedInPoint ?? this.basedInPoint,
         travelRange: travelRange ?? this.travelRange,
         experience: experience ?? this.experience,
-        portfolio: portfolio ?? this.portfolio,
+        claimingExperience: claimingExperience ?? this.claimingExperience,
+        experienceCv:
+            clearExperienceCv ? null : experienceCv ?? this.experienceCv,
+        links: links ?? this.links,
         specializations: specializations ?? this.specializations,
         mainSpecialty: clearMain ? null : mainSpecialty ?? this.mainSpecialty,
         details: details ?? this.details,
@@ -193,6 +255,12 @@ class ProviderApplicationDraft extends Equatable {
             e.value.bytes,
             filename: e.value.name,
           ),
+        // The CV behind more than 30 years (api#508).
+        if (claimingExperience && experienceCv != null)
+          portfolioFileField: MultipartFile.fromBytes(
+            experienceCv!.bytes,
+            filename: experienceCv!.name,
+          ),
       });
 
   @override
@@ -202,7 +270,9 @@ class ProviderApplicationDraft extends Equatable {
         basedInPoint,
         travelRange,
         experience,
-        portfolio,
+        claimingExperience,
+        experienceCv?.name,
+        links,
         specializations,
         mainSpecialty,
         details,

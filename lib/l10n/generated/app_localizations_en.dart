@@ -702,6 +702,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'One or more documents were flagged — tap to fix and resubmit.';
 
   @override
+  String get onboardingPendingCaption =>
+      'Under review. Tap to withdraw this application.';
+
+  @override
   String get onboardingLearnApply => 'Learn more & apply';
 
   @override
@@ -1172,6 +1176,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageYou => 'You: ';
+
+  @override
+  String get messageSentPost => 'Sent a post';
+
+  @override
+  String get messageSentAttachment => 'Sent an attachment';
 
   @override
   String get messageNow => 'now';
@@ -2461,6 +2471,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioStepPricing => 'Pricing';
 
   @override
+  String get studioStepAvailability => 'Availability';
+
+  @override
+  String get studioAvailabilityHint =>
+      'Tap a day to close it, and again to open it. Citizens can\'t book closed days.';
+
+  @override
+  String get studioAvailabilityHintSaved =>
+      'Tap an open day to close it, and again to open it. Booked days stay as they are. Changes save at once.';
+
+  @override
+  String get studioDayBooked => 'Booked';
+
+  @override
+  String get studioDayClosed => 'Closed by you';
+
+  @override
+  String get studioDayOpen => 'Open';
+
+  @override
+  String studioDaysClosedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days closed',
+      one: '1 day closed',
+      zero: 'No days closed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studioDayFailed => 'That day didn\'t change. Try again.';
+
+  @override
+  String get studioPrevMonth => 'Previous month';
+
+  @override
+  String get studioNextMonth => 'Next month';
+
+  @override
+  String studioDaySemantics(String date, String state) {
+    return '$date, $state';
+  }
+
+  @override
   String get studioStepReview => 'Review';
 
   @override
@@ -2525,6 +2581,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioRadius => 'Radius';
 
   @override
+  String get studioCoverage => 'Where is it available?';
+
+  @override
+  String get coverageLocal => 'Local';
+
+  @override
+  String get coverageLocalHint => 'Within the immediate locality or barangay.';
+
+  @override
+  String get coverageMunicipal => 'Municipal';
+
+  @override
+  String get coverageMunicipalHint => 'Within the municipality or town.';
+
+  @override
+  String get coverageCity => 'City-wide';
+
+  @override
+  String get coverageCityHint => 'Throughout the city.';
+
+  @override
+  String get coverageProvince => 'Province-wide';
+
+  @override
+  String get coverageProvinceHint => 'Across the entire province.';
+
+  @override
+  String get coverageNational => 'National';
+
+  @override
+  String get coverageNationalHint => 'Throughout the country.';
+
+  @override
+  String get coverageInternational => 'International';
+
+  @override
+  String get coverageInternationalHint => 'Across more than one country.';
+
+  @override
+  String get venueCoverageLabel => 'Available';
+
+  @override
   String studioRadiusValue(int meters) {
     return '$meters m';
   }
@@ -2538,10 +2636,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioNoPin => 'No pin yet';
 
   @override
-  String get studioPhotosHint => 'Add 1 to 5 photos. The first is the cover.';
+  String get studioPhotosHint =>
+      'Add 1 to 5 photos. You can pick several at once. The first is the cover.';
 
   @override
   String get studioAddPhoto => 'Add photo';
+
+  @override
+  String get studioAddPhotos => 'Add photos';
+
+  @override
+  String get studioPhotoUploading => 'Uploading photo';
 
   @override
   String get studioPhotoFailed => 'That photo didn\'t upload. Try again.';
@@ -2596,6 +2701,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studioCancellation => 'Cancellation policy';
+
+  @override
+  String get studioCancelFlexible => 'Flexible';
+
+  @override
+  String get studioCancelFlexibleHint =>
+      'Guests get some or all of their money back if they cancel in time.';
+
+  @override
+  String get studioCancelNonRefundable => 'Non-refundable';
+
+  @override
+  String get studioCancelNonRefundableHint =>
+      'Guests get nothing back if they cancel.';
+
+  @override
+  String get studioCancelRefund => 'Refund';
+
+  @override
+  String get studioCancelDeadline => 'If they cancel at least';
+
+  @override
+  String studioCancelPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String studioCancelBefore(String when) {
+    return '$when before';
+  }
+
+  @override
+  String studioCancelPreview(String terms) {
+    return 'Guests will see: $terms';
+  }
+
+  @override
+  String cancelTermsFlexible(int percent, String when) {
+    return '$percent% refund if cancelled at least $when before the booking.';
+  }
+
+  @override
+  String get cancelTermsNonRefundable =>
+      'Non-refundable: no refund if the booking is cancelled.';
+
+  @override
+  String cancelTermsHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cancelTermsDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get studioReviewReady => 'Ready to send for review';
@@ -2654,6 +2825,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioSavedDraft => 'Draft saved.';
 
   @override
+  String get studioSaveDraftShort => 'Save draft';
+
+  @override
+  String get studioDraftNeedsName =>
+      'Add the venue\'s name first, then you can save it as a draft.';
+
+  @override
+  String get studioLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get studioLeaveBody =>
+      'Your changes to this venue aren\'t saved yet. Save them as a draft to come back to later.';
+
+  @override
+  String get studioLeaveKeep => 'Keep editing';
+
+  @override
+  String get studioLeaveDiscard => 'Discard';
+
+  @override
   String get studioSubmitted =>
       'Sent for review. We\'ll tell you when it\'s live.';
 
@@ -2689,6 +2880,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String studioPhotoFailedWhy(String reason) {
     return 'That photo didn\'t upload: $reason';
+  }
+
+  @override
+  String studioPhotosFailed(int count) {
+    return '$count photos didn\'t upload. Try again.';
+  }
+
+  @override
+  String studioPhotosFailedWhy(int count, String reason) {
+    return '$count photos didn\'t upload: $reason';
   }
 
   @override
@@ -2919,6 +3120,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get checkInFailed =>
       'We couldn\'t check that guest in. Check the code and try again.';
+
+  @override
+  String get doorGuestScan => 'Scan a guest\'s ticket';
+
+  @override
+  String get doorGuestCodeLabel => 'Guest\'s ticket code';
+
+  @override
+  String doorGuestCheckedIn(String name) {
+    return '$name is checked in.';
+  }
 
   @override
   String get blockedTitle => 'Blocked users';
@@ -3205,6 +3417,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rolesClose => 'Close';
+
+  @override
+  String get rolesWithdraw => 'Withdraw application';
+
+  @override
+  String rolesWithdrawNamed(String role) {
+    return 'Withdraw $role application';
+  }
+
+  @override
+  String rolesWithdrawTitle(String role) {
+    return 'Withdraw your $role application?';
+  }
+
+  @override
+  String get rolesWithdrawBody =>
+      'It leaves the review queue for good. You can apply for this role again later.';
+
+  @override
+  String get rolesWithdrawKeep => 'Keep it';
+
+  @override
+  String get rolesWithdrawn => 'Application withdrawn';
+
+  @override
+  String get rolesWithdrawFailed =>
+      'Couldn\'t withdraw the application. Please try again.';
 
   @override
   String get venueBookNow => 'Book now';
@@ -3714,6 +3953,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarOpenTickets => 'Open tickets';
+
+  @override
+  String get calendarOpenEvent => 'Open event';
 
   @override
   String get calendarManageOnWeb => 'Manage this on the web.';
@@ -4910,6 +5152,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicPosting => 'Posting…';
 
   @override
+  String republicPostingPercent(int percent) {
+    return 'Posting… $percent%';
+  }
+
+  @override
   String get republicPollHint => 'Ask the Republic a question…';
 
   @override
@@ -4964,6 +5211,44 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count comments',
       one: '1 comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicRepostsCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n reposts',
+      one: '$n repost',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicViewsCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n views',
+      one: '$n view',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicSendsCount(String n) {
+    return '$n sent';
+  }
+
+  @override
+  String republicSharesCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n shares',
+      one: '$n share',
     );
     return '$_temp0';
   }
@@ -5500,6 +5785,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get provApplyEyebrow => 'Provider Foxer';
 
   @override
+  String get applyWorkKindQuestion => 'What kind of work do you do?';
+
+  @override
+  String get applyWorkKindGear => 'Gear & services';
+
+  @override
+  String get applyWorkKindCoordination => 'Event coordination';
+
+  @override
   String get provApplyIntroTitle =>
       'Rent out gear or offer a service at events';
 
@@ -5529,7 +5823,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get provApplyStepDocuments => 'Documents';
 
   @override
-  String get provApplyStepDocumentsHint => 'ID, NBI, TIN, BIR permit, selfie';
+  String get provApplyStepDocumentsHint =>
+      'ID, clearance, tax ID, business permit, selfie';
 
   @override
   String get provApplyDuration => 'Takes about 10 minutes.';
@@ -5578,10 +5873,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get provApplyYears => 'Years doing events';
 
   @override
-  String get provApplyYearsInvalid => 'Enter 0 to 100';
+  String expWholeYears(int max) {
+    return 'Enter whole years (0–$max)';
+  }
+
+  @override
+  String expMaxYears(int max) {
+    return 'Maximum is $max years. More than that? Tick the box below.';
+  }
+
+  @override
+  String expMaxYearsClaim(int max) {
+    return 'Maximum is $max years';
+  }
+
+  @override
+  String expClaimTitle(int years) {
+    return 'I have more than $years years of experience';
+  }
+
+  @override
+  String expClaimHint(int max) {
+    return 'You can then enter up to $max years, with a CV that proves them.';
+  }
+
+  @override
+  String expClaimBracket(int years, String bracket) {
+    return '$years years counts as $bracket. Experience over 30 is grouped: 30+, 35+, 40+, 45+, 50.';
+  }
+
+  @override
+  String get expClaimCvRules =>
+      'Your CV must be a PDF. It must list every role behind the years you\'re claiming, with dates, and at least 2 references (name, relationship, phone or email) who can confirm them. Our team will contact them before your application is approved.';
+
+  @override
+  String get expClaimCvLabel => 'CV with references (PDF)';
+
+  @override
+  String expClaimTooFew(int years) {
+    return 'Enter more than $years years, or untick the box';
+  }
+
+  @override
+  String get expClaimCvPdf => 'Upload your CV as a PDF';
+
+  @override
+  String expClaimReview(String bracket) {
+    return '$bracket (CV attached)';
+  }
 
   @override
   String get provApplyLinks => 'Links to your work (optional)';
+
+  @override
+  String get provApplyLinksHelp =>
+      'Add any you have. Typing facebook.com/yourpage is enough.';
+
+  @override
+  String get provLinkFacebook => 'Facebook';
+
+  @override
+  String get provLinkInstagram => 'Instagram';
+
+  @override
+  String get provLinkTiktok => 'TikTok';
+
+  @override
+  String get provLinkYoutube => 'YouTube';
+
+  @override
+  String get provLinkWebsite => 'Website';
+
+  @override
+  String get provLinkFacebookHint => 'facebook.com/yourpage';
+
+  @override
+  String get provLinkInstagramHint => 'instagram.com/yourname';
+
+  @override
+  String get provLinkTiktokHint => 'tiktok.com/@yourname';
+
+  @override
+  String get provLinkYoutubeHint => 'youtube.com/@yourchannel';
+
+  @override
+  String get provLinkWebsiteHint => 'yourwebsite.com';
+
+  @override
+  String get provLinkInvalid => 'That isn\'t a web address';
+
+  @override
+  String provLinkWrongSite(String site) {
+    return 'That link isn\'t on $site';
+  }
 
   @override
   String get provApplyNextCategories => 'Next: categories';
@@ -5591,7 +5975,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get provApplyCategoriesBody =>
-      'Tap every category you work in. Use the star to mark your main one.';
+      'Under each main category, tap everything you do. Use the star to mark your main one.';
+
+  @override
+  String get provApplyGroupEyebrow => 'Main category';
+
+  @override
+  String get provApplyGroupOther => 'More';
+
+  @override
+  String provApplyGroupCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to pick from',
+      one: '1 to pick from',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String provApplyGroupPicked(int count) {
+    return '$count picked';
+  }
+
+  @override
+  String provApplyGroupSemantics(String name, int picked) {
+    return 'Main category $name, $picked picked';
+  }
 
   @override
   String get provApplyMain => 'MAIN';
@@ -5675,13 +6086,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get provApplyDocId => 'Valid government ID';
 
   @override
-  String get provApplyDocNbi => 'NBI clearance';
+  String get provApplyDocNbi => 'Police or background clearance';
 
   @override
-  String get provApplyDocTin => 'TIN ID';
+  String get provApplyDocTin => 'Tax ID document';
 
   @override
-  String get provApplyDocBir => 'BIR permit';
+  String get kycDocTaxNote => 'A card, certificate or official letter is fine.';
+
+  @override
+  String get provApplyDocBir => 'Business registration or permit';
 
   @override
   String get provApplyDocSelfie => 'Selfie holding your ID';
@@ -5753,7 +6167,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String provApplyAllDocs(int count) {
-    return 'All $count added';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents added',
+      one: '1 document added',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5821,7 +6241,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tell us about your business. Citizens and Event Foxers find your venues by the categories you pick.';
 
   @override
-  String get roleWizVenueAboutHint => 'Name, contact, address, TIN';
+  String get roleWizVenueAboutHint => 'Name, contact, address, tax ID';
 
   @override
   String get roleWizVenueCategoriesHint =>
@@ -5845,7 +6265,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleWizEventDocsHint =>
-      'ID, NBI, TIN, BIR permit, selfie, portfolio';
+      'ID, clearance, tax ID, business permit, selfie, portfolio';
 
   @override
   String get roleWizCoordIntroTitle => 'Run the logistics on event day';
@@ -5853,6 +6273,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get roleWizCoordIntroBody =>
       'Tell us about your experience. Hosts and Event Foxers bring you in to manage on-site operations.';
+
+  @override
+  String get roleWizCoordNeedsProviderBody =>
+      'Event coordination is a Provider Foxer specialty. Apply as a Provider Foxer and pick Event coordinators; it asks for a police or background clearance.';
 
   @override
   String get roleWizCoordCategoriesHint =>
@@ -5888,22 +6312,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'An admin checks these. They are kept private.';
 
   @override
-  String get roleApplyNbiNumber => 'NBI clearance ID number';
+  String get roleApplyNbiNumber => 'Clearance number';
 
   @override
-  String get roleApplyTin => 'TIN number (optional)';
+  String get roleApplyTin => 'Tax ID (optional)';
 
   @override
   String get roleApplyDocId => 'Primary valid ID';
 
   @override
-  String get roleApplyDocNbi => 'NBI clearance';
+  String get roleApplyDocNbi => 'Police or background clearance';
 
   @override
-  String get roleApplyDocTin => 'TIN ID or certificate';
+  String get roleApplyDocTin => 'Tax ID document';
 
   @override
-  String get roleApplyDocBir => 'BIR 2303 or permit';
+  String get roleApplyDocBir => 'Business registration or permit';
 
   @override
   String get roleApplyDocSelfie => 'Verification selfie';
@@ -6037,7 +6461,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleApplyDescription => 'About your venues (optional)';
 
   @override
-  String get roleApplyTinRequired => 'TIN number';
+  String get roleApplyTinRequired => 'Tax ID';
+
+  @override
+  String get roleApplyCountryHelp =>
+      'Sets the format of your contact number and tax ID.';
+
+  @override
+  String get roleApplyTaxId => 'Tax ID';
+
+  @override
+  String roleApplyTaxIdNamed(String name) {
+    return 'Tax ID ($name)';
+  }
+
+  @override
+  String roleApplyTaxIdExample(String example) {
+    return 'For example $example';
+  }
+
+  @override
+  String roleApplyTaxIdInvalid(String example) {
+    return 'That doesn\'t look like a tax ID from this country. For example $example';
+  }
+
+  @override
+  String get roleApplyTaxIdInvalidAny => 'Use 4 to 20 letters or digits.';
 
   @override
   String get roleSpecIndoor => 'Indoor';
@@ -6350,6 +6799,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listingPhotosLocked =>
       'Photos cannot be changed after the listing is saved.';
+
+  @override
+  String get listingPreview => 'Preview';
+
+  @override
+  String get listingPreviewBanner =>
+      'Preview, not yet published. This is how guests will see your listing.';
+
+  @override
+  String get listingPreviewUntitled => 'Untitled listing';
+
+  @override
+  String get listingPreviewAbout => 'About';
+
+  @override
+  String get listingPreviewNoDescription => 'No description yet.';
+
+  @override
+  String get listingPreviewNoPlace => 'No place yet.';
+
+  @override
+  String get listingPreviewTravels => 'Willing to travel to the event';
+
+  @override
+  String listingPreviewAvailable(int count) {
+    return '$count available';
+  }
+
+  @override
+  String get listingPreviewPhotos => 'Photos';
+
+  @override
+  String get listingPreviewBookOff =>
+      'Guests book here once your listing is published.';
 
   @override
   String get listingCatDesign => 'Design';
@@ -8081,4 +8564,250 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestsTitle => 'Guest list';
+
+  @override
+  String get guestsYours => 'Your guests';
+
+  @override
+  String guestsOf(int count, int capacity) {
+    return '$count of $capacity';
+  }
+
+  @override
+  String get guestsAdd => 'Add a guest';
+
+  @override
+  String get guestsAddAnother => 'Save and add another';
+
+  @override
+  String get guestsFirstName => 'First name';
+
+  @override
+  String get guestsLastName => 'Last name';
+
+  @override
+  String get guestsEmail => 'Email (optional)';
+
+  @override
+  String get guestsNameRequired => 'Enter a name';
+
+  @override
+  String get guestsEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get guestsEmailTaken => 'This email is already on your list';
+
+  @override
+  String get guestsAddFailed => 'We couldn\'t add this guest. Try again.';
+
+  @override
+  String guestsRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get guestsRemoveFailed => 'We couldn\'t remove this guest. Try again.';
+
+  @override
+  String get guestsLoadFailed => 'We couldn\'t load the guest list';
+
+  @override
+  String get guestsLocked => 'This guest list is closed and can\'t be changed.';
+
+  @override
+  String get guestsClose => 'Close the list';
+
+  @override
+  String get guestsCloseHint =>
+      'The host sees who is coming once you close it.';
+
+  @override
+  String get guestsCloseTitle => 'Close the guest list?';
+
+  @override
+  String get guestsCloseBody =>
+      'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.';
+
+  @override
+  String get guestsReopen => 'Reopen the list';
+
+  @override
+  String get guestsReopenHint =>
+      'The host stops seeing the names until you close it again.';
+
+  @override
+  String get guestsReopenTitle => 'Reopen the guest list?';
+
+  @override
+  String get guestsReopenBody =>
+      'You can add and remove guests again. The host won\'t see the names until you close it.';
+
+  @override
+  String get guestsLockedByYou =>
+      'This guest list is closed. The host can see the names.';
+
+  @override
+  String get guestsLockFailed =>
+      'We couldn\'t change the guest list. Try again.';
+
+  @override
+  String get guestsSaveFirst =>
+      'Save all your guests before you close the list.';
+
+  @override
+  String get guestsHostTitle => 'Guests';
+
+  @override
+  String get guestsHostOpen =>
+      'The guest list is still open. You\'ll see the names once it is closed.';
+
+  @override
+  String get guestsCheckedIn => 'Checked in';
+
+  @override
+  String get guestsComing => 'Coming';
+
+  @override
+  String get guestsNotComing => 'Not coming';
+
+  @override
+  String guestsFull(int capacity) {
+    String _temp0 = intl.Intl.pluralLogic(
+      capacity,
+      locale: localeName,
+      other: '$capacity guests',
+      one: '1 guest',
+    );
+    return 'Your list is full: you booked for $_temp0.';
+  }
+
+  @override
+  String get guestsEmpty => 'No guests added yet';
+
+  @override
+  String get guestsOptional => 'Optional. You can do this later.';
+
+  @override
+  String guestsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests added',
+      one: '1 guest added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestsOverBooked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'Your guest list has $_temp0. Remove some, or book for more guests.';
+  }
+
+  @override
+  String get guestsSaving => 'Saving your guest list';
+
+  @override
+  String guestsNotSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests aren\'t saved yet',
+      one: '1 guest isn\'t saved yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoTitle => 'Who can come?';
+
+  @override
+  String get whoLabel => 'Who can come';
+
+  @override
+  String get whoPrivate => 'Private';
+
+  @override
+  String get whoPrivateBody => 'Only the people you add can see it.';
+
+  @override
+  String get whoPublic => 'Public';
+
+  @override
+  String get whoPublicBody =>
+      'Anyone on FoxPassport will be able to find it and join for free.';
+
+  @override
+  String whoPublicValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Public, $count open spots',
+      one: 'Public, 1 open spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoName => 'Event name';
+
+  @override
+  String get whoAbout => 'What is it about?';
+
+  @override
+  String get whoSpots => 'Open spots';
+
+  @override
+  String whoSpotsUpTo(int room) {
+    return 'Up to $room';
+  }
+
+  @override
+  String whoSpotsUpToListed(int room, int listed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      listed,
+      locale: localeName,
+      other: 'Up to $room. Your $listed listed guests keep theirs.',
+      one: 'Up to $room. Your listed guest keeps a place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoFewerSpots => 'Fewer open spots';
+
+  @override
+  String get whoMoreSpots => 'More open spots';
+
+  @override
+  String whoTooManySpots(int room) {
+    String _temp0 = intl.Intl.pluralLogic(
+      room,
+      locale: localeName,
+      other:
+          'Only $room places are free. Lower the open spots, or book for more guests.',
+      one:
+          'Only 1 place is free. Lower the open spots, or book for more guests.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoNoRoom =>
+      'Your guest list takes every place. Remove someone, or book for more guests.';
+
+  @override
+  String get whoSaving => 'Saving who can come';
+
+  @override
+  String get whoNotSaved =>
+      'Your event is still private: we couldn\'t save who can come';
 }
