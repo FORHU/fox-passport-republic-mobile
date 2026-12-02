@@ -6275,6 +6275,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tell us about your experience. Hosts and Event Foxers bring you in to manage on-site operations.';
 
   @override
+  String get roleWizCoordNeedsProviderBody =>
+      'Event coordination is a Provider Foxer specialty. Apply as a Provider Foxer and pick Event coordinators; it asks for a police or background clearance.';
+
+  @override
   String get roleWizCoordCategoriesHint =>
       'Events and venues you\'ve helped run, up to 3';
 

@@ -3,12 +3,18 @@ import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/spaces/domain/app_space.dart';
 
-/// The roles the signed-in person holds.
-final Provider<List<String>> heldRolesProvider = Provider<List<String>>(
-  (ref) => ref.watch(
-    authControllerProvider.select((s) => s.user?.roleType ?? const <String>[]),
-  ),
-);
+/// The roles the signed-in person holds. Event Coordinator is a Provider
+/// specialty now (api#527): 'organizer' is listed exactly when they are
+/// one, so the Coordinator space and its checks keep working.
+final Provider<List<String>> heldRolesProvider = Provider<List<String>>((ref) {
+  final user = ref.watch(authControllerProvider.select((s) => s.user));
+  if (user == null) return const <String>[];
+  return [
+    for (final role in user.roleType)
+      if (role != 'organizer') role,
+    if (user.eventCoordinator) 'organizer',
+  ];
+});
 
 /// The spaces they can switch between: Citizen, plus one for each of Venue and
 /// Event that they hold the role for.

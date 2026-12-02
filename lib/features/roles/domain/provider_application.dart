@@ -113,6 +113,27 @@ class ProviderApplicationDraft extends Equatable {
     KycDocument.selfie,
   ];
 
+  /// The Provider specialty that makes someone an Event Coordinator (api#527).
+  static const coordinatorSpecialty = 'event_coordinators';
+
+  /// Picking Event coordinators asks for a background clearance, since
+  /// Coordinators see guest lists and sales (api#527).
+  bool get picksCoordinator =>
+      specializations.contains(coordinatorSpecialty) ||
+      mainSpecialty == coordinatorSpecialty;
+
+  /// [requiredDocuments], plus the clearance when [picksCoordinator].
+  List<KycDocument> get requiredDocumentsNow => [
+        ...requiredDocuments,
+        if (picksCoordinator) KycDocument.backgroundClearance,
+      ];
+
+  /// [askedDocuments], plus the clearance when [picksCoordinator].
+  List<KycDocument> get askedDocumentsNow => [
+        ...askedDocuments,
+        if (picksCoordinator) KycDocument.backgroundClearance,
+      ];
+
   /// The filled links as full addresses, in field order, each once.
   List<String> get portfolioLinks => [
         ...{
@@ -160,7 +181,7 @@ class ProviderApplicationDraft extends Equatable {
       categoriesDone && specializations.every((s) => detailFor(s).isDone);
 
   int get documentsMissing =>
-      requiredDocuments.where((d) => !documents.containsKey(d)).length;
+      requiredDocumentsNow.where((d) => !documents.containsKey(d)).length;
 
   bool get documentsDone => documentsMissing == 0;
 

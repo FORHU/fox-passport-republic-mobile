@@ -14,6 +14,7 @@ class UserEntity extends Equatable {
     this.imageUrl,
     this.hasPassword = true,
     this.needsCredentialSetup = false,
+    this.isEventCoordinator,
   });
 
   final String id;
@@ -40,6 +41,16 @@ class UserEntity extends Equatable {
   /// router keeps it on account setup until both are set.
   final bool needsCredentialSetup;
 
+  /// A Provider with the event_coordinators specialty (api#527), sent by
+  /// /profile. Null until /profile has answered.
+  final bool? isEventCoordinator;
+
+  /// Whether they are an Event Coordinator. Before /profile answers, the
+  /// legacy `organizer` role decides, which every Coordinator migrated
+  /// before the change still holds.
+  bool get eventCoordinator =>
+      isEventCoordinator ?? roleType.contains('organizer');
+
   /// The same user with another [name], as after they edit their profile.
   UserEntity withName(String name) => withProfile(name: name);
 
@@ -57,6 +68,7 @@ class UserEntity extends Equatable {
         imageUrl: imageUrl ?? this.imageUrl,
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
+        isEventCoordinator: isEventCoordinator,
       );
 
   /// A Citizen holds no RoleType.
@@ -76,5 +88,6 @@ class UserEntity extends Equatable {
         imageUrl,
         hasPassword,
         needsCredentialSetup,
+        isEventCoordinator,
       ];
 }

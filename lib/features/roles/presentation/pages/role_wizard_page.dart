@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/roles/domain/provider_application.dart';
 import 'package:flutter_template/features/roles/domain/role_application.dart';
+import 'package:flutter_template/features/roles/presentation/controllers/provider_application_controller.dart';
 import 'package:flutter_template/features/roles/presentation/controllers/role_application_controller.dart';
 import 'package:flutter_template/features/roles/presentation/pages/role_application_page.dart'
     show specializationLabel;
@@ -123,8 +126,30 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
 
   // ------------------------------------------------------------- intro
 
+  /// Sends someone who isn't a Provider yet to the Provider application with
+  /// Event coordinators already picked (api#527), as the web does; picking it
+  /// there asks for the background clearance.
+  void _applyAsProvider() {
+    const slug = ProviderApplicationDraft.coordinatorSpecialty;
+    if (!ref
+        .read(providerApplicationProvider)
+        .draft
+        .specializations
+        .contains(slug)) {
+      ref.read(providerApplicationProvider.notifier).toggle(slug);
+    }
+    context.pushReplacement(RouteNames.roleApply('providerFoxer'));
+  }
+
   Widget _intro(BuildContext context) {
     final l10n = context.l10n;
+    // Event coordination is a Provider specialty (api#527): someone who is
+    // not a Provider yet applies through the Provider application.
+    final needsProvider = _isCoordinator &&
+        !ref.watch(
+          authControllerProvider
+              .select((s) => s.user?.hasRole('providerFoxer') ?? false),
+        );
     final docsHint = _isCoordinator
         ? l10n.roleWizCoordDocsHint
         : _isEvent
@@ -150,7 +175,9 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
           ? l10n.roleWizVenueIntroBody
           : _isEvent
               ? l10n.roleWizEventIntroBody
-              : l10n.roleWizCoordIntroBody,
+              : needsProvider
+                  ? l10n.roleWizCoordNeedsProviderBody
+                  : l10n.roleWizCoordIntroBody,
       steps: [
         if (_isVenue)
           (l10n.provApplyStepBusiness, l10n.roleWizVenueAboutHint)
@@ -168,7 +195,7 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
       ],
       duration: l10n.roleWizDuration,
       onClose: _leave,
-      onStart: () => _go(_Step.about),
+      onStart: needsProvider ? _applyAsProvider : () => _go(_Step.about),
     );
   }
 
