@@ -2074,6 +2074,10 @@
   "roleWizEventDocsHint": "ID, clearance, tax ID, business permit, selfie, portfolio",
   "roleWizCoordIntroTitle": "Run the logistics on event day",
   "roleWizCoordIntroBody": "Tell us about your experience. Hosts and Event Foxers bring you in to manage on-site operations.",
+  "roleWizCoordNeedsProviderBody": "Event coordination is a Provider Foxer specialty. Apply as a Provider Foxer and pick Event coordinators; it asks for a police or background clearance.",
+  "@roleWizCoordNeedsProviderBody": {
+    "description": "Coordinator intro for someone who is not a Provider Foxer yet (api#527)."
+  },
   "roleWizCoordCategoriesHint": "Events and venues you've helped run, up to 3",
   "roleWizCoordCategoriesTitle": "What have you helped run?",
   "roleWizCoordDocsHint": "ID, background clearance, selfie",

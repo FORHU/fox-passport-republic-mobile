@@ -11014,6 +11014,12 @@ abstract class AppLocalizations {
   /// **'Tell us about your experience. Hosts and Event Foxers bring you in to manage on-site operations.'**
   String get roleWizCoordIntroBody;
 
+  /// Coordinator intro for someone who is not a Provider Foxer yet (api#527).
+  ///
+  /// In en, this message translates to:
+  /// **'Event coordination is a Provider Foxer specialty. Apply as a Provider Foxer and pick Event coordinators; it asks for a police or background clearance.'**
+  String get roleWizCoordNeedsProviderBody;
+
   /// No description provided for @roleWizCoordCategoriesHint.
   ///
   /// In en, this message translates to:
