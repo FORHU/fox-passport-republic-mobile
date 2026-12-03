@@ -23,6 +23,9 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/calendar/calendar_entry.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/public_agreements/public_agreement.dart';
+import 'package:flutter_template/shared/public_agreements/public_agreements_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -101,6 +104,8 @@ void main() {
     List<CalendarEntry> calendar = const [],
     PartnerLists partners = const PartnerLists(),
     Future<List<VenueRequest>>? requestsLoad,
+    bool publicEvents = false,
+    List<AgreementRequest> goPublic = const [],
   }) async {
     _tall(tester);
     SharedPreferences.setMockInitialValues({});
@@ -120,6 +125,7 @@ void main() {
           RouteNames.spaceVenueMore,
           RouteNames.spaceVenuePartners,
           RouteNames.spaceVenueEarnings,
+          RouteNames.publicRequests,
         ])
           GoRoute(path: path, builder: (_, s) => marker(s.uri.toString())),
         GoRoute(
@@ -150,6 +156,8 @@ void main() {
           stripeStatusProvider.overrideWith((ref) async => stripe),
           venueCalendarProvider.overrideWith((ref, range) async => calendar),
           partnersProvider.overrideWith((ref) async => partners),
+          publicEventsEnabledProvider.overrideWithValue(publicEvents),
+          publicRequestsProvider.overrideWith((ref) async => goPublic),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -921,6 +929,44 @@ void main() {
       }
       // The photo in the corner opens Settings, so it has no row here.
       expect(find.text('Settings'), findsNothing);
+    });
+
+    testWidgets('has no requests to go public while public events are off', (
+      tester,
+    ) async {
+      await pump(tester, const VenueMorePage());
+      expect(find.byKey(const Key('more-public-requests')), findsNothing);
+    });
+
+    testWidgets('offers requests to go public while public events are on', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const VenueMorePage(),
+        publicEvents: true,
+        goPublic: [
+          AgreementRequest(
+            id: 'a1',
+            bookingId: 'b1',
+            role: AgreementRole.venueOwner,
+            citizenFirstName: 'Cara',
+            eventName: 'Poetry night',
+            startAt: DateTime(2026, 12, 15, 18),
+            guestCount: 10,
+            openSpots: 6,
+          ),
+        ],
+      );
+      final entry = find.byKey(const Key('more-public-requests'));
+      expect(entry, findsOneWidget);
+      expect(
+        find.descendant(of: entry, matching: find.text('1')),
+        findsOneWidget,
+      );
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.text('AT ${RouteNames.publicRequests}'), findsOneWidget);
     });
 
     testWidgets('always offers the tour again', (tester) async {

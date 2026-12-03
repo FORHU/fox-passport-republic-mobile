@@ -84,6 +84,20 @@ void main() {
       when(() => api.post(any())).thenAnswer((_) async => null);
     });
 
+    test('the citizen view reads the time to decide', () async {
+      when(() => api.get('/public-agreements/booking/b1')).thenAnswer(
+        (_) async => {
+          'data': {
+            'status': 'expired',
+            'decideBy': '2026-12-04T10:00:00.000Z',
+            'parties': <Object>[],
+          },
+        },
+      );
+      final view = await repo.forBooking('b1');
+      expect(view.decideBy, DateTime.utc(2026, 12, 4, 10).toLocal());
+    });
+
     test('the citizen view', () async {
       when(() => api.get('/public-agreements/booking/b1')).thenAnswer(
         (_) async => {
@@ -407,10 +421,15 @@ void main() {
       List<AgreementParty> parties = const [],
       bool paid = false,
       DateTime? payBy,
+      DateTime? decideBy,
     }) {
       when(() => repo.forBooking('b1')).thenAnswer(
-        (_) async =>
-            AgreementView(status: status, parties: parties, payBy: payBy),
+        (_) async => AgreementView(
+          status: status,
+          parties: parties,
+          payBy: payBy,
+          decideBy: decideBy,
+        ),
       );
       when(() => repo.booking('b1')).thenAnswer(
         (_) async => AgreementBooking(
@@ -582,9 +601,18 @@ void main() {
       serve(
         status: AgreementStatus.expired,
         parties: [_party(answer: AgreementAnswer.expired)],
+        decideBy: DateTime(2026, 12, 4, 18),
       );
       await pump(tester);
       expect(find.text("The owner didn't answer in time"), findsOneWidget);
+      // The time to decide (mobile#577).
+      expect(
+        find.text(
+          'Book it as private or ask again by Fri, 4 Dec, 6:00 PM, '
+          'or the booking is cancelled.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Book as private'), findsOneWidget);
       expect(find.text('Ask again'), findsOneWidget);
       expect(find.text('Find another venue'), findsOneWidget);

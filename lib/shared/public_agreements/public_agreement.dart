@@ -90,6 +90,7 @@ class AgreementView {
     required this.status,
     required this.parties,
     this.payBy,
+    this.decideBy,
   });
 
   factory AgreementView.fromJson(Map<String, dynamic> json) {
@@ -97,6 +98,7 @@ class AgreementView {
     return AgreementView(
       status: AgreementStatus.parse(json['status']),
       payBy: _date(json['payBy']),
+      decideBy: _date(json['decideBy']),
       parties: [
         if (rows is List)
           for (final r in rows)
@@ -107,6 +109,10 @@ class AgreementView {
 
   final AgreementStatus status;
   final DateTime? payBy;
+
+  /// After a no or no answer: until when it can be booked as private or
+  /// asked again, before the booking is cancelled (api#582).
+  final DateTime? decideBy;
   final List<AgreementParty> parties;
 
   AgreementParty? get countered =>

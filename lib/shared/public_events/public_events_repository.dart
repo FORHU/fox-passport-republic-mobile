@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -17,10 +18,12 @@ class PublicEventsRepository {
   /// How many the list asks for; the server caps a page at 50.
   static const pageSize = 50;
 
-  Future<List<PublicEvent>> list() async {
+  Future<List<PublicEvent>> list([
+    PublicEventFilters filters = const PublicEventFilters(),
+  ]) async {
     final body = await _api.get(
       ApiEndpoints.publicEvents,
-      query: {'limit': pageSize},
+      query: {'limit': pageSize, ...filters.toQuery()},
     );
     final data = body is Map ? body['data'] : null;
     if (data is! List) {
@@ -57,6 +60,55 @@ class PublicEventsRepository {
   }
 }
 
+/// What the free events list is narrowed to (api#601): words in the name or
+/// description, a city, and a range of days. Empty means everything.
+class PublicEventFilters extends Equatable {
+  const PublicEventFilters({
+    this.query = '',
+    this.city = '',
+    this.from,
+    this.to,
+  });
+
+  final String query;
+  final String city;
+
+  /// The first and last day to show, both included.
+  final DateTime? from;
+  final DateTime? to;
+
+  bool get isEmpty =>
+      query.trim().isEmpty && city.trim().isEmpty && from == null && to == null;
+
+  PublicEventFilters copyWith({
+    String? query,
+    String? city,
+    DateTime? Function()? from,
+    DateTime? Function()? to,
+  }) =>
+      PublicEventFilters(
+        query: query ?? this.query,
+        city: city ?? this.city,
+        from: from == null ? this.from : from(),
+        to: to == null ? this.to : to(),
+      );
+
+  Map<String, Object> toQuery() {
+    String day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    return {
+      if (query.trim().isNotEmpty) 'q': query.trim(),
+      if (city.trim().isNotEmpty) 'city': city.trim(),
+      if (from != null) 'from': day(from!),
+      if (to != null) 'to': day(to!),
+    };
+  }
+
+  @override
+  List<Object?> get props => [query.trim(), city.trim(), from, to];
+}
+
 final publicEventsRepositoryProvider = Provider<PublicEventsRepository>(
   (ref) => PublicEventsRepository(ref.watch(apiServiceProvider)),
 );
@@ -67,6 +119,16 @@ final FutureProvider<List<PublicEvent>> publicEventsProvider =
   ref.watch(currentUserIdProvider);
   if (!ref.watch(publicEventsEnabledProvider)) return const [];
   return ref.watch(publicEventsRepositoryProvider).list();
+});
+
+/// The list page, narrowed by [PublicEventFilters] (api#601).
+// The family type has no public name to write; as elsewhere in the app.
+// ignore: specify_nonobvious_property_types
+final publicEventSearchProvider = FutureProvider.autoDispose
+    .family<List<PublicEvent>, PublicEventFilters>((ref, filters) async {
+  ref.watch(currentUserIdProvider);
+  if (!ref.watch(publicEventsEnabledProvider)) return const [];
+  return ref.watch(publicEventsRepositoryProvider).list(filters);
 });
 
 // The family type has no public name to write; as elsewhere in the app.
