@@ -14,6 +14,15 @@ class VisibilityRepository {
 
   final ApiService _api;
 
+  Future<EventVisibility> fetch(String bookingId) async {
+    final body = await _api.get(ApiEndpoints.bookingVisibility(bookingId));
+    final data = body is Map ? body['data'] : null;
+    if (data is! Map) {
+      throw const FormatException('Visibility response is not an object');
+    }
+    return EventVisibility.fromJson(data.cast<String, dynamic>());
+  }
+
   Future<void> save(String bookingId, EventVisibility visibility) async {
     await _api.put(
       ApiEndpoints.bookingVisibility(bookingId),
@@ -24,6 +33,17 @@ class VisibilityRepository {
 
 final visibilityRepositoryProvider = Provider<VisibilityRepository>(
   (ref) => VisibilityRepository(ref.watch(apiServiceProvider)),
+);
+
+/// Who can come to one booking, for the citizen who booked it.
+// The family type has no public name to write; as elsewhere in the app.
+// ignore: specify_nonobvious_property_types
+final bookingVisibilityProvider =
+    FutureProvider.autoDispose.family<EventVisibility, String>(
+  (ref, bookingId) {
+    ref.watch(currentUserIdProvider);
+    return ref.watch(visibilityRepositoryProvider).fetch(bookingId);
+  },
 );
 
 /// A choice made while booking that the server doesn't have yet.

@@ -11,6 +11,15 @@ class EventVisibility extends Equatable {
     this.openSpots = 0,
   });
 
+  /// As `GET /bookings/:id/visibility` answers.
+  factory EventVisibility.fromJson(Map<String, dynamic> json) =>
+      EventVisibility(
+        isPublic: json['visibility'] == 'public',
+        name: '${json['name'] ?? ''}',
+        description: '${json['description'] ?? ''}',
+        openSpots: (json['openSpots'] as num?)?.toInt() ?? 0,
+      );
+
   /// The API's limits.
   static const minName = 3;
   static const maxName = 100;

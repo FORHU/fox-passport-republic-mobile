@@ -14,6 +14,7 @@ import 'package:flutter_template/routes/route_names.dart';
 /// | `/calendar` | Bookings, on the Calendar switch |
 /// | `/republic?postId=<id>` | that post, with its comments when `&comments=1` |
 /// | `/creator-dashboard/events?eventId=<id>` | that booked event, with its Suppliers |
+/// | `/free-events/<id>` (app only) | that free event |
 String? notificationRoute(String? link) {
   if (link == null || link.isEmpty) return null;
   final uri = Uri.tryParse(link);
@@ -43,6 +44,8 @@ String? notificationRoute(String? link) {
             );
     case 'calendar':
       return RouteNames.ticketsCalendar;
+    case 'free-events':
+      return segments.length == 2 ? RouteNames.publicEvent(segments[1]) : null;
     case 'creator-dashboard':
       // An event that lost a Supplier: `/creator-dashboard/events?eventId=<id>`
       // (a valid page on the web too). The plain list has no screen here.

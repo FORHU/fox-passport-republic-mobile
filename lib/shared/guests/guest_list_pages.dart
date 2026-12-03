@@ -7,6 +7,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/guests/add_guest_sheet.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/guests/public_people_section.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/widgets/app_input.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
@@ -153,31 +154,71 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                 )
           : !list.isMine
               ? _HostGuestList(list: list)
-              : _GuestList(
-                  guests: list.guests,
-                  capacity: list.capacity,
-                  canEdit: list.canEdit,
-                  note: !list.locked
-                      ? null
-                      : list.canLock
-                          ? l10n.guestsLockedByYou
-                          : l10n.guestsLocked,
-                  lock: !list.canLock || (!list.locked && list.guests.isEmpty)
-                      ? null
-                      : _LockButton(
-                          locked: list.locked,
-                          busy: _locking,
-                          unsaved: unsaved,
-                          onTap: () =>
-                              unawaited(_setLocked(locked: !list.locked)),
+              : _OwnGuestList(
+                  bookingId: widget.bookingId,
+                  list: list,
+                  builder: (invited, joined) => _GuestList(
+                    guests: invited,
+                    // People who joined take places too (api#566).
+                    capacity: list.capacity - joined.length,
+                    canEdit: list.canEdit,
+                    note: !list.locked
+                        ? null
+                        : list.canLock
+                            ? l10n.guestsLockedByYou
+                            : l10n.guestsLocked,
+                    lock: !list.canLock || (!list.locked && list.guests.isEmpty)
+                        ? null
+                        : _LockButton(
+                            locked: list.locked,
+                            busy: _locking,
+                            unsaved: unsaved,
+                            onTap: () =>
+                                unawaited(_setLocked(locked: !list.locked)),
+                          ),
+                    busy: {..._removing},
+                    notice: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PublicPeopleSection(
+                          bookingId: widget.bookingId,
+                          joined: joined,
                         ),
-                  busy: {..._removing},
-                  notice: UnsavedGuestsNotice(bookingId: widget.bookingId),
-                  onAdd: ref.read(provider.notifier).add,
-                  onRemove: (i) => unawaited(_remove(list.guests[i])),
+                        UnsavedGuestsNotice(bookingId: widget.bookingId),
+                      ],
+                    ),
+                    onAdd: ref.read(provider.notifier).add,
+                    onRemove: (i) => unawaited(_remove(invited[i])),
+                  ),
                 ),
     );
   }
+}
+
+/// Splits the citizen's own list into the people they added and the people
+/// who joined from the public list (mobile#570).
+class _OwnGuestList extends StatelessWidget {
+  const _OwnGuestList({
+    required this.bookingId,
+    required this.list,
+    required this.builder,
+  });
+
+  final String bookingId;
+  final BookingGuests list;
+  final Widget Function(List<Guest> invited, List<Guest> joined) builder;
+
+  @override
+  Widget build(BuildContext context) => builder(
+        [
+          for (final g in list.guests)
+            if (!g.joined) g,
+        ],
+        [
+          for (final g in list.guests)
+            if (g.joined) g,
+        ],
+      );
 }
 
 /// Opens the camera and gives back the code it read, or null.

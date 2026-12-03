@@ -8927,4 +8927,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publicEventGone => 'This event isn\'t available any more.';
+
+  @override
+  String get peoplePublic => 'Public';
+
+  @override
+  String get peoplePrivate => 'Private';
+
+  @override
+  String peopleSpotsTaken(int taken, int total) {
+    return '$taken of $total open spots taken';
+  }
+
+  @override
+  String get peopleMakePrivate => 'Make private';
+
+  @override
+  String get peopleMakePrivateTitle => 'Make this event private?';
+
+  @override
+  String get peopleMakePrivateBody =>
+      'It will no longer show in free events, and nobody new can join.';
+
+  @override
+  String peopleMakePrivateAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'We\'ll tell the $count people who joined and ask if they still want to come. Their spots are held until they answer.',
+      one:
+          'We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.',
+      zero: 'Nobody has joined yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleKeepPublic => 'Keep public';
+
+  @override
+  String get peopleMadePrivate => 'Your event is private now.';
+
+  @override
+  String get peopleChangeFailed => 'Couldn\'t change who can come. Try again.';
+
+  @override
+  String peoplePrivateAsked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nobody new can join. We asked the $count who joined.',
+      one: 'Nobody new can join. We asked the 1 person who joined.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleJoinedTitle => 'People who joined';
+
+  @override
+  String get peopleStaying => 'Staying';
+
+  @override
+  String get peopleNoAnswer => 'No answer yet';
+
+  @override
+  String get peopleJoined => 'Joined';
+
+  @override
+  String get publicEventStillGoingTitle => 'Do you still want to come?';
+
+  @override
+  String get publicEventStillGoingBody =>
+      'This event is now private. Nobody new can join, but you still have a spot. If you don\'t answer, you keep it.';
+
+  @override
+  String get publicEventKeepSpot => 'Keep my spot';
+
+  @override
+  String get publicEventLeaveEvent => 'Leave event';
+
+  @override
+  String get publicEventStaying =>
+      'You\'re still going. Your ticket works as before.';
+
+  @override
+  String get publicEventNowPrivate =>
+      'This event is now private. Your spot is still yours.';
+
+  @override
+  String get publicEventHouseRules => 'House rules';
 }

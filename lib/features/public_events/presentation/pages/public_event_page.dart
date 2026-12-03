@@ -47,6 +47,22 @@ class _PublicEventPageState extends ConsumerState<PublicEventPage> {
     }
   }
 
+  /// Still going after it turned private (true), or not (api#577).
+  Future<void> _answer({required bool stay}) async {
+    final l10n = context.l10n;
+    setState(() => _busy = true);
+    final error = await ref
+        .read(publicEventActionsProvider)
+        .answer(widget.eventId, stay: stay);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) {
+      showTopToast(context, error.isEmpty ? l10n.publicEventFailed : error);
+    } else if (!stay) {
+      showTopToast(context, l10n.publicEventLeft);
+    }
+  }
+
   Future<void> _leave() async {
     final l10n = context.l10n;
     final sure = await showDialog<bool>(
@@ -129,6 +145,8 @@ class _PublicEventPageState extends ConsumerState<PublicEventPage> {
             busy: _busy,
             onJoin: _join,
             onLeave: _leave,
+            onStay: () => _answer(stay: true),
+            onGo: () => _answer(stay: false),
             onOthers: () => context.pushReplacement(RouteNames.publicEvents),
           ),
         ),
@@ -143,6 +161,8 @@ class _Details extends StatelessWidget {
     required this.busy,
     required this.onJoin,
     required this.onLeave,
+    required this.onStay,
+    required this.onGo,
     required this.onOthers,
   });
 
@@ -150,6 +170,8 @@ class _Details extends StatelessWidget {
   final bool busy;
   final VoidCallback onJoin;
   final VoidCallback onLeave;
+  final VoidCallback onStay;
+  final VoidCallback onGo;
   final VoidCallback onOthers;
 
   @override
@@ -168,6 +190,17 @@ class _Details extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
+              if (event.joined && event.askedToStay) ...[
+                _StillGoing(busy: busy, onStay: onStay, onGo: onGo),
+                const SizedBox(height: 16),
+              ] else if (event.joined && !event.isPublic) ...[
+                _Note(
+                  text: event.stays ?? false
+                      ? l10n.publicEventStaying
+                      : l10n.publicEventNowPrivate,
+                ),
+                const SizedBox(height: 16),
+              ],
               Text(event.name, style: AppTypography.display(size: 24)),
               if (event.hostFirstName != null) ...[
                 const SizedBox(height: 16),
@@ -203,6 +236,15 @@ class _Details extends StatelessWidget {
                 const SizedBox(height: 16),
                 _Ticket(code: event.ticketCode!),
               ],
+              if (event.houseRules != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  l10n.publicEventHouseRules,
+                  style: AppTypography.display(),
+                ),
+                const SizedBox(height: 6),
+                Text(event.houseRules!, style: AppTypography.body()),
+              ],
               if (event.description.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(l10n.publicEventAbout, style: AppTypography.display()),
@@ -220,6 +262,83 @@ class _Details extends StatelessWidget {
           onOthers: onOthers,
         ),
       ],
+    );
+  }
+}
+
+/// Asked after the event turned private: keep the spot, or leave.
+class _StillGoing extends StatelessWidget {
+  const _StillGoing({
+    required this.busy,
+    required this.onStay,
+    required this.onGo,
+  });
+
+  final bool busy;
+  final VoidCallback onStay;
+  final VoidCallback onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.brCard,
+        border: Border.all(color: AppColors.warning),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.publicEventStillGoingTitle,
+            style: AppTypography.display(size: 18),
+          ),
+          const SizedBox(height: 6),
+          Text(l10n.publicEventStillGoingBody, style: AppTypography.body()),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            label: l10n.publicEventKeepSpot,
+            isLoading: busy,
+            onPressed: busy ? null : onStay,
+          ),
+          const SizedBox(height: 8),
+          SecondaryButton(
+            label: l10n.publicEventLeaveEvent,
+            onPressed: busy ? null : onGo,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.brMd,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.lock_outline,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: AppTypography.body(size: 13))),
+        ],
+      ),
     );
   }
 }
