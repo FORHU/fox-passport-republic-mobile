@@ -15856,6 +15856,24 @@ abstract class AppLocalizations {
   /// **'You can still book it as a private event and add people to your guest list.'**
   String get agreementCanBookPrivate;
 
+  /// No description provided for @agreementCanAskAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'You can book it as a private event if the date is still free, or ask the owner again.'**
+  String get agreementCanAskAgain;
+
+  /// No description provided for @agreementAskAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask again'**
+  String get agreementAskAgain;
+
+  /// No description provided for @agreementFindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Find another venue'**
+  String get agreementFindVenue;
+
   /// No description provided for @agreementNone.
   ///
   /// In en, this message translates to:

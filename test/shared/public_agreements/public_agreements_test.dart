@@ -10,11 +10,14 @@ import 'package:flutter_template/features/public_events/presentation/pages/publi
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/guests/guest.dart';
+import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/public_agreements/public_agreement.dart';
 import 'package:flutter_template/shared/public_agreements/public_agreements_repository.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
+import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -26,6 +29,8 @@ class _MockRepo extends Mock implements PublicAgreementsRepository {}
 class _MockVisibility extends Mock implements VisibilityRepository {}
 
 class _MockPayments extends Mock implements PaymentsRepository {}
+
+class _MockGuests extends Mock implements GuestsRepository {}
 
 class _MockGateway extends Mock implements PaymentGateway {}
 
@@ -383,11 +388,16 @@ void main() {
     late _MockRepo repo;
     late _MockVisibility visibility;
     late _MockPayments payments;
+    late _MockGuests guests;
 
     setUp(() {
       repo = _MockRepo();
       visibility = _MockVisibility();
       payments = _MockPayments();
+      guests = _MockGuests();
+      when(() => guests.fetch('b1')).thenAnswer(
+        (_) async => const BookingGuests(guests: [], capacity: 40),
+      );
       when(() => visibility.fetch('b1'))
           .thenAnswer((_) async => const EventVisibility(openSpots: 20));
     });
@@ -425,6 +435,7 @@ void main() {
             publicAgreementsRepositoryProvider.overrideWithValue(repo),
             visibilityRepositoryProvider.overrideWithValue(visibility),
             paymentsRepositoryProvider.overrideWithValue(payments),
+            guestsRepositoryProvider.overrideWithValue(guests),
             publicEventsEnabledProvider.overrideWithValue(true),
             currentUserIdProvider.overrideWithValue('me'),
             displayCurrencyProvider.overrideWithValue('PHP'),
@@ -450,6 +461,11 @@ void main() {
                 GoRoute(
                   path: RouteNames.tickets,
                   builder: (_, __) => const Text('tickets'),
+                ),
+                GoRoute(
+                  path: RouteNames.search,
+                  builder: (_, state) =>
+                      Text('search ${state.uri.queryParameters['kind']}'),
                 ),
               ],
             ),
@@ -552,6 +568,9 @@ void main() {
       expect(find.text('The owner said no to a public event'), findsOneWidget);
       expect(find.text('Invited only'), findsOneWidget);
       expect(find.text('You were not charged.'), findsOneWidget);
+      // The owner said no, so there is nobody to ask again.
+      expect(find.text('Ask again'), findsNothing);
+      expect(find.text('Find another venue'), findsNothing);
       await tester.tap(find.text('Book as private'));
       await tester.pump();
       verify(() => payments.payDue(bookingId: 'b1', shownAmount: 6000))
@@ -566,6 +585,78 @@ void main() {
       );
       await pump(tester);
       expect(find.text("The owner didn't answer in time"), findsOneWidget);
+      expect(find.text('Book as private'), findsOneWidget);
+      expect(find.text('Ask again'), findsOneWidget);
+      expect(find.text('Find another venue'), findsOneWidget);
+    });
+
+    testWidgets('no answer in time: asks again with new terms', (tester) async {
+      serve(
+        status: AgreementStatus.expired,
+        parties: [_party(answer: AgreementAnswer.expired)],
+      );
+      when(() => visibility.save('b1', any())).thenAnswer((_) async {});
+      await pump(tester);
+      await tester.tap(find.text('Ask again'));
+      await tester.pumpAndSettle();
+      // Public already, every free place open; nothing to send until the
+      // terms are filled in.
+      final send = find.byKey(const Key('ask-again-send'));
+      expect(
+        tester.widget<PrimaryButton>(send).onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byKey(const Key('who-name')), 'Rooftop');
+      await tester.enterText(find.byKey(const Key('who-about')), 'Open mic');
+      await tester.pump();
+      serve(status: AgreementStatus.waiting, parties: [_party()]);
+      await tester.tap(send);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+      verify(
+        () => visibility.save(
+          'b1',
+          const EventVisibility(
+            isPublic: true,
+            name: 'Rooftop',
+            description: 'Open mic',
+            openSpots: 40,
+          ),
+        ),
+      ).called(1);
+      expect(find.text('Request sent'), findsWidgets);
+    });
+
+    testWidgets('no answer in time: a refusal keeps the sheet open',
+        (tester) async {
+      serve(
+        status: AgreementStatus.expired,
+        parties: [_party(answer: AgreementAnswer.expired)],
+      );
+      when(() => visibility.save('b1', any())).thenThrow(
+        const ServerException('This date is no longer free.'),
+      );
+      await pump(tester);
+      await tester.tap(find.text('Ask again'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('who-name')), 'Rooftop');
+      await tester.enterText(find.byKey(const Key('who-about')), 'Open mic');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('ask-again-send')));
+      await tester.pump();
+      expect(find.text('This date is no longer free.'), findsOneWidget);
+      expect(find.byKey(const Key('ask-again-send')), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+    });
+
+    testWidgets('no answer in time: finds another venue', (tester) async {
+      serve(
+        status: AgreementStatus.expired,
+        parties: [_party(answer: AgreementAnswer.expired)],
+      );
+      await pump(tester);
+      await tester.tap(find.text('Find another venue'));
+      await tester.pumpAndSettle();
+      expect(find.text('search venues'), findsOneWidget);
     });
 
     testWidgets('booking as private instead stops asking, then pays',

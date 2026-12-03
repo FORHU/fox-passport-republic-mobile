@@ -9265,6 +9265,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can still book it as a private event and add people to your guest list.';
 
   @override
+  String get agreementCanAskAgain =>
+      'You can book it as a private event if the date is still free, or ask the owner again.';
+
+  @override
+  String get agreementAskAgain => 'Ask again';
+
+  @override
+  String get agreementFindVenue => 'Find another venue';
+
+  @override
   String get agreementNone => 'This booking isn\'t waiting on anyone.';
 
   @override

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/public_events/presentation/widgets/ask_again_sheet.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
@@ -88,6 +89,14 @@ class _PublicAgreementPageState extends ConsumerState<PublicAgreementPage> {
       return;
     }
     await _pay(shownAmount);
+  }
+
+  /// New terms for the owner who didn't answer; once sent, the page shows
+  /// the request waiting again.
+  Future<void> _askAgain() async {
+    final l10n = context.l10n;
+    final sent = await showAskAgainSheet(context, bookingId: widget.bookingId);
+    if (sent && mounted) showTopToast(context, l10n.agreementSent);
   }
 
   @override
@@ -333,6 +342,9 @@ class _PublicAgreementPageState extends ConsumerState<PublicAgreementPage> {
       case AgreementStatus.expired:
         final ended = view.ended;
         final declined = view.status == AgreementStatus.declined;
+        // Nobody said no, so the owner can be asked again, or the citizen
+        // can look elsewhere (screen 26); a paid booking simply stays.
+        final canRetry = !declined && !booking.paid;
         return _Layout(
           title: declined ? l10n.agreementDeclined : l10n.agreementNoAnswer,
           body: booking.paid
@@ -350,6 +362,25 @@ class _PublicAgreementPageState extends ConsumerState<PublicAgreementPage> {
                 isLoading: _busy,
                 onPressed: _busy ? null : () => _pay(total),
               ),
+            if (canRetry) ...[
+              SecondaryButton(
+                key: const Key('agreement-ask-again'),
+                label: l10n.agreementAskAgain,
+                onPressed: _busy ? null : _askAgain,
+              ),
+              TextButton(
+                key: const Key('agreement-find-venue'),
+                onPressed: _busy
+                    ? null
+                    : () => context.push(RouteNames.searchFor('venues')),
+                child: Text(
+                  l10n.agreementFindVenue,
+                  style: AppTypography.body().copyWith(
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
           ],
           children: [
             _EventCard(booking: booking),
@@ -371,7 +402,12 @@ class _PublicAgreementPageState extends ConsumerState<PublicAgreementPage> {
                 ),
               ),
             if (!booking.paid)
-              Text(l10n.agreementCanBookPrivate, style: AppTypography.body()),
+              Text(
+                canRetry
+                    ? l10n.agreementCanAskAgain
+                    : l10n.agreementCanBookPrivate,
+                style: AppTypography.body(),
+              ),
           ],
         );
       case AgreementStatus.none:

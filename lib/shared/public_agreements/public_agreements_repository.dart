@@ -154,6 +154,16 @@ class PublicAgreementActions {
         bookingId: bookingId,
       );
 
+  /// After a request ran out, asks the venue owner (and the Event Foxer)
+  /// again: the API dropped the old terms, and saving a public listing sends
+  /// a fresh request with [terms].
+  Future<String?> askAgain(String bookingId, EventVisibility terms) => _run(
+        () => _ref
+            .read(visibilityRepositoryProvider)
+            .save(bookingId, terms.copyWith(isPublic: true)),
+        bookingId: bookingId,
+      );
+
   /// null when it worked, '' for a general failure, else the server's words.
   Future<String?> _run(
     Future<void> Function() call, {
