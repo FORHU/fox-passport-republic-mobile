@@ -175,6 +175,11 @@ class RouteNames {
   static String packagePerks(String templateId) =>
       '/perks/package/${Uri.encodeComponent(templateId)}';
   static String perkDetail(String id) => '/perks/${Uri.encodeComponent(id)}';
+
+  /// Free public events to join (mobile#568).
+  static const String publicEvents = '/free-events';
+  static String publicEvent(String id) =>
+      '/free-events/${Uri.encodeComponent(id)}';
   static String perkCode(String redemptionId) =>
       '/perk-code/${Uri.encodeComponent(redemptionId)}';
 

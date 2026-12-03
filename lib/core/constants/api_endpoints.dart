@@ -227,6 +227,12 @@ class ApiEndpoints {
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
   static String bookingVisibility(String id) => '/bookings/$id/visibility';
+
+  /// Free public events (api#566): the list, one event, and joining it.
+  static const String publicEvents = '/bookings/public';
+  static String publicEvent(String id) =>
+      '/bookings/public/${Uri.encodeComponent(id)}';
+  static String publicEventJoin(String id) => '${publicEvent(id)}/join';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';

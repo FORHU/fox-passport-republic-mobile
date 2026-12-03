@@ -15141,6 +15141,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your event is still private: we couldn\'t save who can come'**
   String get whoNotSaved;
+
+  /// No description provided for @publicEventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free events to join'**
+  String get publicEventsTitle;
+
+  /// No description provided for @publicEventsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get publicEventsFree;
+
+  /// No description provided for @publicEventsFreeSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Free · {count, plural, =1{1 spot left} other{{count} spots left}}'**
+  String publicEventsFreeSpots(int count);
+
+  /// No description provided for @publicEventsFreeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Free · Full'**
+  String get publicEventsFreeFull;
+
+  /// No description provided for @publicEventsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No free events here yet'**
+  String get publicEventsEmptyTitle;
+
+  /// No description provided for @publicEventsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone opens their event to the public, it shows up here.'**
+  String get publicEventsEmptyBody;
+
+  /// No description provided for @publicEventsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load free events.'**
+  String get publicEventsLoadError;
+
+  /// No description provided for @publicEventHostedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted by'**
+  String get publicEventHostedBy;
+
+  /// No description provided for @publicEventAddressAfterJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Full address after you join'**
+  String get publicEventAddressAfterJoin;
+
+  /// No description provided for @publicEventSpotsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open spot left} other{{count} open spots left}}'**
+  String publicEventSpotsOpen(int count);
+
+  /// No description provided for @publicEventSpotsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 spot left} other{{count} spots left}}'**
+  String publicEventSpotsLeft(int count);
+
+  /// No description provided for @publicEventAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get publicEventAbout;
+
+  /// No description provided for @publicEventJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join event'**
+  String get publicEventJoin;
+
+  /// No description provided for @publicEventFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get publicEventFull;
+
+  /// No description provided for @publicEventFullNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'All open spots are taken.'**
+  String get publicEventFullNotice;
+
+  /// No description provided for @publicEventFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A spot opens again if someone can\'t go.'**
+  String get publicEventFullHint;
+
+  /// No description provided for @publicEventSeeOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'See other events'**
+  String get publicEventSeeOthers;
+
+  /// No description provided for @publicEventGoingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get publicEventGoingTitle;
+
+  /// No description provided for @publicEventGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this ticket at the door.'**
+  String get publicEventGoingBody;
+
+  /// No description provided for @publicEventTicketCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket code {code}'**
+  String publicEventTicketCode(String code);
+
+  /// No description provided for @publicEventCantGo.
+  ///
+  /// In en, this message translates to:
+  /// **'I can\'t go anymore'**
+  String get publicEventCantGo;
+
+  /// No description provided for @publicEventLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up your spot?'**
+  String get publicEventLeaveTitle;
+
+  /// No description provided for @publicEventLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ticket stops working and the spot opens for someone else.'**
+  String get publicEventLeaveBody;
+
+  /// No description provided for @publicEventLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up my spot'**
+  String get publicEventLeaveConfirm;
+
+  /// No description provided for @publicEventKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my spot'**
+  String get publicEventKeep;
+
+  /// No description provided for @publicEventLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You gave up your spot.'**
+  String get publicEventLeft;
+
+  /// No description provided for @publicEventFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get publicEventFailed;
+
+  /// No description provided for @publicEventGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This event isn\'t available any more.'**
+  String get publicEventGone;
 }
 
 class _AppLocalizationsDelegate

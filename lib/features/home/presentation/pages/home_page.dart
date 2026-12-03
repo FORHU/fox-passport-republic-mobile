@@ -25,6 +25,7 @@ import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/area_sheet.dart';
 import 'package:flutter_template/shared/onboarding/onboarding_repository.dart';
+import 'package:flutter_template/shared/public_events/public_event_widgets.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
@@ -271,6 +272,15 @@ class HomePage extends ConsumerWidget {
                         const SizedBox(height: 12),
                         _SoonRow(items: page.items),
                       ],
+              ),
+              // Free public events to join (mobile#568); nothing while off,
+              // loading, failing or empty.
+              FreeEventsRow(
+                title: (onSeeAll) => HomeSectionTitle(
+                  title: l10n.publicEventsTitle,
+                  action: l10n.seeAll,
+                  onAction: onSeeAll,
+                ),
               ),
               HomeItems(
                 kind: CatalogKind.venues,
