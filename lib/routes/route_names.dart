@@ -178,6 +178,13 @@ class RouteNames {
 
   /// Free public events to join (mobile#568).
   static const String publicEvents = '/free-events';
+
+  /// The owner's agreement before an event goes public (mobile#571).
+  static const String publicRequests = '/public-requests';
+  static String publicRequest(String id) =>
+      '/public-requests/${Uri.encodeComponent(id)}';
+  static String publicAgreement(String bookingId) =>
+      '/public-agreement/${Uri.encodeComponent(bookingId)}';
   static String publicEvent(String id) =>
       '/free-events/${Uri.encodeComponent(id)}';
   static String perkCode(String redemptionId) =>

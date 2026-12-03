@@ -51,6 +51,31 @@ class PaymentsRepository {
       'transactionId': intentId ?? paid,
     });
   }
+
+  /// Pays what the server says is due on [bookingId] (api#559): it decides
+  /// the amount and currency, so none are sent. [shownAmount] is only for a
+  /// gateway that shows one (the stub).
+  Future<void> payDue({
+    required String bookingId,
+    required num shownAmount,
+  }) async {
+    final body = await _api.post(ApiEndpoints.createPaymentIntent, {
+      'bookingId': bookingId,
+    });
+    final data = body is Map ? body['data'] : null;
+    final secret = data is Map ? data['clientSecret']?.toString() : null;
+    final intentId = data is Map ? data['paymentIntentId']?.toString() : null;
+    final paid = await _gateway.pay(
+      clientSecret: secret,
+      amount: shownAmount,
+      currency: '',
+    );
+    await _api.post(ApiEndpoints.bookingConfirm(bookingId), {
+      'amount': shownAmount,
+      'method': 'stripe',
+      'transactionId': intentId ?? paid,
+    });
+  }
 }
 
 final paymentsRepositoryProvider = Provider<PaymentsRepository>(
