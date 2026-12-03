@@ -64,6 +64,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t update your notifications. Try again.';
 
   @override
+  String get notificationsRemovedFromEvent =>
+      'You\'re no longer on this event\'s guest list.';
+
+  @override
   String get profile => 'Profile';
 
   @override

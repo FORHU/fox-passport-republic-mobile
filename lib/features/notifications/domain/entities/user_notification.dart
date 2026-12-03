@@ -103,6 +103,9 @@ class UserNotification extends Equatable {
   /// The `type` of that notification.
   static const publicEventPrivateType = 'PUBLIC_EVENT_TURNED_PRIVATE';
 
+  /// The `type` the API gives a guest the host took off a public event.
+  static const publicEventRemovedType = 'PUBLIC_EVENT_REMOVED';
+
   static String? _linkOf(Object? metadata) {
     final link = metadata is Map ? metadata['link'] : null;
     return link is String && link.isNotEmpty ? link : null;

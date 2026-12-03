@@ -18,6 +18,7 @@
   "notificationsEmpty": "You're all caught up.",
   "notificationsMarkAllRead": "Mark all as read",
   "notificationsUpdateFailed": "We couldn't update your notifications. Try again.",
+  "notificationsRemovedFromEvent": "You're no longer on this event's guest list.",
   "profile": "Profile",
 
   "authWordmark": "FoxPassport",
