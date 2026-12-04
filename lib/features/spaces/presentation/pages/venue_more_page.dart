@@ -16,6 +16,8 @@ import 'package:flutter_template/features/spaces/presentation/widgets/space_swit
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour_content.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/public_agreements/public_agreements_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +35,9 @@ class VenueMorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    // Requests to make an event public at this venue (mobile#577).
+    final publicOn = ref.watch(publicEventsEnabledProvider);
+    final goPublic = ref.watch(publicRequestsProvider).value?.length ?? 0;
     final waiting = ref
             .watch(venueRequestsProvider)
             .asData
@@ -92,6 +97,14 @@ class VenueMorePage extends ConsumerWidget {
           MoreSectionLabel(l10n.moreSectionGrow),
           MoreGrid(
             children: [
+              if (publicOn)
+                MoreRow(
+                  key: const Key('more-public-requests'),
+                  icon: Icons.public,
+                  title: context.l10n.publicRequestsTitle,
+                  badge: goPublic == 0 ? null : '$goPublic',
+                  onTap: () => context.push(RouteNames.publicRequests),
+                ),
               MoreRow(
                 icon: Icons.handshake_outlined,
                 title: l10n.partnersTitle,

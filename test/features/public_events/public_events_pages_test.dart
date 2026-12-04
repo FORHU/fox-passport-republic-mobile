@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
+import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
@@ -15,6 +18,8 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockRepo extends Mock implements PublicEventsRepository {}
+
+class _MockApi extends Mock implements ApiService {}
 
 PublicEvent _event({
   String id = 'b1',
@@ -39,9 +44,16 @@ PublicEvent _event({
 
 void main() {
   late _MockRepo repo;
+  late _MockApi api;
+
+  setUpAll(() {
+    registerFallbackValue(const PublicEventFilters());
+    AppConfig.instance = const AppConfig.prod();
+  });
 
   setUp(() {
     repo = _MockRepo();
+    api = _MockApi();
   });
 
   Future<void> pump(
@@ -76,6 +88,7 @@ void main() {
         retry: (_, __) => null,
         overrides: [
           publicEventsRepositoryProvider.overrideWithValue(repo),
+          apiServiceProvider.overrideWithValue(api),
           publicEventsEnabledProvider.overrideWithValue(true),
           currentUserIdProvider.overrideWithValue('me'),
         ],
@@ -250,6 +263,141 @@ void main() {
       when(() => repo.list()).thenAnswer((_) async => []);
       await pump(tester, home: row());
       expect(find.text('Free events heading'), findsNothing);
+    });
+  });
+
+  group('search, filters, share and report (mobile#577)', () {
+    testWidgets('searches once typing pauses', (tester) async {
+      when(() => repo.list(any())).thenAnswer((_) async => [_event()]);
+      await pump(tester);
+      await tester.enterText(
+        find.byKey(const Key('public-events-search')),
+        'rooftop',
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      verifyNever(
+        () => repo.list(const PublicEventFilters(query: 'rooftop')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      verify(() => repo.list(const PublicEventFilters(query: 'rooftop')))
+          .called(1);
+    });
+
+    testWidgets('narrows to this week, and back to any time', (tester) async {
+      when(() => repo.list(any())).thenAnswer((_) async => [_event()]);
+      await pump(tester);
+      // The chips scroll sideways; bring this one into view first.
+      await tester.ensureVisible(
+        find.byKey(const Key('public-events-when-week')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('public-events-when-week')));
+      await tester.pumpAndSettle();
+      final asked = verify(() => repo.list(captureAny())).captured;
+      final week = asked.last as PublicEventFilters;
+      expect(week.from, isNotNull);
+      expect(week.to!.difference(week.from!).inDays, 6);
+
+      // The chips scroll sideways; bring this one into view first.
+      await tester.ensureVisible(
+        find.byKey(const Key('public-events-when-any')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('public-events-when-any')));
+      await tester.pumpAndSettle();
+      final again = verify(() => repo.list(captureAny())).captured;
+      expect((again.last as PublicEventFilters).from, isNull);
+    });
+
+    testWidgets('picks a city, and says when nothing matches', (tester) async {
+      when(() => repo.list(any())).thenAnswer((_) async => [_event()]);
+      when(() => repo.list(const PublicEventFilters(city: 'Iloilo City')))
+          .thenAnswer((_) async => []);
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('public-events-city-chip')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('public-events-city')),
+        'Iloilo City',
+      );
+      await tester.tap(find.text('Show events'));
+      await tester.pumpAndSettle();
+      expect(find.text('Iloilo City'), findsOneWidget);
+      expect(find.text('No free events match'), findsOneWidget);
+    });
+
+    testWidgets('copies the event link', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      when(() => repo.find('b1')).thenAnswer((_) async => _event());
+      await pump(tester, start: RouteNames.publicEvent('b1'));
+      await tester.tap(find.byKey(const Key('public-event-share')));
+      await tester.pump();
+      expect(copied, 'https://dev.foxpassport.com/free-events/b1');
+      expect(find.text('Event link copied.'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+    });
+
+    testWidgets('reports the event with its own reasons', (tester) async {
+      when(() => api.post(any(), any())).thenAnswer((_) async => null);
+      when(() => repo.find('b1')).thenAnswer((_) async => _event());
+      await pump(tester, start: RouteNames.publicEvent('b1'));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('public-event-report')),
+        200,
+      );
+      await tester.tap(find.byKey(const Key('public-event-report')));
+      await tester.pumpAndSettle();
+      expect(find.text('Spam or a scam'), findsOneWidget);
+      expect(find.text('Unsafe or harmful'), findsOneWidget);
+      await tester.tap(find.text('Misleading details'));
+      await tester.pumpAndSettle();
+      verify(
+        () => api.post('/reports', {
+          'targetType': 'event',
+          'targetId': 'b1',
+          'reason': 'Misleading details',
+        }),
+      ).called(1);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+    });
+
+    test('reads the photo and sends the filters as the API names them', () {
+      final e = PublicEvent.fromJson({
+        'id': 'b1',
+        'name': 'Rooftop',
+        'startAt': '2026-12-19T10:00:00.000Z',
+        'spotsLeft': 2,
+        'photoUrl': 'https://cdn.test/p.jpg',
+      });
+      expect(e.photoUrl, 'https://cdn.test/p.jpg');
+      expect(
+        PublicEventFilters(
+          query: ' rooftop ',
+          city: 'Cebu City',
+          from: DateTime(2026, 12, 4),
+          to: DateTime(2026, 12, 10),
+        ).toQuery(),
+        {
+          'q': 'rooftop',
+          'city': 'Cebu City',
+          'from': '2026-12-04',
+          'to': '2026-12-10',
+        },
+      );
     });
   });
 }

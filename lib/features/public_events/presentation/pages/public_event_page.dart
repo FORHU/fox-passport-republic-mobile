@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/public_events/public_event.dart';
 import 'package:flutter_template/shared/public_events/public_events_repository.dart';
+import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -31,6 +35,26 @@ class PublicEventPage extends ConsumerStatefulWidget {
 
 class _PublicEventPageState extends ConsumerState<PublicEventPage> {
   bool _busy = false;
+
+  /// Copies the event's link, as profiles and posts do (mobile#577). The
+  /// link opens the event in the app; the website's page comes later.
+  Future<void> _share() async {
+    final l10n = context.l10n;
+    final base = AppConfig.instance.webAppUrl;
+    await Clipboard.setData(
+      ClipboardData(text: '$base${RouteNames.publicEvent(widget.eventId)}'),
+    );
+    if (mounted) showTopToast(context, l10n.publicEventLinkCopied);
+  }
+
+  Future<void> _report(PublicEvent event) => fileReport(
+        context,
+        ref,
+        target: ReportTarget.event,
+        id: event.id,
+        title: context.l10n.publicEventReportTitle,
+        reasons: publicEventReportReasons(context),
+      );
 
   Future<void> _join() async {
     setState(() => _busy = true);
@@ -115,7 +139,18 @@ class _PublicEventPageState extends ConsumerState<PublicEventPage> {
     final event = ref.watch(publicEventProvider(widget.eventId));
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(backgroundColor: AppColors.canvas),
+      appBar: AppBar(
+        backgroundColor: AppColors.canvas,
+        actions: [
+          if (event.hasValue && AppConfig.instance.webAppUrl.isNotEmpty)
+            IconButton(
+              key: const Key('public-event-share'),
+              tooltip: l10n.publicEventShare,
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: _share,
+            ),
+        ],
+      ),
       body: SafeArea(
         child: event.when(
           // Keep the page while it refreshes after joining or leaving.
@@ -148,6 +183,7 @@ class _PublicEventPageState extends ConsumerState<PublicEventPage> {
             onStay: () => _answer(stay: true),
             onGo: () => _answer(stay: false),
             onOthers: () => context.pushReplacement(RouteNames.publicEvents),
+            onReport: () => unawaited(_report(e)),
           ),
         ),
       ),
@@ -164,10 +200,12 @@ class _Details extends StatelessWidget {
     required this.onStay,
     required this.onGo,
     required this.onOthers,
+    required this.onReport,
   });
 
   final PublicEvent event;
   final bool busy;
+  final VoidCallback onReport;
   final VoidCallback onJoin;
   final VoidCallback onLeave;
   final VoidCallback onStay;
@@ -198,6 +236,16 @@ class _Details extends StatelessWidget {
                   text: event.stays ?? false
                       ? l10n.publicEventStaying
                       : l10n.publicEventNowPrivate,
+                ),
+                const SizedBox(height: 16),
+              ],
+              // The package's or venue's photo (mobile#577).
+              if (event.photoUrl != null) ...[
+                PhotoBox(
+                  url: event.photoUrl,
+                  width: double.infinity,
+                  height: 200,
+                  radius: 20,
                 ),
                 const SizedBox(height: 16),
               ],
@@ -251,6 +299,16 @@ class _Details extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(event.description, style: AppTypography.body()),
               ],
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('public-event-report'),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: Text(l10n.publicEventReport),
+                  onPressed: onReport,
+                ),
+              ),
             ],
           ),
         ),

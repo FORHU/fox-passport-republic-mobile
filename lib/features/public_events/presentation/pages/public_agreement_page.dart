@@ -384,6 +384,20 @@ class _PublicAgreementPageState extends ConsumerState<PublicAgreementPage> {
           ],
           children: [
             _EventCard(booking: booking),
+            // The time to book it as private or ask again (mobile#577).
+            if (!booking.paid && view.decideBy != null)
+              _Box(
+                child: Text(
+                  l10n.agreementDecideBy(
+                    DateFormat(
+                      'EEE, d MMM, h:mm a',
+                      Localizations.localeOf(context).toLanguageTag(),
+                    ).format(view.decideBy!),
+                  ),
+                  key: const Key('agreement-decide-by'),
+                  style: AppTypography.body(color: AppColors.textPrimary),
+                ),
+              ),
             if (declined && ended?.reason != null)
               _Box(
                 child: Column(

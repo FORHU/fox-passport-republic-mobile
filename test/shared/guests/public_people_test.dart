@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/notifications/domain/entities/user_notification.dart';
@@ -41,6 +42,8 @@ Guest _joiner(String id, String name, {bool asked = false, bool? stays}) =>
 void main() {
   setUpAll(() {
     registerFallbackValue(const EventVisibility());
+    // The event page reads the web link for sharing (mobile#577).
+    AppConfig.instance = const AppConfig.prod();
   });
 
   group('reading', () {
@@ -71,12 +74,16 @@ void main() {
             'name': 'Party',
             'description': 'Fun',
             'openSpots': 3,
+            'leftCount': 2,
           },
         },
       );
       final v = await VisibilityRepository(api).fetch('b1');
       expect(v.isPublic, isTrue);
       expect(v.openSpots, 3);
+      expect(v.leftCount, 2);
+      // Read only: never sent back when saving.
+      expect(v.toJson().containsKey('leftCount'), isFalse);
     });
 
     test('answering posts stay', () async {
@@ -200,6 +207,28 @@ void main() {
       expect(find.text('Staying'), findsNWidgets(2));
       expect(find.text('No answer yet'), findsNWidgets(2));
       expect(find.text('Make private'), findsNothing);
+    });
+
+    testWidgets('shows how many left on their own (mobile#577)',
+        (tester) async {
+      when(() => guests.fetch('b1'))
+          .thenAnswer((_) async => list([_joiner('j1', 'Kai')]));
+      when(() => visibility.fetch('b1')).thenAnswer(
+        (_) async =>
+            const EventVisibility(isPublic: true, openSpots: 3, leftCount: 2),
+      );
+      await pump(tester);
+      expect(find.text('2 people left'), findsOneWidget);
+    });
+
+    testWidgets('says nothing about leaving when nobody left', (tester) async {
+      when(() => guests.fetch('b1'))
+          .thenAnswer((_) async => list([_joiner('j1', 'Kai')]));
+      when(() => visibility.fetch('b1')).thenAnswer(
+        (_) async => const EventVisibility(isPublic: true, openSpots: 3),
+      );
+      await pump(tester);
+      expect(find.byKey(const Key('people-left')), findsNothing);
     });
 
     testWidgets('a private event nobody joined shows nothing new',

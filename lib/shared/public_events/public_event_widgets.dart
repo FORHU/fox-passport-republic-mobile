@@ -4,6 +4,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/public_events/public_event.dart';
 import 'package:flutter_template/shared/public_events/public_events_repository.dart';
+import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -57,7 +58,8 @@ class PublicEventDate extends StatelessWidget {
   }
 }
 
-/// One free event in the list: date, name, when, where and spots left.
+/// One free event in the list: its photo (else the date), name, when, where
+/// and spots left.
 class PublicEventTile extends StatelessWidget {
   const PublicEventTile({required this.event, required this.onTap, super.key});
 
@@ -68,6 +70,7 @@ class PublicEventTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final where = event.where;
+    final photo = event.photoUrl;
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -81,7 +84,12 @@ class PublicEventTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              PublicEventDate(date: event.startAt),
+              // The photo, when the package or venue has one (api#601);
+              // the day moves into the line below it.
+              if (photo != null)
+                PhotoBox(url: photo, width: 64, height: 80, radius: 12)
+              else
+                PublicEventDate(date: event.startAt),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -95,7 +103,10 @@ class PublicEventTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      DateFormat('EEE, h:mm a', locale).format(event.startAt),
+                      DateFormat(
+                        photo != null ? 'EEE, d MMM · h:mm a' : 'EEE, h:mm a',
+                        locale,
+                      ).format(event.startAt),
                       style: AppTypography.body(
                         size: 12,
                       ),
@@ -170,10 +181,20 @@ class FreeEventsRow extends ConsumerWidget {
                       Container(
                         height: 96,
                         padding: const EdgeInsets.all(8),
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: AppRadius.brMd,
                           border: Border.all(color: AppColors.borderStrong),
+                          // The package's or venue's photo behind the date
+                          // and the Free label (api#601).
+                          image: event.photoUrl == null
+                              ? null
+                              : DecorationImage(
+                                  image: NetworkImage(event.photoUrl!),
+                                  fit: BoxFit.cover,
+                                  onError: (_, __) {},
+                                ),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,

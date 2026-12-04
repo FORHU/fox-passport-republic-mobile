@@ -16047,6 +16047,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting, until {when}'**
   String agreementPartyWaitingUntil(String when);
+
+  /// No description provided for @publicEventsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search free events'**
+  String get publicEventsSearchHint;
+
+  /// No description provided for @publicEventsAnyCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Any city'**
+  String get publicEventsAnyCity;
+
+  /// No description provided for @publicEventsCityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which city?'**
+  String get publicEventsCityTitle;
+
+  /// No description provided for @publicEventsCityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, Davao City'**
+  String get publicEventsCityHint;
+
+  /// No description provided for @publicEventsCityAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any city'**
+  String get publicEventsCityAny;
+
+  /// No description provided for @publicEventsCityApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events'**
+  String get publicEventsCityApply;
+
+  /// No description provided for @publicEventsAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get publicEventsAnyTime;
+
+  /// No description provided for @publicEventsThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get publicEventsThisWeek;
+
+  /// No description provided for @publicEventsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get publicEventsThisMonth;
+
+  /// No description provided for @publicEventsNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No free events match'**
+  String get publicEventsNoMatchTitle;
+
+  /// No description provided for @publicEventsNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words, another city or more days.'**
+  String get publicEventsNoMatchBody;
+
+  /// No description provided for @publicEventLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Event link copied.'**
+  String get publicEventLinkCopied;
+
+  /// No description provided for @publicEventShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get publicEventShare;
+
+  /// No description provided for @publicEventReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this event'**
+  String get publicEventReport;
+
+  /// No description provided for @publicEventReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this event'**
+  String get publicEventReportTitle;
+
+  /// No description provided for @reportReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or a scam'**
+  String get reportReasonSpam;
+
+  /// No description provided for @reportReasonUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe or harmful'**
+  String get reportReasonUnsafe;
+
+  /// No description provided for @reportReasonMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'Misleading details'**
+  String get reportReasonMisleading;
+
+  /// No description provided for @peopleLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person left} other{{count} people left}}'**
+  String peopleLeft(int count);
+
+  /// No description provided for @agreementDecideBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Book it as private or ask again by {when}, or the booking is cancelled.'**
+  String agreementDecideBy(String when);
 }
 
 class _AppLocalizationsDelegate

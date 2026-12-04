@@ -150,6 +150,13 @@ class _PublicPeopleSectionState extends ConsumerState<PublicPeopleSection> {
                             : l10n.peoplePrivateAsked(joined.length),
                         style: AppTypography.body(size: 12),
                       ),
+                      // People who left on their own (mobile#577).
+                      if (visibility.leftCount > 0)
+                        Text(
+                          l10n.peopleLeft(visibility.leftCount),
+                          key: const Key('people-left'),
+                          style: AppTypography.body(size: 12),
+                        ),
                     ],
                   ),
                 ),

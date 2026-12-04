@@ -18,6 +18,7 @@ class PublicEvent {
     this.askedToStay = false,
     this.stays,
     this.houseRules,
+    this.photoUrl,
   });
 
   factory PublicEvent.fromJson(Map<String, dynamic> json) {
@@ -45,6 +46,7 @@ class PublicEvent {
       askedToStay: json['askedToStay'] == true,
       stays: json['stays'] is bool ? json['stays'] as bool : null,
       houseRules: text(json['houseRules']),
+      photoUrl: text(json['photoUrl']),
     );
   }
 
@@ -78,6 +80,9 @@ class PublicEvent {
 
   /// House rules agreed with the venue owner, if any.
   final String? houseRules;
+
+  /// The package's photo, else the venue's; null when neither has one.
+  final String? photoUrl;
 
   bool get isFull => spotsLeft < 1;
 

@@ -2,19 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 
-/// Why someone is reporting a post, person or venue. Resolves the reason, or
-/// null. [title] names what is being reported.
-Future<String?> showReportSheet(BuildContext context, {String? title}) {
+/// Why someone is reporting a post, person, venue or event. Resolves the
+/// reason, or null. [title] names what is being reported; [reasons] replaces
+/// the usual list when given.
+Future<String?> showReportSheet(
+  BuildContext context, {
+  String? title,
+  List<String>? reasons,
+}) {
   final l10n = context.l10n;
-  final reasons = [
-    l10n.republicReasonSpam,
-    l10n.republicReasonHarassment,
-    l10n.republicReasonHate,
-    l10n.republicReasonNudity,
-    l10n.republicReasonViolence,
-    l10n.republicReasonMisinfo,
-    l10n.republicReasonOther,
-  ];
+  final choices = reasons ??
+      [
+        l10n.republicReasonSpam,
+        l10n.republicReasonHarassment,
+        l10n.republicReasonHate,
+        l10n.republicReasonNudity,
+        l10n.republicReasonViolence,
+        l10n.republicReasonMisinfo,
+        l10n.republicReasonOther,
+      ];
   return showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
@@ -34,7 +40,7 @@ Future<String?> showReportSheet(BuildContext context, {String? title}) {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            for (final r in reasons)
+            for (final r in choices)
               ListTile(
                 title: Text(r),
                 trailing: const Icon(Icons.chevron_right_rounded),

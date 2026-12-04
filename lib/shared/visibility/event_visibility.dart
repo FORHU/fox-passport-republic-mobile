@@ -9,6 +9,7 @@ class EventVisibility extends Equatable {
     this.name = '',
     this.description = '',
     this.openSpots = 0,
+    this.leftCount = 0,
   });
 
   /// As `GET /bookings/:id/visibility` answers.
@@ -18,6 +19,7 @@ class EventVisibility extends Equatable {
         name: '${json['name'] ?? ''}',
         description: '${json['description'] ?? ''}',
         openSpots: (json['openSpots'] as num?)?.toInt() ?? 0,
+        leftCount: (json['leftCount'] as num?)?.toInt() ?? 0,
       );
 
   /// The API's limits.
@@ -29,6 +31,10 @@ class EventVisibility extends Equatable {
   final String name;
   final String description;
   final int openSpots;
+
+  /// How many left the public event on their own (api#601). Read only:
+  /// never sent back when saving.
+  final int leftCount;
 
   /// It can be booked like this when [room] places are not on the guest list.
   bool fits(int room) =>

@@ -9368,4 +9368,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String agreementPartyWaitingUntil(String when) {
     return 'Waiting, until $when';
   }
+
+  @override
+  String get publicEventsSearchHint => 'Search free events';
+
+  @override
+  String get publicEventsAnyCity => 'Any city';
+
+  @override
+  String get publicEventsCityTitle => 'Which city?';
+
+  @override
+  String get publicEventsCityHint => 'For example, Davao City';
+
+  @override
+  String get publicEventsCityAny => 'Any city';
+
+  @override
+  String get publicEventsCityApply => 'Show events';
+
+  @override
+  String get publicEventsAnyTime => 'Any time';
+
+  @override
+  String get publicEventsThisWeek => 'This week';
+
+  @override
+  String get publicEventsThisMonth => 'This month';
+
+  @override
+  String get publicEventsNoMatchTitle => 'No free events match';
+
+  @override
+  String get publicEventsNoMatchBody =>
+      'Try other words, another city or more days.';
+
+  @override
+  String get publicEventLinkCopied => 'Event link copied.';
+
+  @override
+  String get publicEventShare => 'Share';
+
+  @override
+  String get publicEventReport => 'Report this event';
+
+  @override
+  String get publicEventReportTitle => 'Report this event';
+
+  @override
+  String get reportReasonSpam => 'Spam or a scam';
+
+  @override
+  String get reportReasonUnsafe => 'Unsafe or harmful';
+
+  @override
+  String get reportReasonMisleading => 'Misleading details';
+
+  @override
+  String peopleLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people left',
+      one: '1 person left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String agreementDecideBy(String when) {
+    return 'Book it as private or ask again by $when, or the booking is cancelled.';
+  }
 }
