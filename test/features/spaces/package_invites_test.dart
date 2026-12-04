@@ -50,6 +50,56 @@ final _rows = <Map<String, dynamic>>[
   },
 ];
 
+/// The plan behind the first invite (api#600).
+final _previewRow = <String, dynamic>{
+  'request': {
+    'id': 'line-1',
+    'type': 'service',
+    'status': 'pending',
+    'agreedPrice': '15000',
+    'currency': 'PHP',
+  },
+  'package': {
+    'id': 'tpl-1',
+    'name': 'Garden Wedding Package',
+    'description': 'An afternoon ceremony in the garden.',
+    'maxAttendees': 120,
+    'cancellationPolicy': {'name': 'Flexible', 'description': null},
+  },
+  'items': [
+    {
+      'id': 'line-1',
+      'type': 'service',
+      'name': 'Wedding Photography',
+      'status': 'pending',
+      'isYours': true,
+    },
+    {
+      'id': 'line-v',
+      'type': 'venue',
+      'name': 'Garden Hall',
+      'status': 'accepted',
+    },
+    {
+      'id': 'line-a',
+      'type': 'asset',
+      'name': 'Speakers',
+      'quantity': 2,
+      'isOptional': true,
+      'status': 'pending',
+    },
+    {
+      'id': 'line-s',
+      'type': 'service',
+      'name': 'A string quartet',
+      'status': 'open',
+    },
+  ],
+};
+
+PackageInvitePreview get _preview =>
+    PackageInvitePreview.tryParse(_previewRow)!;
+
 List<PackageInvite> get _invites => [
       for (final r in _rows) PackageInvite.tryParse(r)!,
     ];
@@ -65,6 +115,7 @@ void main() {
   setUp(() {
     repo = _MockRepo();
     when(() => repo.list()).thenAnswer((_) async => _invites);
+    when(() => repo.preview(any())).thenAnswer((_) async => _preview);
   });
 
   Future<void> pump(WidgetTester tester, Widget home) async {
@@ -305,5 +356,49 @@ void main() {
 
     expect(find.text("You've already answered this invite"), findsOneWidget);
     expect(find.text('Why not join this package?'), findsOneWidget);
+  });
+
+  group('PackageInvitePreview.tryParse', () {
+    test("reads the plan and keeps the Supplier's own item apart", () {
+      final plan = _preview;
+      expect(plan.description, 'An afternoon ceremony in the garden.');
+      expect(plan.maxAttendees, 120);
+      expect(plan.cancellationPolicy, 'Flexible');
+      expect(plan.items, hasLength(4));
+      expect(plan.others.map((i) => i.name), [
+        'Garden Hall',
+        'Speakers',
+        'A string quartet',
+      ]);
+      expect(plan.others.last.status, isNull);
+      expect(PackageInvitePreview.tryParse({'items': <Object>[]}), isNull);
+    });
+  });
+
+  testWidgets('the invite screen shows the whole plan before answering', (
+    tester,
+  ) async {
+    await pump(tester, PackageInvitePage(invite: _invites.first));
+    expect(find.text('Up to 120'), findsOneWidget);
+    expect(find.text('Flexible'), findsOneWidget);
+    expect(find.text('An afternoon ceremony in the garden.'), findsOneWidget);
+    expect(find.text('Garden Hall'), findsOneWidget);
+    expect(find.text('Agreed'), findsOneWidget);
+    expect(find.text('2 × Speakers'), findsOneWidget);
+    expect(find.text('Gear · Optional'), findsOneWidget);
+    expect(find.text('Not chosen yet'), findsOneWidget);
+    verify(() => repo.preview(_invites.first)).called(1);
+  });
+
+  testWidgets('the invite can still be answered when the plan fails to load', (
+    tester,
+  ) async {
+    when(() => repo.preview(any())).thenThrow(Exception('offline'));
+    await pump(tester, PackageInvitePage(invite: _invites.first));
+    expect(
+      find.text("The rest of the plan couldn't be loaded."),
+      findsOneWidget,
+    );
+    expect(find.text('Join package'), findsOneWidget);
   });
 }

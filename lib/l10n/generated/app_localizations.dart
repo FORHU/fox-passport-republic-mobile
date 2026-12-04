@@ -11740,6 +11740,114 @@ abstract class AppLocalizations {
   /// **'Joining means you\'re booked when a guest books this package on a day you\'re free. Keep your busy days blocked.'**
   String get inviteAcceptHint;
 
+  /// No description provided for @invitePlanGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get invitePlanGuests;
+
+  /// No description provided for @invitePlanGuestsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count}'**
+  String invitePlanGuestsUpTo(int count);
+
+  /// No description provided for @invitePlanNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set yet'**
+  String get invitePlanNotSet;
+
+  /// No description provided for @invitePlanCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation'**
+  String get invitePlanCancellation;
+
+  /// No description provided for @invitePlanNoPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'No policy'**
+  String get invitePlanNoPolicy;
+
+  /// No description provided for @invitePlanAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About the event'**
+  String get invitePlanAbout;
+
+  /// No description provided for @invitePlanAlsoIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in this package'**
+  String get invitePlanAlsoIn;
+
+  /// No description provided for @invitePlanOnlyYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else yet: yours is the first item.'**
+  String get invitePlanOnlyYou;
+
+  /// No description provided for @invitePlanLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of the plan couldn\'t be loaded.'**
+  String get invitePlanLoadFailed;
+
+  /// No description provided for @invitePlanAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get invitePlanAgreed;
+
+  /// No description provided for @invitePlanWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get invitePlanWaiting;
+
+  /// No description provided for @invitePlanDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get invitePlanDeclined;
+
+  /// No description provided for @invitePlanExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get invitePlanExpired;
+
+  /// No description provided for @invitePlanOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen yet'**
+  String get invitePlanOpen;
+
+  /// No description provided for @invitePlanOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get invitePlanOptional;
+
+  /// No description provided for @invitePlanKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get invitePlanKindVenue;
+
+  /// No description provided for @invitePlanKindGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get invitePlanKindGear;
+
+  /// No description provided for @invitePlanKindService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get invitePlanKindService;
+
   /// No description provided for @inviteDecline.
   ///
   /// In en, this message translates to:

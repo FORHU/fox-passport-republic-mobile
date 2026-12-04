@@ -95,6 +95,10 @@ class ApiEndpoints {
   static String packageInviteRespond(String id) =>
       '/event-templates/matches/$id/respond';
 
+  /// The whole package behind an invite, for its Supplier (api#600).
+  static String packageInvitePreview(String id) =>
+      '/event-templates/matches/$id/preview';
+
   /// Leave a package you joined (api#461).
   static String packageInviteLeave(String id) =>
       '/event-templates/matches/$id/leave';
