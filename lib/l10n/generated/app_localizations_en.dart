@@ -6671,6 +6671,63 @@ class AppLocalizationsEn extends AppLocalizations {
       'Joining means you\'re booked when a guest books this package on a day you\'re free. Keep your busy days blocked.';
 
   @override
+  String get invitePlanGuests => 'Guests';
+
+  @override
+  String invitePlanGuestsUpTo(int count) {
+    return 'Up to $count';
+  }
+
+  @override
+  String get invitePlanNotSet => 'Not set yet';
+
+  @override
+  String get invitePlanCancellation => 'Cancellation';
+
+  @override
+  String get invitePlanNoPolicy => 'No policy';
+
+  @override
+  String get invitePlanAbout => 'About the event';
+
+  @override
+  String get invitePlanAlsoIn => 'Also in this package';
+
+  @override
+  String get invitePlanOnlyYou => 'Nothing else yet: yours is the first item.';
+
+  @override
+  String get invitePlanLoadFailed =>
+      'The rest of the plan couldn\'t be loaded.';
+
+  @override
+  String get invitePlanAgreed => 'Agreed';
+
+  @override
+  String get invitePlanWaiting => 'Waiting';
+
+  @override
+  String get invitePlanDeclined => 'Declined';
+
+  @override
+  String get invitePlanExpired => 'Expired';
+
+  @override
+  String get invitePlanOpen => 'Not chosen yet';
+
+  @override
+  String get invitePlanOptional => 'Optional';
+
+  @override
+  String get invitePlanKindVenue => 'Venue';
+
+  @override
+  String get invitePlanKindGear => 'Gear';
+
+  @override
+  String get invitePlanKindService => 'Service';
+
+  @override
   String get inviteDecline => 'Decline';
 
   @override

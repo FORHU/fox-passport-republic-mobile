@@ -178,3 +178,102 @@ class PackageInvite extends Equatable {
   @override
   List<Object?> get props => [id, type, status, declineReason, declineNote];
 }
+
+/// One item of a package, as the Supplier asked to join it previews it.
+class PreviewItem extends Equatable {
+  const PreviewItem({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.status,
+    this.quantity,
+    this.isOptional = false,
+    this.isYours = false,
+  });
+
+  static PreviewItem? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final type = raw['type'];
+    final name = raw['name'];
+    if (id is! String || type is! String || name is! String) return null;
+    final quantity = raw['quantity'];
+    return PreviewItem(
+      id: id,
+      type: type,
+      name: name,
+      status:
+          raw['status'] == 'open' ? null : InviteStatus.fromApi(raw['status']),
+      quantity: quantity is int ? quantity : null,
+      isOptional: raw['isOptional'] == true,
+      isYours: raw['isYours'] == true,
+    );
+  }
+
+  final String id;
+
+  /// `asset`, `service` or `venue`.
+  final String type;
+  final String name;
+
+  /// Its Supplier's answer; null when the host hasn't chosen one yet.
+  final InviteStatus? status;
+  final int? quantity;
+  final bool isOptional;
+
+  /// The item this Supplier was asked for.
+  final bool isYours;
+
+  @override
+  List<Object?> get props => [id, type, name, status, quantity, isOptional];
+}
+
+/// The whole package behind an invite (api#600): what the event is, for how
+/// many, its cancellation policy and the other items in it, so a Supplier
+/// decides with the plan in front of them.
+class PackageInvitePreview extends Equatable {
+  const PackageInvitePreview({
+    required this.description,
+    required this.items,
+    this.maxAttendees,
+    this.cancellationPolicy,
+  });
+
+  /// `data` of `GET /event-templates/matches/:id/preview`, or null.
+  static PackageInvitePreview? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final pkg = raw['package'];
+    if (pkg is! Map) return null;
+    final items = raw['items'];
+    final policy = pkg['cancellationPolicy'];
+    final description = pkg['description'];
+    final max = pkg['maxAttendees'];
+    return PackageInvitePreview(
+      description: description is String ? description.trim() : '',
+      maxAttendees: max is int ? max : null,
+      cancellationPolicy: policy is Map && policy['name'] is String
+          ? policy['name'] as String
+          : null,
+      items: [
+        if (items is List)
+          for (final row in items)
+            if (PreviewItem.tryParse(row) case final item?) item,
+      ],
+    );
+  }
+
+  final String description;
+  final int? maxAttendees;
+  final String? cancellationPolicy;
+  final List<PreviewItem> items;
+
+  /// Everything in the package but this Supplier's own item.
+  List<PreviewItem> get others => [
+        for (final i in items)
+          if (!i.isYours) i,
+      ];
+
+  @override
+  List<Object?> get props =>
+      [description, maxAttendees, cancellationPolicy, items];
+}

@@ -382,6 +382,8 @@ class PackageInvitePage extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: 12),
+          _InvitePlan(invite: invite),
           const SizedBox(height: 16),
           Text(
             l10n.inviteAcceptHint,
@@ -451,6 +453,203 @@ class PackageInvitePage extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The whole package behind an invite (api#600): guests, cancellation
+/// policy, what the event is and who else is in it, so the Supplier decides
+/// with the plan in front of them. Only their own price is ever shown.
+class _InvitePlan extends ConsumerWidget {
+  const _InvitePlan({required this.invite});
+
+  final PackageInvite invite;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return ref.watch(packageInvitePreviewProvider(invite)).when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.accent),
+            ),
+          ),
+          error: (_, __) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              l10n.invitePlanLoadFailed,
+              style: AppTypography.body(size: 13, color: AppColors.textMuted),
+            ),
+          ),
+          data: (plan) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PlanCard(
+                child: Column(
+                  children: [
+                    _PlanRow(
+                      label: l10n.invitePlanGuests,
+                      value: plan.maxAttendees == null
+                          ? l10n.invitePlanNotSet
+                          : l10n.invitePlanGuestsUpTo(plan.maxAttendees!),
+                    ),
+                    _PlanRow(
+                      label: l10n.invitePlanCancellation,
+                      value: plan.cancellationPolicy ?? l10n.invitePlanNoPolicy,
+                    ),
+                  ],
+                ),
+              ),
+              if (plan.description.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _PlanCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.invitePlanAbout.toUpperCase(),
+                        style: AppTypography.label(),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(plan.description, style: AppTypography.body()),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Text(
+                l10n.invitePlanAlsoIn.toUpperCase(),
+                style: AppTypography.label(),
+              ),
+              const SizedBox(height: 8),
+              if (plan.others.isEmpty)
+                Text(
+                  l10n.invitePlanOnlyYou,
+                  style: AppTypography.body(
+                    size: 13,
+                    color: AppColors.textMuted,
+                  ),
+                )
+              else
+                for (final item in plan.others) ...[
+                  _PlanItemRow(item: item),
+                  const SizedBox(height: 8),
+                ],
+            ],
+          ),
+        );
+  }
+}
+
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppRadius.brCard,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: child,
+      );
+}
+
+class _PlanRow extends StatelessWidget {
+  const _PlanRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(label, style: AppTypography.body())),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: AppTypography.body(color: AppColors.textPrimary),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _PlanItemRow extends StatelessWidget {
+  const _PlanItemRow({required this.item});
+
+  final PreviewItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (label, color) = switch (item.status) {
+      InviteStatus.accepted => (l10n.invitePlanAgreed, AppColors.accent),
+      InviteStatus.pending => (l10n.invitePlanWaiting, AppColors.warning),
+      InviteStatus.declined => (l10n.invitePlanDeclined, AppColors.error),
+      InviteStatus.expired => (l10n.invitePlanExpired, AppColors.error),
+      _ => (l10n.invitePlanOpen, AppColors.textMuted),
+    };
+    final kind = switch (item.type) {
+      'venue' => l10n.invitePlanKindVenue,
+      'asset' => l10n.invitePlanKindGear,
+      _ => l10n.invitePlanKindService,
+    };
+    final qty = item.quantity;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.brCard,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  qty != null && qty > 1 ? '$qty × ${item.name}' : item.name,
+                  style: AppTypography.body(color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [kind, if (item.isOptional) l10n.invitePlanOptional]
+                      .join(' · '),
+                  style: AppTypography.body(
+                    size: 12,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: AppRadius.brPill,
+              border: Border.all(color: color.withValues(alpha: 0.3)),
+            ),
+            child: Text(
+              label,
+              style: AppTypography.label(color: color),
+            ),
+          ),
+        ],
       ),
     );
   }
