@@ -116,6 +116,12 @@ class NotificationsPage extends ConsumerWidget {
       if (!done) return;
     }
     if (!context.mounted) return;
+    // Taken off a public event: the booking isn't theirs any more, so there
+    // is nothing to open; say so instead of doing nothing (api#600).
+    if (notification.type == UserNotification.publicEventRemovedType) {
+      showTopToast(context, context.l10n.notificationsRemovedFromEvent);
+      return;
+    }
     // A spot opened on a full event: open the event so it can be booked.
     final templateId = notification.eventTemplateId;
     if (route == null && templateId != null) {
@@ -132,17 +138,21 @@ class NotificationsPage extends ConsumerWidget {
       return;
     }
     if (route == null) return;
-    // A chat is pushed over the tabs; any other target is a tab to switch to.
-    if (route.startsWith('${RouteNames.messages}/') ||
-        route.startsWith('${RouteNames.republic}/post/') ||
-        route.startsWith('${RouteNames.publicEvents}/') ||
-        route.startsWith(RouteNames.publicRequests) ||
-        route.startsWith('/public-agreement/')) {
-      unawaited(context.push(route));
-    } else {
+    // A tab, or a list inside a Space, is switched to; any other screen is
+    // pushed over this page, so Back returns here.
+    final path = Uri.parse(route).path;
+    if (RouteNames.shellTabs.contains(path) || _spaceLists.contains(path)) {
       context.go(route);
+    } else {
+      unawaited(context.push(route));
     }
   }
+
+  /// Lists inside a Space's own tabs, which can only be switched to.
+  static const Set<String> _spaceLists = {
+    RouteNames.spaceEventList,
+    RouteNames.spaceVenueVenues,
+  };
 
   Future<void> _markAllRead(BuildContext context, WidgetRef ref) async {
     await _guard(

@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'We couldn\'t update your notifications. Try again.'**
   String get notificationsUpdateFailed;
 
+  /// No description provided for @notificationsRemovedFromEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer on this event\'s guest list.'**
+  String get notificationsRemovedFromEvent;
+
   /// No description provided for @profile.
   ///
   /// In en, this message translates to:

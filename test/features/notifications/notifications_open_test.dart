@@ -6,6 +6,7 @@ import 'package:flutter_template/features/notifications/domain/entities/user_not
 import 'package:flutter_template/features/notifications/domain/notification_route.dart';
 import 'package:flutter_template/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,10 +18,11 @@ UserNotification _note(
   String? link,
   bool read = false,
   String title = 'Something happened',
+  String type = 'booking_update',
 }) =>
     UserNotification(
       id: id,
-      type: 'booking_update',
+      type: type,
       title: title,
       message: '',
       createdAt: DateTime(2026, 10, 19, 9),
@@ -68,6 +70,10 @@ Future<void> _open(WidgetTester tester, _FakeNotifications repo) async {
         path: '/messages/:id',
         builder: (_, s) => Text('CHAT ${s.pathParameters['id']}'),
       ),
+      GoRoute(
+        path: '/event/:id',
+        builder: (_, s) => Text('EVENT ${s.pathParameters['id']}'),
+      ),
     ],
   );
   await tester.pumpWidget(
@@ -106,13 +112,50 @@ void main() {
       expect(notificationRoute('/calendar'), '/tickets?segment=calendar');
     });
 
+    test('an event, a person and the web app pages under /user (api#600)', () {
+      expect(notificationRoute('/event/t1'), '/event/t1');
+      expect(notificationRoute('/user/u123'), '/citizen/u123');
+      expect(notificationRoute('/user/rewards'), RouteNames.rewards);
+      expect(notificationRoute('/user/settings'), RouteNames.settings);
+    });
+
+    test('verification and role applications (api#600)', () {
+      expect(notificationRoute('/kyc'), RouteNames.identity);
+      expect(notificationRoute('/foxer/apply'), RouteNames.roles);
+      expect(notificationRoute('/foxer/resubmit/r1'), '/roles/resubmit/r1');
+    });
+
+    test('a package and the Space lists (api#600)', () {
+      expect(
+        notificationRoute('/creator-dashboard/events/t1/edit'),
+        RouteNames.packageStatus('t1'),
+      );
+      expect(
+        notificationRoute('/creator-dashboard/events'),
+        RouteNames.spaceEventList,
+      );
+      expect(
+        notificationRoute('/creator-dashboard/venues'),
+        RouteNames.spaceVenueVenues,
+      );
+      expect(
+        notificationRoute('/creator-dashboard/events?eventId=e1'),
+        RouteNames.bookedEvent('e1'),
+      );
+    });
+
     test('links with no screen in the app map to nothing', () {
       expect(notificationRoute(null), isNull);
       expect(notificationRoute(''), isNull);
-      expect(notificationRoute('/user/u123'), isNull);
       expect(notificationRoute('/host/bookings/b1'), isNull);
       expect(notificationRoute('/invoices/i1'), isNull);
-      expect(notificationRoute('/event/e1'), isNull);
+      // A screen that depends on the user's role, or none here (api#600).
+      expect(notificationRoute('/foxer/affiliations'), isNull);
+      expect(notificationRoute('/foxer/marketplace-requests'), isNull);
+      expect(notificationRoute('/creator-dashboard'), isNull);
+      expect(notificationRoute('/creator-dashboard/partnerships'), isNull);
+      expect(notificationRoute('/creator-dashboard/services'), isNull);
+      expect(notificationRoute('/republic/investments'), isNull);
     });
   });
 
@@ -216,8 +259,45 @@ void main() {
       expect(find.text('TICKETS'), findsOneWidget);
     });
 
+    testWidgets('an event opens over the list, and Back returns to it', (
+      tester,
+    ) async {
+      final repo = _FakeNotifications([_note('n1', link: '/event/t1')]);
+      await _open(tester, repo);
+
+      await tester.tap(find.text('Something happened'));
+      await tester.pumpAndSettle();
+      expect(find.text('EVENT t1'), findsOneWidget);
+
+      final context = tester.element(find.text('EVENT t1'));
+      GoRouter.of(context).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Something happened'), findsOneWidget);
+    });
+
+    testWidgets('a guest taken off an event is told why nothing opens', (
+      tester,
+    ) async {
+      final repo = _FakeNotifications([
+        _note('n1', type: UserNotification.publicEventRemovedType),
+      ]);
+      await _open(tester, repo);
+
+      await tester.tap(find.text('Something happened'));
+      await tester.pump();
+
+      expect(repo.marked, ['n1']);
+      expect(
+        find.text("You're no longer on this event's guest list."),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
     testWidgets('one with no screen is only marked read', (tester) async {
-      final repo = _FakeNotifications([_note('n1', link: '/user/u123')]);
+      final repo = _FakeNotifications([
+        _note('n1', link: '/foxer/affiliations'),
+      ]);
       await _open(tester, repo);
 
       await tester.tap(find.text('Something happened'));
