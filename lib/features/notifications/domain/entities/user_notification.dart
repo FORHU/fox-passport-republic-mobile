@@ -25,7 +25,8 @@ class UserNotification extends Equatable {
       message: (json['message'] ?? '').toString(),
       createdAt: createdAt.toLocal(),
       isRead: json['isRead'] == true,
-      link: _publicEventLinkOf(json['type'], json['metadata']) ??
+      link: _matchRequestLinkOf(json['type'], json['metadata']) ??
+          _publicEventLinkOf(json['type'], json['metadata']) ??
           _linkOf(json['metadata']) ??
           _postLinkOf(json['type'], json['metadata']),
       eventTemplateId: _waitlistTemplateOf(json['type'], json['metadata']),
@@ -52,6 +53,18 @@ class UserNotification extends Equatable {
     final id = metadata['templateId'];
     return id is String && id.isNotEmpty ? id : null;
   }
+
+  /// A match request moved on (mobile#534): open the request itself. Its
+  /// `metadata.link` is the web's passport page, kept for the web.
+  static String? _matchRequestLinkOf(Object? type, Object? metadata) {
+    if (type != matchRequestType || metadata is! Map) return null;
+    final id = metadata['matchRequestId'];
+    if (id is! String || id.isEmpty) return null;
+    return '/match-requests/${Uri.encodeComponent(id)}';
+  }
+
+  /// The `type` of every match-request notification.
+  static const matchRequestType = 'MATCH_REQUEST_STATE_CHANGED';
 
   /// The `type` the API gives a waitlist notification.
   static const waitlistSpotType = 'waitlist_spot_available';

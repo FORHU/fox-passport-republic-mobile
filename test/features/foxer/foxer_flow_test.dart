@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/foxer/data/foxer_repository.dart';
 import 'package:flutter_template/features/foxer/presentation/pages/foxer_profile_page.dart';
 import 'package:flutter_template/features/foxer/presentation/pages/match_request_page.dart';
@@ -12,12 +13,16 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/foxers/foxer_profile.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
+import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import '../../support/future_day.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+class _MockGateway extends Mock implements PaymentGateway {}
 
 const _row = CatalogItem(
   id: 'f1',
@@ -148,62 +153,6 @@ void main() {
 
       expect(loaded.isSample, isTrue);
       expect(loaded.offers, isNotEmpty);
-      verifyZeroInteractions(api);
-    });
-
-    test('sends a match with the date at 6pm and no price', () async {
-      final api = _MockApi();
-      when(() => api.post(ApiEndpoints.matches, any()))
-          .thenAnswer((_) async => {'bookingId': 'b', 'clientSecret': null});
-
-      await FoxerRepository(api).sendMatch(
-        MatchRequest(
-          foxerId: 'f1',
-          date: DateTime(2026, 10, 20),
-          guests: 30,
-          style: 'Garden Birthday',
-          message: '  Something warm  ',
-        ),
-        isSample: false,
-      );
-
-      final sent = verify(
-        () => api.post(ApiEndpoints.matches, captureAny()),
-      ).captured.single as Map<String, dynamic>;
-      expect(sent['foxerId'], 'f1');
-      expect(sent['style'], 'Garden Birthday');
-      expect(sent['guestCount'], 30);
-      expect(sent['requestContent'], 'Something warm');
-      expect(sent.containsKey('totalAmount'), isFalse);
-      expect(
-        DateTime.parse(sent['date'] as String).toLocal(),
-        DateTime(2026, 10, 20, 18),
-      );
-    });
-
-    test('"my own idea" is sent as the API default', () async {
-      final api = _MockApi();
-      when(() => api.post(ApiEndpoints.matches, any()))
-          .thenAnswer((_) async => {});
-
-      await FoxerRepository(api).sendMatch(
-        MatchRequest(foxerId: 'f1', date: DateTime(2026, 10, 20), guests: 2),
-        isSample: false,
-      );
-
-      final sent = verify(
-        () => api.post(ApiEndpoints.matches, captureAny()),
-      ).captured.single as Map<String, dynamic>;
-      expect(sent['style'], 'Own idea');
-      expect(sent.containsKey('requestContent'), isFalse);
-    });
-
-    test('a sample Foxer sends nothing', () async {
-      final api = _MockApi();
-      await FoxerRepository(api).sendMatch(
-        MatchRequest(foxerId: 'f', date: DateTime(2026, 10, 20), guests: 2),
-        isSample: true,
-      );
       verifyZeroInteractions(api);
     });
   });
@@ -338,57 +287,158 @@ void main() {
   });
 
   group('match request page', () {
-    testWidgets('needs a day, then sends the request and confirms', (
-      tester,
-    ) async {
+    MatchRequestsRepository repo(ApiService api) =>
+        MatchRequestsRepository(api, _MockGateway());
+
+    Future<void> open(
+      WidgetTester tester,
+      ApiService api, {
+      Map<String, dynamic> json = _json,
+    }) async {
       tester.view
         ..physicalSize = const Size(800, 2600)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final api = _MockApi();
-      when(() => api.post(ApiEndpoints.matches, any()))
-          .thenAnswer((_) async => {'bookingId': 'b', 'clientSecret': null});
-
       await tester.pumpWidget(
         _app(
           const MatchRequestPage(item: _row),
-          _overrides(FoxerProfile.fromJson(_json), api: api),
+          [
+            ..._overrides(FoxerProfile.fromJson(json), api: api),
+            matchRequestsRepositoryProvider.overrideWithValue(repo(api)),
+            currentUserIdProvider.overrideWithValue('c1'),
+          ],
         ),
       );
       await tester.pumpAndSettle();
+    }
 
-      ElevatedButton send() =>
-          tester.widget<ElevatedButton>(find.byType(ElevatedButton));
-      expect(send().onPressed, isNull, reason: 'no day chosen yet');
+    ElevatedButton send(WidgetTester tester) =>
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+
+    testWidgets('a package needs a day, then is sent as a match request', (
+      tester,
+    ) async {
+      final api = _MockApi();
+      when(() => api.get(ApiEndpoints.placesMine))
+          .thenAnswer((_) async => {'data': <Object>[]});
+      when(() => api.post(ApiEndpoints.matchRequests, any())).thenAnswer(
+        (_) async => {
+          'data': {
+            'id': 'mr1',
+            'clientId': 'c1',
+            'foxerId': 'f1',
+            'kind': 'package',
+            'state': 'awaiting_foxer',
+            'startAt': '2030-01-01T00:00:00.000Z',
+            'guestCount': 3,
+          },
+        },
+      );
+      await open(tester, api);
+
+      expect(send(tester).onPressed, isNull, reason: 'no day chosen yet');
       // The guests stepper's icon-only buttons say what they do.
       expect(find.byTooltip('Decrease How many guests?'), findsOneWidget);
       expect(find.byTooltip('Increase How many guests?'), findsOneWidget);
       expect(find.text('Garden Birthday'), findsOneWidget);
+      expect(find.text('Sky Hall'), findsOneWidget);
       expect(find.text('My own idea'), findsOneWidget);
+      // Gear and services are quotation lines, not requests.
+      expect(find.text('Photographer'), findsNothing);
 
       await tester.tap(find.text('Garden Birthday'));
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
       await tapFutureDay(tester);
       await tester.pumpAndSettle();
-      expect(send().onPressed, isNotNull);
+      expect(send(tester).onPressed, isNotNull);
 
       await tester.tap(find.byType(ElevatedButton));
       await tester.pumpAndSettle();
 
       final sent = verify(
-        () => api.post(ApiEndpoints.matches, captureAny()),
+        () => api.post(ApiEndpoints.matchRequests, captureAny()),
       ).captured.single as Map<String, dynamic>;
-      expect(sent['style'], 'Garden Birthday');
+      expect(sent['kind'], 'package');
+      expect(sent['templateId'], 't1');
+      expect(sent['foxerId'], 'f1');
       expect(sent['guestCount'], 3);
+      expect(sent.containsKey('venueId'), isFalse);
       expect(find.text('Request sent'), findsOneWidget);
+    });
+
+    testWidgets('a Venue is sent with its id', (tester) async {
+      final api = _MockApi();
+      when(() => api.get(ApiEndpoints.placesMine))
+          .thenAnswer((_) async => {'data': <Object>[]});
+      when(() => api.post(ApiEndpoints.matchRequests, any()))
+          .thenAnswer((_) async => {'data': <String, dynamic>{}});
+      await open(tester, api);
+
+      await tester.tap(find.text('Sky Hall'));
+      await tester.pumpAndSettle();
+      await tapFutureDay(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ElevatedButton));
+      await tester.pumpAndSettle();
+
+      final sent = verify(
+        () => api.post(ApiEndpoints.matchRequests, captureAny()),
+      ).captured.single as Map<String, dynamic>;
+      expect(sent['kind'], 'venue');
+      expect(sent['venueId'], 'v1');
+    });
+
+    testWidgets("an own idea needs one of the Citizen's Places", (
+      tester,
+    ) async {
+      final api = _MockApi();
+      when(() => api.get(ApiEndpoints.placesMine)).thenAnswer(
+        (_) async => {
+          'data': [
+            {'id': 'p1', 'name': "Lola's garden", 'city': 'Davao City'},
+            {'id': 'p2', 'name': 'Old house', 'archived': true},
+          ],
+        },
+      );
+      when(() => api.post(ApiEndpoints.matchRequests, any()))
+          .thenAnswer((_) async => {'data': <String, dynamic>{}});
+      await open(tester, api);
+
+      // "My own idea" is chosen first.
+      await tapFutureDay(tester);
+      await tester.pumpAndSettle();
+      expect(send(tester).onPressed, isNull, reason: 'no Place chosen yet');
+      expect(find.text('Old house'), findsNothing, reason: 'archived');
+
+      await tester.tap(find.text("Lola's garden, Davao City"));
+      await tester.pumpAndSettle();
+      expect(send(tester).onPressed, isNotNull);
+      await tester.tap(find.byType(ElevatedButton));
+      await tester.pumpAndSettle();
+
+      final sent = verify(
+        () => api.post(ApiEndpoints.matchRequests, captureAny()),
+      ).captured.single as Map<String, dynamic>;
+      expect(sent['kind'], 'own_idea');
+      expect(sent['placeId'], 'p1');
+    });
+
+    testWidgets('someone who is not an Event Foxer cannot be asked', (
+      tester,
+    ) async {
+      final api = _MockApi();
+      await open(
+        tester,
+        api,
+        json: Map<String, dynamic>.of(_json)..['roleType'] = ['providerFoxer'],
+      );
       expect(
-        find.text(
-          'Maria Mayor will get back to you. '
-          'You will be notified when they respond.',
-        ),
+        find.text("Maria Mayor isn't an Event Foxer, "
+            "so they can't take match requests."),
         findsOneWidget,
       );
+      expect(find.byType(ElevatedButton), findsNothing);
     });
   });
 }

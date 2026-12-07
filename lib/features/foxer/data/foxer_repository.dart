@@ -6,7 +6,8 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/foxers/foxer_profile.dart';
 import 'package:flutter_template/shared/foxers/foxer_reputation.dart';
 
-/// Reads a Foxer's profile and sends Match requests.
+/// Reads a Foxer's profile and reputation. Match requests are sent through
+/// `MatchRequestsRepository` (mobile#534).
 class FoxerRepository {
   FoxerRepository(this._api);
 
@@ -28,22 +29,6 @@ class FoxerRepository {
       throw const FormatException('No reputation in the response');
     }
     return FoxerReputation.fromJson(data.cast<String, dynamic>());
-  }
-
-  /// Asks a Foxer to take on an event. Nothing is charged: the Foxer accepts
-  /// or declines first.
-  Future<void> sendMatch(MatchRequest request, {required bool isSample}) async {
-    if (isSample) return;
-    final day = request.date;
-    final message = request.message.trim();
-    await _api.post(ApiEndpoints.matches, {
-      'foxerId': request.foxerId,
-      'style': request.style.isEmpty ? 'Own idea' : request.style,
-      'date':
-          DateTime(day.year, day.month, day.day, 18).toUtc().toIso8601String(),
-      'guestCount': request.guests,
-      if (message.isNotEmpty) 'requestContent': message,
-    });
   }
 }
 

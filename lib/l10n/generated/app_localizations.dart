@@ -6532,6 +6532,396 @@ abstract class AppLocalizations {
   /// **'Withdraw'**
   String get matchWithdraw;
 
+  /// No description provided for @mrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match requests'**
+  String get mrTitle;
+
+  /// No description provided for @mrSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get mrSent;
+
+  /// No description provided for @mrToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'To answer'**
+  String get mrToAnswer;
+
+  /// No description provided for @mrEmptySent.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet. Ask an Event Foxer to match you from their profile.'**
+  String get mrEmptySent;
+
+  /// No description provided for @mrEmptyInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to answer right now.'**
+  String get mrEmptyInbox;
+
+  /// No description provided for @mrInboxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests from guests, as Event Foxer or venue owner'**
+  String get mrInboxSubtitle;
+
+  /// No description provided for @mrRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match request'**
+  String get mrRequestTitle;
+
+  /// No description provided for @mrStateAwaitingMayor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the venue'**
+  String get mrStateAwaitingMayor;
+
+  /// No description provided for @mrStateAwaitingFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the Event Foxer'**
+  String get mrStateAwaitingFoxer;
+
+  /// No description provided for @mrStateAwaitingQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation being prepared'**
+  String get mrStateAwaitingQuote;
+
+  /// No description provided for @mrStateQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation sent'**
+  String get mrStateQuoted;
+
+  /// No description provided for @mrStateAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to pay'**
+  String get mrStateAccepted;
+
+  /// No description provided for @mrStatePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get mrStatePaid;
+
+  /// No description provided for @mrStateDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get mrStateDeclined;
+
+  /// No description provided for @mrStateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get mrStateExpired;
+
+  /// No description provided for @mrStateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get mrStateCancelled;
+
+  /// No description provided for @mrKindPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get mrKindPackage;
+
+  /// No description provided for @mrKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get mrKindVenue;
+
+  /// No description provided for @mrKindOwnIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Own idea'**
+  String get mrKindOwnIdea;
+
+  /// No description provided for @mrWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What'**
+  String get mrWhat;
+
+  /// No description provided for @mrFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get mrFrom;
+
+  /// No description provided for @mrEventFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer'**
+  String get mrEventFoxer;
+
+  /// No description provided for @mrWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get mrWhen;
+
+  /// No description provided for @mrGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get mrGuests;
+
+  /// No description provided for @mrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get mrNote;
+
+  /// No description provided for @mrHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get mrHistory;
+
+  /// No description provided for @mrMayorDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue has until {date} to answer.'**
+  String mrMayorDeadline(String date);
+
+  /// No description provided for @mrReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String mrReason(String reason);
+
+  /// No description provided for @mrAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get mrAccept;
+
+  /// No description provided for @mrDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get mrDecline;
+
+  /// No description provided for @mrAcceptQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept quotation'**
+  String get mrAcceptQuote;
+
+  /// No description provided for @mrDeclineQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get mrDeclineQuote;
+
+  /// No description provided for @mrSendQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a quotation'**
+  String get mrSendQuote;
+
+  /// No description provided for @mrCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get mrCancel;
+
+  /// No description provided for @mrCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this request?'**
+  String get mrCancelConfirm;
+
+  /// No description provided for @mrKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get mrKeep;
+
+  /// No description provided for @mrActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t go through. Try again.'**
+  String get mrActionFailed;
+
+  /// No description provided for @mrPaidDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Your event is booked.'**
+  String get mrPaidDone;
+
+  /// No description provided for @mrReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you declining?'**
+  String get mrReasonTitle;
+
+  /// No description provided for @mrReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. They will see this.'**
+  String get mrReasonHint;
+
+  /// No description provided for @mrQuoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get mrQuoteTitle;
+
+  /// No description provided for @mrQuoteExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by {date}'**
+  String mrQuoteExpires(String date);
+
+  /// No description provided for @mrQuoteAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get mrQuoteAccepted;
+
+  /// No description provided for @mrQuoteDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get mrQuoteDeclined;
+
+  /// No description provided for @mrQuoteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get mrQuoteExpired;
+
+  /// No description provided for @mrQuoteItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get mrQuoteItems;
+
+  /// No description provided for @mrQuotePlatformFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform fee'**
+  String get mrQuotePlatformFee;
+
+  /// No description provided for @mrQuoteProcessingFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee'**
+  String get mrQuoteProcessingFee;
+
+  /// No description provided for @mrQuoteTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get mrQuoteTotal;
+
+  /// No description provided for @mrQuoteSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quotation'**
+  String get mrQuoteSheetTitle;
+
+  /// No description provided for @mrQuoteIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the services and gear you will bring, how many, and your price for each.'**
+  String get mrQuoteIntro;
+
+  /// No description provided for @mrQuoteVenueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue is added for you. Add any services or gear you will bring.'**
+  String get mrQuoteVenueNote;
+
+  /// No description provided for @mrQuoteNoListings.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no services or gear to quote yet. Add them in your space first.'**
+  String get mrQuoteNoListings;
+
+  /// No description provided for @mrQuoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the guest (optional)'**
+  String get mrQuoteNote;
+
+  /// No description provided for @mrQuotePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price each'**
+  String get mrQuotePrice;
+
+  /// No description provided for @mrQuoteLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One fewer'**
+  String get mrQuoteLess;
+
+  /// No description provided for @mrQuoteMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get mrQuoteMore;
+
+  /// No description provided for @mrQuoteSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send quotation'**
+  String get mrQuoteSend;
+
+  /// No description provided for @mrQuotePickOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one item, each with a price.'**
+  String get mrQuotePickOne;
+
+  /// No description provided for @mrWhereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where?'**
+  String get mrWhereTitle;
+
+  /// No description provided for @mrPickPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one of your places for your own idea.'**
+  String get mrPickPlace;
+
+  /// No description provided for @mrNoPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no saved places yet. Add one on FoxPassport, then come back.'**
+  String get mrNoPlaces;
+
+  /// No description provided for @mrPlacesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your places. Pull to try again.'**
+  String get mrPlacesFailed;
+
+  /// No description provided for @mrNotEventFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t an Event Foxer, so they can\'t take match requests.'**
+  String mrNotEventFoxer(String name);
+
+  /// No description provided for @mrEarlierRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier requests'**
+  String get mrEarlierRequests;
+
   /// No description provided for @bookClose.
   ///
   /// In en, this message translates to:

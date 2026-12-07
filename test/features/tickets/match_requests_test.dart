@@ -7,7 +7,9 @@ import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
@@ -175,6 +177,8 @@ void main() {
           upcomingTicketsProvider.overrideWith((ref) async => <Ticket>[]),
           pastTicketsProvider.overrideWith((ref) async => <Ticket>[]),
           myMatchRequestsProvider.overrideWith((ref) async => items),
+          myMatchRequestsV2Provider
+              .overrideWith((ref) async => const <MatchRequest>[]),
           if (payments != null)
             paymentsRepositoryProvider.overrideWithValue(payments),
         ];

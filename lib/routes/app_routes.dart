@@ -25,6 +25,8 @@ import 'package:flutter_template/features/gamification/presentation/pages/milest
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
+import 'package:flutter_template/features/match_requests/presentation/pages/match_request_detail_page.dart';
+import 'package:flutter_template/features/match_requests/presentation/pages/match_requests_page.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
@@ -644,6 +646,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             state.extra is CatalogItem ? null : RouteNames.search,
         builder: (context, state) =>
             MatchRequestPage(item: state.extra! as CatalogItem),
+      ),
+      // Match requests (mobile#534): the list, then one request.
+      GoRoute(
+        path: RouteNames.matchRequests,
+        builder: (context, state) => MatchRequestsPage(
+          initialTab: state.uri.queryParameters['tab'] == 'inbox'
+              ? MatchRequestsTab.inbox
+              : MatchRequestsTab.sent,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.matchRequestPattern,
+        builder: (context, state) =>
+            MatchRequestDetailPage(id: state.pathParameters['id'] ?? ''),
       ),
       // Search is a page pushed over whichever tab opened it, like the detail
       // pages below, so Back always returns to that tab.
