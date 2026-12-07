@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -6,7 +8,9 @@ import 'package:flutter_template/features/foxer/data/foxer_repository.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/foxers/foxer_profile.dart';
-import 'package:flutter_template/shared/matches/match_request_item.dart';
+import 'package:flutter_template/shared/matches/match_request.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
+import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -15,8 +19,12 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// "Match me": tell a Foxer what you have in mind, for which day and how many
-/// guests. They accept or decline; nothing is charged until they accept.
+/// "Match me": ask an Event Foxer for one of their packages, at one of their
+/// Venues, or for your own idea at one of your Places, for a day and a number
+/// of guests (mobile#534). Nothing is charged until it is agreed.
+///
+/// Gear and services are not offered here: a request for one would lose what
+/// was asked for. They come back as lines on the Foxer's quotation.
 class MatchRequestPage extends ConsumerStatefulWidget {
   const MatchRequestPage({required this.item, super.key});
 
@@ -27,17 +35,20 @@ class MatchRequestPage extends ConsumerStatefulWidget {
 }
 
 class _MatchRequestPageState extends ConsumerState<MatchRequestPage> {
-  static const _ownIdea = '';
-
   final _today = DateTime.now();
   late DateTime _month = DateTime(_today.year, _today.month);
   final _message = TextEditingController();
 
-  String _style = _ownIdea;
+  /// The package or Venue asked for; null for an own idea.
+  CatalogItem? _offer;
+  String? _placeId;
   DateTime? _date;
   int _guests = 2;
   bool _sending = false;
   bool _sent = false;
+
+  /// The request just sent, to open it.
+  String? _sentId;
 
   @override
   void dispose() {
@@ -49,19 +60,34 @@ class _MatchRequestPageState extends ConsumerState<MatchRequestPage> {
     final l10n = context.l10n;
     final date = _date;
     if (date == null || _sending) return;
+    final offer = _offer;
+    final body = buildMatchRequestBody(
+      foxerId: profile.id,
+      kind: switch (offer?.kind) {
+        CatalogKind.events => MatchRequestKind.package,
+        CatalogKind.venues => MatchRequestKind.venue,
+        _ => MatchRequestKind.ownIdea,
+      },
+      day: date,
+      guests: _guests,
+      templateId: offer?.kind == CatalogKind.events ? offer?.id : null,
+      venueId: offer?.kind == CatalogKind.venues ? offer?.id : null,
+      placeId: offer == null ? _placeId : null,
+      note: _message.text,
+    );
+    if (body == null) {
+      showTopToast(context, l10n.mrPickPlace);
+      return;
+    }
     setState(() => _sending = true);
     try {
-      await ref.read(foxerRepositoryProvider).sendMatch(
-            MatchRequest(
-              foxerId: profile.id,
-              date: date,
-              guests: _guests,
-              style: _style,
-              message: _message.text,
-            ),
-            isSample: profile.isSample,
-          );
-      ref.invalidate(myMatchRequestsProvider);
+      // A sample Foxer has no one behind it: nothing is sent.
+      if (!profile.isSample) {
+        final sent =
+            await ref.read(matchRequestsRepositoryProvider).submit(body);
+        _sentId = sent.id;
+        ref.invalidate(myMatchRequestsV2Provider);
+      }
       if (mounted) setState(() => _sent = true);
     } on Object catch (e) {
       if (mounted) {
@@ -98,28 +124,47 @@ class _MatchRequestPageState extends ConsumerState<MatchRequestPage> {
             style: AppTypography.body(color: AppColors.textMuted),
           ),
         ),
-        data: (profile) => _sent
-            ? _Sent(
-                name: profile.name,
-                onViewRequests: () => context.go(RouteNames.ticketsRequests),
-                onDone: () => context.go(RouteNames.home),
-              )
-            : _Form(
-                profile: profile,
-                locale: locale,
-                today: _today,
-                month: _month,
-                date: _date,
-                guests: _guests,
-                style: _style,
-                message: _message,
-                sending: _sending,
-                onMonth: (m) => setState(() => _month = m),
-                onDate: (d) => setState(() => _date = d),
-                onGuests: (n) => setState(() => _guests = n),
-                onStyle: (s) => setState(() => _style = s),
-                onSend: () => _send(profile),
-              ),
+        data: (profile) {
+          // Only Event Foxers receive match requests (api#608).
+          if (!profile.isSample && !profile.roles.contains('eventFoxer')) {
+            return AppStateView(
+              title: l10n.mrNotEventFoxer(profile.name),
+              icon: Icons.event_busy_outlined,
+            );
+          }
+          if (_sent) {
+            final id = _sentId;
+            return _Sent(
+              name: profile.name,
+              onViewRequests: () {
+                if (id == null) {
+                  unawaited(context.push(RouteNames.matchRequests));
+                } else {
+                  context.pushReplacement(RouteNames.matchRequest(id));
+                }
+              },
+              onDone: () => context.go(RouteNames.home),
+            );
+          }
+          return _Form(
+            profile: profile,
+            locale: locale,
+            today: _today,
+            month: _month,
+            date: _date,
+            guests: _guests,
+            offer: _offer,
+            placeId: _placeId,
+            message: _message,
+            sending: _sending,
+            onMonth: (m) => setState(() => _month = m),
+            onDate: (d) => setState(() => _date = d),
+            onGuests: (n) => setState(() => _guests = n),
+            onOffer: (o) => setState(() => _offer = o),
+            onPlace: (id) => setState(() => _placeId = id),
+            onSend: () => _send(profile),
+          );
+        },
       ),
     );
   }
@@ -133,13 +178,15 @@ class _Form extends StatelessWidget {
     required this.month,
     required this.date,
     required this.guests,
-    required this.style,
     required this.message,
     required this.sending,
     required this.onMonth,
     required this.onDate,
     required this.onGuests,
-    required this.onStyle,
+    required this.offer,
+    required this.placeId,
+    required this.onOffer,
+    required this.onPlace,
     required this.onSend,
   });
 
@@ -149,19 +196,27 @@ class _Form extends StatelessWidget {
   final DateTime month;
   final DateTime? date;
   final int guests;
-  final String style;
+  final CatalogItem? offer;
+  final String? placeId;
   final TextEditingController message;
   final bool sending;
   final ValueChanged<DateTime> onMonth;
   final ValueChanged<DateTime> onDate;
   final ValueChanged<int> onGuests;
-  final ValueChanged<String> onStyle;
+  final ValueChanged<CatalogItem?> onOffer;
+  final ValueChanged<String> onPlace;
   final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final styles = [for (final o in profile.offers) o.title];
+    // A package (event template) or one of the Foxer's Venues.
+    final offers = [
+      for (final o in profile.offers)
+        if (o.kind == CatalogKind.events || o.kind == CatalogKind.venues) o,
+    ];
+    final ownIdea = offer == null;
+    final ready = date != null && (!ownIdea || placeId != null);
 
     return Column(
       children: [
@@ -179,19 +234,24 @@ class _Form extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final s in styles)
+                  for (final o in offers)
                     _Choice(
-                      label: s,
-                      selected: style == s,
-                      onTap: () => onStyle(s),
+                      label: o.title,
+                      selected: offer?.id == o.id && offer?.kind == o.kind,
+                      onTap: () => onOffer(o),
                     ),
                   _Choice(
                     label: l10n.matchOwnIdea,
-                    selected: style.isEmpty,
-                    onTap: () => onStyle(''),
+                    selected: ownIdea,
+                    onTap: () => onOffer(null),
                   ),
                 ],
               ),
+              if (ownIdea) ...[
+                const SizedBox(height: 24),
+                _Label(l10n.mrWhereTitle),
+                _PlacePicker(selected: placeId, onPick: onPlace),
+              ],
               const SizedBox(height: 24),
               _Label(l10n.matchWhen),
               BookingCalendar(
@@ -281,7 +341,7 @@ class _Form extends StatelessWidget {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: date == null || sending ? null : onSend,
+                    onPressed: !ready || sending ? null : onSend,
                     style: ElevatedButton.styleFrom(
                       // The theme makes buttons full width, which a Row
                       // cannot hold.
@@ -487,6 +547,40 @@ class _Step extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The Citizen's Places, for an own idea. A Place's address stays private:
+/// only its name and city are shown.
+class _PlacePicker extends ConsumerWidget {
+  const _PlacePicker({required this.selected, required this.onPick});
+
+  final String? selected;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final async = ref.watch(myPlacesProvider);
+    Widget note(String text) => Text(text, style: AppTypography.body(size: 13));
+    return async.when(
+      loading: () => const LinearProgressIndicator(color: AppColors.accent),
+      error: (_, __) => note(l10n.mrPlacesFailed),
+      data: (places) => places.isEmpty
+          ? note(l10n.mrNoPlaces)
+          : Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final p in places)
+                  _Choice(
+                    label: [p.name, if (p.city != null) p.city!].join(', '),
+                    selected: selected == p.id,
+                    onTap: () => onPick(p.id),
+                  ),
+              ],
+            ),
     );
   }
 }

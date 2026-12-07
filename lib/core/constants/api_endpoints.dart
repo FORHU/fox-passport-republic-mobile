@@ -45,6 +45,26 @@ class ApiEndpoints {
   static const String providerSpecialtySuggestions =
       '/categories/provider-specialties/suggestions';
   static const String matchesMine = '/matches/my';
+
+  // Match requests (api#525, api#526): agreed first, paid last.
+  static const String matchRequests = '/match-requests';
+  static const String matchRequestsMine = '/match-requests/mine';
+  static const String matchRequestsInbox = '/match-requests/inbox';
+  static String matchRequest(String id) => '/match-requests/$id';
+  static String matchRequestMayorResponse(String id) =>
+      '/match-requests/$id/mayor-response';
+  static String matchRequestFoxerResponse(String id) =>
+      '/match-requests/$id/foxer-response';
+  static String matchRequestQuote(String id) => '/match-requests/$id/quote';
+  static String matchRequestQuoteAccept(String id) =>
+      '/match-requests/$id/quote/accept';
+  static String matchRequestQuoteDecline(String id) =>
+      '/match-requests/$id/quote/decline';
+  static String matchRequestCancel(String id) => '/match-requests/$id/cancel';
+  static String matchRequestPay(String id) => '/match-requests/$id/pay';
+
+  /// The signed-in person's Places (api#518).
+  static const String placesMine = '/places/mine';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
 

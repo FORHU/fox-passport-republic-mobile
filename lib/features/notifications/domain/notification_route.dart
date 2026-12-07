@@ -57,6 +57,11 @@ String? notificationRoute(String? link) {
       };
     case 'event':
       return segments.length == 2 ? RouteNames.eventById(segments[1]) : null;
+    case 'match-requests':
+      // One request (mobile#534), or the list.
+      return segments.length == 2
+          ? RouteNames.matchRequest(segments[1])
+          : RouteNames.matchRequests;
     case 'kyc':
       return segments.length == 1 ? RouteNames.identity : null;
     case 'foxer':

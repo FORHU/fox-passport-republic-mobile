@@ -3660,6 +3660,216 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchWithdraw => 'Withdraw';
 
   @override
+  String get mrTitle => 'Match requests';
+
+  @override
+  String get mrSent => 'Sent';
+
+  @override
+  String get mrToAnswer => 'To answer';
+
+  @override
+  String get mrEmptySent =>
+      'No requests yet. Ask an Event Foxer to match you from their profile.';
+
+  @override
+  String get mrEmptyInbox => 'Nothing to answer right now.';
+
+  @override
+  String get mrInboxSubtitle =>
+      'Requests from guests, as Event Foxer or venue owner';
+
+  @override
+  String get mrRequestTitle => 'Match request';
+
+  @override
+  String get mrStateAwaitingMayor => 'Waiting for the venue';
+
+  @override
+  String get mrStateAwaitingFoxer => 'Waiting for the Event Foxer';
+
+  @override
+  String get mrStateAwaitingQuote => 'Quotation being prepared';
+
+  @override
+  String get mrStateQuoted => 'Quotation sent';
+
+  @override
+  String get mrStateAccepted => 'Ready to pay';
+
+  @override
+  String get mrStatePaid => 'Booked';
+
+  @override
+  String get mrStateDeclined => 'Declined';
+
+  @override
+  String get mrStateExpired => 'Expired';
+
+  @override
+  String get mrStateCancelled => 'Cancelled';
+
+  @override
+  String get mrKindPackage => 'Package';
+
+  @override
+  String get mrKindVenue => 'Venue';
+
+  @override
+  String get mrKindOwnIdea => 'Own idea';
+
+  @override
+  String get mrWhat => 'What';
+
+  @override
+  String get mrFrom => 'From';
+
+  @override
+  String get mrEventFoxer => 'Event Foxer';
+
+  @override
+  String get mrWhen => 'When';
+
+  @override
+  String get mrGuests => 'Guests';
+
+  @override
+  String get mrNote => 'Note';
+
+  @override
+  String get mrHistory => 'History';
+
+  @override
+  String mrMayorDeadline(String date) {
+    return 'The venue has until $date to answer.';
+  }
+
+  @override
+  String mrReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get mrAccept => 'Accept';
+
+  @override
+  String get mrDecline => 'Decline';
+
+  @override
+  String get mrAcceptQuote => 'Accept quotation';
+
+  @override
+  String get mrDeclineQuote => 'Decline';
+
+  @override
+  String get mrSendQuote => 'Send a quotation';
+
+  @override
+  String get mrCancel => 'Cancel request';
+
+  @override
+  String get mrCancelConfirm => 'Cancel this request?';
+
+  @override
+  String get mrKeep => 'Keep it';
+
+  @override
+  String get mrActionFailed => 'That didn\'t go through. Try again.';
+
+  @override
+  String get mrPaidDone => 'Done. Your event is booked.';
+
+  @override
+  String get mrReasonTitle => 'Why are you declining?';
+
+  @override
+  String get mrReasonHint => 'Optional. They will see this.';
+
+  @override
+  String get mrQuoteTitle => 'Quotation';
+
+  @override
+  String mrQuoteExpires(String date) {
+    return 'Answer by $date';
+  }
+
+  @override
+  String get mrQuoteAccepted => 'Accepted';
+
+  @override
+  String get mrQuoteDeclined => 'Declined';
+
+  @override
+  String get mrQuoteExpired => 'Expired';
+
+  @override
+  String get mrQuoteItems => 'Items';
+
+  @override
+  String get mrQuotePlatformFee => 'Platform fee';
+
+  @override
+  String get mrQuoteProcessingFee => 'Processing fee';
+
+  @override
+  String get mrQuoteTotal => 'Total';
+
+  @override
+  String get mrQuoteSheetTitle => 'Your quotation';
+
+  @override
+  String get mrQuoteIntro =>
+      'Pick the services and gear you will bring, how many, and your price for each.';
+
+  @override
+  String get mrQuoteVenueNote =>
+      'The venue is added for you. Add any services or gear you will bring.';
+
+  @override
+  String get mrQuoteNoListings =>
+      'You have no services or gear to quote yet. Add them in your space first.';
+
+  @override
+  String get mrQuoteNote => 'Note for the guest (optional)';
+
+  @override
+  String get mrQuotePrice => 'Price each';
+
+  @override
+  String get mrQuoteLess => 'One fewer';
+
+  @override
+  String get mrQuoteMore => 'One more';
+
+  @override
+  String get mrQuoteSend => 'Send quotation';
+
+  @override
+  String get mrQuotePickOne => 'Pick at least one item, each with a price.';
+
+  @override
+  String get mrWhereTitle => 'Where?';
+
+  @override
+  String get mrPickPlace => 'Pick one of your places for your own idea.';
+
+  @override
+  String get mrNoPlaces =>
+      'You have no saved places yet. Add one on FoxPassport, then come back.';
+
+  @override
+  String get mrPlacesFailed =>
+      'We couldn\'t load your places. Pull to try again.';
+
+  @override
+  String mrNotEventFoxer(String name) {
+    return '$name isn\'t an Event Foxer, so they can\'t take match requests.';
+  }
+
+  @override
+  String get mrEarlierRequests => 'Earlier requests';
+
+  @override
   String get bookClose => 'Close';
 
   @override

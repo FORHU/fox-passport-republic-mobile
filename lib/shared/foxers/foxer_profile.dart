@@ -163,27 +163,3 @@ class FoxerProfile extends Equatable {
         isSample,
       ];
 }
-
-/// What a citizen asks a Foxer for in a Match request.
-class MatchRequest extends Equatable {
-  const MatchRequest({
-    required this.foxerId,
-    required this.date,
-    required this.guests,
-    this.style = '',
-    this.message = '',
-  });
-
-  final String foxerId;
-
-  /// The day wanted, as a calendar date.
-  final DateTime date;
-  final int guests;
-
-  /// The offer chosen, or empty for "my own idea".
-  final String style;
-  final String message;
-
-  @override
-  List<Object?> get props => [foxerId, date, guests, style, message];
-}

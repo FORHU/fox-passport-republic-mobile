@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/shared/matches/match_request.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 
 /// Where a Match request stands, from the citizen's side.
 enum MatchState {
@@ -120,12 +122,23 @@ class MatchRequestItem extends Equatable {
       ];
 }
 
-/// How many bookings need the person right now (a Foxer said yes and the
-/// request waits for payment). This is the Bookings tab's badge.
+/// How many bookings need the person right now: a Foxer said yes and the
+/// request waits for payment, or a quotation waits for an answer (mobile#534).
+/// This is the Bookings tab's badge.
 // ignore: specify_nonobvious_property_types
 final needsYouCountProvider = Provider.autoDispose<int>((ref) {
   final items = ref.watch(myMatchRequestsProvider).asData?.value;
-  return items?.where((i) => i.needsPayment).length ?? 0;
+  final sent = ref.watch(myMatchRequestsV2Provider).asData?.value;
+  final legacy = items?.where((i) => i.needsPayment).length ?? 0;
+  final current = sent
+          ?.where(
+            (r) =>
+                r.state == MatchRequestState.quoted ||
+                r.state == MatchRequestState.accepted,
+          )
+          .length ??
+      0;
+  return legacy + current;
 });
 
 /// The citizen's Match requests, newest first.
