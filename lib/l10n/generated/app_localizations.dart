@@ -16557,6 +16557,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Book it as private or ask again by {when}, or the booking is cancelled.'**
   String agreementDecideBy(String when);
+
+  /// No description provided for @invitationInvitedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} invited you'**
+  String invitationInvitedBy(String host);
+
+  /// No description provided for @invitationTagGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going · FoxPassport'**
+  String get invitationTagGoing;
+
+  /// No description provided for @invitationTagAdmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Admit one · FoxPassport'**
+  String get invitationTagAdmit;
+
+  /// No description provided for @invitationInvitedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re invited'**
+  String get invitationInvitedYou;
+
+  /// No description provided for @invitationGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m going'**
+  String get invitationGoing;
+
+  /// No description provided for @invitationDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t make it'**
+  String get invitationDecline;
+
+  /// No description provided for @invitationAddressAfterYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact address once you say yes'**
+  String get invitationAddressAfterYes;
+
+  /// No description provided for @invitationDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get invitationDate;
+
+  /// No description provided for @invitationTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get invitationTime;
+
+  /// No description provided for @invitationWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get invitationWhere;
+
+  /// No description provided for @invitationOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get invitationOpenMaps;
+
+  /// No description provided for @invitationYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get invitationYoureGoing;
+
+  /// No description provided for @invitationYoureGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let {host} know you\'re coming.'**
+  String invitationYoureGoingBody(String host);
+
+  /// No description provided for @invitationNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'We let {host} know'**
+  String invitationNotGoing(String host);
+
+  /// No description provided for @invitationNotGoingTheHost.
+  ///
+  /// In en, this message translates to:
+  /// **'We let the host know'**
+  String get invitationNotGoingTheHost;
+
+  /// No description provided for @invitationChangedMind.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed your mind?'**
+  String get invitationChangedMind;
+
+  /// No description provided for @invitationChangeToGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m going after all'**
+  String get invitationChangeToGoing;
+
+  /// No description provided for @invitationChangeToNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I can\'t make it after all'**
+  String get invitationChangeToNotGoing;
+
+  /// No description provided for @invitationStampGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going'**
+  String get invitationStampGoing;
+
+  /// No description provided for @invitationStampNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not going'**
+  String get invitationStampNotGoing;
+
+  /// No description provided for @invitationStampEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get invitationStampEntry;
+
+  /// No description provided for @invitationStampDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get invitationStampDeclined;
+
+  /// No description provided for @invitationNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation link doesn\'t work any more. Ask the host to send it again.'**
+  String get invitationNotFound;
+
+  /// No description provided for @invitationStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This event has already started.'**
+  String get invitationStarted;
+
+  /// No description provided for @invitationCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This event was cancelled.'**
+  String get invitationCancelled;
+
+  /// No description provided for @invitationSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send your answer. Try again.'**
+  String get invitationSendFailed;
+
+  /// No description provided for @invitationSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with {email} to get your pass'**
+  String invitationSignUp(String email);
+
+  /// No description provided for @invitationSignUpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your free account'**
+  String get invitationSignUpButton;
+
+  /// No description provided for @invitationPassReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass is in FoxPassport'**
+  String get invitationPassReady;
 }
 
 class _AppLocalizationsDelegate

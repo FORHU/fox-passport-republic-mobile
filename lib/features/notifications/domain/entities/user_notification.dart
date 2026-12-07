@@ -25,7 +25,8 @@ class UserNotification extends Equatable {
       message: (json['message'] ?? '').toString(),
       createdAt: createdAt.toLocal(),
       isRead: json['isRead'] == true,
-      link: _matchRequestLinkOf(json['type'], json['metadata']) ??
+      link: _invitationLinkOf(json['type'], json['metadata']) ??
+          _matchRequestLinkOf(json['type'], json['metadata']) ??
           _publicEventLinkOf(json['type'], json['metadata']) ??
           _linkOf(json['metadata']) ??
           _postLinkOf(json['type'], json['metadata']),
@@ -53,6 +54,18 @@ class UserNotification extends Equatable {
     final id = metadata['templateId'];
     return id is String && id.isNotEmpty ? id : null;
   }
+
+  /// "You're invited" (mobile#569): the notice holds the guest's id, not a
+  /// link, and opens the invitation by it.
+  static String? _invitationLinkOf(Object? type, Object? metadata) {
+    if (type != invitationType || metadata is! Map) return null;
+    final id = metadata['attendeeId'];
+    if (id is! String || id.isEmpty) return null;
+    return '/invitation/${Uri.encodeComponent(id)}';
+  }
+
+  /// The `type` of a guest's invitation notice.
+  static const invitationType = 'BOOKING_INVITATION';
 
   /// A match request moved on (mobile#534): open the request itself. Its
   /// `metadata.link` is the web's passport page, kept for the web.

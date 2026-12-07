@@ -180,6 +180,18 @@ class ApiEndpoints {
   static const String organizerEvents = '/events';
   static const String organizerSearch = '/appointments/organizers';
 
+  /// A guest's invitation to an event (mobile#569): by the link's token in
+  /// the email (no session needed), or by the guest's id from the in-app
+  /// notice (the guest signed in).
+  static String invitationByToken(String token) =>
+      '/invitations/${Uri.encodeComponent(token)}';
+  static String invitationByTokenRespond(String token) =>
+      '/invitations/${Uri.encodeComponent(token)}/respond';
+  static String invitationByGuest(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/invitation';
+  static String invitationByGuestRespond(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/respond';
+
   /// The invitations and teams of the signed-in person, and answering one.
   static const String appointmentsMine = '/appointments/mine';
   static String appointmentAnswer(String id, {required bool accept}) =>

@@ -9649,4 +9649,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String agreementDecideBy(String when) {
     return 'Book it as private or ask again by $when, or the booking is cancelled.';
   }
+
+  @override
+  String invitationInvitedBy(String host) {
+    return '$host invited you';
+  }
+
+  @override
+  String get invitationTagGoing => 'Going · FoxPassport';
+
+  @override
+  String get invitationTagAdmit => 'Admit one · FoxPassport';
+
+  @override
+  String get invitationInvitedYou => 'You\'re invited';
+
+  @override
+  String get invitationGoing => 'I\'m going';
+
+  @override
+  String get invitationDecline => 'Can\'t make it';
+
+  @override
+  String get invitationAddressAfterYes => 'Exact address once you say yes';
+
+  @override
+  String get invitationDate => 'Date';
+
+  @override
+  String get invitationTime => 'Time';
+
+  @override
+  String get invitationWhere => 'Where';
+
+  @override
+  String get invitationOpenMaps => 'Open in Maps';
+
+  @override
+  String get invitationYoureGoing => 'You\'re going';
+
+  @override
+  String invitationYoureGoingBody(String host) {
+    return 'We\'ll let $host know you\'re coming.';
+  }
+
+  @override
+  String invitationNotGoing(String host) {
+    return 'We let $host know';
+  }
+
+  @override
+  String get invitationNotGoingTheHost => 'We let the host know';
+
+  @override
+  String get invitationChangedMind => 'Changed your mind?';
+
+  @override
+  String get invitationChangeToGoing => 'I\'m going after all';
+
+  @override
+  String get invitationChangeToNotGoing => 'I can\'t make it after all';
+
+  @override
+  String get invitationStampGoing => 'Going';
+
+  @override
+  String get invitationStampNotGoing => 'Not going';
+
+  @override
+  String get invitationStampEntry => 'Entry';
+
+  @override
+  String get invitationStampDeclined => 'Declined';
+
+  @override
+  String get invitationNotFound =>
+      'This invitation link doesn\'t work any more. Ask the host to send it again.';
+
+  @override
+  String get invitationStarted => 'This event has already started.';
+
+  @override
+  String get invitationCancelled => 'This event was cancelled.';
+
+  @override
+  String get invitationSendFailed => 'Couldn\'t send your answer. Try again.';
+
+  @override
+  String invitationSignUp(String email) {
+    return 'Sign up with $email to get your pass';
+  }
+
+  @override
+  String get invitationSignUpButton => 'Create your free account';
+
+  @override
+  String get invitationPassReady => 'Your pass is in FoxPassport';
 }
