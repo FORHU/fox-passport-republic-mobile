@@ -25,6 +25,8 @@ import 'package:flutter_template/features/gamification/presentation/pages/milest
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
+import 'package:flutter_template/features/match_requests/presentation/pages/match_request_detail_page.dart';
+import 'package:flutter_template/features/match_requests/presentation/pages/match_requests_page.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
@@ -49,6 +51,10 @@ import 'package:flutter_template/features/profile/presentation/pages/edit_profil
 import 'package:flutter_template/features/profile/presentation/pages/identity_page.dart';
 import 'package:flutter_template/features/profile/presentation/pages/people_page.dart';
 import 'package:flutter_template/features/profile/presentation/pages/profile_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_agreement_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
+import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -593,6 +599,29 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             PerkDetailPage(perkId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: RouteNames.publicRequests,
+        builder: (context, state) => const PublicRequestsPage(),
+      ),
+      GoRoute(
+        path: '/public-requests/:id',
+        builder: (context, state) =>
+            PublicRequestPage(requestId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/public-agreement/:bookingId',
+        builder: (context, state) =>
+            PublicAgreementPage(bookingId: state.pathParameters['bookingId']!),
+      ),
+      GoRoute(
+        path: RouteNames.publicEvents,
+        builder: (context, state) => const PublicEventsPage(),
+      ),
+      GoRoute(
+        path: '/free-events/:id',
+        builder: (context, state) =>
+            PublicEventPage(eventId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/perk-code/:id',
         builder: (context, state) =>
             PerkCodePage(redemptionId: state.pathParameters['id']!),
@@ -617,6 +646,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             state.extra is CatalogItem ? null : RouteNames.search,
         builder: (context, state) =>
             MatchRequestPage(item: state.extra! as CatalogItem),
+      ),
+      // Match requests (mobile#534): the list, then one request.
+      GoRoute(
+        path: RouteNames.matchRequests,
+        builder: (context, state) => MatchRequestsPage(
+          initialTab: state.uri.queryParameters['tab'] == 'inbox'
+              ? MatchRequestsTab.inbox
+              : MatchRequestsTab.sent,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.matchRequestPattern,
+        builder: (context, state) =>
+            MatchRequestDetailPage(id: state.pathParameters['id'] ?? ''),
       ),
       // Search is a page pushed over whichever tab opened it, like the detail
       // pages below, so Back always returns to that tab.

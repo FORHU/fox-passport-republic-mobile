@@ -15,6 +15,9 @@ import 'package:flutter_template/features/spaces/presentation/widgets/space_swit
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour_content.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
+import 'package:flutter_template/shared/public_agreements/public_agreements_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +37,12 @@ class EventMorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final invites = ref.watch(partnersWaitingProvider(PartnerSide.eventFoxer));
+    // Match requests waiting for this Event Foxer's answer (mobile#534).
+    final toAnswer =
+        ref.watch(matchRequestInboxProvider).asData?.value.length ?? 0;
+    // Requests to make a package's event public (mobile#577).
+    final publicOn = ref.watch(publicEventsEnabledProvider);
+    final goPublic = ref.watch(publicRequestsProvider).value?.length ?? 0;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -76,6 +85,24 @@ class EventMorePage extends ConsumerWidget {
             onTap: () => context.push(RouteNames.spaceEventPartners),
           ),
           const SizedBox(height: 8),
+          MoreRow(
+            key: const Key('more-match-requests'),
+            icon: Icons.mark_email_unread_outlined,
+            title: l10n.mrTitle,
+            badge: toAnswer == 0 ? null : '$toAnswer',
+            onTap: () => context.push(RouteNames.matchRequestsInbox),
+          ),
+          const SizedBox(height: 8),
+          if (publicOn) ...[
+            MoreRow(
+              key: const Key('more-public-requests'),
+              icon: Icons.public,
+              title: l10n.publicRequestsTitle,
+              badge: goPublic == 0 ? null : '$goPublic',
+              onTap: () => context.push(RouteNames.publicRequests),
+            ),
+            const SizedBox(height: 8),
+          ],
           MoreRow(
             icon: Icons.groups_outlined,
             title: l10n.teamTitle,

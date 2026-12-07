@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'We couldn\'t update your notifications. Try again.'**
   String get notificationsUpdateFailed;
 
+  /// No description provided for @notificationsRemovedFromEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer on this event\'s guest list.'**
+  String get notificationsRemovedFromEvent;
+
   /// No description provided for @profile.
   ///
   /// In en, this message translates to:
@@ -5596,6 +5602,24 @@ abstract class AppLocalizations {
   /// **'We couldn\'t check that guest in. Check the code and try again.'**
   String get checkInFailed;
 
+  /// No description provided for @doorGuestScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a guest\'s ticket'**
+  String get doorGuestScan;
+
+  /// No description provided for @doorGuestCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest\'s ticket code'**
+  String get doorGuestCodeLabel;
+
+  /// No description provided for @doorGuestCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is checked in.'**
+  String doorGuestCheckedIn(String name);
+
   /// No description provided for @blockedTitle.
   ///
   /// In en, this message translates to:
@@ -6508,6 +6532,396 @@ abstract class AppLocalizations {
   /// **'Withdraw'**
   String get matchWithdraw;
 
+  /// No description provided for @mrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match requests'**
+  String get mrTitle;
+
+  /// No description provided for @mrSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get mrSent;
+
+  /// No description provided for @mrToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'To answer'**
+  String get mrToAnswer;
+
+  /// No description provided for @mrEmptySent.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet. Ask an Event Foxer to match you from their profile.'**
+  String get mrEmptySent;
+
+  /// No description provided for @mrEmptyInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to answer right now.'**
+  String get mrEmptyInbox;
+
+  /// No description provided for @mrInboxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests from guests, as Event Foxer or venue owner'**
+  String get mrInboxSubtitle;
+
+  /// No description provided for @mrRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match request'**
+  String get mrRequestTitle;
+
+  /// No description provided for @mrStateAwaitingMayor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the venue'**
+  String get mrStateAwaitingMayor;
+
+  /// No description provided for @mrStateAwaitingFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the Event Foxer'**
+  String get mrStateAwaitingFoxer;
+
+  /// No description provided for @mrStateAwaitingQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation being prepared'**
+  String get mrStateAwaitingQuote;
+
+  /// No description provided for @mrStateQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation sent'**
+  String get mrStateQuoted;
+
+  /// No description provided for @mrStateAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to pay'**
+  String get mrStateAccepted;
+
+  /// No description provided for @mrStatePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get mrStatePaid;
+
+  /// No description provided for @mrStateDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get mrStateDeclined;
+
+  /// No description provided for @mrStateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get mrStateExpired;
+
+  /// No description provided for @mrStateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get mrStateCancelled;
+
+  /// No description provided for @mrKindPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get mrKindPackage;
+
+  /// No description provided for @mrKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get mrKindVenue;
+
+  /// No description provided for @mrKindOwnIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Own idea'**
+  String get mrKindOwnIdea;
+
+  /// No description provided for @mrWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What'**
+  String get mrWhat;
+
+  /// No description provided for @mrFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get mrFrom;
+
+  /// No description provided for @mrEventFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer'**
+  String get mrEventFoxer;
+
+  /// No description provided for @mrWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get mrWhen;
+
+  /// No description provided for @mrGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get mrGuests;
+
+  /// No description provided for @mrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get mrNote;
+
+  /// No description provided for @mrHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get mrHistory;
+
+  /// No description provided for @mrMayorDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue has until {date} to answer.'**
+  String mrMayorDeadline(String date);
+
+  /// No description provided for @mrReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String mrReason(String reason);
+
+  /// No description provided for @mrAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get mrAccept;
+
+  /// No description provided for @mrDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get mrDecline;
+
+  /// No description provided for @mrAcceptQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept quotation'**
+  String get mrAcceptQuote;
+
+  /// No description provided for @mrDeclineQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get mrDeclineQuote;
+
+  /// No description provided for @mrSendQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a quotation'**
+  String get mrSendQuote;
+
+  /// No description provided for @mrCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get mrCancel;
+
+  /// No description provided for @mrCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this request?'**
+  String get mrCancelConfirm;
+
+  /// No description provided for @mrKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get mrKeep;
+
+  /// No description provided for @mrActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t go through. Try again.'**
+  String get mrActionFailed;
+
+  /// No description provided for @mrPaidDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Your event is booked.'**
+  String get mrPaidDone;
+
+  /// No description provided for @mrReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you declining?'**
+  String get mrReasonTitle;
+
+  /// No description provided for @mrReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. They will see this.'**
+  String get mrReasonHint;
+
+  /// No description provided for @mrQuoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get mrQuoteTitle;
+
+  /// No description provided for @mrQuoteExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by {date}'**
+  String mrQuoteExpires(String date);
+
+  /// No description provided for @mrQuoteAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get mrQuoteAccepted;
+
+  /// No description provided for @mrQuoteDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get mrQuoteDeclined;
+
+  /// No description provided for @mrQuoteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get mrQuoteExpired;
+
+  /// No description provided for @mrQuoteItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get mrQuoteItems;
+
+  /// No description provided for @mrQuotePlatformFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform fee'**
+  String get mrQuotePlatformFee;
+
+  /// No description provided for @mrQuoteProcessingFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee'**
+  String get mrQuoteProcessingFee;
+
+  /// No description provided for @mrQuoteTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get mrQuoteTotal;
+
+  /// No description provided for @mrQuoteSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quotation'**
+  String get mrQuoteSheetTitle;
+
+  /// No description provided for @mrQuoteIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the services and gear you will bring, how many, and your price for each.'**
+  String get mrQuoteIntro;
+
+  /// No description provided for @mrQuoteVenueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue is added for you. Add any services or gear you will bring.'**
+  String get mrQuoteVenueNote;
+
+  /// No description provided for @mrQuoteNoListings.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no services or gear to quote yet. Add them in your space first.'**
+  String get mrQuoteNoListings;
+
+  /// No description provided for @mrQuoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the guest (optional)'**
+  String get mrQuoteNote;
+
+  /// No description provided for @mrQuotePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price each'**
+  String get mrQuotePrice;
+
+  /// No description provided for @mrQuoteLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One fewer'**
+  String get mrQuoteLess;
+
+  /// No description provided for @mrQuoteMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get mrQuoteMore;
+
+  /// No description provided for @mrQuoteSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send quotation'**
+  String get mrQuoteSend;
+
+  /// No description provided for @mrQuotePickOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one item, each with a price.'**
+  String get mrQuotePickOne;
+
+  /// No description provided for @mrWhereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where?'**
+  String get mrWhereTitle;
+
+  /// No description provided for @mrPickPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one of your places for your own idea.'**
+  String get mrPickPlace;
+
+  /// No description provided for @mrNoPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no saved places yet. Add one on FoxPassport, then come back.'**
+  String get mrNoPlaces;
+
+  /// No description provided for @mrPlacesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your places. Pull to try again.'**
+  String get mrPlacesFailed;
+
+  /// No description provided for @mrNotEventFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t an Event Foxer, so they can\'t take match requests.'**
+  String mrNotEventFoxer(String name);
+
+  /// No description provided for @mrEarlierRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier requests'**
+  String get mrEarlierRequests;
+
   /// No description provided for @bookClose.
   ///
   /// In en, this message translates to:
@@ -7047,6 +7461,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open tickets'**
   String get calendarOpenTickets;
+
+  /// No description provided for @calendarOpenEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open event'**
+  String get calendarOpenEvent;
 
   /// No description provided for @calendarManageOnWeb.
   ///
@@ -8649,6 +9069,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offerings'**
   String get citizenTabOfferings;
+
+  /// Screen reader label for a passport stamp; details is the place and the date or city.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport stamp: {details}'**
+  String foxStampLabel(String details);
 
   /// No description provided for @citizenNoStamps.
   ///
@@ -11014,6 +11440,12 @@ abstract class AppLocalizations {
   /// **'Tell us about your experience. Hosts and Event Foxers bring you in to manage on-site operations.'**
   String get roleWizCoordIntroBody;
 
+  /// Coordinator intro for someone who is not a Provider Foxer yet (api#527).
+  ///
+  /// In en, this message translates to:
+  /// **'Event coordination is a Provider Foxer specialty. Apply as a Provider Foxer and pick Event coordinators; it asks for a police or background clearance.'**
+  String get roleWizCoordNeedsProviderBody;
+
   /// No description provided for @roleWizCoordCategoriesHint.
   ///
   /// In en, this message translates to:
@@ -11697,6 +12129,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Joining means you\'re booked when a guest books this package on a day you\'re free. Keep your busy days blocked.'**
   String get inviteAcceptHint;
+
+  /// No description provided for @invitePlanGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get invitePlanGuests;
+
+  /// No description provided for @invitePlanGuestsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count}'**
+  String invitePlanGuestsUpTo(int count);
+
+  /// No description provided for @invitePlanNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set yet'**
+  String get invitePlanNotSet;
+
+  /// No description provided for @invitePlanCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation'**
+  String get invitePlanCancellation;
+
+  /// No description provided for @invitePlanNoPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'No policy'**
+  String get invitePlanNoPolicy;
+
+  /// No description provided for @invitePlanAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About the event'**
+  String get invitePlanAbout;
+
+  /// No description provided for @invitePlanAlsoIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in this package'**
+  String get invitePlanAlsoIn;
+
+  /// No description provided for @invitePlanOnlyYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else yet: yours is the first item.'**
+  String get invitePlanOnlyYou;
+
+  /// No description provided for @invitePlanLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of the plan couldn\'t be loaded.'**
+  String get invitePlanLoadFailed;
+
+  /// No description provided for @invitePlanAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get invitePlanAgreed;
+
+  /// No description provided for @invitePlanWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get invitePlanWaiting;
+
+  /// No description provided for @invitePlanDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get invitePlanDeclined;
+
+  /// No description provided for @invitePlanExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get invitePlanExpired;
+
+  /// No description provided for @invitePlanOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen yet'**
+  String get invitePlanOpen;
+
+  /// No description provided for @invitePlanOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get invitePlanOptional;
+
+  /// No description provided for @invitePlanKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get invitePlanKindVenue;
+
+  /// No description provided for @invitePlanKindGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get invitePlanKindGear;
+
+  /// No description provided for @invitePlanKindService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get invitePlanKindService;
 
   /// No description provided for @inviteDecline.
   ///
@@ -14763,6 +15303,1260 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{and 1 more package is waiting} other{and {count} more packages are waiting}}'**
   String pkgHomeMore(int count);
+
+  /// No description provided for @guestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest list'**
+  String get guestsTitle;
+
+  /// No description provided for @guestsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guests'**
+  String get guestsYours;
+
+  /// No description provided for @guestsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {capacity}'**
+  String guestsOf(int count, int capacity);
+
+  /// No description provided for @guestsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a guest'**
+  String get guestsAdd;
+
+  /// No description provided for @guestsAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and add another'**
+  String get guestsAddAnother;
+
+  /// No description provided for @guestsFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get guestsFirstName;
+
+  /// No description provided for @guestsLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get guestsLastName;
+
+  /// No description provided for @guestsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get guestsEmail;
+
+  /// No description provided for @guestsNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get guestsNameRequired;
+
+  /// No description provided for @guestsEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get guestsEmailInvalid;
+
+  /// No description provided for @guestsEmailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already on your list'**
+  String get guestsEmailTaken;
+
+  /// No description provided for @guestsAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add this guest. Try again.'**
+  String get guestsAddFailed;
+
+  /// No description provided for @guestsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String guestsRemove(String name);
+
+  /// No description provided for @guestsRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t remove this guest. Try again.'**
+  String get guestsRemoveFailed;
+
+  /// No description provided for @guestsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the guest list'**
+  String get guestsLoadFailed;
+
+  /// No description provided for @guestsLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This guest list is closed and can\'t be changed.'**
+  String get guestsLocked;
+
+  /// No description provided for @guestsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the list'**
+  String get guestsClose;
+
+  /// No description provided for @guestsCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host sees who is coming once you close it.'**
+  String get guestsCloseHint;
+
+  /// No description provided for @guestsCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the guest list?'**
+  String get guestsCloseTitle;
+
+  /// No description provided for @guestsCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.'**
+  String get guestsCloseBody;
+
+  /// No description provided for @guestsReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the list'**
+  String get guestsReopen;
+
+  /// No description provided for @guestsReopenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host stops seeing the names until you close it again.'**
+  String get guestsReopenHint;
+
+  /// No description provided for @guestsReopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the guest list?'**
+  String get guestsReopenTitle;
+
+  /// No description provided for @guestsReopenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add and remove guests again. The host won\'t see the names until you close it.'**
+  String get guestsReopenBody;
+
+  /// No description provided for @guestsLockedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'This guest list is closed. The host can see the names.'**
+  String get guestsLockedByYou;
+
+  /// No description provided for @guestsLockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t change the guest list. Try again.'**
+  String get guestsLockFailed;
+
+  /// No description provided for @guestsSaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all your guests before you close the list.'**
+  String get guestsSaveFirst;
+
+  /// No description provided for @guestsHostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get guestsHostTitle;
+
+  /// No description provided for @guestsHostOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The guest list is still open. You\'ll see the names once it is closed.'**
+  String get guestsHostOpen;
+
+  /// No description provided for @guestsCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get guestsCheckedIn;
+
+  /// No description provided for @guestsComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming'**
+  String get guestsComing;
+
+  /// No description provided for @guestsNotComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not coming'**
+  String get guestsNotComing;
+
+  /// No description provided for @guestsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your list is full: you booked for {capacity, plural, =1{1 guest} other{{capacity} guests}}.'**
+  String guestsFull(int capacity);
+
+  /// No description provided for @guestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No guests added yet'**
+  String get guestsEmpty;
+
+  /// No description provided for @guestsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. You can do this later.'**
+  String get guestsOptional;
+
+  /// No description provided for @guestsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 guest added} other{{count} guests added}}'**
+  String guestsAdded(int count);
+
+  /// No description provided for @guestsOverBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guest list has {count, plural, =1{1 person} other{{count} people}}. Remove some, or book for more guests.'**
+  String guestsOverBooked(int count);
+
+  /// No description provided for @guestsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving your guest list'**
+  String get guestsSaving;
+
+  /// No description provided for @guestsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 guest isn\'t saved yet} other{{count} guests aren\'t saved yet}}'**
+  String guestsNotSaved(int count);
+
+  /// No description provided for @whoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come?'**
+  String get whoTitle;
+
+  /// No description provided for @whoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come'**
+  String get whoLabel;
+
+  /// No description provided for @whoPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get whoPrivate;
+
+  /// No description provided for @whoPrivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the people you add can see it.'**
+  String get whoPrivateBody;
+
+  /// No description provided for @whoPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get whoPublic;
+
+  /// No description provided for @whoPublicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on FoxPassport will be able to find it and join for free.'**
+  String get whoPublicBody;
+
+  /// No description provided for @whoPublicValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Public, 1 open spot} other{Public, {count} open spots}}'**
+  String whoPublicValue(int count);
+
+  /// No description provided for @whoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Event name'**
+  String get whoName;
+
+  /// No description provided for @whoAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get whoAbout;
+
+  /// No description provided for @whoSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Open spots'**
+  String get whoSpots;
+
+  /// No description provided for @whoSpotsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {room}'**
+  String whoSpotsUpTo(int room);
+
+  /// No description provided for @whoSpotsUpToListed.
+  ///
+  /// In en, this message translates to:
+  /// **'{listed, plural, =1{Up to {room}. Your listed guest keeps a place.} other{Up to {room}. Your {listed} listed guests keep theirs.}}'**
+  String whoSpotsUpToListed(int room, int listed);
+
+  /// No description provided for @whoFewerSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer open spots'**
+  String get whoFewerSpots;
+
+  /// No description provided for @whoMoreSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'More open spots'**
+  String get whoMoreSpots;
+
+  /// No description provided for @whoTooManySpots.
+  ///
+  /// In en, this message translates to:
+  /// **'{room, plural, =1{Only 1 place is free. Lower the open spots, or book for more guests.} other{Only {room} places are free. Lower the open spots, or book for more guests.}}'**
+  String whoTooManySpots(int room);
+
+  /// No description provided for @whoNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guest list takes every place. Remove someone, or book for more guests.'**
+  String get whoNoRoom;
+
+  /// No description provided for @whoSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving who can come'**
+  String get whoSaving;
+
+  /// No description provided for @whoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is still private: we couldn\'t save who can come'**
+  String get whoNotSaved;
+
+  /// No description provided for @publicEventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free events to join'**
+  String get publicEventsTitle;
+
+  /// No description provided for @publicEventsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get publicEventsFree;
+
+  /// No description provided for @publicEventsFreeSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Free · {count, plural, =1{1 spot left} other{{count} spots left}}'**
+  String publicEventsFreeSpots(int count);
+
+  /// No description provided for @publicEventsFreeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Free · Full'**
+  String get publicEventsFreeFull;
+
+  /// No description provided for @publicEventsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No free events here yet'**
+  String get publicEventsEmptyTitle;
+
+  /// No description provided for @publicEventsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone opens their event to the public, it shows up here.'**
+  String get publicEventsEmptyBody;
+
+  /// No description provided for @publicEventsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load free events.'**
+  String get publicEventsLoadError;
+
+  /// No description provided for @publicEventHostedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted by'**
+  String get publicEventHostedBy;
+
+  /// No description provided for @publicEventAddressAfterJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Full address after you join'**
+  String get publicEventAddressAfterJoin;
+
+  /// No description provided for @publicEventSpotsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open spot left} other{{count} open spots left}}'**
+  String publicEventSpotsOpen(int count);
+
+  /// No description provided for @publicEventSpotsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 spot left} other{{count} spots left}}'**
+  String publicEventSpotsLeft(int count);
+
+  /// No description provided for @publicEventAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get publicEventAbout;
+
+  /// No description provided for @publicEventJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join event'**
+  String get publicEventJoin;
+
+  /// No description provided for @publicEventFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get publicEventFull;
+
+  /// No description provided for @publicEventFullNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'All open spots are taken.'**
+  String get publicEventFullNotice;
+
+  /// No description provided for @publicEventFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A spot opens again if someone can\'t go.'**
+  String get publicEventFullHint;
+
+  /// No description provided for @publicEventSeeOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'See other events'**
+  String get publicEventSeeOthers;
+
+  /// No description provided for @publicEventGoingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get publicEventGoingTitle;
+
+  /// No description provided for @publicEventGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this ticket at the door.'**
+  String get publicEventGoingBody;
+
+  /// No description provided for @publicEventTicketCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket code {code}'**
+  String publicEventTicketCode(String code);
+
+  /// No description provided for @publicEventCantGo.
+  ///
+  /// In en, this message translates to:
+  /// **'I can\'t go anymore'**
+  String get publicEventCantGo;
+
+  /// No description provided for @publicEventLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up your spot?'**
+  String get publicEventLeaveTitle;
+
+  /// No description provided for @publicEventLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ticket stops working and the spot opens for someone else.'**
+  String get publicEventLeaveBody;
+
+  /// No description provided for @publicEventLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up my spot'**
+  String get publicEventLeaveConfirm;
+
+  /// No description provided for @publicEventKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my spot'**
+  String get publicEventKeep;
+
+  /// No description provided for @publicEventLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You gave up your spot.'**
+  String get publicEventLeft;
+
+  /// No description provided for @publicEventFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get publicEventFailed;
+
+  /// No description provided for @publicEventGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This event isn\'t available any more.'**
+  String get publicEventGone;
+
+  /// No description provided for @peoplePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get peoplePublic;
+
+  /// No description provided for @peoplePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get peoplePrivate;
+
+  /// No description provided for @peopleSpotsTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{taken} of {total} open spots taken'**
+  String peopleSpotsTaken(int taken, int total);
+
+  /// No description provided for @peopleMakePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Make private'**
+  String get peopleMakePrivate;
+
+  /// No description provided for @peopleMakePrivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this event private?'**
+  String get peopleMakePrivateTitle;
+
+  /// No description provided for @peopleMakePrivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will no longer show in free events, and nobody new can join.'**
+  String get peopleMakePrivateBody;
+
+  /// No description provided for @peopleMakePrivateAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody has joined yet.} =1{We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.} other{We\'ll tell the {count} people who joined and ask if they still want to come. Their spots are held until they answer.}}'**
+  String peopleMakePrivateAsk(int count);
+
+  /// No description provided for @peopleKeepPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep public'**
+  String get peopleKeepPublic;
+
+  /// No description provided for @peopleMadePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is private now.'**
+  String get peopleMadePrivate;
+
+  /// No description provided for @peopleChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change who can come. Try again.'**
+  String get peopleChangeFailed;
+
+  /// No description provided for @peoplePrivateAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nobody new can join. We asked the 1 person who joined.} other{Nobody new can join. We asked the {count} who joined.}}'**
+  String peoplePrivateAsked(int count);
+
+  /// No description provided for @peopleJoinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'People who joined'**
+  String get peopleJoinedTitle;
+
+  /// No description provided for @peopleStaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Staying'**
+  String get peopleStaying;
+
+  /// No description provided for @peopleNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get peopleNoAnswer;
+
+  /// No description provided for @peopleJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get peopleJoined;
+
+  /// No description provided for @publicEventStillGoingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you still want to come?'**
+  String get publicEventStillGoingTitle;
+
+  /// No description provided for @publicEventStillGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This event is now private. Nobody new can join, but you still have a spot. If you don\'t answer, you keep it.'**
+  String get publicEventStillGoingBody;
+
+  /// No description provided for @publicEventKeepSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my spot'**
+  String get publicEventKeepSpot;
+
+  /// No description provided for @publicEventLeaveEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave event'**
+  String get publicEventLeaveEvent;
+
+  /// No description provided for @publicEventStaying.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re still going. Your ticket works as before.'**
+  String get publicEventStaying;
+
+  /// No description provided for @publicEventNowPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'This event is now private. Your spot is still yours.'**
+  String get publicEventNowPrivate;
+
+  /// No description provided for @publicEventHouseRules.
+  ///
+  /// In en, this message translates to:
+  /// **'House rules'**
+  String get publicEventHouseRules;
+
+  /// No description provided for @publicRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to go public'**
+  String get publicRequestsTitle;
+
+  /// No description provided for @requestsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your requests.'**
+  String get requestsLoadError;
+
+  /// No description provided for @publicRequestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests are waiting for you.'**
+  String get publicRequestsEmpty;
+
+  /// No description provided for @requestsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String requestsFrom(String name);
+
+  /// No description provided for @requestsAnswerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by {when}'**
+  String requestsAnswerBy(String when);
+
+  /// No description provided for @requestsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This request was already answered.'**
+  String get requestsGone;
+
+  /// No description provided for @requestsOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to open this event to the public'**
+  String requestsOwnerTitle(String name);
+
+  /// No description provided for @requestsFoxerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to open your package event to the public'**
+  String requestsFoxerTitle(String name);
+
+  /// No description provided for @requestsOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pays, and it goes public, only after you agree.'**
+  String requestsOwnerBody(String name);
+
+  /// No description provided for @requestsFoxerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pays only after you and the venue owner agree.'**
+  String requestsFoxerBody(String name);
+
+  /// No description provided for @requestsBookedGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked guests'**
+  String get requestsBookedGuests;
+
+  /// No description provided for @requestsOpenToPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to the public'**
+  String get requestsOpenToPublic;
+
+  /// No description provided for @requestsSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 spot} other{{count} spots}}'**
+  String requestsSpots(int count);
+
+  /// No description provided for @requestsPriceToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Price to join'**
+  String get requestsPriceToJoin;
+
+  /// No description provided for @requestsAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to these terms'**
+  String get requestsAgree;
+
+  /// No description provided for @requestsChangeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Change terms'**
+  String get requestsChangeTerms;
+
+  /// No description provided for @requestsDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get requestsDecline;
+
+  /// No description provided for @requestsDeclineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline the public event?'**
+  String get requestsDeclineTitle;
+
+  /// No description provided for @requestsDeclineReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get requestsDeclineReason;
+
+  /// No description provided for @requestsDeclineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The host sees this. Their booking stays, as a private event.'**
+  String get requestsDeclineHint;
+
+  /// No description provided for @requestsAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'You agreed.'**
+  String get requestsAgreed;
+
+  /// No description provided for @requestsDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined.'**
+  String get requestsDeclined;
+
+  /// No description provided for @requestsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get requestsFailed;
+
+  /// No description provided for @requestsYourTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Your terms'**
+  String get requestsYourTerms;
+
+  /// No description provided for @requestsYourTermsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can accept them before paying.'**
+  String requestsYourTermsBody(String name);
+
+  /// No description provided for @requestsMostSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Most open spots'**
+  String get requestsMostSpots;
+
+  /// No description provided for @requestsAskedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asked for {count}'**
+  String requestsAskedFor(String name, int count);
+
+  /// No description provided for @requestsFewerSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer open spots'**
+  String get requestsFewerSpots;
+
+  /// No description provided for @requestsMoreSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'More open spots'**
+  String get requestsMoreSpots;
+
+  /// No description provided for @requestsRulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People who join will see these rules.'**
+  String get requestsRulesHint;
+
+  /// No description provided for @requestsSendTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {name}'**
+  String requestsSendTerms(String name);
+
+  /// No description provided for @requestsTermsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}.'**
+  String requestsTermsSent(String name);
+
+  /// No description provided for @agreementSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get agreementSendRequest;
+
+  /// No description provided for @agreementSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your request. Try again.'**
+  String get agreementSendFailed;
+
+  /// No description provided for @agreementLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load where your request stands.'**
+  String get agreementLoadError;
+
+  /// No description provided for @agreementFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get agreementFailed;
+
+  /// No description provided for @agreementSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get agreementSent;
+
+  /// No description provided for @agreementSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the venue owner to agree to a public event.'**
+  String get agreementSentBody;
+
+  /// No description provided for @agreementWaitingAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for everyone to agree'**
+  String get agreementWaitingAll;
+
+  /// No description provided for @agreementWaitingAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For a package, the venue owner and the Event Foxer must both say yes before you pay.'**
+  String get agreementWaitingAllBody;
+
+  /// No description provided for @agreementDateHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your date is held'**
+  String get agreementDateHeld;
+
+  /// No description provided for @agreementDateHeldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else can book it while you wait.'**
+  String get agreementDateHeldBody;
+
+  /// No description provided for @agreementPayAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay only after everyone agrees'**
+  String get agreementPayAfter;
+
+  /// No description provided for @agreementPayAfterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If they decline or don\'t answer, nothing is charged.'**
+  String get agreementPayAfterBody;
+
+  /// No description provided for @agreementBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get agreementBackHome;
+
+  /// No description provided for @agreementBookPrivateInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Book as private instead'**
+  String get agreementBookPrivateInstead;
+
+  /// No description provided for @agreementBookPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Book as private'**
+  String get agreementBookPrivate;
+
+  /// No description provided for @agreementOwnerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The venue owner changed the terms'**
+  String get agreementOwnerChanged;
+
+  /// No description provided for @agreementFoxerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The Event Foxer changed the terms'**
+  String get agreementFoxerChanged;
+
+  /// No description provided for @agreementChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept them, then pay to go public.'**
+  String get agreementChangedBody;
+
+  /// No description provided for @agreementOpenSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Open spots'**
+  String get agreementOpenSpots;
+
+  /// No description provided for @agreementHeldNoCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Your date is held while you decide. You haven\'t been charged.'**
+  String get agreementHeldNoCharge;
+
+  /// No description provided for @agreementAcceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept terms'**
+  String get agreementAcceptTerms;
+
+  /// No description provided for @agreementAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'You all agreed'**
+  String get agreementAgreed;
+
+  /// No description provided for @agreementAgreedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay to confirm your booking. Your event goes public right after.'**
+  String get agreementAgreedBody;
+
+  /// No description provided for @agreementWhatAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'What you agreed'**
+  String get agreementWhatAgreed;
+
+  /// No description provided for @agreementTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get agreementTotal;
+
+  /// No description provided for @agreementPayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {when} or your booking is cancelled. After you pay, the venue\'s cancellation rules apply.'**
+  String agreementPayBy(String when);
+
+  /// No description provided for @agreementContinuePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to payment'**
+  String get agreementContinuePay;
+
+  /// No description provided for @agreementPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re booked.'**
+  String get agreementPaid;
+
+  /// No description provided for @agreementBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re booked'**
+  String get agreementBooked;
+
+  /// No description provided for @agreementBookedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your event is public now. Your ticket is in the Bookings tab.'**
+  String get agreementBookedBody;
+
+  /// No description provided for @agreementWhoCanCome.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can come'**
+  String get agreementWhoCanCome;
+
+  /// No description provided for @agreementViewTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'View ticket'**
+  String get agreementViewTicket;
+
+  /// No description provided for @agreementDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner said no to a public event'**
+  String get agreementDeclined;
+
+  /// No description provided for @agreementNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner didn\'t answer in time'**
+  String get agreementNoAnswer;
+
+  /// No description provided for @agreementNotCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not charged.'**
+  String get agreementNotCharged;
+
+  /// No description provided for @agreementStaysPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking stays, as a private event.'**
+  String get agreementStaysPrivate;
+
+  /// No description provided for @agreementReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason from the owner'**
+  String get agreementReason;
+
+  /// No description provided for @agreementCanBookPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still book it as a private event and add people to your guest list.'**
+  String get agreementCanBookPrivate;
+
+  /// No description provided for @agreementCanAskAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'You can book it as a private event if the date is still free, or ask the owner again.'**
+  String get agreementCanAskAgain;
+
+  /// No description provided for @agreementAskAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask again'**
+  String get agreementAskAgain;
+
+  /// No description provided for @agreementFindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Find another venue'**
+  String get agreementFindVenue;
+
+  /// No description provided for @agreementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking isn\'t waiting on anyone.'**
+  String get agreementNone;
+
+  /// No description provided for @agreementVenueOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue owner'**
+  String get agreementVenueOwner;
+
+  /// No description provided for @agreementEventFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer'**
+  String get agreementEventFoxer;
+
+  /// No description provided for @agreementPartyAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get agreementPartyAgreed;
+
+  /// No description provided for @agreementPartyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed the terms'**
+  String get agreementPartyChanged;
+
+  /// No description provided for @agreementPartyDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get agreementPartyDeclined;
+
+  /// No description provided for @agreementPartyNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t answer'**
+  String get agreementPartyNoAnswer;
+
+  /// No description provided for @agreementPartyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get agreementPartyWaiting;
+
+  /// No description provided for @agreementPartyWaitingUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting, until {when}'**
+  String agreementPartyWaitingUntil(String when);
+
+  /// No description provided for @publicEventsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search free events'**
+  String get publicEventsSearchHint;
+
+  /// No description provided for @publicEventsAnyCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Any city'**
+  String get publicEventsAnyCity;
+
+  /// No description provided for @publicEventsCityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which city?'**
+  String get publicEventsCityTitle;
+
+  /// No description provided for @publicEventsCityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, Davao City'**
+  String get publicEventsCityHint;
+
+  /// No description provided for @publicEventsCityAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any city'**
+  String get publicEventsCityAny;
+
+  /// No description provided for @publicEventsCityApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events'**
+  String get publicEventsCityApply;
+
+  /// No description provided for @publicEventsAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get publicEventsAnyTime;
+
+  /// No description provided for @publicEventsThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get publicEventsThisWeek;
+
+  /// No description provided for @publicEventsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get publicEventsThisMonth;
+
+  /// No description provided for @publicEventsNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No free events match'**
+  String get publicEventsNoMatchTitle;
+
+  /// No description provided for @publicEventsNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words, another city or more days.'**
+  String get publicEventsNoMatchBody;
+
+  /// No description provided for @publicEventLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Event link copied.'**
+  String get publicEventLinkCopied;
+
+  /// No description provided for @publicEventShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get publicEventShare;
+
+  /// No description provided for @publicEventReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this event'**
+  String get publicEventReport;
+
+  /// No description provided for @publicEventReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this event'**
+  String get publicEventReportTitle;
+
+  /// No description provided for @reportReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or a scam'**
+  String get reportReasonSpam;
+
+  /// No description provided for @reportReasonUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe or harmful'**
+  String get reportReasonUnsafe;
+
+  /// No description provided for @reportReasonMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'Misleading details'**
+  String get reportReasonMisleading;
+
+  /// No description provided for @peopleLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person left} other{{count} people left}}'**
+  String peopleLeft(int count);
+
+  /// No description provided for @agreementDecideBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Book it as private or ask again by {when}, or the booking is cancelled.'**
+  String agreementDecideBy(String when);
 }
 
 class _AppLocalizationsDelegate

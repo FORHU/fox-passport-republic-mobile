@@ -15,6 +15,7 @@ class UserModel extends UserEntity {
     super.imageUrl,
     super.hasPassword,
     super.needsCredentialSetup,
+    super.isEventCoordinator,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -53,6 +54,10 @@ class UserModel extends UserEntity {
       // a missing field means nothing is asked of the account.
       hasPassword: user['hasPassword'] != false,
       needsCredentialSetup: user['needsCredentialSetup'] == true,
+      // Sent by /profile (api#527); null when the payload leaves it out.
+      isEventCoordinator: user['isEventCoordinator'] is bool
+          ? user['isEventCoordinator'] as bool
+          : null,
     );
   }
 
@@ -70,6 +75,7 @@ class UserModel extends UserEntity {
         imageUrl: imageUrl,
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
+        isEventCoordinator: isEventCoordinator,
       );
 
   /// The profile photo, from whichever field the response carries it in.
@@ -96,6 +102,8 @@ class UserModel extends UserEntity {
         'token': token,
         'hasPassword': hasPassword,
         'needsCredentialSetup': needsCredentialSetup,
+        if (isEventCoordinator != null)
+          'isEventCoordinator': isEventCoordinator,
       };
 
   @override

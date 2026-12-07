@@ -6,7 +6,9 @@ import 'package:flutter_template/features/tickets/presentation/pages/tickets_pag
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/calendar/calendar_entry.dart';
+import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +35,8 @@ Widget _app({String? segment, List<CalendarEntry> entries = const []}) {
       myMatchRequestsProvider.overrideWith(
         (ref) async => <MatchRequestItem>[],
       ),
+      myMatchRequestsV2Provider
+          .overrideWith((ref) async => const <MatchRequest>[]),
       calendarEntriesProvider.overrideWith((ref, range) async => entries),
     ],
     child: MaterialApp(

@@ -16,6 +16,9 @@ import 'package:flutter_template/features/spaces/presentation/widgets/space_swit
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour_content.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
+import 'package:flutter_template/shared/public_agreements/public_agreements_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +36,9 @@ class VenueMorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    // Requests to make an event public at this venue (mobile#577).
+    final publicOn = ref.watch(publicEventsEnabledProvider);
+    final goPublic = ref.watch(publicRequestsProvider).value?.length ?? 0;
     final waiting = ref
             .watch(venueRequestsProvider)
             .asData
@@ -44,6 +50,10 @@ class VenueMorePage extends ConsumerWidget {
         0;
     final partnersWaiting =
         ref.watch(partnersWaitingProvider(PartnerSide.mayor));
+    // Match requests at this Mayor's venues, waiting for an answer
+    // (mobile#534).
+    final toAnswer =
+        ref.watch(matchRequestInboxProvider).asData?.value.length ?? 0;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -89,9 +99,29 @@ class VenueMorePage extends ConsumerWidget {
               ),
             ],
           ),
+          // Shown only while a match request at one of the venues waits for
+          // the Mayor, so the page keeps its one-screen layout otherwise.
+          if (toAnswer > 0) ...[
+            const SizedBox(height: 12),
+            MoreRow(
+              key: const Key('more-match-requests'),
+              icon: Icons.mark_email_unread_outlined,
+              title: l10n.mrTitle,
+              badge: '$toAnswer',
+              onTap: () => context.push(RouteNames.matchRequestsInbox),
+            ),
+          ],
           MoreSectionLabel(l10n.moreSectionGrow),
           MoreGrid(
             children: [
+              if (publicOn)
+                MoreRow(
+                  key: const Key('more-public-requests'),
+                  icon: Icons.public,
+                  title: context.l10n.publicRequestsTitle,
+                  badge: goPublic == 0 ? null : '$goPublic',
+                  onTap: () => context.push(RouteNames.publicRequests),
+                ),
               MoreRow(
                 icon: Icons.handshake_outlined,
                 title: l10n.partnersTitle,

@@ -297,9 +297,16 @@ void main() {
       );
     });
 
-    test('the plain events link, or one with no event, has no screen here', () {
-      expect(notificationRoute('/creator-dashboard/events'), isNull);
-      expect(notificationRoute('/creator-dashboard/events?eventId='), isNull);
+    test('the plain events link, or one with no event, opens the list', () {
+      // An approved or rejected listing leads to its Space list (api#600).
+      expect(
+        notificationRoute('/creator-dashboard/events'),
+        RouteNames.spaceEventList,
+      );
+      expect(
+        notificationRoute('/creator-dashboard/events?eventId='),
+        RouteNames.spaceEventList,
+      );
       expect(
         notificationRoute('/creator-dashboard/earnings?eventId=e1'),
         isNull,

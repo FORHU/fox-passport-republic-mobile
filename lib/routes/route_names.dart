@@ -126,6 +126,14 @@ class RouteNames {
   /// Match request to a Foxer. Takes the Foxer's catalog row as `extra`.
   static const String match = '/match';
 
+  /// Match requests (mobile#534): the ones sent, and the ones to answer as
+  /// Event Foxer or venue Mayor.
+  static const String matchRequests = '/match-requests';
+  static const String matchRequestsInbox = '/match-requests?tab=inbox';
+  static const String matchRequestPattern = '/match-requests/:id';
+  static String matchRequest(String id) =>
+      '/match-requests/${Uri.encodeComponent(id)}';
+
   /// The Republic: the community feed. The second bottom-nav tab.
   static const String republic = '/republic';
 
@@ -175,6 +183,18 @@ class RouteNames {
   static String packagePerks(String templateId) =>
       '/perks/package/${Uri.encodeComponent(templateId)}';
   static String perkDetail(String id) => '/perks/${Uri.encodeComponent(id)}';
+
+  /// Free public events to join (mobile#568).
+  static const String publicEvents = '/free-events';
+
+  /// The owner's agreement before an event goes public (mobile#571).
+  static const String publicRequests = '/public-requests';
+  static String publicRequest(String id) =>
+      '/public-requests/${Uri.encodeComponent(id)}';
+  static String publicAgreement(String bookingId) =>
+      '/public-agreement/${Uri.encodeComponent(bookingId)}';
+  static String publicEvent(String id) =>
+      '/free-events/${Uri.encodeComponent(id)}';
   static String perkCode(String redemptionId) =>
       '/perk-code/${Uri.encodeComponent(redemptionId)}';
 

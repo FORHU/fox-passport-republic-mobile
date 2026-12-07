@@ -64,6 +64,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t update your notifications. Try again.';
 
   @override
+  String get notificationsRemovedFromEvent =>
+      'You\'re no longer on this event\'s guest list.';
+
+  @override
   String get profile => 'Profile';
 
   @override
@@ -3122,6 +3126,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t check that guest in. Check the code and try again.';
 
   @override
+  String get doorGuestScan => 'Scan a guest\'s ticket';
+
+  @override
+  String get doorGuestCodeLabel => 'Guest\'s ticket code';
+
+  @override
+  String doorGuestCheckedIn(String name) {
+    return '$name is checked in.';
+  }
+
+  @override
   String get blockedTitle => 'Blocked users';
 
   @override
@@ -3645,6 +3660,216 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchWithdraw => 'Withdraw';
 
   @override
+  String get mrTitle => 'Match requests';
+
+  @override
+  String get mrSent => 'Sent';
+
+  @override
+  String get mrToAnswer => 'To answer';
+
+  @override
+  String get mrEmptySent =>
+      'No requests yet. Ask an Event Foxer to match you from their profile.';
+
+  @override
+  String get mrEmptyInbox => 'Nothing to answer right now.';
+
+  @override
+  String get mrInboxSubtitle =>
+      'Requests from guests, as Event Foxer or venue owner';
+
+  @override
+  String get mrRequestTitle => 'Match request';
+
+  @override
+  String get mrStateAwaitingMayor => 'Waiting for the venue';
+
+  @override
+  String get mrStateAwaitingFoxer => 'Waiting for the Event Foxer';
+
+  @override
+  String get mrStateAwaitingQuote => 'Quotation being prepared';
+
+  @override
+  String get mrStateQuoted => 'Quotation sent';
+
+  @override
+  String get mrStateAccepted => 'Ready to pay';
+
+  @override
+  String get mrStatePaid => 'Booked';
+
+  @override
+  String get mrStateDeclined => 'Declined';
+
+  @override
+  String get mrStateExpired => 'Expired';
+
+  @override
+  String get mrStateCancelled => 'Cancelled';
+
+  @override
+  String get mrKindPackage => 'Package';
+
+  @override
+  String get mrKindVenue => 'Venue';
+
+  @override
+  String get mrKindOwnIdea => 'Own idea';
+
+  @override
+  String get mrWhat => 'What';
+
+  @override
+  String get mrFrom => 'From';
+
+  @override
+  String get mrEventFoxer => 'Event Foxer';
+
+  @override
+  String get mrWhen => 'When';
+
+  @override
+  String get mrGuests => 'Guests';
+
+  @override
+  String get mrNote => 'Note';
+
+  @override
+  String get mrHistory => 'History';
+
+  @override
+  String mrMayorDeadline(String date) {
+    return 'The venue has until $date to answer.';
+  }
+
+  @override
+  String mrReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get mrAccept => 'Accept';
+
+  @override
+  String get mrDecline => 'Decline';
+
+  @override
+  String get mrAcceptQuote => 'Accept quotation';
+
+  @override
+  String get mrDeclineQuote => 'Decline';
+
+  @override
+  String get mrSendQuote => 'Send a quotation';
+
+  @override
+  String get mrCancel => 'Cancel request';
+
+  @override
+  String get mrCancelConfirm => 'Cancel this request?';
+
+  @override
+  String get mrKeep => 'Keep it';
+
+  @override
+  String get mrActionFailed => 'That didn\'t go through. Try again.';
+
+  @override
+  String get mrPaidDone => 'Done. Your event is booked.';
+
+  @override
+  String get mrReasonTitle => 'Why are you declining?';
+
+  @override
+  String get mrReasonHint => 'Optional. They will see this.';
+
+  @override
+  String get mrQuoteTitle => 'Quotation';
+
+  @override
+  String mrQuoteExpires(String date) {
+    return 'Answer by $date';
+  }
+
+  @override
+  String get mrQuoteAccepted => 'Accepted';
+
+  @override
+  String get mrQuoteDeclined => 'Declined';
+
+  @override
+  String get mrQuoteExpired => 'Expired';
+
+  @override
+  String get mrQuoteItems => 'Items';
+
+  @override
+  String get mrQuotePlatformFee => 'Platform fee';
+
+  @override
+  String get mrQuoteProcessingFee => 'Processing fee';
+
+  @override
+  String get mrQuoteTotal => 'Total';
+
+  @override
+  String get mrQuoteSheetTitle => 'Your quotation';
+
+  @override
+  String get mrQuoteIntro =>
+      'Pick the services and gear you will bring, how many, and your price for each.';
+
+  @override
+  String get mrQuoteVenueNote =>
+      'The venue is added for you. Add any services or gear you will bring.';
+
+  @override
+  String get mrQuoteNoListings =>
+      'You have no services or gear to quote yet. Add them in your space first.';
+
+  @override
+  String get mrQuoteNote => 'Note for the guest (optional)';
+
+  @override
+  String get mrQuotePrice => 'Price each';
+
+  @override
+  String get mrQuoteLess => 'One fewer';
+
+  @override
+  String get mrQuoteMore => 'One more';
+
+  @override
+  String get mrQuoteSend => 'Send quotation';
+
+  @override
+  String get mrQuotePickOne => 'Pick at least one item, each with a price.';
+
+  @override
+  String get mrWhereTitle => 'Where?';
+
+  @override
+  String get mrPickPlace => 'Pick one of your places for your own idea.';
+
+  @override
+  String get mrNoPlaces =>
+      'You have no saved places yet. Add one on FoxPassport, then come back.';
+
+  @override
+  String get mrPlacesFailed =>
+      'We couldn\'t load your places. Pull to try again.';
+
+  @override
+  String mrNotEventFoxer(String name) {
+    return '$name isn\'t an Event Foxer, so they can\'t take match requests.';
+  }
+
+  @override
+  String get mrEarlierRequests => 'Earlier requests';
+
+  @override
   String get bookClose => 'Close';
 
   @override
@@ -3942,6 +4167,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarOpenTickets => 'Open tickets';
+
+  @override
+  String get calendarOpenEvent => 'Open event';
 
   @override
   String get calendarManageOnWeb => 'Manage this on the web.';
@@ -4854,6 +5082,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get citizenTabOfferings => 'Offerings';
+
+  @override
+  String foxStampLabel(String details) {
+    return 'Passport stamp: $details';
+  }
 
   @override
   String get citizenNoStamps => 'No venue stamps yet';
@@ -6261,6 +6494,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tell us about your experience. Hosts and Event Foxers bring you in to manage on-site operations.';
 
   @override
+  String get roleWizCoordNeedsProviderBody =>
+      'Event coordination is a Provider Foxer specialty. Apply as a Provider Foxer and pick Event coordinators; it asks for a police or background clearance.';
+
+  @override
   String get roleWizCoordCategoriesHint =>
       'Events and venues you\'ve helped run, up to 3';
 
@@ -6642,6 +6879,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get inviteAcceptHint =>
       'Joining means you\'re booked when a guest books this package on a day you\'re free. Keep your busy days blocked.';
+
+  @override
+  String get invitePlanGuests => 'Guests';
+
+  @override
+  String invitePlanGuestsUpTo(int count) {
+    return 'Up to $count';
+  }
+
+  @override
+  String get invitePlanNotSet => 'Not set yet';
+
+  @override
+  String get invitePlanCancellation => 'Cancellation';
+
+  @override
+  String get invitePlanNoPolicy => 'No policy';
+
+  @override
+  String get invitePlanAbout => 'About the event';
+
+  @override
+  String get invitePlanAlsoIn => 'Also in this package';
+
+  @override
+  String get invitePlanOnlyYou => 'Nothing else yet: yours is the first item.';
+
+  @override
+  String get invitePlanLoadFailed =>
+      'The rest of the plan couldn\'t be loaded.';
+
+  @override
+  String get invitePlanAgreed => 'Agreed';
+
+  @override
+  String get invitePlanWaiting => 'Waiting';
+
+  @override
+  String get invitePlanDeclined => 'Declined';
+
+  @override
+  String get invitePlanExpired => 'Expired';
+
+  @override
+  String get invitePlanOpen => 'Not chosen yet';
+
+  @override
+  String get invitePlanOptional => 'Optional';
+
+  @override
+  String get invitePlanKindVenue => 'Venue';
+
+  @override
+  String get invitePlanKindGear => 'Gear';
+
+  @override
+  String get invitePlanKindService => 'Service';
 
   @override
   String get inviteDecline => 'Decline';
@@ -8545,5 +8839,814 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'and 1 more package is waiting',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get guestsTitle => 'Guest list';
+
+  @override
+  String get guestsYours => 'Your guests';
+
+  @override
+  String guestsOf(int count, int capacity) {
+    return '$count of $capacity';
+  }
+
+  @override
+  String get guestsAdd => 'Add a guest';
+
+  @override
+  String get guestsAddAnother => 'Save and add another';
+
+  @override
+  String get guestsFirstName => 'First name';
+
+  @override
+  String get guestsLastName => 'Last name';
+
+  @override
+  String get guestsEmail => 'Email (optional)';
+
+  @override
+  String get guestsNameRequired => 'Enter a name';
+
+  @override
+  String get guestsEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get guestsEmailTaken => 'This email is already on your list';
+
+  @override
+  String get guestsAddFailed => 'We couldn\'t add this guest. Try again.';
+
+  @override
+  String guestsRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get guestsRemoveFailed => 'We couldn\'t remove this guest. Try again.';
+
+  @override
+  String get guestsLoadFailed => 'We couldn\'t load the guest list';
+
+  @override
+  String get guestsLocked => 'This guest list is closed and can\'t be changed.';
+
+  @override
+  String get guestsClose => 'Close the list';
+
+  @override
+  String get guestsCloseHint =>
+      'The host sees who is coming once you close it.';
+
+  @override
+  String get guestsCloseTitle => 'Close the guest list?';
+
+  @override
+  String get guestsCloseBody =>
+      'The event\'s host will see the names on it, but not their emails. You can\'t add or remove guests while it is closed. You can reopen it until the event starts.';
+
+  @override
+  String get guestsReopen => 'Reopen the list';
+
+  @override
+  String get guestsReopenHint =>
+      'The host stops seeing the names until you close it again.';
+
+  @override
+  String get guestsReopenTitle => 'Reopen the guest list?';
+
+  @override
+  String get guestsReopenBody =>
+      'You can add and remove guests again. The host won\'t see the names until you close it.';
+
+  @override
+  String get guestsLockedByYou =>
+      'This guest list is closed. The host can see the names.';
+
+  @override
+  String get guestsLockFailed =>
+      'We couldn\'t change the guest list. Try again.';
+
+  @override
+  String get guestsSaveFirst =>
+      'Save all your guests before you close the list.';
+
+  @override
+  String get guestsHostTitle => 'Guests';
+
+  @override
+  String get guestsHostOpen =>
+      'The guest list is still open. You\'ll see the names once it is closed.';
+
+  @override
+  String get guestsCheckedIn => 'Checked in';
+
+  @override
+  String get guestsComing => 'Coming';
+
+  @override
+  String get guestsNotComing => 'Not coming';
+
+  @override
+  String guestsFull(int capacity) {
+    String _temp0 = intl.Intl.pluralLogic(
+      capacity,
+      locale: localeName,
+      other: '$capacity guests',
+      one: '1 guest',
+    );
+    return 'Your list is full: you booked for $_temp0.';
+  }
+
+  @override
+  String get guestsEmpty => 'No guests added yet';
+
+  @override
+  String get guestsOptional => 'Optional. You can do this later.';
+
+  @override
+  String guestsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests added',
+      one: '1 guest added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guestsOverBooked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'Your guest list has $_temp0. Remove some, or book for more guests.';
+  }
+
+  @override
+  String get guestsSaving => 'Saving your guest list';
+
+  @override
+  String guestsNotSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guests aren\'t saved yet',
+      one: '1 guest isn\'t saved yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoTitle => 'Who can come?';
+
+  @override
+  String get whoLabel => 'Who can come';
+
+  @override
+  String get whoPrivate => 'Private';
+
+  @override
+  String get whoPrivateBody => 'Only the people you add can see it.';
+
+  @override
+  String get whoPublic => 'Public';
+
+  @override
+  String get whoPublicBody =>
+      'Anyone on FoxPassport will be able to find it and join for free.';
+
+  @override
+  String whoPublicValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Public, $count open spots',
+      one: 'Public, 1 open spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoName => 'Event name';
+
+  @override
+  String get whoAbout => 'What is it about?';
+
+  @override
+  String get whoSpots => 'Open spots';
+
+  @override
+  String whoSpotsUpTo(int room) {
+    return 'Up to $room';
+  }
+
+  @override
+  String whoSpotsUpToListed(int room, int listed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      listed,
+      locale: localeName,
+      other: 'Up to $room. Your $listed listed guests keep theirs.',
+      one: 'Up to $room. Your listed guest keeps a place.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoFewerSpots => 'Fewer open spots';
+
+  @override
+  String get whoMoreSpots => 'More open spots';
+
+  @override
+  String whoTooManySpots(int room) {
+    String _temp0 = intl.Intl.pluralLogic(
+      room,
+      locale: localeName,
+      other:
+          'Only $room places are free. Lower the open spots, or book for more guests.',
+      one:
+          'Only 1 place is free. Lower the open spots, or book for more guests.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whoNoRoom =>
+      'Your guest list takes every place. Remove someone, or book for more guests.';
+
+  @override
+  String get whoSaving => 'Saving who can come';
+
+  @override
+  String get whoNotSaved =>
+      'Your event is still private: we couldn\'t save who can come';
+
+  @override
+  String get publicEventsTitle => 'Free events to join';
+
+  @override
+  String get publicEventsFree => 'Free';
+
+  @override
+  String publicEventsFreeSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots left',
+      one: '1 spot left',
+    );
+    return 'Free · $_temp0';
+  }
+
+  @override
+  String get publicEventsFreeFull => 'Free · Full';
+
+  @override
+  String get publicEventsEmptyTitle => 'No free events here yet';
+
+  @override
+  String get publicEventsEmptyBody =>
+      'When someone opens their event to the public, it shows up here.';
+
+  @override
+  String get publicEventsLoadError => 'We couldn\'t load free events.';
+
+  @override
+  String get publicEventHostedBy => 'Hosted by';
+
+  @override
+  String get publicEventAddressAfterJoin => 'Full address after you join';
+
+  @override
+  String publicEventSpotsOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open spots left',
+      one: '1 open spot left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String publicEventSpotsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots left',
+      one: '1 spot left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get publicEventAbout => 'About';
+
+  @override
+  String get publicEventJoin => 'Join event';
+
+  @override
+  String get publicEventFull => 'Full';
+
+  @override
+  String get publicEventFullNotice => 'All open spots are taken.';
+
+  @override
+  String get publicEventFullHint => 'A spot opens again if someone can\'t go.';
+
+  @override
+  String get publicEventSeeOthers => 'See other events';
+
+  @override
+  String get publicEventGoingTitle => 'You\'re going';
+
+  @override
+  String get publicEventGoingBody => 'Show this ticket at the door.';
+
+  @override
+  String publicEventTicketCode(String code) {
+    return 'Ticket code $code';
+  }
+
+  @override
+  String get publicEventCantGo => 'I can\'t go anymore';
+
+  @override
+  String get publicEventLeaveTitle => 'Give up your spot?';
+
+  @override
+  String get publicEventLeaveBody =>
+      'Your ticket stops working and the spot opens for someone else.';
+
+  @override
+  String get publicEventLeaveConfirm => 'Give up my spot';
+
+  @override
+  String get publicEventKeep => 'Keep my spot';
+
+  @override
+  String get publicEventLeft => 'You gave up your spot.';
+
+  @override
+  String get publicEventFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get publicEventGone => 'This event isn\'t available any more.';
+
+  @override
+  String get peoplePublic => 'Public';
+
+  @override
+  String get peoplePrivate => 'Private';
+
+  @override
+  String peopleSpotsTaken(int taken, int total) {
+    return '$taken of $total open spots taken';
+  }
+
+  @override
+  String get peopleMakePrivate => 'Make private';
+
+  @override
+  String get peopleMakePrivateTitle => 'Make this event private?';
+
+  @override
+  String get peopleMakePrivateBody =>
+      'It will no longer show in free events, and nobody new can join.';
+
+  @override
+  String peopleMakePrivateAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'We\'ll tell the $count people who joined and ask if they still want to come. Their spots are held until they answer.',
+      one:
+          'We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.',
+      zero: 'Nobody has joined yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleKeepPublic => 'Keep public';
+
+  @override
+  String get peopleMadePrivate => 'Your event is private now.';
+
+  @override
+  String get peopleChangeFailed => 'Couldn\'t change who can come. Try again.';
+
+  @override
+  String peoplePrivateAsked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nobody new can join. We asked the $count who joined.',
+      one: 'Nobody new can join. We asked the 1 person who joined.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleJoinedTitle => 'People who joined';
+
+  @override
+  String get peopleStaying => 'Staying';
+
+  @override
+  String get peopleNoAnswer => 'No answer yet';
+
+  @override
+  String get peopleJoined => 'Joined';
+
+  @override
+  String get publicEventStillGoingTitle => 'Do you still want to come?';
+
+  @override
+  String get publicEventStillGoingBody =>
+      'This event is now private. Nobody new can join, but you still have a spot. If you don\'t answer, you keep it.';
+
+  @override
+  String get publicEventKeepSpot => 'Keep my spot';
+
+  @override
+  String get publicEventLeaveEvent => 'Leave event';
+
+  @override
+  String get publicEventStaying =>
+      'You\'re still going. Your ticket works as before.';
+
+  @override
+  String get publicEventNowPrivate =>
+      'This event is now private. Your spot is still yours.';
+
+  @override
+  String get publicEventHouseRules => 'House rules';
+
+  @override
+  String get publicRequestsTitle => 'Requests to go public';
+
+  @override
+  String get requestsLoadError => 'We couldn\'t load your requests.';
+
+  @override
+  String get publicRequestsEmpty => 'No requests are waiting for you.';
+
+  @override
+  String requestsFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String requestsAnswerBy(String when) {
+    return 'Answer by $when';
+  }
+
+  @override
+  String get requestsGone => 'This request was already answered.';
+
+  @override
+  String requestsOwnerTitle(String name) {
+    return '$name wants to open this event to the public';
+  }
+
+  @override
+  String requestsFoxerTitle(String name) {
+    return '$name wants to open your package event to the public';
+  }
+
+  @override
+  String requestsOwnerBody(String name) {
+    return '$name pays, and it goes public, only after you agree.';
+  }
+
+  @override
+  String requestsFoxerBody(String name) {
+    return '$name pays only after you and the venue owner agree.';
+  }
+
+  @override
+  String get requestsBookedGuests => 'Booked guests';
+
+  @override
+  String get requestsOpenToPublic => 'Open to the public';
+
+  @override
+  String requestsSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots',
+      one: '1 spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get requestsPriceToJoin => 'Price to join';
+
+  @override
+  String get requestsAgree => 'Agree to these terms';
+
+  @override
+  String get requestsChangeTerms => 'Change terms';
+
+  @override
+  String get requestsDecline => 'Decline';
+
+  @override
+  String get requestsDeclineTitle => 'Decline the public event?';
+
+  @override
+  String get requestsDeclineReason => 'Reason (optional)';
+
+  @override
+  String get requestsDeclineHint =>
+      'The host sees this. Their booking stays, as a private event.';
+
+  @override
+  String get requestsAgreed => 'You agreed.';
+
+  @override
+  String get requestsDeclined => 'You declined.';
+
+  @override
+  String get requestsFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get requestsYourTerms => 'Your terms';
+
+  @override
+  String requestsYourTermsBody(String name) {
+    return '$name can accept them before paying.';
+  }
+
+  @override
+  String get requestsMostSpots => 'Most open spots';
+
+  @override
+  String requestsAskedFor(String name, int count) {
+    return '$name asked for $count';
+  }
+
+  @override
+  String get requestsFewerSpots => 'Fewer open spots';
+
+  @override
+  String get requestsMoreSpots => 'More open spots';
+
+  @override
+  String get requestsRulesHint => 'People who join will see these rules.';
+
+  @override
+  String requestsSendTerms(String name) {
+    return 'Send to $name';
+  }
+
+  @override
+  String requestsTermsSent(String name) {
+    return 'Sent to $name.';
+  }
+
+  @override
+  String get agreementSendRequest => 'Send request';
+
+  @override
+  String get agreementSendFailed =>
+      'We couldn\'t send your request. Try again.';
+
+  @override
+  String get agreementLoadError =>
+      'We couldn\'t load where your request stands.';
+
+  @override
+  String get agreementFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get agreementSent => 'Request sent';
+
+  @override
+  String get agreementSentBody =>
+      'Waiting for the venue owner to agree to a public event.';
+
+  @override
+  String get agreementWaitingAll => 'Waiting for everyone to agree';
+
+  @override
+  String get agreementWaitingAllBody =>
+      'For a package, the venue owner and the Event Foxer must both say yes before you pay.';
+
+  @override
+  String get agreementDateHeld => 'Your date is held';
+
+  @override
+  String get agreementDateHeldBody => 'Nobody else can book it while you wait.';
+
+  @override
+  String get agreementPayAfter => 'Pay only after everyone agrees';
+
+  @override
+  String get agreementPayAfterBody =>
+      'If they decline or don\'t answer, nothing is charged.';
+
+  @override
+  String get agreementBackHome => 'Back to home';
+
+  @override
+  String get agreementBookPrivateInstead => 'Book as private instead';
+
+  @override
+  String get agreementBookPrivate => 'Book as private';
+
+  @override
+  String get agreementOwnerChanged => 'The venue owner changed the terms';
+
+  @override
+  String get agreementFoxerChanged => 'The Event Foxer changed the terms';
+
+  @override
+  String get agreementChangedBody => 'Accept them, then pay to go public.';
+
+  @override
+  String get agreementOpenSpots => 'Open spots';
+
+  @override
+  String get agreementHeldNoCharge =>
+      'Your date is held while you decide. You haven\'t been charged.';
+
+  @override
+  String get agreementAcceptTerms => 'Accept terms';
+
+  @override
+  String get agreementAgreed => 'You all agreed';
+
+  @override
+  String get agreementAgreedBody =>
+      'Pay to confirm your booking. Your event goes public right after.';
+
+  @override
+  String get agreementWhatAgreed => 'What you agreed';
+
+  @override
+  String get agreementTotal => 'Total';
+
+  @override
+  String agreementPayBy(String when) {
+    return 'Pay by $when or your booking is cancelled. After you pay, the venue\'s cancellation rules apply.';
+  }
+
+  @override
+  String get agreementContinuePay => 'Continue to payment';
+
+  @override
+  String get agreementPaid => 'You\'re booked.';
+
+  @override
+  String get agreementBooked => 'You\'re booked';
+
+  @override
+  String get agreementBookedBody =>
+      'Your event is public now. Your ticket is in the Bookings tab.';
+
+  @override
+  String get agreementWhoCanCome => 'Who can come';
+
+  @override
+  String get agreementViewTicket => 'View ticket';
+
+  @override
+  String get agreementDeclined => 'The owner said no to a public event';
+
+  @override
+  String get agreementNoAnswer => 'The owner didn\'t answer in time';
+
+  @override
+  String get agreementNotCharged => 'You were not charged.';
+
+  @override
+  String get agreementStaysPrivate => 'Your booking stays, as a private event.';
+
+  @override
+  String get agreementReason => 'Reason from the owner';
+
+  @override
+  String get agreementCanBookPrivate =>
+      'You can still book it as a private event and add people to your guest list.';
+
+  @override
+  String get agreementCanAskAgain =>
+      'You can book it as a private event if the date is still free, or ask the owner again.';
+
+  @override
+  String get agreementAskAgain => 'Ask again';
+
+  @override
+  String get agreementFindVenue => 'Find another venue';
+
+  @override
+  String get agreementNone => 'This booking isn\'t waiting on anyone.';
+
+  @override
+  String get agreementVenueOwner => 'Venue owner';
+
+  @override
+  String get agreementEventFoxer => 'Event Foxer';
+
+  @override
+  String get agreementPartyAgreed => 'Agreed';
+
+  @override
+  String get agreementPartyChanged => 'Changed the terms';
+
+  @override
+  String get agreementPartyDeclined => 'Declined';
+
+  @override
+  String get agreementPartyNoAnswer => 'Didn\'t answer';
+
+  @override
+  String get agreementPartyWaiting => 'Waiting';
+
+  @override
+  String agreementPartyWaitingUntil(String when) {
+    return 'Waiting, until $when';
+  }
+
+  @override
+  String get publicEventsSearchHint => 'Search free events';
+
+  @override
+  String get publicEventsAnyCity => 'Any city';
+
+  @override
+  String get publicEventsCityTitle => 'Which city?';
+
+  @override
+  String get publicEventsCityHint => 'For example, Davao City';
+
+  @override
+  String get publicEventsCityAny => 'Any city';
+
+  @override
+  String get publicEventsCityApply => 'Show events';
+
+  @override
+  String get publicEventsAnyTime => 'Any time';
+
+  @override
+  String get publicEventsThisWeek => 'This week';
+
+  @override
+  String get publicEventsThisMonth => 'This month';
+
+  @override
+  String get publicEventsNoMatchTitle => 'No free events match';
+
+  @override
+  String get publicEventsNoMatchBody =>
+      'Try other words, another city or more days.';
+
+  @override
+  String get publicEventLinkCopied => 'Event link copied.';
+
+  @override
+  String get publicEventShare => 'Share';
+
+  @override
+  String get publicEventReport => 'Report this event';
+
+  @override
+  String get publicEventReportTitle => 'Report this event';
+
+  @override
+  String get reportReasonSpam => 'Spam or a scam';
+
+  @override
+  String get reportReasonUnsafe => 'Unsafe or harmful';
+
+  @override
+  String get reportReasonMisleading => 'Misleading details';
+
+  @override
+  String peopleLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people left',
+      one: '1 person left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String agreementDecideBy(String when) {
+    return 'Book it as private or ask again by $when, or the booking is cancelled.';
   }
 }

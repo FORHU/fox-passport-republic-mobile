@@ -7,10 +7,12 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/shared/reports/report_sheet.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 
-/// What can be reported besides a post: a person or a venue.
+/// What can be reported besides a post: a person, a venue, or a public
+/// event by its booking's id (api#601).
 enum ReportTarget {
   user,
-  venue;
+  venue,
+  event;
 
   /// How the API names it.
   String get wire => name;
@@ -24,9 +26,14 @@ Future<bool> fileReport(
   required ReportTarget target,
   required String id,
   required String title,
+  List<String>? reasons,
 }) async {
   final l10n = context.l10n;
-  final reason = await showReportSheet(context, title: title);
+  final reason = await showReportSheet(
+    context,
+    title: title,
+    reasons: reasons,
+  );
   if (reason == null || !context.mounted) return false;
 
   try {
@@ -43,4 +50,15 @@ Future<bool> fileReport(
     }
     return false;
   }
+}
+
+/// The reasons a free public event can be reported for (api#601).
+List<String> publicEventReportReasons(BuildContext context) {
+  final l10n = context.l10n;
+  return [
+    l10n.reportReasonSpam,
+    l10n.reportReasonUnsafe,
+    l10n.reportReasonMisleading,
+    l10n.republicReasonOther,
+  ];
 }

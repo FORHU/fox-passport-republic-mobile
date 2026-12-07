@@ -549,26 +549,42 @@ class SpaceListing extends Equatable {
 
 /// What checking a guest in came back with.
 class CheckInResult extends Equatable {
-  const CheckInResult({this.message, this.payoutTriggered = false});
+  const CheckInResult({
+    this.message,
+    this.payoutTriggered = false,
+    this.bookingId,
+    this.guestCount = 0,
+  });
 
   factory CheckInResult.fromJson(Object? json) {
     final data =
         json is Map && json['data'] is Map ? json['data'] as Map : json;
     if (data is! Map) return const CheckInResult();
     final message = data['message'];
+    final id = data['id'];
+    final guests = data['attendees'];
     return CheckInResult(
       message: message is String && message.trim().isNotEmpty
           ? message.trim()
           : null,
       payoutTriggered: data['payoutTriggered'] == true,
+      bookingId: id is String && id.isNotEmpty ? id : null,
+      guestCount: (data['attendeeCount'] as num?)?.toInt() ??
+          (guests is List ? guests.length : 0),
     );
   }
 
   final String? message;
   final bool payoutTriggered;
 
+  /// The booking that was checked in, when the server says which.
+  final String? bookingId;
+
+  /// How many guests are on its list, including any the door can't see yet.
+  final int guestCount;
+
   @override
-  List<Object?> get props => [message, payoutTriggered];
+  List<Object?> get props => [message, payoutTriggered, bookingId, guestCount];
 }
 
 /// What a supplier has been paid and is still owed, from `GET /payouts/me`.

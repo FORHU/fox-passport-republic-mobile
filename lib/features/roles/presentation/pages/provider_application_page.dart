@@ -747,10 +747,10 @@ class _DocumentsStep extends ConsumerWidget {
       ],
       children: [
         ApplyTitle(l10n.provApplyDocumentsTitle, l10n.provApplyDocumentsBody),
-        for (final doc in ProviderApplicationDraft.askedDocuments)
+        for (final doc in d.askedDocumentsNow)
           DocumentRow(
             boxed: true,
-            optional: !ProviderApplicationDraft.requiredDocuments.contains(doc),
+            optional: !d.requiredDocumentsNow.contains(doc),
             label: applyDocumentLabel(l10n, doc),
             note: applyDocumentNote(l10n, doc),
             photo: d.documents[doc],
@@ -884,9 +884,7 @@ class _ReviewStep extends ConsumerWidget {
           onEdit: () => c.goTo(ProviderApplyStep.documents),
           children: [
             ApplyAllDocuments(
-              count: ProviderApplicationDraft.askedDocuments
-                  .where(d.documents.containsKey)
-                  .length,
+              count: d.askedDocumentsNow.where(d.documents.containsKey).length,
             ),
           ],
         ),

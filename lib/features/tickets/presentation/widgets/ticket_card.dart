@@ -11,6 +11,7 @@ import 'package:flutter_template/features/tickets/presentation/widgets/replaceme
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
@@ -37,6 +38,10 @@ class TicketCard extends ConsumerWidget {
       !ticket.isSample &&
       (ticket.status == 'pending' || ticket.status == 'confirmed') &&
       ticket.startAt.isAfter(DateTime.now());
+
+  /// A live booking that has not started keeps a guest list. Its page lets
+  /// only the person who booked change it.
+  bool get _hasGuestList => _canCancel;
 
   /// A live venue booking (not an event package) can ask for another date or
   /// head count. The API decides whether this particular booking allows it.
@@ -221,6 +226,19 @@ class TicketCard extends ConsumerWidget {
               context.push(RouteNames.packagePerks(ticket.templateId!)),
             ),
           ),
+        ],
+        if (_hasGuestList) ...[
+          if (_canDirections || _canPerks) const SizedBox(height: 8),
+          _Action(
+            icon: Icons.person_add_alt_1_outlined,
+            label: l10n.guestsTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BookingGuestsPage(bookingId: ticket.id),
+              ),
+            ),
+          ),
+          if (_showPendingQr) const SizedBox(height: 8),
         ],
         if (_showPendingQr) ...[
           Text(

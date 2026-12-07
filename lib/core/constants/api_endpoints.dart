@@ -45,6 +45,26 @@ class ApiEndpoints {
   static const String providerSpecialtySuggestions =
       '/categories/provider-specialties/suggestions';
   static const String matchesMine = '/matches/my';
+
+  // Match requests (api#525, api#526): agreed first, paid last.
+  static const String matchRequests = '/match-requests';
+  static const String matchRequestsMine = '/match-requests/mine';
+  static const String matchRequestsInbox = '/match-requests/inbox';
+  static String matchRequest(String id) => '/match-requests/$id';
+  static String matchRequestMayorResponse(String id) =>
+      '/match-requests/$id/mayor-response';
+  static String matchRequestFoxerResponse(String id) =>
+      '/match-requests/$id/foxer-response';
+  static String matchRequestQuote(String id) => '/match-requests/$id/quote';
+  static String matchRequestQuoteAccept(String id) =>
+      '/match-requests/$id/quote/accept';
+  static String matchRequestQuoteDecline(String id) =>
+      '/match-requests/$id/quote/decline';
+  static String matchRequestCancel(String id) => '/match-requests/$id/cancel';
+  static String matchRequestPay(String id) => '/match-requests/$id/pay';
+
+  /// The signed-in person's Places (api#518).
+  static const String placesMine = '/places/mine';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
 
@@ -94,6 +114,10 @@ class ApiEndpoints {
       '/event-templates/matches/incoming';
   static String packageInviteRespond(String id) =>
       '/event-templates/matches/$id/respond';
+
+  /// The whole package behind an invite, for its Supplier (api#600).
+  static String packageInvitePreview(String id) =>
+      '/event-templates/matches/$id/preview';
 
   /// Leave a package you joined (api#461).
   static String packageInviteLeave(String id) =>
@@ -196,6 +220,9 @@ class ApiEndpoints {
 
   /// Checks a guest in by the code on their ticket.
   static const String bookingCheckIn = '/bookings/check-in';
+
+  /// Checks one guest on a booking's list in by the code on their own ticket.
+  static const String bookingAttendeeCheckIn = '/bookings/attendees/check-in';
   static const String venues = '/venues';
   static const String venuesNear = '/venues/near';
   static const String venuesCatalog = '/venues/catalog';
@@ -223,9 +250,29 @@ class ApiEndpoints {
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
+  static String bookingVisibility(String id) => '/bookings/$id/visibility';
+
+  /// Free public events (api#566): the list, one event, and joining it.
+  static const String publicEvents = '/bookings/public';
+  static String publicEvent(String id) =>
+      '/bookings/public/${Uri.encodeComponent(id)}';
+  static String publicEventJoin(String id) => '${publicEvent(id)}/join';
+  static String publicEventAnswer(String id) => '${publicEvent(id)}/answer';
+
+  /// The venue owner's agreement before an event goes public (api#578).
+  static const String publicAgreements = '/public-agreements';
+  static String publicAgreementAct(String id, String action) =>
+      '/public-agreements/${Uri.encodeComponent(id)}/$action';
+  static String publicAgreementOfBooking(String bookingId) =>
+      '/public-agreements/booking/${Uri.encodeComponent(bookingId)}';
+  static String publicAgreementAccept(String bookingId) =>
+      '${publicAgreementOfBooking(bookingId)}/accept';
+  static String bookingAttendee(String id) => '/bookings/attendees/$id';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';
+  static String bookingCloseGuests(String id) => '/bookings/$id/finalize';
+  static String bookingReopenGuests(String id) => '/bookings/$id/reopen-guests';
   static const String bookingEditRequests = '/booking-edit-requests';
   static String bookingEditRequestWithdraw(String id) =>
       '/booking-edit-requests/$id/withdraw';

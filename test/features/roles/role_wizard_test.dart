@@ -3,9 +3,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/roles/data/role_application_repository.dart';
+import 'package:flutter_template/features/roles/domain/provider_application.dart';
 import 'package:flutter_template/features/roles/domain/role_application.dart';
 import 'package:flutter_template/features/roles/domain/tax_id.dart';
+import 'package:flutter_template/features/roles/presentation/controllers/provider_application_controller.dart';
 import 'package:flutter_template/features/roles/presentation/controllers/role_application_controller.dart';
 import 'package:flutter_template/features/roles/presentation/pages/role_wizard_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
@@ -13,6 +17,7 @@ import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'tax_id_test.dart' show caBody, phBody;
@@ -37,6 +42,23 @@ class _FakeLocator implements DeviceLocator {
       const DevicePlace(city: 'Cebu City', province: 'Cebu', countryCode: 'PH');
 }
 
+/// Signed in as [roles]: a Coordinator applicant is a Provider (api#527).
+class _Session extends AuthController {
+  _Session(this.roles);
+
+  final List<String> roles;
+
+  @override
+  AuthState build() => AuthState(
+        user: UserEntity(
+          id: 'u1',
+          email: 'u1@example.com',
+          name: 'Ada',
+          roleType: roles,
+        ),
+      );
+}
+
 PickedPhoto _photo(String name) =>
     PickedPhoto(bytes: Uint8List.fromList([1, 2]), name: name);
 
@@ -44,6 +66,7 @@ void main() {
   late _MockRepo repo;
   late _FakeLocator locator;
   late ProviderContainer container;
+  var roles = const ['providerFoxer'];
 
   setUpAll(
     () => registerFallbackValue(
@@ -61,6 +84,7 @@ void main() {
       overrides: [
         roleApplicationRepositoryProvider.overrideWithValue(repo),
         deviceLocatorProvider.overrideWithValue(locator),
+        authControllerProvider.overrideWith(() => _Session(roles)),
       ],
     );
     addTearDown(container.dispose);
@@ -373,5 +397,85 @@ void main() {
     await fillField(tester, 'Years doing events', '4');
     await tester.pumpAndSettle();
     expect(button(tester, 'Next: categories').onPressed, isNotNull);
+  });
+
+  // api#527: event coordination is a Provider specialty.
+  testWidgets('someone who is not a Provider is sent to the Provider path', (
+    tester,
+  ) async {
+    roles = const [];
+    addTearDown(() => roles = const ['providerFoxer']);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        roleApplicationRepositoryProvider.overrideWithValue(repo),
+        deviceLocatorProvider.overrideWithValue(locator),
+        authControllerProvider.overrideWith(() => _Session(roles)),
+      ],
+    );
+    await open(tester, 'organizer');
+
+    expect(
+      find.textContaining(
+        'Apply as a Provider Foxer and pick Event coordinators',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Run the logistics on event day'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Start opens the Provider application with Event coordinators picked', (
+    tester,
+  ) async {
+    roles = const [];
+    addTearDown(() => roles = const ['providerFoxer']);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        roleApplicationRepositoryProvider.overrideWithValue(repo),
+        deviceLocatorProvider.overrideWithValue(locator),
+        authControllerProvider.overrideWith(() => _Session(roles)),
+      ],
+    );
+    tester.view
+      ..physicalSize = const Size(400, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const RoleWizardPage(roleType: 'organizer'),
+        ),
+        GoRoute(
+          path: '/roles/apply/providerFoxer',
+          builder: (_, __) => const Text('Provider application'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tapText(tester, 'Start');
+
+    expect(find.text('Provider application'), findsOneWidget);
+    final draft = container.read(providerApplicationProvider).draft;
+    expect(
+      draft.specializations,
+      contains(ProviderApplicationDraft.coordinatorSpecialty),
+    );
+    expect(draft.picksCoordinator, isTrue, reason: 'asks for the clearance');
   });
 }

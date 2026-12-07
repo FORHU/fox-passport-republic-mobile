@@ -8,7 +8,10 @@ import 'package:flutter_template/features/tickets/presentation/widgets/ticket_ca
 import 'package:flutter_template/features/tickets/presentation/widgets/tickets_skeleton.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
+import 'package:flutter_template/shared/matches/match_request_tile.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
@@ -63,6 +66,8 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
         ? ref.watch(upcomingTicketsProvider)
         : ref.watch(pastTicketsProvider);
     final requests = ref.watch(myMatchRequestsProvider);
+    // Match requests (mobile#534); the legacy ones above stay readable.
+    final sent = ref.watch(myMatchRequestsV2Provider);
 
     final header = Row(
       children: [
@@ -138,17 +143,41 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
             ref
               ..invalidate(upcomingTicketsProvider)
               ..invalidate(pastTicketsProvider)
-              ..invalidate(myMatchRequestsProvider);
+              ..invalidate(myMatchRequestsProvider)
+              ..invalidate(myMatchRequestsV2Provider);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
               header,
               const SizedBox(height: 16),
-              ..._needsYou(requests.asData?.value ?? const [], l10n),
+              ..._needsYou(
+                requests.asData?.value ?? const [],
+                sent.asData?.value ?? const [],
+                l10n,
+              ),
               pills,
               const SizedBox(height: 16),
-              if (_segment == _Segment.requests)
+              if (_segment == _Segment.requests) ...[
+                ...sent.when(
+                  loading: () => const [RequestsSkeleton()],
+                  error: (_, __) => [
+                    _loadError(
+                      l10n.apiLoadFailed,
+                      l10n.retry,
+                      () => ref.invalidate(myMatchRequestsV2Provider),
+                    ),
+                  ],
+                  data: (list) => [
+                    // What needs the person is shown above, once.
+                    for (final r in list.where((r) => !_needsYouNew(r)))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        // Each one is the person's own: they are its client.
+                        child: MatchRequestTile(request: r, userId: r.clientId),
+                      ),
+                  ],
+                ),
                 ...requests.when(
                   loading: () => const [RequestsSkeleton()],
                   error: (_, __) => [
@@ -158,23 +187,40 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                       () => ref.invalidate(myMatchRequestsProvider),
                     ),
                   ],
-                  data: (list) => list.every((r) => r.needsPayment)
-                      ? [
-                          _empty(
-                            l10n.ticketsEmptyRequests,
-                            icon: Icons.mark_email_unread_outlined,
+                  data: (list) {
+                    final earlier = [
+                      for (final r in list)
+                        if (!r.needsPayment) r,
+                    ];
+                    final none =
+                        list.isEmpty && (sent.asData?.value.isEmpty ?? false);
+                    if (none) {
+                      return [
+                        _empty(
+                          l10n.ticketsEmptyRequests,
+                          icon: Icons.mark_email_unread_outlined,
+                        ),
+                      ];
+                    }
+                    return [
+                      if (earlier.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 12),
+                          child: Text(
+                            l10n.mrEarlierRequests.toUpperCase(),
+                            style: AppTypography.label(),
                           ),
-                        ]
-                      : [
-                          // What needs the person is shown above, once.
-                          for (final r in list.where((r) => !r.needsPayment))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: MatchRequestCard(item: r),
-                            ),
-                        ],
-                )
-              else
+                        ),
+                        for (final r in earlier)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: MatchRequestCard(item: r),
+                          ),
+                      ],
+                    ];
+                  },
+                ),
+              ] else
                 ...tickets.when(
                   loading: () => const [TicketsSkeleton()],
                   error: (_, __) => [
@@ -216,13 +262,26 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
     );
   }
 
+  /// A match request the Citizen must act on: answer a quotation, or pay.
+  static bool _needsYouNew(MatchRequest r) =>
+      r.state == MatchRequestState.quoted ||
+      r.state == MatchRequestState.accepted;
+
   /// Anything waiting on the person, in a lime-bordered block on top.
-  List<Widget> _needsYou(List<MatchRequestItem> all, AppLocalizations l10n) {
+  List<Widget> _needsYou(
+    List<MatchRequestItem> all,
+    List<MatchRequest> sent,
+    AppLocalizations l10n,
+  ) {
     final waiting = [
       for (final r in all)
         if (r.needsPayment) r,
     ];
-    if (waiting.isEmpty) return const [];
+    final waitingNew = [
+      for (final r in sent)
+        if (_needsYouNew(r)) r,
+    ];
+    if (waiting.isEmpty && waitingNew.isEmpty) return const [];
     return [
       Container(
         padding: const EdgeInsets.all(12),
@@ -239,6 +298,10 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
               style: AppTypography.label(color: AppColors.accent),
             ),
             const SizedBox(height: 10),
+            for (final r in waitingNew) ...[
+              MatchRequestTile(request: r, userId: r.clientId),
+              const SizedBox(height: 12),
+            ],
             for (final r in waiting) ...[
               MatchRequestCard(item: r),
               if (r != waiting.last) const SizedBox(height: 12),

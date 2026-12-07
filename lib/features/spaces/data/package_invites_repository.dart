@@ -23,6 +23,21 @@ class PackageInvitesRepository {
     ];
   }
 
+  /// The whole package behind [invite] (api#600): what the event is, for
+  /// how many, and who else is in it. The only price is this Supplier's.
+  Future<PackageInvitePreview> preview(PackageInvite invite) async {
+    final body = await _api.get(
+      ApiEndpoints.packageInvitePreview(invite.id),
+      query: {'type': invite.type},
+    );
+    final data = body is Map ? body['data'] : null;
+    final preview = PackageInvitePreview.tryParse(data);
+    if (preview == null) {
+      throw const FormatException('Preview response is missing data');
+    }
+    return preview;
+  }
+
   /// Joins the package, or declines it with [reason] (and [note], which the
   /// API requires for "Other").
   Future<void> respond(
@@ -65,4 +80,11 @@ final Provider<PackageInvitesRepository> packageInvitesRepositoryProvider =
 final FutureProvider<List<PackageInvite>> packageInvitesProvider =
     FutureProvider.autoDispose<List<PackageInvite>>(
   (ref) => ref.watch(packageInvitesRepositoryProvider).list(),
+);
+
+/// The plan behind one invite, loaded when its page opens (api#600).
+// ignore: specify_nonobvious_property_types
+final packageInvitePreviewProvider =
+    FutureProvider.autoDispose.family<PackageInvitePreview, PackageInvite>(
+  (ref, invite) => ref.watch(packageInvitesRepositoryProvider).preview(invite),
 );

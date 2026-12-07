@@ -39,6 +39,11 @@ class AppColors {
   static const accent = Color(0xFFCCFF00);
   static const accentPressed = Color(0xFFB8E600);
 
+  // ── Passport stamp ──────────────────────────────────────────────────────
+
+  /// The ink of the FoxPassport stamp (mobile#572), as in its design file.
+  static const stampInk = Color(0xFFD6246E);
+
   /// Text and icons on lime. Never white.
   static const onAccent = Color(0xFF1A2000);
 
