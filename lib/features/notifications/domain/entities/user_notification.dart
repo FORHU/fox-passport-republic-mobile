@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_template/features/notifications/domain/notification_category.dart';
 
 class UserNotification extends Equatable {
   const UserNotification({
@@ -35,6 +36,10 @@ class UserNotification extends Equatable {
 
   final String id;
   final String type;
+
+  /// The tab this notification is under (mobile#587).
+  NotificationCategory get category => categoryOfType(type);
+
   final String title;
   final String message;
   final DateTime createdAt;
