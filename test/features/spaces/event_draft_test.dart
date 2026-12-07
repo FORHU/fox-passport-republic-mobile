@@ -110,6 +110,16 @@ void main() {
       expect(base.readyToSubmit, isFalse, reason: 'no venue');
     });
 
+    test("one of the host's Places counts as the venue (mobile#533)", () {
+      const base = EventDraft(title: 'Bonfire', category: 'Social');
+
+      expect(base.copyWith(placeId: 'p1').readyToSubmit, isTrue);
+      expect(
+        base.copyWith(placeId: 'p1').copyWith(clearPlace: true).readyToSubmit,
+        isFalse,
+      );
+    });
+
     test('Other also needs its own label', () {
       final draft = EventDraft(
         title: 'Bonfire',

@@ -121,6 +121,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/widgets/achievements_row.dart';
 import 'package:flutter_template/shared/widgets/challenges_row.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
@@ -515,6 +516,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SavedPostsPage(),
       ),
       GoRoute(
+        path: RouteNames.myPlaces,
+        builder: (context, state) => const MyPlacesPage(),
+      ),
+      GoRoute(
         path: RouteNames.wallet,
         builder: (context, state) => const WalletPage(),
       ),
@@ -814,6 +819,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                               ],
                             ),
                             SavedRow(),
+                            MyPlacesRow(),
                           ],
                         ),
                         activityBuilder: (context, profile) =>

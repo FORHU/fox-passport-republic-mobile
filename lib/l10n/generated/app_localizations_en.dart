@@ -1545,7 +1545,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esPackageHint => 'The venue and everything your event includes.';
 
   @override
-  String get esVenueSlot => 'Venue';
+  String get esVenueSlot => 'Venue or place';
+
+  @override
+  String get esOrPlace => 'Or hold it at one of your own places.';
 
   @override
   String get esNoVenue => 'No venue yet';
@@ -1837,7 +1840,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esReadyOther => 'Say what kind of event it is';
 
   @override
-  String get esReadyVenue => 'Venue chosen';
+  String get esReadyVenue => 'Venue or place chosen';
 
   @override
   String get esReadyGallery => '5 photos';
@@ -3855,11 +3858,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrNoPlaces =>
-      'You have no saved places yet. Add one on FoxPassport, then come back.';
+      'You have no saved places yet. Add one: only its name and city are shown.';
 
   @override
-  String get mrPlacesFailed =>
-      'We couldn\'t load your places. Pull to try again.';
+  String get mrPlacesFailed => 'We couldn\'t load your places.';
+
+  @override
+  String get placeAdd => 'Add a place';
+
+  @override
+  String get placeAddressPrivate =>
+      'A home, a garden or a hall you can use. Others see only its name and city.';
+
+  @override
+  String get placeName => 'Place name';
+
+  @override
+  String get placeAddress => 'Street address';
+
+  @override
+  String get placeProvince => 'Province';
+
+  @override
+  String get placeCity => 'City or town';
+
+  @override
+  String get placeNotes => 'Notes (optional)';
+
+  @override
+  String get placeUseMyLocation => 'Pin it where I am now';
+
+  @override
+  String get placePinFromDevice => 'Pinned where you are';
+
+  @override
+  String get placeLocateFailed =>
+      'We couldn\'t use your location. We\'ll find the address on the map instead.';
+
+  @override
+  String get placeProvincesFailed => 'We couldn\'t load the provinces.';
+
+  @override
+  String get placeRequired =>
+      'Fill in the name, street address, province and city.';
+
+  @override
+  String get placeNoPin =>
+      'We couldn\'t find this address on the map. Check it, or pin it where you are.';
+
+  @override
+  String get placeSave => 'Save place';
+
+  @override
+  String get placeSaveFailed => 'We couldn\'t save this place. Try again.';
+
+  @override
+  String get myPlacesTitle => 'My places';
+
+  @override
+  String get myPlacesEmpty => 'You have no places yet';
 
   @override
   String mrNotEventFoxer(String name) {
