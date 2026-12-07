@@ -15490,6 +15490,36 @@ abstract class AppLocalizations {
   /// **'Coming'**
   String get guestsComing;
 
+  /// No description provided for @guestsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get guestsWaiting;
+
+  /// No description provided for @guestsSendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get guestsSendAgain;
+
+  /// No description provided for @guestsSendAgainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the invitation to {name} again'**
+  String guestsSendAgainLabel(String name);
+
+  /// No description provided for @guestsSentAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent again to {name}'**
+  String guestsSentAgain(String name);
+
+  /// No description provided for @guestsSendAgainFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it again. Try again.'**
+  String get guestsSendAgainFailed;
+
   /// No description provided for @guestsNotComing.
   ///
   /// In en, this message translates to:

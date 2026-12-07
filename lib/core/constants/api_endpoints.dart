@@ -280,6 +280,10 @@ class ApiEndpoints {
   static String publicAgreementAccept(String bookingId) =>
       '${publicAgreementOfBooking(bookingId)}/accept';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
+
+  /// Sends one guest a new invitation link, the booker only (api#569).
+  static String bookingGuestResend(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/invitation/resend';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';

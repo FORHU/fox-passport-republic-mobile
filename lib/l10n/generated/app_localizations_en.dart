@@ -8947,6 +8947,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestsComing => 'Coming';
 
   @override
+  String get guestsWaiting => 'Waiting for an answer';
+
+  @override
+  String get guestsSendAgain => 'Send again';
+
+  @override
+  String guestsSendAgainLabel(String name) {
+    return 'Send the invitation to $name again';
+  }
+
+  @override
+  String guestsSentAgain(String name) {
+    return 'Invitation sent again to $name';
+  }
+
+  @override
+  String get guestsSendAgainFailed => 'Couldn\'t send it again. Try again.';
+
+  @override
   String get guestsNotComing => 'Not coming';
 
   @override

@@ -27,6 +27,11 @@ class GuestsRepository {
     await _api.delete(ApiEndpoints.bookingAttendee(guestId));
   }
 
+  /// Sends a guest a new invitation link; the old one stops working.
+  Future<void> resend(String guestId) async {
+    await _api.post(ApiEndpoints.bookingGuestResend(guestId));
+  }
+
   /// Closes the list, so the host sees who is coming, or opens it again.
   Future<void> setLocked(String bookingId, {required bool locked}) async {
     await _api.post(
@@ -96,6 +101,14 @@ class BookingGuestsController extends AsyncNotifier<BookingGuests> {
     final id = guest.id;
     if (id == null) return '';
     return _change((repo) => repo.remove(id));
+  }
+
+  /// Sends the guest's invitation again. Gives the error to say ('' for a
+  /// general message), or null when it went.
+  Future<String?> resend(Guest guest) async {
+    final id = guest.id;
+    if (id == null) return '';
+    return _change((repo) => repo.resend(id));
   }
 
   Future<String?> setLocked({required bool locked}) =>
