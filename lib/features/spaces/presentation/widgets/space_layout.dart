@@ -264,7 +264,13 @@ class _SpaceLayoutState extends ConsumerState<SpaceLayout> {
       bottomNavigationBar: AnimatedBottomNavigation(
         items: items,
         currentIndex: currentIndex,
-        itemKeys: [for (var i = 0; i < items.length; i++) TourKeys.tab(i)],
+        // Only a space with a tour marks its tabs; keys are per space.
+        itemKeys: widget.tourSpace == null
+            ? null
+            : [
+                for (var i = 0; i < items.length; i++)
+                  TourKeys.tab(widget.tourSpace!, i),
+              ],
         // Tapping the tab you are on goes back to its first screen.
         onTap: (index) => navigationShell.goBranch(
           index,
