@@ -6982,6 +6982,12 @@ abstract class AppLocalizations {
   /// **'We couldn\'t load the provinces.'**
   String get placeProvincesFailed;
 
+  /// No description provided for @placeCitiesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the cities.'**
+  String get placeCitiesFailed;
+
   /// No description provided for @placeRequired.
   ///
   /// In en, this message translates to:

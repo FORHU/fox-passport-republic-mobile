@@ -3899,6 +3899,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeProvincesFailed => 'We couldn\'t load the provinces.';
 
   @override
+  String get placeCitiesFailed => 'We couldn\'t load the cities.';
+
+  @override
   String get placeRequired =>
       'Fill in the name, street address, province and city.';
 

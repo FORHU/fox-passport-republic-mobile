@@ -1270,6 +1270,7 @@
   "placePinFromDevice": "Pinned where you are",
   "placeLocateFailed": "We couldn't use your location. We'll find the address on the map instead.",
   "placeProvincesFailed": "We couldn't load the provinces.",
+  "placeCitiesFailed": "We couldn't load the cities.",
   "placeRequired": "Fill in the name, street address, province and city.",
   "placeNoPin": "We couldn't find this address on the map. Check it, or pin it where you are.",
   "placeSave": "Save place",

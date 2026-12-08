@@ -143,6 +143,36 @@ void main() {
     verifyNever(() => api.post(any(), any()));
   });
 
+  testWidgets('cities that fail to load can be tried again', (tester) async {
+    var calls = 0;
+    when(
+      () => api.get(
+        ApiEndpoints.locationCities('PH'),
+        query: {'state': '0421'},
+      ),
+    ).thenAnswer((_) async {
+      calls++;
+      if (calls == 1) throw Exception('offline');
+      return {
+        'data': ['City of Tagaytay', 'Silang'],
+      };
+    });
+    await open(tester, _FakeGeocoder((lat: 1, lng: 1)));
+
+    await pick(tester, 'Province', 'Cavite');
+    expect(find.text("We couldn't load the cities."), findsOneWidget);
+    expect(
+      find.widgetWithText(DropdownMenu<String>, 'City or town'),
+      findsNothing,
+    );
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text("We couldn't load the cities."), findsNothing);
+    await pick(tester, 'City or town', 'Silang');
+    expect(calls, 2);
+  });
+
   testWidgets('an address that is not on the map is not saved', (
     tester,
   ) async {

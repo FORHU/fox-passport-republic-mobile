@@ -43,6 +43,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
   String _city = '';
   List<String> _cities = const [];
   bool _loadingCities = false;
+  bool _citiesFailed = false;
   ({double lat, double lng})? _pin;
   bool _locating = false;
   bool _saving = false;
@@ -62,16 +63,19 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
       _city = '';
       _cities = const [];
       _loadingCities = true;
+      _citiesFailed = false;
     });
-    List<String> cities;
+    List<String>? cities;
     try {
       cities = await ref.read(placesRepositoryProvider).cities(p.code);
     } on Object {
-      cities = const [];
+      // Shown with a retry below, never as an empty list of cities.
+      cities = null;
     }
     if (!mounted || _province != p) return;
     setState(() {
-      _cities = cities;
+      _cities = cities ?? const [];
+      _citiesFailed = cities == null;
       _loadingCities = false;
     });
   }
@@ -209,6 +213,24 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 16),
                     child: LinearProgressIndicator(color: AppColors.accent),
+                  )
+                else if (_citiesFailed && _province != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.placeCitiesFailed,
+                            style: AppTypography.body(size: 13),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _pickProvince(_province!),
+                          child: Text(l10n.retry),
+                        ),
+                      ],
+                    ),
                   )
                 else if (_province != null)
                   _Menu(
