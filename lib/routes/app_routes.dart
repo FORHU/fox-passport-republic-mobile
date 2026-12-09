@@ -24,6 +24,8 @@ import 'package:flutter_template/features/gamification/presentation/pages/leader
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/invitation/domain/invitation.dart';
+import 'package:flutter_template/features/invitation/presentation/pages/invitation_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
 import 'package:flutter_template/features/match_requests/presentation/pages/match_request_detail_page.dart';
 import 'package:flutter_template/features/match_requests/presentation/pages/match_requests_page.dart';
@@ -31,6 +33,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
+import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:flutter_template/features/occasion/presentation/pages/all_categories_page.dart';
 import 'package:flutter_template/features/occasion/presentation/pages/occasion_page.dart';
@@ -196,6 +199,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       final at = state.matchedLocation;
 
+      // An invitation link is for someone who may have no account yet
+      // (mobile#569): signed out, it opens without the welcome or the login.
+      if (!isAuth && at.startsWith('/invite/')) return null;
+
       if (!isAuth) {
         // First launch: the welcome carousel comes before anything else. Only
         // the recovery and register links (e.g. from an email) skip past it.
@@ -295,6 +302,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.accountSetup,
         builder: (context, state) => const AccountSetupPage(),
+      ),
+      GoRoute(
+        path: '/invite/:token',
+        builder: (context, state) => InvitationPage(
+          source: InvitationSource.token(state.pathParameters['token']!),
+        ),
+      ),
+      GoRoute(
+        path: '/invitation/:id',
+        builder: (context, state) => InvitationPage(
+          source: InvitationSource.guest(state.pathParameters['id']!),
+          // Answered: its "You're invited" notice no longer needs action.
+          onAnswered: () => ref.invalidate(notificationInboxProvider),
+        ),
       ),
       GoRoute(
         path: RouteNames.onboarding,
