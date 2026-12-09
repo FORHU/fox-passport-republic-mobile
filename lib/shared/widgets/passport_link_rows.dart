@@ -19,6 +19,18 @@ class SavedRow extends StatelessWidget {
       );
 }
 
+/// "My places", a row that opens the person's own Places.
+class MyPlacesRow extends StatelessWidget {
+  const MyPlacesRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => _LinkRow(
+        icon: Icons.place_outlined,
+        title: context.l10n.myPlacesTitle,
+        route: RouteNames.myPlaces,
+      );
+}
+
 class _LinkRow extends StatelessWidget {
   const _LinkRow({
     required this.icon,

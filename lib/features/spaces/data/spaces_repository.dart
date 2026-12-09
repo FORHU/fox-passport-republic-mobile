@@ -761,6 +761,7 @@ class SpacesRepository {
     String id,
     List<PackageItem> items, {
     List<PackageItem> before = const [],
+    String? placeId,
   }) async {
     final problems = <PackageProblem>[];
     final current = await _api.get(ApiEndpoints.eventById(id));
@@ -797,12 +798,26 @@ class SpacesRepository {
           () => _api.patch(path, {'isOptional': item.isOptional}),
         );
 
-    // The venue: only one, and it replaces any other.
+    // The venue, or one of the host's own Places: never both, so the one
+    // going is taken off before the other is put on (the API refuses both).
     final venue = items.where((i) => i.isVenue).firstOrNull;
+    final placeWas =
+        template['placeId'] == null ? null : '${template['placeId']}';
+    if (placeWas != null && placeWas != placeId) {
+      await _api.delete(ApiEndpoints.eventPlace(id));
+    }
     final venueIds = ids('templateVenues', 'venueId');
     for (final old in venueIds) {
       if (old != venue?.id) {
         await _api.delete(ApiEndpoints.eventVenue(id, old));
+      }
+    }
+    if (placeId != null && placeId != placeWas) {
+      try {
+        await _api.put(ApiEndpoints.eventPlace(id), {'placeId': placeId});
+      } on AppException catch (e) {
+        // Shown as the line itself: the Place is not an item with a name.
+        problems.add(PackageProblem(e.message, ''));
       }
     }
     // Every event has a venue (api#477): it is never optional, so its flag is

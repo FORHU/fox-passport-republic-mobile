@@ -306,7 +306,10 @@ class CatalogRepository {
       id: id,
       kind: kind,
       title: title,
-      city: (row['city'] ?? row['targetCity'])?.toString(),
+      city: (row['city'] ??
+              row['targetCity'] ??
+              (row['place'] is Map ? (row['place'] as Map)['city'] : null))
+          ?.toString(),
       venueName: _venueName(row),
       capacity: ((row['capacity'] ?? row['guestCount']) as num?)?.toInt(),
       price: _num(row['price'] ?? row['estimatedTotal'] ?? row['totalAmount']),
@@ -327,13 +330,18 @@ class CatalogRepository {
     );
   }
 
-  /// An event's venue name, from its first venue line (api#511).
+  /// An event's venue name, from its first venue line (api#511), or the name
+  /// of the host's own Place it is held at. Never an address.
   static String? _venueName(Map<dynamic, dynamic> row) {
     final lines = row['templateVenues'];
-    if (lines is! List || lines.isEmpty) return null;
-    final line = lines.first;
+    final line = lines is List && lines.isNotEmpty ? lines.first : null;
     final venue = line is Map ? line['venue'] : null;
-    final name = venue is Map ? venue['name']?.toString().trim() : null;
+    final place = row['place'];
+    final name = venue is Map
+        ? venue['name']?.toString().trim()
+        : place is Map
+            ? place['name']?.toString().trim()
+            : null;
     return name == null || name.isEmpty ? null : name;
   }
 
