@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/spaces/data/new_foxer.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -16,9 +17,15 @@ class TourKeys {
   static GlobalKey of(String id) =>
       _keys.putIfAbsent(id, () => GlobalKey(debugLabel: 'tour-$id'));
 
-  /// The key of the [index]th tab of a space's bottom bar.
-  static GlobalKey tab(int index) => of('tab-$index');
+  /// The key of the [index]th tab of [space]'s bottom bar.
+  static GlobalKey tab(NewFoxerSpace space, int index) =>
+      of(spaceTourId(space, 'tab-$index'));
 }
+
+/// [id] within one space, such as `venue:tab-0`. Switching spaces keeps the
+/// old one on screen for a moment, so two spaces sharing `tab-0` or
+/// `dash-actions` put one GlobalKey in the tree twice and crash (mobile#581).
+String spaceTourId(NewFoxerSpace space, String id) => '${space.name}:$id';
 
 /// Marks [child] as something the tour can zoom in on, under [id].
 Widget tourTarget(String id, Widget child) =>

@@ -107,7 +107,10 @@ void main() {
             builder: (context) => Scaffold(
               body: Column(
                 children: [
-                  tourTarget('dash-steps', const Text('the steps card')),
+                  tourTarget(
+                    spaceTourId(NewFoxerSpace.venue, 'dash-steps'),
+                    const Text('the steps card'),
+                  ),
                   TextButton(
                     onPressed: () => showSpaceTour(
                       context,
@@ -165,6 +168,78 @@ void main() {
       expect(spaceTourSteps(l10n, NewFoxerSpace.gear), hasLength(5));
       expect(spaceTourSteps(l10n, NewFoxerSpace.services), hasLength(5));
       expect(spaceTourSteps(l10n, NewFoxerSpace.event), hasLength(5));
+    });
+  });
+
+  // mobile#581: switching spaces keeps the old one on screen for a moment, so
+  // two spaces' tour targets and tab keys must never share a GlobalKey.
+  group('tour keys per space', () {
+    test('the same target in two spaces has two keys', () {
+      expect(
+        TourKeys.of(spaceTourId(NewFoxerSpace.venue, 'dash-actions')),
+        isNot(TourKeys.of(spaceTourId(NewFoxerSpace.event, 'dash-actions'))),
+      );
+      expect(
+        TourKeys.tab(NewFoxerSpace.gear, 0),
+        isNot(TourKeys.tab(NewFoxerSpace.services, 0)),
+      );
+      expect(
+        TourKeys.tab(NewFoxerSpace.venue, 2),
+        same(TourKeys.tab(NewFoxerSpace.venue, 2)),
+      );
+    });
+
+    testWidgets('two spaces on screen at once build without a clash', (
+      tester,
+    ) async {
+      Widget space(NewFoxerSpace s) => Column(
+            children: [
+              tourTarget(spaceTourId(s, 'dash-actions'), Text('${s.name} a')),
+              tourTarget(spaceTourId(s, 'dash-needs'), Text('${s.name} n')),
+              KeyedSubtree(
+                key: TourKeys.tab(s, 0),
+                child: Text('${s.name} tab'),
+              ),
+            ],
+          );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [for (final s in NewFoxerSpace.values) space(s)],
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('event tab'), findsOneWidget);
+    });
+
+    testWidgets('each space points its tour at its own targets', (
+      tester,
+    ) async {
+      late AppLocalizations l10n;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              l10n = AppLocalizations.of(context)!;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      for (final s in NewFoxerSpace.values) {
+        final targets = [
+          for (final tab in spaceTourSteps(l10n, s))
+            for (final step in tab)
+              if (step.target != null) step.target!,
+        ];
+        expect(targets, isNotEmpty);
+        expect(targets.every((t) => t.startsWith('${s.name}:')), isTrue);
+      }
     });
   });
 }
