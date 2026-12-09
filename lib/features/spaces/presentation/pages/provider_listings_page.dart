@@ -84,6 +84,7 @@ class _ProviderListingsPageState extends ConsumerState<ProviderListingsPage> {
         title: listingsLabel(l10n, widget.kind, roles: roles),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-provider-listings-${widget.kind.space.name}',
         onPressed: () => unawaited(context.push(widget.kind.studio)),
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.onAccent,

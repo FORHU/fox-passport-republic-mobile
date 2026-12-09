@@ -196,6 +196,7 @@ class PartnersPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-partners-${side.name}',
         onPressed: () => side == PartnerSide.eventFoxer
             ? _apply(context, ref)
             : _invite(context, ref),

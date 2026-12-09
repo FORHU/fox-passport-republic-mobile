@@ -140,8 +140,9 @@ class VenueOverviewPage extends ConsumerWidget {
       // The same floating "Add venue" as the Venues tab. The calendar is a
       // tab in the bar below, so it has no button here.
       floatingActionButton: tourTarget(
-        'dash-actions',
+        'venue-dash-actions',
         FloatingActionButton.extended(
+          heroTag: 'fab-venue-overview',
           onPressed: () => context.push(RouteNames.spaceVenueStudio),
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.onAccent,
@@ -160,7 +161,7 @@ class VenueOverviewPage extends ConsumerWidget {
           children: [
             const OverviewGreeting(),
             tourTarget(
-              'dash-needs',
+              'venue-dash-needs',
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -222,7 +223,7 @@ class VenueOverviewPage extends ConsumerWidget {
             if (stepsLoaded) ...[
               const SizedBox(height: 10),
               tourTarget(
-                'dash-steps',
+                'venue-dash-steps',
                 FirstStepsCard(steps: firstSteps, collapseWhenStarted: true),
               ),
               const SizedBox(height: 10),
@@ -259,7 +260,7 @@ class VenueOverviewPage extends ConsumerWidget {
               loading: () => const SizedBox.shrink(),
               error: (_, __) => const SizedBox.shrink(),
               data: (p) => tourTarget(
-                'dash-earnings',
+                'venue-dash-earnings',
                 EarningsCard(
                   paid: money.format(
                     p.totals.paid,

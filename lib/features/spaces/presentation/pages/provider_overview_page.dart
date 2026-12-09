@@ -117,8 +117,9 @@ class ProviderOverviewPage extends ConsumerWidget {
       // A floating "Add gear" / "Add service", as the Venue dashboard's "Add
       // venue". The calendar is a tab in the bar below, so it has no button.
       floatingActionButton: tourTarget(
-        'dash-actions',
+        '${kind.space.name}-dash-actions',
         FloatingActionButton.extended(
+          heroTag: 'fab-provider-overview-${kind.space.name}',
           onPressed: () => unawaited(context.push(kind.studio)),
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.onAccent,
@@ -137,7 +138,7 @@ class ProviderOverviewPage extends ConsumerWidget {
           children: [
             const OverviewGreeting(),
             tourTarget(
-              'dash-needs',
+              '${kind.space.name}-dash-needs',
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -174,7 +175,7 @@ class ProviderOverviewPage extends ConsumerWidget {
             if (stepsLoaded) ...[
               const SizedBox(height: 10),
               tourTarget(
-                'dash-steps',
+                '${kind.space.name}-dash-steps',
                 FirstStepsCard(steps: firstSteps, collapseWhenStarted: true),
               ),
               const SizedBox(height: 10),
@@ -206,7 +207,7 @@ class ProviderOverviewPage extends ConsumerWidget {
               loading: () => const SizedBox.shrink(),
               error: (_, __) => const SizedBox.shrink(),
               data: (p) => tourTarget(
-                'dash-earnings',
+                '${kind.space.name}-dash-earnings',
                 EarningsCard(
                   paid: money.format(
                     p.totals.paid,

@@ -107,7 +107,7 @@ void main() {
             builder: (context) => Scaffold(
               body: Column(
                 children: [
-                  tourTarget('dash-steps', const Text('the steps card')),
+                  tourTarget('venue-dash-steps', const Text('the steps card')),
                   TextButton(
                     onPressed: () => showSpaceTour(
                       context,

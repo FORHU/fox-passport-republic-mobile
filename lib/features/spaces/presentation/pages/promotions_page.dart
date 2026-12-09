@@ -115,6 +115,7 @@ class PromotionsPage extends ConsumerWidget {
         title: Text(l10n.promotionsTitle, style: AppTypography.display()),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-promotions',
         onPressed: () => _add(context, ref),
         icon: const Icon(Icons.add_rounded),
         label: Text(l10n.promotionNew),

@@ -43,6 +43,7 @@ class _VenuesPageState extends ConsumerState<VenuesPage> {
       backgroundColor: AppColors.canvas,
       appBar: SpaceAppBar(title: l10n.spaceTabVenues),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-venues-list',
         onPressed: () => context.push(RouteNames.spaceVenueStudio),
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.onAccent,

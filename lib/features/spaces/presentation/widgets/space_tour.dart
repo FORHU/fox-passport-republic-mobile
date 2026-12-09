@@ -16,8 +16,10 @@ class TourKeys {
   static GlobalKey of(String id) =>
       _keys.putIfAbsent(id, () => GlobalKey(debugLabel: 'tour-$id'));
 
-  /// The key of the [index]th tab of a space's bottom bar.
-  static GlobalKey tab(int index) => of('tab-$index');
+  /// The key of the [index]th tab of a space's bottom bar. Scoped by [space]
+  /// so switching between two spaces never mounts duplicate GlobalKeys.
+  static GlobalKey tab(int index, {String? space}) =>
+      of(space == null ? 'tab-$index' : '$space-tab-$index');
 }
 
 /// Marks [child] as something the tour can zoom in on, under [id].

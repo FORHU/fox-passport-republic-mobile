@@ -14,6 +14,7 @@ List<List<TourStep>> spaceTourSteps(
   AppLocalizations l10n,
   NewFoxerSpace space,
 ) {
+  final prefix = space.name;
   TourStep tab(
     int index, {
     required IconData icon,
@@ -24,7 +25,7 @@ List<List<TourStep>> spaceTourSteps(
         icon: icon,
         title: title,
         body: body,
-        target: 'tab-$index',
+        target: '$prefix-tab-$index',
       );
 
   final dashboard = [
@@ -37,26 +38,26 @@ List<List<TourStep>> spaceTourSteps(
       icon: Icons.bolt_outlined,
       title: l10n.tourActionsTitle,
       body: l10n.tourActionsBody,
-      target: 'dash-actions',
+      target: '$prefix-dash-actions',
     ),
     TourStep(
       icon: Icons.inbox_outlined,
       title: l10n.tourNeedsTitle,
       body: l10n.tourNeedsBody,
-      target: 'dash-needs',
+      target: '$prefix-dash-needs',
     ),
     TourStep(
       icon: Icons.checklist_rounded,
       title: l10n.tourFirstStepsTitle,
       body: l10n.tourFirstStepsBody,
-      target: 'dash-steps',
+      target: '$prefix-dash-steps',
       optional: true,
     ),
     TourStep(
       icon: Icons.account_balance_wallet_outlined,
       title: l10n.tourEarningsCardTitle,
       body: l10n.tourEarningsCardBody,
-      target: 'dash-earnings',
+      target: '$prefix-dash-earnings',
       optional: true,
     ),
   ];
