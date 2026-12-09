@@ -196,6 +196,54 @@ abstract class AppLocalizations {
   /// **'Mark all as read'**
   String get notificationsMarkAllRead;
 
+  /// No description provided for @notificationsTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get notificationsTabAll;
+
+  /// No description provided for @notificationsTabInvitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations'**
+  String get notificationsTabInvitations;
+
+  /// No description provided for @notificationsTabBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get notificationsTabBookings;
+
+  /// No description provided for @notificationsTabPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get notificationsTabPayments;
+
+  /// No description provided for @notificationsTabMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notificationsTabMessages;
+
+  /// No description provided for @notificationsTabSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Social'**
+  String get notificationsTabSocial;
+
+  /// No description provided for @notificationsTabAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get notificationsTabAccount;
+
+  /// No description provided for @notificationsEmptyInTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {tab} yet.'**
+  String notificationsEmptyInTab(String tab);
+
   /// No description provided for @notificationsUpdateFailed.
   ///
   /// In en, this message translates to:

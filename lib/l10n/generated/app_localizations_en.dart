@@ -60,6 +60,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsMarkAllRead => 'Mark all as read';
 
   @override
+  String get notificationsTabAll => 'All';
+
+  @override
+  String get notificationsTabInvitations => 'Invitations';
+
+  @override
+  String get notificationsTabBookings => 'Bookings';
+
+  @override
+  String get notificationsTabPayments => 'Payments';
+
+  @override
+  String get notificationsTabMessages => 'Messages';
+
+  @override
+  String get notificationsTabSocial => 'Social';
+
+  @override
+  String get notificationsTabAccount => 'Account';
+
+  @override
+  String notificationsEmptyInTab(String tab) {
+    return 'Nothing in $tab yet.';
+  }
+
+  @override
   String get notificationsUpdateFailed =>
       'We couldn\'t update your notifications. Try again.';
 
