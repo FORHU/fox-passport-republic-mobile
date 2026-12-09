@@ -183,11 +183,13 @@ class _Loaded extends ConsumerWidget {
     final bookable = package.isPriced && !package.isFull;
     // The only thing left to do on a full event is to wait for a place.
     final waiting = package.isFull && !package.isSample;
-    // Every event has a venue (api#477): name it wherever the place shows.
+    // Every event has a venue (api#477) or the host's own Place: name it
+    // wherever the place shows.
     final venueName = package.items
-        .where((i) => i.kind == PackageItemKind.venue && i.name.isNotEmpty)
-        .firstOrNull
-        ?.name;
+            .where((i) => i.kind == PackageItemKind.venue && i.name.isNotEmpty)
+            .firstOrNull
+            ?.name ??
+        package.placeName;
     final city = [package.city, package.state]
         .whereType<String>()
         .where((p) => p.isNotEmpty)

@@ -10,6 +10,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/foxers/foxer_profile.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
+import 'package:flutter_template/shared/places/place_chooser.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -250,7 +251,7 @@ class _Form extends StatelessWidget {
               if (ownIdea) ...[
                 const SizedBox(height: 24),
                 _Label(l10n.mrWhereTitle),
-                _PlacePicker(selected: placeId, onPick: onPlace),
+                PlaceChooser(selected: placeId, onPick: (p) => onPlace(p.id)),
               ],
               const SizedBox(height: 24),
               _Label(l10n.matchWhen),
@@ -547,40 +548,6 @@ class _Step extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The Citizen's Places, for an own idea. A Place's address stays private:
-/// only its name and city are shown.
-class _PlacePicker extends ConsumerWidget {
-  const _PlacePicker({required this.selected, required this.onPick});
-
-  final String? selected;
-  final ValueChanged<String> onPick;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final async = ref.watch(myPlacesProvider);
-    Widget note(String text) => Text(text, style: AppTypography.body(size: 13));
-    return async.when(
-      loading: () => const LinearProgressIndicator(color: AppColors.accent),
-      error: (_, __) => note(l10n.mrPlacesFailed),
-      data: (places) => places.isEmpty
-          ? note(l10n.mrNoPlaces)
-          : Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final p in places)
-                  _Choice(
-                    label: [p.name, if (p.city != null) p.city!].join(', '),
-                    selected: selected == p.id,
-                    onTap: () => onPick(p.id),
-                  ),
-              ],
-            ),
     );
   }
 }

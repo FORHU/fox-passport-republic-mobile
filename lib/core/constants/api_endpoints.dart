@@ -64,6 +64,7 @@ class ApiEndpoints {
   static String matchRequestPay(String id) => '/match-requests/$id/pay';
 
   /// The signed-in person's Places (api#518).
+  static const String places = '/places';
   static const String placesMine = '/places/mine';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
@@ -138,6 +139,7 @@ class ApiEndpoints {
   static const String services = '/service';
   static String eventSubmit(String id) => '/event-templates/$id/submit';
   static String eventVenues(String id) => '/event-templates/$id/venues';
+  static String eventPlace(String id) => '/event-templates/$id/place';
   static String eventVenue(String id, String venueId) =>
       '/event-templates/$id/venues/$venueId';
   static String eventAssets(String id) => '/event-templates/$id/assets';

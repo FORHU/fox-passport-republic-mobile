@@ -60,6 +60,7 @@ class EventPackage extends Equatable {
     this.lng,
     this.imageUrl,
     this.hostName,
+    this.placeName,
     this.maxAttendees,
     this.currentAttendees = 0,
     this.items = const [],
@@ -106,14 +107,22 @@ class EventPackage extends Equatable {
       image = first is Map ? first['url']?.toString() : first?.toString();
     }
     final owner = json['owner'];
+    // An event held at the host's own Place has no venue line; only the
+    // Place's name and city are public.
+    final place = json['place'] is Map ? json['place'] as Map : null;
+    String? placeText(String key) {
+      final v = place?[key];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
 
     return EventPackage(
       id: '${json['id']}',
       name: text('name') ?? '',
       description: text('description'),
       category: text('category'),
-      city: text('targetCity'),
-      state: text('targetState'),
+      city: text('targetCity') ?? placeText('city'),
+      state: text('targetState') ?? placeText('state'),
+      placeName: placeText('name'),
       lat: coordinate(json['lat']),
       lng: coordinate(json['lng']),
       imageUrl: image,
@@ -173,6 +182,9 @@ class EventPackage extends Equatable {
   final String? category;
   final String? city;
   final String? state;
+
+  /// The host's own Place the event is held at, instead of a venue.
+  final String? placeName;
 
   /// The event's pin, when the EventFoxer has set one.
   final double? lat;
@@ -238,6 +250,7 @@ class EventPackage extends Equatable {
         category,
         city,
         state,
+        placeName,
         lat,
         lng,
         imageUrl,

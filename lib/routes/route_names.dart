@@ -140,6 +140,9 @@ class RouteNames {
   /// The posts saved from the Republic. Pushed from its header.
   static const String republicSaved = '/republic/saved';
 
+  /// The person's own Places, pushed from the Passport.
+  static const String myPlaces = '/places';
+
   /// The Coins wallet, pushed from the Coins chip and the Passport.
   static const String wallet = '/wallet';
 

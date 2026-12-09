@@ -122,7 +122,12 @@ void main() {
     when(() => repo.updateEvent(any(), any())).thenAnswer((_) async {});
     when(() => repo.submitEvent(any())).thenAnswer((_) async {});
     when(
-      () => repo.syncEventPackage(any(), any(), before: any(named: 'before')),
+      () => repo.syncEventPackage(
+        any(),
+        any(),
+        before: any(named: 'before'),
+        placeId: any(named: 'placeId'),
+      ),
     ).thenAnswer((_) async => const <PackageProblem>[]);
     // The first page is asked for by number.
     // ignore: avoid_redundant_argument_values
@@ -494,7 +499,7 @@ void main() {
 
       expect(find.text('Event title'), findsOneWidget);
       expect(find.text('Category selected'), findsOneWidget);
-      expect(find.text('Venue chosen'), findsOneWidget);
+      expect(find.text('Venue or place chosen'), findsOneWidget);
       expect(find.text('5 photos'), findsOneWidget);
       expect(find.text('100+ word description'), findsOneWidget);
       // api#461: every required Supplier must accept before review.
@@ -617,7 +622,12 @@ void main() {
       tester,
     ) async {
       when(
-        () => repo.syncEventPackage(any(), any(), before: any(named: 'before')),
+        () => repo.syncEventPackage(
+          any(),
+          any(),
+          before: any(named: 'before'),
+          placeId: any(named: 'placeId'),
+        ),
       ).thenAnswer(
         (_) async => const [
           PackageProblem('Sky Hall', 'you need an approved affiliation'),

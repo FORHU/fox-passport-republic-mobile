@@ -2989,8 +2989,14 @@ abstract class AppLocalizations {
   /// No description provided for @esVenueSlot.
   ///
   /// In en, this message translates to:
-  /// **'Venue'**
+  /// **'Venue or place'**
   String get esVenueSlot;
+
+  /// No description provided for @esOrPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Or hold it at one of your own places.'**
+  String get esOrPlace;
 
   /// No description provided for @esNoVenue.
   ///
@@ -3493,7 +3499,7 @@ abstract class AppLocalizations {
   /// No description provided for @esReadyVenue.
   ///
   /// In en, this message translates to:
-  /// **'Venue chosen'**
+  /// **'Venue or place chosen'**
   String get esReadyVenue;
 
   /// No description provided for @esReadyGallery.
@@ -6901,14 +6907,122 @@ abstract class AppLocalizations {
   /// No description provided for @mrNoPlaces.
   ///
   /// In en, this message translates to:
-  /// **'You have no saved places yet. Add one on FoxPassport, then come back.'**
+  /// **'You have no saved places yet. Add one: only its name and city are shown.'**
   String get mrNoPlaces;
 
   /// No description provided for @mrPlacesFailed.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t load your places. Pull to try again.'**
+  /// **'We couldn\'t load your places.'**
   String get mrPlacesFailed;
+
+  /// No description provided for @placeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a place'**
+  String get placeAdd;
+
+  /// No description provided for @placeAddressPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'A home, a garden or a hall you can use. Others see only its name and city.'**
+  String get placeAddressPrivate;
+
+  /// No description provided for @placeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name'**
+  String get placeName;
+
+  /// No description provided for @placeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Street address'**
+  String get placeAddress;
+
+  /// No description provided for @placeProvince.
+  ///
+  /// In en, this message translates to:
+  /// **'Province'**
+  String get placeProvince;
+
+  /// No description provided for @placeCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City or town'**
+  String get placeCity;
+
+  /// No description provided for @placeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get placeNotes;
+
+  /// No description provided for @placeUseMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin it where I am now'**
+  String get placeUseMyLocation;
+
+  /// No description provided for @placePinFromDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned where you are'**
+  String get placePinFromDevice;
+
+  /// No description provided for @placeLocateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t use your location. We\'ll find the address on the map instead.'**
+  String get placeLocateFailed;
+
+  /// No description provided for @placeProvincesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the provinces.'**
+  String get placeProvincesFailed;
+
+  /// No description provided for @placeCitiesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the cities.'**
+  String get placeCitiesFailed;
+
+  /// No description provided for @placeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the name, street address, province and city.'**
+  String get placeRequired;
+
+  /// No description provided for @placeNoPin.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find this address on the map. Check it, or pin it where you are.'**
+  String get placeNoPin;
+
+  /// No description provided for @placeSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save place'**
+  String get placeSave;
+
+  /// No description provided for @placeSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save this place. Try again.'**
+  String get placeSaveFailed;
+
+  /// No description provided for @myPlacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My places'**
+  String get myPlacesTitle;
+
+  /// No description provided for @myPlacesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no places yet'**
+  String get myPlacesEmpty;
 
   /// No description provided for @mrNotEventFoxer.
   ///

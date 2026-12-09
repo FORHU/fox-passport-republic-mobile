@@ -122,6 +122,23 @@ void main() {
       expect(old.quote({'tv9'}).package, 10000);
     });
 
+    test("an event at the host's own Place names it (mobile#533)", () {
+      final atPlace = EventPackage.fromJson(const {
+        'id': 'x',
+        'name': 'Garden party',
+        'estimatedTotal': 0,
+        'platformFeeAmount': 0,
+        'place': {
+          'name': "Lola's garden",
+          'city': 'Tagaytay',
+          'state': 'Cavite',
+        },
+      });
+      expect(atPlace.placeName, "Lola's garden");
+      expect(atPlace.city, 'Tagaytay');
+      expect(atPlace.state, 'Cavite');
+    });
+
     test('an event with no price is not bookable', () {
       final empty = EventPackage.fromJson(const {
         'id': 'x',
