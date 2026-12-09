@@ -287,6 +287,9 @@ void main() {
         RouteNames.spaceBidEvents,
         RouteNames.spaceEventPartners,
         RouteNames.spaceEventCheckIn,
+        RouteNames.spaceTeamEvents,
+        RouteNames.spaceEventMessages,
+        RouteNames.spaceEventOpenPackages,
       ];
       for (final route in routes) {
         await _visitRoute(tester, container, route);
@@ -336,7 +339,14 @@ void main() {
       }
     });
 
-    testWidgets('08 — Organizer space & clean sign-out', (tester) async {
+    // Event Coordinator is a Provider specialty (api#527), not a role of its
+    // own: heldRolesProvider (lib/features/spaces/data/active_space.dart)
+    // lists 'organizer' exactly when the API reports the person as an Event
+    // Coordinator, so the Organizer space is the Coordinator space. The test
+    // selects it directly; it checks the screens, not who may open them.
+    testWidgets('08 — Event Coordinator space & clean sign-out', (
+      tester,
+    ) async {
       final container = await _launchApp(tester, prefs);
       final ready = await _waitUntil(
         tester,
