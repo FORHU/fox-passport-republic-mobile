@@ -84,6 +84,8 @@ class _ProviderListingsPageState extends ConsumerState<ProviderListingsPage> {
         title: listingsLabel(l10n, widget.kind, roles: roles),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // Spaces keep their tabs alive side by side (mobile#581).
+        heroTag: 'fab-${widget.kind.name}-listings',
         onPressed: () => unawaited(context.push(widget.kind.studio)),
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.onAccent,

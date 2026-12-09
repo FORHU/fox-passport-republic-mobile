@@ -51,6 +51,14 @@ class RouteNames {
   static const String allCategories = '/categories';
   static const String tickets = '/tickets';
 
+  /// A guest's invitation (mobile#569): by the link's token (the email's
+  /// `/invite/<token>`, reachable signed out), or by the guest's id from the
+  /// in-app notice.
+  static String invitationByToken(String token) =>
+      '/invite/${Uri.encodeComponent(token)}';
+  static String invitationByGuest(String id) =>
+      '/invitation/${Uri.encodeComponent(id)}';
+
   /// Root route of each bottom-nav tab, left to right. The shell branches in
   /// `app_routes.dart` and the tab bar in `main_layout.dart` both follow this
   /// order, because the tab index is the branch index.
@@ -139,6 +147,9 @@ class RouteNames {
 
   /// The posts saved from the Republic. Pushed from its header.
   static const String republicSaved = '/republic/saved';
+
+  /// The person's own Places, pushed from the Passport.
+  static const String myPlaces = '/places';
 
   /// The Coins wallet, pushed from the Coins chip and the Passport.
   static const String wallet = '/wallet';

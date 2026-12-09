@@ -64,6 +64,7 @@ class ApiEndpoints {
   static String matchRequestPay(String id) => '/match-requests/$id/pay';
 
   /// The signed-in person's Places (api#518).
+  static const String places = '/places';
   static const String placesMine = '/places/mine';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
@@ -138,6 +139,7 @@ class ApiEndpoints {
   static const String services = '/service';
   static String eventSubmit(String id) => '/event-templates/$id/submit';
   static String eventVenues(String id) => '/event-templates/$id/venues';
+  static String eventPlace(String id) => '/event-templates/$id/place';
   static String eventVenue(String id, String venueId) =>
       '/event-templates/$id/venues/$venueId';
   static String eventAssets(String id) => '/event-templates/$id/assets';
@@ -179,6 +181,18 @@ class ApiEndpoints {
   /// or event: Organizers and Check-in Helpers.
   static const String organizerEvents = '/events';
   static const String organizerSearch = '/appointments/organizers';
+
+  /// A guest's invitation to an event (mobile#569): by the link's token in
+  /// the email (no session needed), or by the guest's id from the in-app
+  /// notice (the guest signed in).
+  static String invitationByToken(String token) =>
+      '/invitations/${Uri.encodeComponent(token)}';
+  static String invitationByTokenRespond(String token) =>
+      '/invitations/${Uri.encodeComponent(token)}/respond';
+  static String invitationByGuest(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/invitation';
+  static String invitationByGuestRespond(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/respond';
 
   /// The invitations and teams of the signed-in person, and answering one.
   static const String appointmentsMine = '/appointments/mine';
@@ -268,6 +282,10 @@ class ApiEndpoints {
   static String publicAgreementAccept(String bookingId) =>
       '${publicAgreementOfBooking(bookingId)}/accept';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
+
+  /// Sends one guest a new invitation link, the booker only (api#569).
+  static String bookingGuestResend(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/invitation/resend';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';

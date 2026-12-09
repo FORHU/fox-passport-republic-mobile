@@ -30,6 +30,21 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- A guest's invitation link (mobile#569): the web page's "Open
+                 in the app" button and the email's link once the web domain's
+                 App Links are set up (an https filter with the production
+                 domain and autoVerify goes here: Pending the domain, the
+                 Android signing SHA-256 and /.well-known/assetlinks.json).
+                 Only /invite, so the sign-in callback below is not shadowed. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="foxpassport"
+                    android:host="app"
+                    android:pathPrefix="/invite" />
+            </intent-filter>
         </activity>
         <!-- Receives the API's redirect back to the app after browser-based
              Google/Facebook sign-in (`foxpassport://app/auth/<provider>/
@@ -42,7 +57,10 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="foxpassport" />
+                <data
+                    android:scheme="foxpassport"
+                    android:host="app"
+                    android:pathPrefix="/auth" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

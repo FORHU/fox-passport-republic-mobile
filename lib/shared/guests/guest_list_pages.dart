@@ -74,6 +74,9 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
   /// Guests being removed, so a second tap doesn't ask twice.
   final _removing = <String>{};
 
+  /// Guests whose invitation is being sent again.
+  final _resending = <String>{};
+
   bool _locking = false;
 
   /// Closes the list, or opens it again, once the person confirms.
@@ -124,6 +127,27 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
         failed.isEmpty ? context.l10n.guestsRemoveFailed : failed,
       );
     }
+  }
+
+  /// Sends a guest their invitation again (mobile#569).
+  Future<void> _resend(Guest guest) async {
+    final id = guest.id;
+    if (id == null || !_resending.add(id)) return;
+    setState(() {});
+    final failed = await ref
+        .read(bookingGuestsProvider(widget.bookingId).notifier)
+        .resend(guest);
+    if (!mounted) return;
+    setState(() => _resending.remove(id));
+    final l10n = context.l10n;
+    showTopToast(
+      context,
+      failed == null
+          ? l10n.guestsSentAgain(guest.firstName)
+          : failed.isEmpty
+              ? l10n.guestsSendAgainFailed
+              : failed,
+    );
   }
 
   @override
@@ -177,6 +201,8 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                                 unawaited(_setLocked(locked: !list.locked)),
                           ),
                     busy: {..._removing},
+                    resending: {..._resending},
+                    onResend: (i) => unawaited(_resend(invited[i])),
                     notice: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -378,6 +404,8 @@ class _GuestList extends StatelessWidget {
     required this.capacity,
     required this.onAdd,
     required this.onRemove,
+    this.onResend,
+    this.resending = const {},
     this.canEdit = true,
     this.note,
     this.notice,
@@ -389,6 +417,13 @@ class _GuestList extends StatelessWidget {
   final int capacity;
   final Future<String?> Function(Guest guest) onAdd;
   final ValueChanged<int> onRemove;
+
+  /// Sends the invitation of the guest at this index again; null when the
+  /// booker can't.
+  final ValueChanged<int>? onResend;
+
+  /// The ids of guests whose invitation is going out again.
+  final Set<String> resending;
   final bool canEdit;
   final String? note;
   final Widget? notice;
@@ -495,6 +530,11 @@ class _GuestList extends StatelessWidget {
                     guest: guest,
                     busy: busy.contains(guest.id),
                     onRemove: canEdit ? () => onRemove(i) : null,
+                    onResend: onResend != null && guest.awaitsAnswer
+                        ? () => onResend!(i)
+                        : null,
+                    resending: resending.contains(guest.id),
+                    showStatus: onResend != null,
                   ),
                 ],
               ],
@@ -635,6 +675,9 @@ class _GuestRow extends StatelessWidget {
     required this.guest,
     required this.busy,
     required this.onRemove,
+    this.onResend,
+    this.resending = false,
+    this.showStatus = false,
     this.forHost = false,
   });
 
@@ -643,6 +686,14 @@ class _GuestRow extends StatelessWidget {
 
   /// Null when this person can't change the list.
   final VoidCallback? onRemove;
+
+  /// Sends their invitation again; null unless they were invited and haven't
+  /// answered (mobile#569).
+  final VoidCallback? onResend;
+  final bool resending;
+
+  /// The booker's list says where each invited guest's answer stands.
+  final bool showStatus;
 
   /// For the event's host: their answer, and no email.
   final bool forHost;
@@ -686,6 +737,43 @@ class _GuestRow extends StatelessWidget {
                 Text(guest.name, style: AppTypography.display(size: 15)),
                 if (line != null)
                   Text(line, style: AppTypography.body(size: 12)),
+                if (showStatus && guest.invitedAt != null)
+                  Text(
+                    switch (guest.answer) {
+                      GuestAnswer.accepted => l10n.guestsComing,
+                      GuestAnswer.declined => l10n.guestsNotComing,
+                      GuestAnswer.pending => l10n.guestsWaiting,
+                    },
+                    style: AppTypography.body(
+                      size: 12,
+                      color: guest.answer == GuestAnswer.accepted
+                          ? AppColors.success
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                if (onResend != null)
+                  Semantics(
+                    label: l10n.guestsSendAgainLabel(guest.name),
+                    button: true,
+                    child: TextButton(
+                      onPressed: resending ? null : onResend,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        alignment: Alignment.centerLeft,
+                      ),
+                      child: Text(
+                        l10n.guestsSendAgain,
+                        style: AppTypography.display(
+                          size: 13,
+                          color: resending
+                              ? AppColors.textMuted
+                              : AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

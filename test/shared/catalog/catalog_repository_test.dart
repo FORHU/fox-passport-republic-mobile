@@ -315,6 +315,22 @@ void main() {
     );
   });
 
+  test(
+      "an event at the host's own Place shows its name and city "
+      '(mobile#533)', () {
+    final item = CatalogRepository.parse(CatalogKind.events, {
+      'id': 't1',
+      'name': 'Garden Party',
+      'place': {'id': 'p1', 'name': "Lola's garden", 'city': 'Tagaytay'},
+    });
+
+    expect(item?.venueName, "Lola's garden");
+    expect(
+      catalogSubtitle(AppLocalizationsEn(), item!),
+      "Lola's garden · Tagaytay",
+    );
+  });
+
   test('an event without a venue name shows the city alone', () {
     final item = CatalogRepository.parse(CatalogKind.events, {
       'id': 't1',

@@ -196,6 +196,54 @@ abstract class AppLocalizations {
   /// **'Mark all as read'**
   String get notificationsMarkAllRead;
 
+  /// No description provided for @notificationsTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get notificationsTabAll;
+
+  /// No description provided for @notificationsTabInvitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations'**
+  String get notificationsTabInvitations;
+
+  /// No description provided for @notificationsTabBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get notificationsTabBookings;
+
+  /// No description provided for @notificationsTabPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get notificationsTabPayments;
+
+  /// No description provided for @notificationsTabMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notificationsTabMessages;
+
+  /// No description provided for @notificationsTabSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Social'**
+  String get notificationsTabSocial;
+
+  /// No description provided for @notificationsTabAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get notificationsTabAccount;
+
+  /// No description provided for @notificationsEmptyInTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {tab} yet.'**
+  String notificationsEmptyInTab(String tab);
+
   /// No description provided for @notificationsUpdateFailed.
   ///
   /// In en, this message translates to:
@@ -2989,8 +3037,14 @@ abstract class AppLocalizations {
   /// No description provided for @esVenueSlot.
   ///
   /// In en, this message translates to:
-  /// **'Venue'**
+  /// **'Venue or place'**
   String get esVenueSlot;
+
+  /// No description provided for @esOrPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Or hold it at one of your own places.'**
+  String get esOrPlace;
 
   /// No description provided for @esNoVenue.
   ///
@@ -3493,7 +3547,7 @@ abstract class AppLocalizations {
   /// No description provided for @esReadyVenue.
   ///
   /// In en, this message translates to:
-  /// **'Venue chosen'**
+  /// **'Venue or place chosen'**
   String get esReadyVenue;
 
   /// No description provided for @esReadyGallery.
@@ -6901,14 +6955,122 @@ abstract class AppLocalizations {
   /// No description provided for @mrNoPlaces.
   ///
   /// In en, this message translates to:
-  /// **'You have no saved places yet. Add one on FoxPassport, then come back.'**
+  /// **'You have no saved places yet. Add one: only its name and city are shown.'**
   String get mrNoPlaces;
 
   /// No description provided for @mrPlacesFailed.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t load your places. Pull to try again.'**
+  /// **'We couldn\'t load your places.'**
   String get mrPlacesFailed;
+
+  /// No description provided for @placeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a place'**
+  String get placeAdd;
+
+  /// No description provided for @placeAddressPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'A home, a garden or a hall you can use. Others see only its name and city.'**
+  String get placeAddressPrivate;
+
+  /// No description provided for @placeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name'**
+  String get placeName;
+
+  /// No description provided for @placeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Street address'**
+  String get placeAddress;
+
+  /// No description provided for @placeProvince.
+  ///
+  /// In en, this message translates to:
+  /// **'Province'**
+  String get placeProvince;
+
+  /// No description provided for @placeCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City or town'**
+  String get placeCity;
+
+  /// No description provided for @placeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get placeNotes;
+
+  /// No description provided for @placeUseMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin it where I am now'**
+  String get placeUseMyLocation;
+
+  /// No description provided for @placePinFromDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned where you are'**
+  String get placePinFromDevice;
+
+  /// No description provided for @placeLocateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t use your location. We\'ll find the address on the map instead.'**
+  String get placeLocateFailed;
+
+  /// No description provided for @placeProvincesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the provinces.'**
+  String get placeProvincesFailed;
+
+  /// No description provided for @placeCitiesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the cities.'**
+  String get placeCitiesFailed;
+
+  /// No description provided for @placeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the name, street address, province and city.'**
+  String get placeRequired;
+
+  /// No description provided for @placeNoPin.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find this address on the map. Check it, or pin it where you are.'**
+  String get placeNoPin;
+
+  /// No description provided for @placeSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save place'**
+  String get placeSave;
+
+  /// No description provided for @placeSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save this place. Try again.'**
+  String get placeSaveFailed;
+
+  /// No description provided for @myPlacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My places'**
+  String get myPlacesTitle;
+
+  /// No description provided for @myPlacesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no places yet'**
+  String get myPlacesEmpty;
 
   /// No description provided for @mrNotEventFoxer.
   ///
@@ -15490,6 +15652,36 @@ abstract class AppLocalizations {
   /// **'Coming'**
   String get guestsComing;
 
+  /// No description provided for @guestsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get guestsWaiting;
+
+  /// No description provided for @guestsSendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get guestsSendAgain;
+
+  /// No description provided for @guestsSendAgainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the invitation to {name} again'**
+  String guestsSendAgainLabel(String name);
+
+  /// No description provided for @guestsSentAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent again to {name}'**
+  String guestsSentAgain(String name);
+
+  /// No description provided for @guestsSendAgainFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it again. Try again.'**
+  String get guestsSendAgainFailed;
+
   /// No description provided for @guestsNotComing.
   ///
   /// In en, this message translates to:
@@ -16557,6 +16749,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Book it as private or ask again by {when}, or the booking is cancelled.'**
   String agreementDecideBy(String when);
+
+  /// No description provided for @invitationInvitedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} invited you'**
+  String invitationInvitedBy(String host);
+
+  /// No description provided for @invitationTagGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going · FoxPassport'**
+  String get invitationTagGoing;
+
+  /// No description provided for @invitationTagAdmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Admit one · FoxPassport'**
+  String get invitationTagAdmit;
+
+  /// No description provided for @invitationInvitedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re invited'**
+  String get invitationInvitedYou;
+
+  /// No description provided for @invitationGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m going'**
+  String get invitationGoing;
+
+  /// No description provided for @invitationDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t make it'**
+  String get invitationDecline;
+
+  /// No description provided for @invitationAddressAfterYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact address once you say yes'**
+  String get invitationAddressAfterYes;
+
+  /// No description provided for @invitationDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get invitationDate;
+
+  /// No description provided for @invitationTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get invitationTime;
+
+  /// No description provided for @invitationWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get invitationWhere;
+
+  /// No description provided for @invitationOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get invitationOpenMaps;
+
+  /// No description provided for @invitationYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get invitationYoureGoing;
+
+  /// No description provided for @invitationYoureGoingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let {host} know you\'re coming.'**
+  String invitationYoureGoingBody(String host);
+
+  /// No description provided for @invitationNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'We let {host} know'**
+  String invitationNotGoing(String host);
+
+  /// No description provided for @invitationNotGoingTheHost.
+  ///
+  /// In en, this message translates to:
+  /// **'We let the host know'**
+  String get invitationNotGoingTheHost;
+
+  /// No description provided for @invitationChangedMind.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed your mind?'**
+  String get invitationChangedMind;
+
+  /// No description provided for @invitationChangeToGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m going after all'**
+  String get invitationChangeToGoing;
+
+  /// No description provided for @invitationChangeToNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I can\'t make it after all'**
+  String get invitationChangeToNotGoing;
+
+  /// No description provided for @invitationStampGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going'**
+  String get invitationStampGoing;
+
+  /// No description provided for @invitationStampNotGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not going'**
+  String get invitationStampNotGoing;
+
+  /// No description provided for @invitationStampEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get invitationStampEntry;
+
+  /// No description provided for @invitationStampDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get invitationStampDeclined;
+
+  /// No description provided for @invitationNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation link doesn\'t work any more. Ask the host to send it again.'**
+  String get invitationNotFound;
+
+  /// No description provided for @invitationStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This event has already started.'**
+  String get invitationStarted;
+
+  /// No description provided for @invitationCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This event was cancelled.'**
+  String get invitationCancelled;
+
+  /// No description provided for @invitationSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send your answer. Try again.'**
+  String get invitationSendFailed;
+
+  /// No description provided for @invitationSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with {email} to get your pass'**
+  String invitationSignUp(String email);
+
+  /// No description provided for @invitationSignUpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your free account'**
+  String get invitationSignUpButton;
+
+  /// No description provided for @invitationPassReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass is in FoxPassport'**
+  String get invitationPassReady;
 }
 
 class _AppLocalizationsDelegate

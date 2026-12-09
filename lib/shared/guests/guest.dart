@@ -23,6 +23,7 @@ class Guest extends Equatable {
     this.answer = GuestAnswer.pending,
     this.checkedIn = false,
     this.joinedAt,
+    this.invitedAt,
     this.askedToStay = false,
     this.stays,
   });
@@ -37,6 +38,7 @@ class Guest extends Equatable {
       answer: GuestAnswer.parse(json['inviteStatus']),
       checkedIn: json['checkedIn'] == true,
       joinedAt: DateTime.tryParse('${json['joinedAt']}')?.toLocal(),
+      invitedAt: DateTime.tryParse('${json['invitedAt']}')?.toLocal(),
       askedToStay: json['askedToStayAt'] != null,
       stays: json['staysAfterPrivate'] is bool
           ? json['staysAfterPrivate'] as bool
@@ -55,6 +57,9 @@ class Guest extends Equatable {
   /// citizen who booked added.
   final DateTime? joinedAt;
 
+  /// When their invitation was sent (api#569); null until the list is closed.
+  final DateTime? invitedAt;
+
   /// Asked whether they still go after the event turned private (api#577).
   final bool askedToStay;
 
@@ -62,6 +67,10 @@ class Guest extends Equatable {
   final bool? stays;
 
   bool get joined => joinedAt != null;
+
+  /// Their invitation went out and they haven't answered: the booker can send
+  /// it again (mobile#569).
+  bool get awaitsAnswer => invitedAt != null && answer == GuestAnswer.pending;
 
   String get name => '$firstName $lastName'.trim();
 
@@ -92,6 +101,7 @@ class Guest extends Equatable {
         answer,
         checkedIn,
         joinedAt,
+        invitedAt,
         askedToStay,
         stays,
       ];
