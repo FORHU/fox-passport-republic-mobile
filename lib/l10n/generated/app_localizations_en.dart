@@ -3112,58 +3112,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingStatusArchived => 'Archived';
 
   @override
+  String get myQrTitle => 'My QR';
+
+  @override
+  String get myQrHint =>
+      'Show this at the door to be checked in. Anyone who scans it with their camera sees only your name and photo.';
+
+  @override
+  String get myQrReplace => 'Replace my QR';
+
+  @override
+  String get myQrReplaceTitle => 'Replace your QR?';
+
+  @override
+  String get myQrReplaceBody =>
+      'Your current QR stops working at once, and anyone who saved it can no longer use it.';
+
+  @override
+  String get myQrKeep => 'Keep it';
+
+  @override
+  String get myQrReplaceConfirm => 'Replace';
+
+  @override
+  String get myQrReplaced => 'Your QR was replaced.';
+
+  @override
+  String get myQrReplaceFailed =>
+      'We couldn\'t replace your QR. Your current one still works.';
+
+  @override
   String get checkInTitle => 'Check-in';
 
   @override
   String get checkInIntro =>
-      'Scan the QR on a guest\'s ticket, or type the code printed under it.';
+      'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.';
 
   @override
-  String get checkInScan => 'Scan ticket';
+  String get checkInScan => 'Scan a guest';
 
   @override
-  String get checkInScanTitle => 'Scan a ticket';
+  String get checkInScanTitle => 'Scan a guest\'s QR';
 
   @override
-  String get checkInScanHint => 'Point the camera at the QR on the ticket.';
+  String get checkInScanHint =>
+      'Point the camera at the QR in their Fox Passport app.';
 
   @override
   String get checkInTorch => 'Light';
 
   @override
   String get checkInCameraDenied =>
-      'Camera access is off. Allow it in your phone\'s settings, or type the code instead.';
+      'Camera access is off. Allow it in your phone\'s settings.';
 
   @override
-  String get checkInCameraFailed =>
-      'The camera isn\'t available. Type the code instead.';
+  String get checkInCameraFailed => 'The camera isn\'t available right now.';
 
   @override
-  String get checkInTypeInstead => 'Type the code';
+  String get checkInFailed => 'We couldn\'t check that person in. Try again.';
 
   @override
-  String get checkInCodeLabel => 'Ticket code';
+  String get checkInClose => 'Close';
 
   @override
-  String get checkInAction => 'Check in guest';
+  String get doorTeamTitle => 'Who runs the door';
 
   @override
-  String get checkInDone => 'Guest checked in.';
+  String get doorTeamHint => 'Only these people check guests in.';
 
   @override
-  String get checkInFailed =>
-      'We couldn\'t check that guest in. Check the code and try again.';
+  String get doorRoleOwner => 'Host';
 
   @override
-  String get doorGuestScan => 'Scan a guest\'s ticket';
+  String get doorRoleOrganizer => 'Organizer';
 
   @override
-  String get doorGuestCodeLabel => 'Guest\'s ticket code';
+  String get doorRoleHelper => 'Door helper';
 
   @override
-  String doorGuestCheckedIn(String name) {
+  String get doorRoleVenue => 'Venue staff';
+
+  @override
+  String get checkInNotPersonal =>
+      'That isn\'t a Fox Passport QR. Ask them to open My QR.';
+
+  @override
+  String checkInDoneNamed(String name) {
     return '$name is checked in.';
   }
+
+  @override
+  String checkInDoneAt(String name, String event) {
+    return '$name is checked in at $event.';
+  }
+
+  @override
+  String get checkInChooseTitle => 'Which event?';
+
+  @override
+  String checkInChooseBody(String name) {
+    return '$name is on more than one event right now.';
+  }
+
+  @override
+  String checkInDeclinedTitle(String name) {
+    return '$name said no to this invitation';
+  }
+
+  @override
+  String get checkInDeclinedBody =>
+      'Ask if they have changed their mind. If they say yes, the invitation is accepted and they are checked in.';
+
+  @override
+  String get checkInDeclinedNotNow => 'Not now';
+
+  @override
+  String get checkInDeclinedYes => 'Yes, check them in';
 
   @override
   String get blockedTitle => 'Blocked users';

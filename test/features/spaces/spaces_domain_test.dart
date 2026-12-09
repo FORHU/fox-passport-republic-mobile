@@ -208,22 +208,76 @@ void main() {
     });
   });
 
-  group('CheckInResult', () {
-    test('reads the message and whether a payout went out', () {
-      final r = CheckInResult.fromJson(const {
-        'data': {'message': 'Checked in', 'payoutTriggered': true},
+  group('DoorScanResult', () {
+    test('reads a person who is in', () {
+      final r = DoorScanResult.fromJson(const {
+        'data': {
+          'status': 'checked_in',
+          'person': {'name': 'Ada Reyes', 'photo': 'p.png'},
+          'event': {'id': 'e1', 'name': 'Launch'},
+          'bookingId': 'b1',
+          'role': 'guest',
+        },
       });
 
-      expect(r.message, 'Checked in');
-      expect(r.payoutTriggered, isTrue);
+      expect(
+        r,
+        const DoorCheckedIn(
+          name: 'Ada Reyes',
+          photo: 'p.png',
+          eventName: 'Launch',
+          bookingId: 'b1',
+        ),
+      );
     });
 
-    test('copes with an empty answer', () {
-      expect(CheckInResult.fromJson(null).message, isNull);
+    test('reads a guest who declined, with the event to send back', () {
+      final r = DoorScanResult.fromJson(const {
+        'data': {
+          'status': 'declined',
+          'person': {'name': 'Jo'},
+          'event': {'id': 'e1', 'name': 'Launch'},
+        },
+      });
+
       expect(
-        CheckInResult.fromJson(const {'data': <String, Object>{}})
-            .payoutTriggered,
-        isFalse,
+        r,
+        const DoorDeclined(name: 'Jo', eventId: 'e1', eventName: 'Launch'),
+      );
+    });
+
+    test('reads the events to pick from', () {
+      final r = DoorScanResult.fromJson(const {
+        'data': {
+          'status': 'choose',
+          'person': {'name': 'Jo'},
+          'choices': [
+            {'eventId': 'e1', 'eventName': 'Launch'},
+            {'eventId': 'e2', 'eventName': 'Party'},
+            {'eventName': 'No id, skipped'},
+          ],
+        },
+      });
+
+      expect(
+        r,
+        const DoorChoose(
+          name: 'Jo',
+          choices: [
+            DoorEventChoice(eventId: 'e1', eventName: 'Launch'),
+            DoorEventChoice(eventId: 'e2', eventName: 'Party'),
+          ],
+        ),
+      );
+    });
+
+    test('refuses a reply it does not understand', () {
+      expect(() => DoorScanResult.fromJson(null), throwsFormatException);
+      expect(
+        () => DoorScanResult.fromJson(const {
+          'data': {'status': 'mystery'},
+        }),
+        throwsFormatException,
       );
     });
   });
@@ -438,20 +492,31 @@ void main() {
       verifyNever(() => api.get(any(), query: any(named: 'query')));
     });
 
-    test('check-in sends the trimmed ticket code', () async {
+    test('check-in sends the personal code, and the follow-up answers',
+        () async {
       when(() => api.patch(any(), any())).thenAnswer(
         (_) async => {
-          'data': {'message': 'Checked in'},
+          'data': {
+            'status': 'checked_in',
+            'person': {'name': 'Ada'},
+          },
         },
       );
 
-      final result = await repo.checkIn('  FX-123  ');
+      final result = await repo.checkInPerson('c' * 32);
+      await repo.checkInPerson('c' * 32, eventId: 'e1', changeAnswer: true);
 
-      expect(result.message, 'Checked in');
+      expect(result, isA<DoorCheckedIn>());
       verify(
         () => api.patch(
-          ApiEndpoints.bookingCheckIn,
-          {'ticketCode': 'FX-123'},
+          ApiEndpoints.bookingCheckInPerson,
+          {'personalCode': 'c' * 32},
+        ),
+      ).called(1);
+      verify(
+        () => api.patch(
+          ApiEndpoints.bookingCheckInPerson,
+          {'personalCode': 'c' * 32, 'eventId': 'e1', 'changeAnswer': true},
         ),
       ).called(1);
     });

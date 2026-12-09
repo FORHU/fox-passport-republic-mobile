@@ -8,6 +8,7 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/invitation/data/invitation_repository.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -172,6 +173,10 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
           const SizedBox(height: 20),
           _Ticket(invitation: invitation),
           const SizedBox(height: 20),
+          if (invitation.doorTeam.isNotEmpty) ...[
+            DoorTeamSection(team: invitation.doorTeam),
+            const SizedBox(height: 20),
+          ],
           if (!answered) ...[
             PrimaryButton(
               label: l10n.invitationGoing,

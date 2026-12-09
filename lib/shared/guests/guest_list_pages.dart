@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/guests/add_guest_sheet.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/guests/public_people_section.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
-import 'package:flutter_template/shared/widgets/app_input.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -206,6 +205,7 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                     notice: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        DoorTeamSection(team: list.doorTeam),
                         PublicPeopleSection(
                           bookingId: widget.bookingId,
                           joined: joined,
@@ -245,135 +245,6 @@ class _OwnGuestList extends StatelessWidget {
             if (g.joined) g,
         ],
       );
-}
-
-/// Opens the camera and gives back the code it read, or null.
-typedef GuestCodeScanner = Future<String?> Function(BuildContext context);
-
-/// A booking's guest list at the door (mobile#565): who is on it once it is
-/// closed, and checking each guest in by the code on their own ticket. The
-/// server decides who may see it and check guests in.
-class DoorGuestListPage extends ConsumerStatefulWidget {
-  const DoorGuestListPage({
-    required this.bookingId,
-    required this.scan,
-    super.key,
-  });
-
-  final String bookingId;
-  final GuestCodeScanner scan;
-
-  @override
-  ConsumerState<DoorGuestListPage> createState() => _DoorGuestListPageState();
-}
-
-class _DoorGuestListPageState extends ConsumerState<DoorGuestListPage> {
-  final _form = GlobalKey<FormState>();
-  final _code = TextEditingController();
-  bool _checking = false;
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _checkIn() async {
-    if (_checking || !(_form.currentState?.validate() ?? false)) return;
-    final l10n = context.l10n;
-    setState(() => _checking = true);
-    final result = await ref
-        .read(bookingGuestsProvider(widget.bookingId).notifier)
-        .checkIn(_code.text);
-    if (!mounted) return;
-    setState(() => _checking = false);
-    final message = switch (result) {
-      (:final String error, name: _) =>
-        error.isEmpty ? l10n.checkInFailed : error,
-      (error: null, :final String name) => l10n.doorGuestCheckedIn(name),
-      _ => l10n.checkInDone,
-    };
-    if (result.error == null) _code.clear();
-    showTopToast(context, message);
-  }
-
-  /// Opens the camera; a code it reads is checked in straight away.
-  Future<void> _scan() async {
-    if (_checking) return;
-    final code = await widget.scan(context);
-    if (code == null || !mounted) return;
-    _code.text = code;
-    await _checkIn();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final provider = bookingGuestsProvider(widget.bookingId);
-    final async = ref.watch(provider);
-    final list = async.value;
-
-    return _GuestListScaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: list != null
-                ? _HostGuestList(list: list)
-                : async.hasError
-                    ? AppStateView(
-                        kind: AppStateKind.error,
-                        title: l10n.guestsLoadFailed,
-                        message: switch (async.error) {
-                          final AppException e => e.message,
-                          _ => null,
-                        },
-                        actionLabel: l10n.retry,
-                        onAction: () => ref.invalidate(provider),
-                      )
-                    : const Center(
-                        child:
-                            CircularProgressIndicator(color: AppColors.accent),
-                      ),
-          ),
-          Form(
-            key: _form,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SecondaryButton(
-                    label: l10n.doorGuestScan,
-                    icon: Icons.qr_code_scanner_rounded,
-                    onPressed: _checking ? null : _scan,
-                  ),
-                  const SizedBox(height: 12),
-                  AppInput(
-                    label: l10n.doorGuestCodeLabel,
-                    controller: _code,
-                    prefixIcon: Icons.confirmation_number_outlined,
-                    validator: (v) => (v ?? '').trim().isEmpty
-                        ? l10n.doorGuestCodeLabel
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  PrimaryButton(
-                    label: l10n.checkInAction,
-                    icon: Icons.check_circle_outline_rounded,
-                    isLoading: _checking,
-                    onPressed: _checking ? null : _checkIn,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _GuestListScaffold extends StatelessWidget {
