@@ -1,98 +1,100 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens — colours. Source of truth: `docs/mobile-design.md` §2.
+/// Legacy colour tokens, re-pointed to the "Night out" light palette
+/// (`HANDOFF.md` §0.4).
 ///
-/// The app is dark only and mirrors the web app's `globals.css`. Lime is for
-/// one primary action per screen, the active tab and small uppercase labels;
-/// everything else is white or grey on dark. No gradients, glows or blobs.
-///
-/// Use the flat tokens (`AppColors.canvas`, `AppColors.accent`, …) in new
-/// code. The `ink` / `ui` / `text` / `status` / `brand` groups are the older
-/// names, kept so existing widgets pick up the dark palette without edits.
+/// The source of truth is now `FoxColors` (`fox_colors.dart`), read with
+/// `context.fox`. These constants keep their old names so screens that have
+/// not been redesigned yet render legibly in the light app without edits.
+/// Do not add new call sites; redesigned code uses `context.fox` only.
+/// Remove this class once nothing uses it.
 class AppColors {
   AppColors._();
 
   // ── Surfaces ────────────────────────────────────────────────────────────
 
-  /// App background.
-  static const canvas = Color(0xFF02040A);
+  /// App background (`ground`).
+  static const canvas = Color(0xFFF7F6FF);
 
-  /// Cards, inputs, bottom bar.
-  static const surface = Color(0xFF0F111A);
+  /// Cards, inputs, bottom bar (`surface`).
+  static const surface = Color(0xFFFFFFFF);
 
-  /// Nested surfaces, image placeholders, sheets.
-  static const surfaceRaised = Color(0xFF1A1A24);
+  /// Nested surfaces, image placeholders, neutral chips (`chip`).
+  static const surfaceRaised = Color(0xFFEEEDF5);
 
-  /// Hairline on cards and inputs (white at 10% on canvas).
-  static const border = Color(0xFF20232E);
+  /// Hairline on cards and inputs (`line`).
+  static const border = Color(0xFFE6E3F5);
 
-  /// Outlined buttons, chips.
-  static const borderStrong = Color(0xFF2A2D3A);
+  /// Outlined buttons, chips (`lineStrong`).
+  static const borderStrong = Color(0xFFD5D2EA);
 
-  /// The edge of a text field: 3.8:1 against the surface it sits on, so a field
-  /// can be told from the page (the hairline [border] is about 1.2:1).
-  static const inputBorder = Color(0xFF6B7080);
+  /// The edge of a text field: 3:1 or better against the field and the page,
+  /// so a field can be told from the page (`inputBorder`).
+  static const inputBorder = Color(0xFF8C88A6);
 
-  // ── Accent (lime) ───────────────────────────────────────────────────────
+  // ── Accent (coral) ──────────────────────────────────────────────────────
 
-  /// Primary button, active tab, key labels.
-  static const accent = Color(0xFFCCFF00);
-  static const accentPressed = Color(0xFFB8E600);
+  /// Primary button, active tab, links (`primaryStrong`).
+  static const accent = Color(0xFFD1323F);
+  static const accentPressed = Color(0xFFB82935);
 
   // ── Passport stamp ──────────────────────────────────────────────────────
 
   /// The ink of the FoxPassport stamp (mobile#572), as in its design file.
   static const stampInk = Color(0xFFD6246E);
 
-  /// Text and icons on lime. Never white.
-  static const onAccent = Color(0xFF1A2000);
+  /// Text and icons on [accent] (`onPrimary`).
+  static const onAccent = Color(0xFFFFFFFF);
 
-  /// Lime-tinted tiles and highlighted card borders.
-  static const accentTintBg = Color(0xFF1A2000);
-  static const accentTintBorder = Color(0xFF55660A);
+  /// Coral-tinted tiles and highlighted card borders (`primarySoft`).
+  static const accentTintBg = Color(0xFFFFECEC);
+  static const accentTintBorder = Color(0xFFF7C9CC);
 
   // ── Text ────────────────────────────────────────────────────────────────
 
-  static const textPrimary = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFFA9ADBA);
+  /// Main text (`ink`). Never on photos or video: use `context.fox.onMedia`.
+  static const textPrimary = Color(0xFF1B1740);
 
-  /// Placeholders, captions, inactive icons.
-  static const textMuted = Color(0xFF8B90A0);
+  /// Secondary text (`muted`).
+  static const textSecondary = Color(0xFF5E5A7A);
 
-  /// The "or" in dividers, disabled.
-  static const textFaint = Color(0xFF5A5F70);
+  /// Placeholders, captions, inactive icons (`muted`).
+  static const textMuted = Color(0xFF5E5A7A);
+
+  /// The "or" in dividers, disabled (`faint`).
+  static const textFaint = Color(0xFF8C88A6);
 
   // ── Status ──────────────────────────────────────────────────────────────
 
-  static const error = Color(0xFFF87171);
-  static const success = Color(0xFF4ADE80);
-  static const warning = Color(0xFFFBBF24);
+  static const error = Color(0xFFB42318);
+  static const success = Color(0xFF137A4A);
+  static const warning = Color(0xFFB54708);
 
-  // ── Foxer role colours (chips and role labels only, never buttons) ──────
+  // ── Foxer role colours: the text colour of each role chip (§0.3) ────────
 
-  static const roleEvent = Color(0xFFCCFF00);
-  static const roleVenue = Color(0xFFA78BFA);
-  static const roleProvider = Color(0xFFA9AFBB);
-  static const roleGear = Color(0xFFF97316);
-  static const roleTalent = Color(0xFF00D2FF);
-  static const rolePerformer = Color(0xFFF59E0B);
+  static const roleEvent = Color(0xFFA8222D);
+  static const roleVenue = Color(0xFF1F4FBF);
+  static const roleProvider = Color(0xFF137A4A);
+  static const roleGear = Color(0xFFB54708);
+  static const roleTalent = Color(0xFF0E6F86);
+  static const rolePerformer = Color(0xFF7A5600);
 
   /// The "Foxer" label on Foxer cards.
-  static const roleLabel = Color(0xFFFF00AA);
+  static const roleLabel = Color(0xFFA8222D);
 
-  /// Organizer and Investor role labels.
-  static const roleOrganizer = Color(0xFFE879F9);
-  static const roleInvestor = Color(0xFF10B981);
+  /// Organizer (Coordinator) and Investor (Partner) role labels.
+  static const roleOrganizer = Color(0xFF5B47C9);
+  static const roleInvestor = Color(0xFF7A5600);
 
   // ── Light surfaces ──────────────────────────────────────────────────────
-  // The few places that are white on the dark app: a QR
-  // code (scanners need contrast), and the selected filter pill.
+  // White tiles that must stay white whatever the theme: a QR code (scanners
+  // need contrast).
 
-  /// A white tile or button on the dark canvas.
+  /// A white tile or button.
   static const lightSurface = Color(0xFFFFFFFF);
 
-  /// Text and icons on [lightSurface].
-  static const onLightSurface = Color(0xFF000000);
+  /// Text and icons on [lightSurface] (`ink`).
+  static const onLightSurface = Color(0xFF1B1740);
 
   // ── Effects ─────────────────────────────────────────────────────────────
 
@@ -100,27 +102,27 @@ class AppColors {
   static const clear = Color(0x00000000);
 
   /// The canvas, fully clear: the start of a fade into [canvas].
-  static const canvasClear = Color(0x0002040A);
+  static const canvasClear = Color(0x00F7F6FF);
 
-  /// Behind a sheet or over a photo.
-  static const scrim = Color(0x66000000);
+  /// Behind a sheet or over a photo (`scrim`, #110E2B at 55%).
+  static const scrim = Color(0x8C110E2B);
 
-  /// A floating control's shadow.
-  static const shadow = Color(0x8A000000);
+  /// A floating control's shadow (#1B1740 at 18%).
+  static const shadow = Color(0x2E1B1740);
 
-  // ── Accent palette (onboarding intents) ─────────────────────────────────
+  // ── Accent palette (onboarding intents, illustrations only) ─────────────
   static const violet = Color(0xFF7C3AED);
   static const pink = Color(0xFFEC4899);
   static const rose = Color(0xFFDB2777);
   static const orange = Color(0xFFFB923C);
   static const peach = Color(0xFFFDBA74);
 
-  // ── Rank rarity: the badge frame and the rank name ──────────────────────
-  static const rarityCommon = Color(0xFFA9ADBA);
-  static const rarityUncommon = Color(0xFF4ADE80);
-  static const rarityRare = Color(0xFF00D2FF);
-  static const rarityEpic = Color(0xFFE879F9);
-  static const rarityLegendary = Color(0xFFCCFF00);
+  // ── Badge rarity: the text colour of each rarity chip (§0.3) ────────────
+  static const rarityCommon = Color(0xFF5E5A7A);
+  static const rarityUncommon = Color(0xFF137A4A);
+  static const rarityRare = Color(0xFF1F4FBF);
+  static const rarityEpic = Color(0xFFA8222D);
+  static const rarityLegendary = Color(0xFF7A5600);
 
   // ── Legacy groups (same values, older names) ────────────────────────────
 
@@ -139,7 +141,7 @@ class _Brand {
   Color get secondary => AppColors.textSecondary;
 }
 
-/// The old "ink" accent, now the lime accent.
+/// The old "ink" accent, now the coral accent.
 class _Ink {
   const _Ink();
 
@@ -157,7 +159,7 @@ class _UI {
   Color get surfaceMuted => AppColors.surfaceRaised;
   Color get borderHairline => AppColors.border;
 
-  // Older dark-surface names — the whole app is dark now.
+  // Older dark-surface names, now mapped to the light palette.
   Color get surfaceDark => AppColors.surface;
   Color get backgroundDark => AppColors.canvas;
   Color get surfaceElevatedDark => AppColors.surfaceRaised;
@@ -171,7 +173,7 @@ class _Text {
   Color get secondary => AppColors.textSecondary;
   Color get tertiary => AppColors.textMuted;
 
-  /// Text on the accent fill — `onAccent`, never white.
+  /// Text on the accent fill: `onAccent`.
   Color get onInk => AppColors.onAccent;
 
   Color get primaryDark => AppColors.textPrimary;

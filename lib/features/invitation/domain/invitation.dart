@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_template/shared/door_team/door_team.dart';
 
 /// A guest's answer to an invitation.
 enum InvitationStatus { pending, accepted, declined }
@@ -35,6 +36,7 @@ class Invitation extends Equatable {
     this.guestFirstName,
     this.address,
     this.inviteEmail,
+    this.doorTeam = const [],
   });
 
   /// Reads the API's invitation (`data` of `GET /invitations/:token`).
@@ -66,6 +68,7 @@ class Invitation extends Equatable {
       guestFirstName: text(json['guestFirstName']),
       address: text(json['address']),
       inviteEmail: text(json['inviteEmail']),
+      doorTeam: parseDoorTeam(json['doorTeam']),
     );
   }
 
@@ -89,6 +92,9 @@ class Invitation extends Equatable {
   /// The email to sign up with, masked, while no account holds it.
   final String? inviteEmail;
 
+  /// Who runs the door, so the guest knows who may check them in.
+  final List<DoorTeamMember> doorTeam;
+
   @override
   List<Object?> get props => [
         eventName,
@@ -104,5 +110,6 @@ class Invitation extends Equatable {
         guestFirstName,
         address,
         inviteEmail,
+        doorTeam,
       ];
 }

@@ -626,10 +626,10 @@ class _DetailEditor extends ConsumerWidget {
                           minimumSize: const Size(28, 28),
                           padding: EdgeInsets.zero,
                         ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           size: 16,
-                          color: AppColors.textPrimary,
+                          color: context.fox.onMedia,
                         ),
                       ),
                     ),

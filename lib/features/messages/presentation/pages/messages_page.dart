@@ -9,8 +9,8 @@ import 'package:flutter_template/features/messages/domain/entities/conversation.
 import 'package:flutter_template/features/messages/presentation/widgets/new_chat_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
-import 'package:flutter_template/shared/widgets/network_image_box.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +18,7 @@ import 'package:intl/intl.dart';
 
 enum _ConversationFilter { all, bookings, groups, requests }
 
+/// The inbox (HANDOFF Phase 7, board `FlowMessages`).
 class MessagesPage extends ConsumerStatefulWidget {
   const MessagesPage({this.showBack = false, super.key});
 
@@ -44,25 +45,33 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final conversations = ref.watch(conversationsProvider);
+    final requestCount = conversations.asData?.value
+            .where((item) => item.isIncomingRequest)
+            .length ??
+        0;
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
               child: Row(
                 children: [
-                  if (widget.showBack)
-                    IconButton(
+                  if (widget.showBack) ...[
+                    FoxIconButton(
+                      icon: Icons.arrow_back_rounded,
                       tooltip:
                           MaterialLocalizations.of(context).backButtonTooltip,
                       onPressed: () => context.pop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      size: 40,
                     ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: _searching
                         ? TextField(
@@ -70,12 +79,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
                             autofocus: true,
                             onChanged: (value) =>
                                 setState(() => _query = value.trim()),
-                            style: AppTypography.body(),
+                            style: AppTypography.body(color: fox.ink),
                             decoration: InputDecoration(
                               hintText: l10n.messageSearchHint,
-                              hintStyle: AppTypography.body(
-                                color: AppColors.textMuted,
-                              ),
+                              hintStyle: AppTypography.body(color: fox.muted),
                               filled: false,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -84,10 +91,15 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
                           )
                         : Text(
                             l10n.messages,
-                            style: AppTypography.display(size: 22),
+                            style: AppTypography.display(
+                              size: 26,
+                              color: fox.ink,
+                            ),
                           ),
                   ),
-                  IconButton(
+                  FoxIconButton(
+                    icon:
+                        _searching ? Icons.close_rounded : Icons.search_rounded,
                     tooltip: l10n.messageSearchHint,
                     onPressed: () => setState(() {
                       _searching = !_searching;
@@ -96,39 +108,33 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
                         _query = '';
                       }
                     }),
-                    icon: const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.textPrimary,
-                    ),
+                    size: 40,
                   ),
-                  IconButton(
+                  const SizedBox(width: 8),
+                  FoxIconButton(
+                    icon: Icons.edit_outlined,
                     tooltip: l10n.messageNew,
                     onPressed: _newChat,
-                    icon: const Icon(
-                      Icons.edit_square,
-                      color: AppColors.textPrimary,
-                    ),
+                    variant: FoxIconButtonVariant.filledPrimary,
+                    size: 40,
                   ),
                 ],
               ),
             ),
-            SizedBox(
-              height: 42,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
                 children: [
                   for (final filter in _ConversationFilter.values)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: _FilterChip(
+                      child: FoxChip(
                         selected: _filter == filter,
                         label: _filterLabel(l10n, filter),
-                        count: filter == _ConversationFilter.requests
-                            ? conversations.asData?.value
-                                    .where((item) => item.isIncomingRequest)
-                                    .length ??
-                                0
+                        count: filter == _ConversationFilter.requests &&
+                                requestCount > 0
+                            ? requestCount
                             : null,
                         onTap: () => setState(() => _filter = filter),
                       ),
@@ -136,61 +142,17 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Expanded(
               child: conversations.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
+                loading: () => Center(
+                  child: CircularProgressIndicator(color: fox.primaryStrong),
                 ),
                 error: (_, __) => _LoadError(
                   message: l10n.messagesLoadFailed,
                   onRetry: () => ref.invalidate(conversationsProvider),
                 ),
-                data: (items) {
-                  final visible = items.where(_matches).toList(growable: false);
-                  if (visible.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Text(
-                          items.isEmpty
-                              ? l10n.messagesEmpty
-                              : l10n.messageSearchHint,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.body(color: AppColors.textMuted),
-                        ),
-                      ),
-                    );
-                  }
-                  return RefreshIndicator(
-                    color: AppColors.accent,
-                    backgroundColor: AppColors.surface,
-                    onRefresh: () async {
-                      ref.invalidate(conversationsProvider);
-                      try {
-                        await ref.read(conversationsProvider.future);
-                      } on Object {
-                        // The page shows its own error state with a retry.
-                      }
-                    },
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      itemCount: visible.length,
-                      separatorBuilder: (_, __) => const Divider(
-                        color: AppColors.border,
-                        height: 1,
-                        indent: 58,
-                      ),
-                      itemBuilder: (context, index) => _ConversationTile(
-                        conversation: visible[index],
-                        onTap: () => context.push(
-                          RouteNames.chat(visible[index].id),
-                          extra: visible[index],
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                data: (items) => _list(context, items),
               ),
             ),
           ],
@@ -198,6 +160,88 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
       ),
     );
   }
+
+  Widget _list(BuildContext context, List<Conversation> items) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final visible = items.where(_matches).toList(growable: false);
+    final onAll = _filter == _ConversationFilter.all && _query.isEmpty;
+    final requests = onAll
+        ? items.where((item) => item.isIncomingRequest).toList()
+        : const <Conversation>[];
+    // On All, the requests sit in their own row at the top.
+    final chats = onAll
+        ? visible.where((item) => !item.isIncomingRequest).toList()
+        : visible;
+    final pinned = onAll
+        ? chats.where((c) => c.isPinned).toList()
+        : const <Conversation>[];
+    final rest = onAll ? chats.where((c) => !c.isPinned).toList() : chats;
+
+    final children = <Widget>[
+      if (_filter == _ConversationFilter.requests)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Text(
+            l10n.inboxRequestsNote,
+            style: AppTypography.body(size: 12.5, color: fox.muted),
+          ),
+        ),
+      if (requests.isNotEmpty)
+        _RequestsRow(
+          requests: requests,
+          onTap: () => setState(() => _filter = _ConversationFilter.requests),
+        ),
+      if (pinned.isNotEmpty) ...[
+        _eyebrow(l10n.inboxPinned),
+        for (final c in pinned) _tile(c),
+        _eyebrow(l10n.inboxAllChats),
+      ],
+      for (final c in rest) _tile(c),
+    ];
+
+    if (chats.isEmpty && requests.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Text(
+            items.isEmpty ? l10n.messagesEmpty : l10n.inboxNoResults,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(color: fox.muted),
+          ),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      color: fox.primaryStrong,
+      backgroundColor: fox.surface,
+      onRefresh: () async {
+        ref.invalidate(conversationsProvider);
+        try {
+          await ref.read(conversationsProvider.future);
+        } on Object {
+          // The page shows its own error state with a retry.
+        }
+      },
+      child: ListView(
+        padding: const EdgeInsets.only(top: 4, bottom: FoxBottomNav.overlap),
+        children: children,
+      ),
+    );
+  }
+
+  Widget _eyebrow(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: EyebrowLabel(text),
+      );
+
+  Widget _tile(Conversation conversation) => _ConversationTile(
+        conversation: conversation,
+        onTap: () => context.push(
+          RouteNames.chat(conversation.id),
+          extra: conversation,
+        ),
+      );
 
   Future<void> _newChat() async {
     final id = await showNewChatSheet(context);
@@ -230,61 +274,75 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
       };
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.selected,
-    required this.label,
-    required this.onTap,
-    this.count,
-  });
+/// "2 message requests": who wants to message you, as one row at the top of
+/// All. Tapping it shows the Requests.
+class _RequestsRow extends StatelessWidget {
+  const _RequestsRow({required this.requests, required this.onTap});
 
-  final bool selected;
-  final String label;
-  final int? count;
+  final List<Conversation> requests;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.lightSurface : AppColors.canvas,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? AppColors.lightSurface : AppColors.borderStrong,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: AppTypography.body(
-                  size: 12,
-                  color: selected ? AppColors.canvas : AppColors.textPrimary,
-                ),
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final shown = requests.take(2).toList();
+    final names = shown.map((c) => c.title).join(l10n.inboxAnd);
+    return InkWell(
+      key: const Key('inbox-requests-row'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 52,
+              height: 52,
+              child: Stack(
+                children: [
+                  for (var i = 0; i < shown.length; i++)
+                    Positioned(
+                      left: i * 14.0,
+                      top: i * 10.0,
+                      child: FoxAvatar(
+                        name: shown[i].title,
+                        imageUrl: shown[i].avatarUrl,
+                        size: 38,
+                        ring: true,
+                      ),
+                    ),
+                ],
               ),
-              if (count != null && count! > 0) ...[
-                const SizedBox(width: 5),
-                Text(
-                  '$count',
-                  style: AppTypography.display(
-                    size: 12,
-                    color: selected ? AppColors.canvas : AppColors.accent,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.inboxRequestsCount(requests.length),
+                    style: AppTypography.display(size: 15, color: fox.ink),
                   ),
-                ),
-              ],
-            ],
-          ),
+                  const SizedBox(height: 2),
+                  Text(
+                    names,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(size: 13, color: fox.muted),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: fox.faint),
+          ],
         ),
       ),
     );
   }
 }
 
+/// One conversation (HANDOFF `FlowMessages`): the avatar, then the name with
+/// its tick and inbox tag, the booking it is about, and the last message.
 class _ConversationTile extends ConsumerWidget {
   const _ConversationTile({
     required this.conversation,
@@ -297,33 +355,63 @@ class _ConversationTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final typing = ref.watch(typingProvider).contains(conversation.id);
-    final contextLabel = conversation.isInbox
-        ? conversation.inboxType == 'event'
+    final unread = conversation.unreadCount > 0;
+    final inboxTag = !conversation.isInbox
+        ? null
+        : conversation.inboxType == 'event'
             ? l10n.messageEventInbox
-            : l10n.messageVenueInbox
-        : conversation.contextLabel;
+            : l10n.messageVenueInbox;
+    // A booking chat names its booking on a line of its own.
+    final booking = conversation.isInbox ? null : conversation.contextLabel;
     final said = switch (conversation.preview) {
       LastMessageText(:final text) => text,
       LastMessagePost() => l10n.messageSentPost,
       LastMessageAttachment() => l10n.messageSentAttachment,
+      LastMessageVoice() => l10n.voiceMessage,
       LastMessageNone() => null,
     };
-    final subtitle = said == null
-        ? ''
-        : '${conversation.lastMessageIsMine ? l10n.messageYou : ''}$said';
+    final request = conversation.hasPendingRequest && said == null;
+    final (preview, previewStyle) = typing
+        ? (
+            l10n.messageTyping,
+            AppTypography.body(size: 13, color: fox.primaryText)
+                .copyWith(fontStyle: FontStyle.italic),
+          )
+        : request
+            ? (
+                l10n.messageRequestPending,
+                AppTypography.body(size: 13, color: fox.primaryStrong)
+                    .copyWith(fontWeight: FontWeight.w700),
+              )
+            : conversation.lastMessageIsMine
+                ? (
+                    '${l10n.messageYou}${said ?? ''}',
+                    AppTypography.body(size: 13, color: fox.muted),
+                  )
+                : (
+                    said ?? '',
+                    unread
+                        ? AppTypography.body(size: 13, color: fox.ink)
+                            .copyWith(fontWeight: FontWeight.w600)
+                        : AppTypography.body(size: 13, color: fox.muted),
+                  );
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            _Avatar(
-              name: conversation.title,
-              square: conversation.isInbox,
-              group: conversation.isGroup,
-              online: conversation.otherUserOnline,
+            FoxAvatar(
+              // No name draws the group icon.
+              name: conversation.isGroup && conversation.avatarUrl == null
+                  ? null
+                  : conversation.title,
               imageUrl: conversation.avatarUrl,
+              size: 52,
+              square: conversation.isInbox,
+              online: conversation.otherUserOnline,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -332,86 +420,95 @@ class _ConversationTile extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            if (conversation.isPinned) ...[
-                              const Icon(
-                                Icons.push_pin_rounded,
-                                size: 13,
-                                color: AppColors.textMuted,
-                              ),
-                              const SizedBox(width: 3),
-                            ],
-                            Flexible(
-                              child: Text(
-                                conversation.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.display(size: 14),
-                              ),
-                            ),
-                            if (conversation.otherUserVerified) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified_rounded,
-                                size: 14,
-                                color: AppColors.accent,
-                              ),
-                            ],
-                          ],
+                      if (conversation.isPinned) ...[
+                        Icon(
+                          Icons.push_pin_rounded,
+                          size: 13,
+                          color: fox.muted,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Flexible(
+                        child: Text(
+                          conversation.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              AppTypography.display(size: 15, color: fox.ink),
                         ),
                       ),
+                      if (conversation.otherUserVerified) ...[
+                        const SizedBox(width: 4),
+                        const VerifiedTick(size: 14),
+                      ],
+                      if (inboxTag != null) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: StatusChip(
+                            label: inboxTag,
+                            colors: fox.statusDraft,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 8),
+                      const Spacer(),
                       if (conversation.lastMessageAt != null)
                         Text(
                           _compactTime(context, conversation.lastMessageAt!),
-                          style: AppTypography.label(),
+                          style: unread
+                              ? AppTypography.display(
+                                  size: 12,
+                                  color: fox.primaryStrong,
+                                )
+                              : AppTypography.body(size: 12, color: fox.muted),
                         ),
                     ],
                   ),
-                  if (contextLabel != null && contextLabel.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      contextLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(
-                        size: 11,
-                        color: AppColors.textMuted,
-                      ),
+                  if (booking != null && booking.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.confirmation_number_outlined,
+                          size: 13,
+                          color: fox.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            booking,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(
+                              size: 11.5,
+                              color: fox.muted,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          typing
-                              ? l10n.messageTyping
-                              : conversation.hasPendingRequest &&
-                                      subtitle.isEmpty
-                                  ? l10n.messageRequestPending
-                                  : subtitle,
+                          preview,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.body(
-                            size: 12,
-                            color: typing
-                                ? AppColors.accent
-                                : AppColors.textSecondary,
-                          ),
+                          style: previewStyle,
                         ),
                       ),
                       if (conversation.isMuted)
-                        const Padding(
-                          padding: EdgeInsets.only(left: 5),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 5),
                           child: Icon(
                             Icons.notifications_off_outlined,
                             size: 14,
-                            color: AppColors.textMuted,
+                            color: fox.muted,
                           ),
                         ),
-                      if (conversation.unreadCount > 0) ...[
+                      if (unread) ...[
                         const SizedBox(width: 8),
                         Container(
                           constraints: const BoxConstraints(minWidth: 20),
@@ -419,16 +516,16 @@ class _ConversationTile extends ConsumerWidget {
                             horizontal: 6,
                             vertical: 2,
                           ),
-                          decoration: const BoxDecoration(
-                            color: AppColors.accent,
-                            shape: BoxShape.circle,
+                          decoration: BoxDecoration(
+                            color: fox.primaryStrong,
+                            borderRadius: AppRadius.brPill,
                           ),
                           child: Text(
                             '${conversation.unreadCount}',
                             textAlign: TextAlign.center,
                             style: AppTypography.display(
                               size: 11,
-                              color: AppColors.onAccent,
+                              color: fox.onPrimary,
                             ),
                           ),
                         ),
@@ -455,72 +552,6 @@ class _ConversationTile extends ConsumerWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({
-    required this.name,
-    required this.square,
-    required this.group,
-    required this.online,
-    this.imageUrl,
-  });
-
-  final String name;
-  final bool square;
-  final bool group;
-  final bool online;
-  final String? imageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final initials = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          // Clips the picture to the circle or rounded square.
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            border: Border.all(color: AppColors.border),
-            borderRadius: square ? AppRadius.brSm : null,
-            shape: square ? BoxShape.rectangle : BoxShape.circle,
-          ),
-          child: imageUrl != null
-              ? NetworkImageBox(url: imageUrl!, width: 44, height: 44)
-              : group
-                  ? const Icon(
-                      Icons.groups_2_outlined,
-                      color: AppColors.textMuted,
-                    )
-                  : Text(
-                      initials,
-                      style: AppTypography.display(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-        ),
-        if (online)
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: AppColors.success,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.canvas, width: 1.5),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _LoadError extends StatelessWidget {
   const _LoadError({required this.message, required this.onRetry});
 
@@ -534,7 +565,7 @@ class _LoadError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(message, style: AppTypography.body(color: AppColors.textMuted)),
+          Text(message, style: AppTypography.body(color: context.fox.muted)),
           TextButton(onPressed: onRetry, child: Text(l10n.retry)),
         ],
       ),

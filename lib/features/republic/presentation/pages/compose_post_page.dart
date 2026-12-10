@@ -556,10 +556,11 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
                         right: 2,
                         child: GestureDetector(
                           onTap: () => setState(() => _photos.removeAt(i)),
-                          child: const CircleAvatar(
+                          child: CircleAvatar(
                             radius: 11,
-                            backgroundColor: AppColors.scrim,
-                            child: Icon(Icons.close_rounded, size: 14),
+                            backgroundColor: context.fox.scrim,
+                            foregroundColor: context.fox.onMedia,
+                            child: const Icon(Icons.close_rounded, size: 14),
                           ),
                         ),
                       ),

@@ -1906,6 +1906,42 @@ abstract class AppLocalizations {
   /// **'Your conversations will show up here.'**
   String get messagesEmpty;
 
+  /// No description provided for @inboxPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get inboxPinned;
+
+  /// No description provided for @inboxAllChats.
+  ///
+  /// In en, this message translates to:
+  /// **'All chats'**
+  String get inboxAllChats;
+
+  /// No description provided for @inboxNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations match.'**
+  String get inboxNoResults;
+
+  /// No description provided for @inboxRequestsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.'**
+  String get inboxRequestsNote;
+
+  /// No description provided for @inboxRequestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message request} other{{count} message requests}}'**
+  String inboxRequestsCount(int count);
+
+  /// No description provided for @inboxAnd.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get inboxAnd;
+
   /// No description provided for @messagesLoadFailed.
   ///
   /// In en, this message translates to:
@@ -2103,6 +2139,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upcoming'**
   String get ticketsUpcoming;
+
+  /// No description provided for @bookingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get bookingsHistory;
+
+  /// No description provided for @bookingsNextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Next up'**
+  String get bookingsNextUp;
+
+  /// No description provided for @bookingsHappeningNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Happening now'**
+  String get bookingsHappeningNow;
+
+  /// No description provided for @bookingsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String bookingsDays(int count);
+
+  /// No description provided for @bookingsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String bookingsHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @bookingsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get bookingsLater;
+
+  /// No description provided for @bookingsStartsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts in {time}'**
+  String bookingsStartsIn(String time);
+
+  /// No description provided for @bookingsShowPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Show pass'**
+  String get bookingsShowPass;
+
+  /// No description provided for @bookingsYourBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking'**
+  String get bookingsYourBooking;
+
+  /// No description provided for @bookingsYourPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass'**
+  String get bookingsYourPass;
+
+  /// No description provided for @bookingsShowAtDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Admits 1. Show this at the door.} other{Admits {count}. Show this at the door.}}'**
+  String bookingsShowAtDoor(int count);
+
+  /// No description provided for @bookingsGettingThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get bookingsGettingThere;
+
+  /// No description provided for @bookingsYourGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group'**
+  String get bookingsYourGroup;
+
+  /// No description provided for @bookingsPerks.
+  ///
+  /// In en, this message translates to:
+  /// **'Perks included'**
+  String get bookingsPerks;
+
+  /// No description provided for @bookingsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage booking'**
+  String get bookingsManage;
 
   /// No description provided for @ticketsPast.
   ///
@@ -5578,6 +5704,60 @@ abstract class AppLocalizations {
   /// **'Archived'**
   String get listingStatusArchived;
 
+  /// No description provided for @myQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My QR'**
+  String get myQrTitle;
+
+  /// No description provided for @myQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this at the door to be checked in. Anyone who scans it with their camera sees only your name and photo.'**
+  String get myQrHint;
+
+  /// No description provided for @myQrReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace my QR'**
+  String get myQrReplace;
+
+  /// No description provided for @myQrReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace your QR?'**
+  String get myQrReplaceTitle;
+
+  /// No description provided for @myQrReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current QR stops working at once, and anyone who saved it can no longer use it.'**
+  String get myQrReplaceBody;
+
+  /// No description provided for @myQrKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get myQrKeep;
+
+  /// No description provided for @myQrReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get myQrReplaceConfirm;
+
+  /// No description provided for @myQrReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Your QR was replaced.'**
+  String get myQrReplaced;
+
+  /// No description provided for @myQrReplaceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t replace your QR. Your current one still works.'**
+  String get myQrReplaceFailed;
+
   /// No description provided for @checkInTitle.
   ///
   /// In en, this message translates to:
@@ -5587,25 +5767,25 @@ abstract class AppLocalizations {
   /// No description provided for @checkInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Scan the QR on a guest\'s ticket, or type the code printed under it.'**
+  /// **'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.'**
   String get checkInIntro;
 
   /// No description provided for @checkInScan.
   ///
   /// In en, this message translates to:
-  /// **'Scan ticket'**
+  /// **'Scan a guest'**
   String get checkInScan;
 
   /// No description provided for @checkInScanTitle.
   ///
   /// In en, this message translates to:
-  /// **'Scan a ticket'**
+  /// **'Scan a guest\'s QR'**
   String get checkInScanTitle;
 
   /// No description provided for @checkInScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Point the camera at the QR on the ticket.'**
+  /// **'Point the camera at the QR in their Fox Passport app.'**
   String get checkInScanHint;
 
   /// No description provided for @checkInTorch.
@@ -5617,62 +5797,116 @@ abstract class AppLocalizations {
   /// No description provided for @checkInCameraDenied.
   ///
   /// In en, this message translates to:
-  /// **'Camera access is off. Allow it in your phone\'s settings, or type the code instead.'**
+  /// **'Camera access is off. Allow it in your phone\'s settings.'**
   String get checkInCameraDenied;
 
   /// No description provided for @checkInCameraFailed.
   ///
   /// In en, this message translates to:
-  /// **'The camera isn\'t available. Type the code instead.'**
+  /// **'The camera isn\'t available right now.'**
   String get checkInCameraFailed;
-
-  /// No description provided for @checkInTypeInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Type the code'**
-  String get checkInTypeInstead;
-
-  /// No description provided for @checkInCodeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Ticket code'**
-  String get checkInCodeLabel;
-
-  /// No description provided for @checkInAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Check in guest'**
-  String get checkInAction;
-
-  /// No description provided for @checkInDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Guest checked in.'**
-  String get checkInDone;
 
   /// No description provided for @checkInFailed.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t check that guest in. Check the code and try again.'**
+  /// **'We couldn\'t check that person in. Try again.'**
   String get checkInFailed;
 
-  /// No description provided for @doorGuestScan.
+  /// No description provided for @checkInClose.
   ///
   /// In en, this message translates to:
-  /// **'Scan a guest\'s ticket'**
-  String get doorGuestScan;
+  /// **'Close'**
+  String get checkInClose;
 
-  /// No description provided for @doorGuestCodeLabel.
+  /// No description provided for @doorTeamTitle.
   ///
   /// In en, this message translates to:
-  /// **'Guest\'s ticket code'**
-  String get doorGuestCodeLabel;
+  /// **'Who runs the door'**
+  String get doorTeamTitle;
 
-  /// No description provided for @doorGuestCheckedIn.
+  /// No description provided for @doorTeamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these people check guests in.'**
+  String get doorTeamHint;
+
+  /// No description provided for @doorRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get doorRoleOwner;
+
+  /// No description provided for @doorRoleOrganizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get doorRoleOrganizer;
+
+  /// No description provided for @doorRoleHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Door helper'**
+  String get doorRoleHelper;
+
+  /// No description provided for @doorRoleVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue staff'**
+  String get doorRoleVenue;
+
+  /// No description provided for @checkInNotPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a Fox Passport QR. Ask them to open My QR.'**
+  String get checkInNotPersonal;
+
+  /// No description provided for @checkInDoneNamed.
   ///
   /// In en, this message translates to:
   /// **'{name} is checked in.'**
-  String doorGuestCheckedIn(String name);
+  String checkInDoneNamed(String name);
+
+  /// No description provided for @checkInDoneAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is checked in at {event}.'**
+  String checkInDoneAt(String name, String event);
+
+  /// No description provided for @checkInChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which event?'**
+  String get checkInChooseTitle;
+
+  /// No description provided for @checkInChooseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on more than one event right now.'**
+  String checkInChooseBody(String name);
+
+  /// No description provided for @checkInDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} said no to this invitation'**
+  String checkInDeclinedTitle(String name);
+
+  /// No description provided for @checkInDeclinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask if they have changed their mind. If they say yes, the invitation is accepted and they are checked in.'**
+  String get checkInDeclinedBody;
+
+  /// No description provided for @checkInDeclinedNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get checkInDeclinedNotNow;
+
+  /// No description provided for @checkInDeclinedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, check them in'**
+  String get checkInDeclinedYes;
 
   /// No description provided for @blockedTitle.
   ///
@@ -5847,6 +6081,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a date'**
   String get eventBook;
+
+  /// No description provided for @joinFactWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get joinFactWhen;
+
+  /// No description provided for @joinFactPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get joinFactPrice;
+
+  /// No description provided for @joinFactWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get joinFactWhere;
+
+  /// No description provided for @joinFactSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Spots'**
+  String get joinFactSpots;
+
+  /// No description provided for @joinWhenYouPick.
+  ///
+  /// In en, this message translates to:
+  /// **'You pick the date'**
+  String get joinWhenYouPick;
+
+  /// No description provided for @joinFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get joinFull;
+
+  /// No description provided for @joinImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in · {price}'**
+  String joinImIn(String price);
+
+  /// No description provided for @joinGetTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Get my ticket · {price}'**
+  String joinGetTicket(String price);
+
+  /// No description provided for @joinYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get joinYoureGoing;
+
+  /// No description provided for @joinShowAtDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Show your ticket at the door.'**
+  String get joinShowAtDoor;
 
   /// No description provided for @eventIncluded.
   ///
@@ -7072,6 +7366,54 @@ abstract class AppLocalizations {
   /// **'You have no places yet'**
   String get myPlacesEmpty;
 
+  /// No description provided for @placeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get placeDelete;
+
+  /// No description provided for @placeDeleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String placeDeleteLabel(String name);
+
+  /// No description provided for @placeDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String placeDeleteTitle(String name);
+
+  /// No description provided for @placeDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.'**
+  String get placeDeleteBody;
+
+  /// No description provided for @placeDeleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get placeDeleteKeep;
+
+  /// No description provided for @placeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was deleted, with its address.'**
+  String placeDeleted(String name);
+
+  /// No description provided for @placeArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed from your list. Its address is kept because an event, package or stamp uses it.'**
+  String placeArchived(String name);
+
+  /// No description provided for @placeDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete this place. Try again.'**
+  String get placeDeleteFailed;
+
   /// No description provided for @mrNotEventFoxer.
   ///
   /// In en, this message translates to:
@@ -7737,6 +8079,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What are you planning?'**
   String get homePlanning;
+
+  /// No description provided for @homeGridAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeGridAll;
+
+  /// No description provided for @homeGridMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get homeGridMap;
+
+  /// No description provided for @homeGridEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos yet. Check back soon.'**
+  String get homeGridEmpty;
+
+  /// No description provided for @homeGridEmptyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No {occasion} videos yet.'**
+  String homeGridEmptyIn(String occasion);
 
   /// No description provided for @homeGreeting.
   ///
@@ -8775,6 +9141,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This reel could not play.'**
   String get republicVideoFailed;
+
+  /// No description provided for @playerForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For You'**
+  String get playerForYou;
+
+  /// No description provided for @playerImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in'**
+  String get playerImIn;
+
+  /// No description provided for @playerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get playerSave;
+
+  /// No description provided for @playerUnsave.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get playerUnsave;
+
+  /// No description provided for @playerFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get playerFullScreen;
+
+  /// No description provided for @playerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playerPlay;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get playerPause;
+
+  /// No description provided for @playerSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}x'**
+  String playerSpeed(String speed);
 
   /// No description provided for @republicVideoSoundOn.
   ///
@@ -16923,6 +17337,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your pass is in FoxPassport'**
   String get invitationPassReady;
+
+  /// No description provided for @eventChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat'**
+  String get eventChatTitle;
+
+  /// No description provided for @eventChatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk with everyone who is going. Voice messages only.'**
+  String get eventChatBody;
+
+  /// No description provided for @eventChatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open group chat'**
+  String get eventChatOpen;
+
+  /// No description provided for @eventChatVoiceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only'**
+  String get eventChatVoiceOnly;
+
+  /// No description provided for @eventChatCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat closes when the event ends.'**
+  String get eventChatCloses;
+
+  /// No description provided for @voiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get voiceMessage;
+
+  /// No description provided for @republicSendNoteLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note wasn\'t sent: chats between citizens are voice only.'**
+  String get republicSendNoteLeftOut;
+
+  /// No description provided for @voicePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play voice message'**
+  String get voicePlay;
+
+  /// No description provided for @voicePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause voice message'**
+  String get voicePause;
+
+  /// No description provided for @voicePlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t play that voice message.'**
+  String get voicePlayFailed;
+
+  /// No description provided for @voiceRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get voiceRecord;
+
+  /// No description provided for @voiceTapToRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to record'**
+  String get voiceTapToRecord;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voiceRecording;
+
+  /// No description provided for @voiceSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get voiceSend;
+
+  /// No description provided for @voiceMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to record a voice message.'**
+  String get voiceMicDenied;
+
+  /// No description provided for @voiceRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record that. Try again.'**
+  String get voiceRecordFailed;
+
+  /// No description provided for @voiceSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send your voice message. Try again.'**
+  String get voiceSendFailed;
 }
 
 class _AppLocalizationsDelegate

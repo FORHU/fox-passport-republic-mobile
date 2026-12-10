@@ -977,6 +977,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesEmpty => 'Your conversations will show up here.';
 
   @override
+  String get inboxPinned => 'Pinned';
+
+  @override
+  String get inboxAllChats => 'All chats';
+
+  @override
+  String get inboxNoResults => 'No conversations match.';
+
+  @override
+  String get inboxRequestsNote =>
+      'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.';
+
+  @override
+  String inboxRequestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count message requests',
+      one: '1 message request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxAnd => ', ';
+
+  @override
   String get messagesLoadFailed => 'Couldn\'t load messages.';
 
   @override
@@ -1076,6 +1103,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketsUpcoming => 'Upcoming';
+
+  @override
+  String get bookingsHistory => 'History';
+
+  @override
+  String get bookingsNextUp => 'Next up';
+
+  @override
+  String get bookingsHappeningNow => 'Happening now';
+
+  @override
+  String bookingsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get bookingsLater => 'Later';
+
+  @override
+  String bookingsStartsIn(String time) {
+    return 'Starts in $time';
+  }
+
+  @override
+  String get bookingsShowPass => 'Show pass';
+
+  @override
+  String get bookingsYourBooking => 'Your booking';
+
+  @override
+  String get bookingsYourPass => 'Your pass';
+
+  @override
+  String bookingsShowAtDoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Admits $count. Show this at the door.',
+      one: 'Admits 1. Show this at the door.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookingsGettingThere => 'Getting there';
+
+  @override
+  String get bookingsYourGroup => 'Your group';
+
+  @override
+  String get bookingsPerks => 'Perks included';
+
+  @override
+  String get bookingsManage => 'Manage booking';
 
   @override
   String get ticketsPast => 'Past';
@@ -3112,58 +3204,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingStatusArchived => 'Archived';
 
   @override
+  String get myQrTitle => 'My QR';
+
+  @override
+  String get myQrHint =>
+      'Show this at the door to be checked in. Anyone who scans it with their camera sees only your name and photo.';
+
+  @override
+  String get myQrReplace => 'Replace my QR';
+
+  @override
+  String get myQrReplaceTitle => 'Replace your QR?';
+
+  @override
+  String get myQrReplaceBody =>
+      'Your current QR stops working at once, and anyone who saved it can no longer use it.';
+
+  @override
+  String get myQrKeep => 'Keep it';
+
+  @override
+  String get myQrReplaceConfirm => 'Replace';
+
+  @override
+  String get myQrReplaced => 'Your QR was replaced.';
+
+  @override
+  String get myQrReplaceFailed =>
+      'We couldn\'t replace your QR. Your current one still works.';
+
+  @override
   String get checkInTitle => 'Check-in';
 
   @override
   String get checkInIntro =>
-      'Scan the QR on a guest\'s ticket, or type the code printed under it.';
+      'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.';
 
   @override
-  String get checkInScan => 'Scan ticket';
+  String get checkInScan => 'Scan a guest';
 
   @override
-  String get checkInScanTitle => 'Scan a ticket';
+  String get checkInScanTitle => 'Scan a guest\'s QR';
 
   @override
-  String get checkInScanHint => 'Point the camera at the QR on the ticket.';
+  String get checkInScanHint =>
+      'Point the camera at the QR in their Fox Passport app.';
 
   @override
   String get checkInTorch => 'Light';
 
   @override
   String get checkInCameraDenied =>
-      'Camera access is off. Allow it in your phone\'s settings, or type the code instead.';
+      'Camera access is off. Allow it in your phone\'s settings.';
 
   @override
-  String get checkInCameraFailed =>
-      'The camera isn\'t available. Type the code instead.';
+  String get checkInCameraFailed => 'The camera isn\'t available right now.';
 
   @override
-  String get checkInTypeInstead => 'Type the code';
+  String get checkInFailed => 'We couldn\'t check that person in. Try again.';
 
   @override
-  String get checkInCodeLabel => 'Ticket code';
+  String get checkInClose => 'Close';
 
   @override
-  String get checkInAction => 'Check in guest';
+  String get doorTeamTitle => 'Who runs the door';
 
   @override
-  String get checkInDone => 'Guest checked in.';
+  String get doorTeamHint => 'Only these people check guests in.';
 
   @override
-  String get checkInFailed =>
-      'We couldn\'t check that guest in. Check the code and try again.';
+  String get doorRoleOwner => 'Host';
 
   @override
-  String get doorGuestScan => 'Scan a guest\'s ticket';
+  String get doorRoleOrganizer => 'Organizer';
 
   @override
-  String get doorGuestCodeLabel => 'Guest\'s ticket code';
+  String get doorRoleHelper => 'Door helper';
 
   @override
-  String doorGuestCheckedIn(String name) {
+  String get doorRoleVenue => 'Venue staff';
+
+  @override
+  String get checkInNotPersonal =>
+      'That isn\'t a Fox Passport QR. Ask them to open My QR.';
+
+  @override
+  String checkInDoneNamed(String name) {
     return '$name is checked in.';
   }
+
+  @override
+  String checkInDoneAt(String name, String event) {
+    return '$name is checked in at $event.';
+  }
+
+  @override
+  String get checkInChooseTitle => 'Which event?';
+
+  @override
+  String checkInChooseBody(String name) {
+    return '$name is on more than one event right now.';
+  }
+
+  @override
+  String checkInDeclinedTitle(String name) {
+    return '$name said no to this invitation';
+  }
+
+  @override
+  String get checkInDeclinedBody =>
+      'Ask if they have changed their mind. If they say yes, the invitation is accepted and they are checked in.';
+
+  @override
+  String get checkInDeclinedNotNow => 'Not now';
+
+  @override
+  String get checkInDeclinedYes => 'Yes, check them in';
 
   @override
   String get blockedTitle => 'Blocked users';
@@ -3263,6 +3419,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventBook => 'Choose a date';
+
+  @override
+  String get joinFactWhen => 'When';
+
+  @override
+  String get joinFactPrice => 'Price';
+
+  @override
+  String get joinFactWhere => 'Where';
+
+  @override
+  String get joinFactSpots => 'Spots';
+
+  @override
+  String get joinWhenYouPick => 'You pick the date';
+
+  @override
+  String get joinFull => 'Full';
+
+  @override
+  String joinImIn(String price) {
+    return 'I\'m in · $price';
+  }
+
+  @override
+  String joinGetTicket(String price) {
+    return 'Get my ticket · $price';
+  }
+
+  @override
+  String get joinYoureGoing => 'You\'re going';
+
+  @override
+  String get joinShowAtDoor => 'Show your ticket at the door.';
 
   @override
   String get eventIncluded => 'What\'s included';
@@ -3948,6 +4138,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myPlacesEmpty => 'You have no places yet';
 
   @override
+  String get placeDelete => 'Delete';
+
+  @override
+  String placeDeleteLabel(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String placeDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get placeDeleteBody =>
+      'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.';
+
+  @override
+  String get placeDeleteKeep => 'Keep it';
+
+  @override
+  String placeDeleted(String name) {
+    return '$name was deleted, with its address.';
+  }
+
+  @override
+  String placeArchived(String name) {
+    return '$name was removed from your list. Its address is kept because an event, package or stamp uses it.';
+  }
+
+  @override
+  String get placeDeleteFailed => 'We couldn\'t delete this place. Try again.';
+
+  @override
   String mrNotEventFoxer(String name) {
     return '$name isn\'t an Event Foxer, so they can\'t take match requests.';
   }
@@ -4312,6 +4535,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePlanning => 'What are you planning?';
+
+  @override
+  String get homeGridAll => 'All';
+
+  @override
+  String get homeGridMap => 'Map';
+
+  @override
+  String get homeGridEmpty => 'No videos yet. Check back soon.';
+
+  @override
+  String homeGridEmptyIn(String occasion) {
+    return 'No $occasion videos yet.';
+  }
 
   @override
   String homeGreeting(String name) {
@@ -4921,6 +5158,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get republicVideoFailed => 'This reel could not play.';
+
+  @override
+  String get playerForYou => 'For You';
+
+  @override
+  String get playerImIn => 'I\'m in';
+
+  @override
+  String get playerSave => 'Save';
+
+  @override
+  String get playerUnsave => 'Remove from saved';
+
+  @override
+  String get playerFullScreen => 'Full screen';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String playerSpeed(String speed) {
+    return '${speed}x';
+  }
 
   @override
   String get republicVideoSoundOn => 'Turn sound on';
@@ -9850,4 +10113,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationPassReady => 'Your pass is in FoxPassport';
+
+  @override
+  String get eventChatTitle => 'Group chat';
+
+  @override
+  String get eventChatBody =>
+      'Talk with everyone who is going. Voice messages only.';
+
+  @override
+  String get eventChatOpen => 'Open group chat';
+
+  @override
+  String get eventChatVoiceOnly => 'Voice only';
+
+  @override
+  String get eventChatCloses => 'This chat closes when the event ends.';
+
+  @override
+  String get voiceMessage => 'Voice message';
+
+  @override
+  String get republicSendNoteLeftOut =>
+      'Your note wasn\'t sent: chats between citizens are voice only.';
+
+  @override
+  String get voicePlay => 'Play voice message';
+
+  @override
+  String get voicePause => 'Pause voice message';
+
+  @override
+  String get voicePlayFailed => 'Couldn\'t play that voice message.';
+
+  @override
+  String get voiceRecord => 'Record a voice message';
+
+  @override
+  String get voiceTapToRecord => 'Tap to record';
+
+  @override
+  String get voiceRecording => 'Recording';
+
+  @override
+  String get voiceSend => 'Send';
+
+  @override
+  String get voiceMicDenied =>
+      'Allow microphone access to record a voice message.';
+
+  @override
+  String get voiceRecordFailed => 'Couldn\'t record that. Try again.';
+
+  @override
+  String get voiceSendFailed => 'Couldn\'t send your voice message. Try again.';
 }

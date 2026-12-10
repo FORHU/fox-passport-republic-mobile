@@ -173,6 +173,7 @@ class CitizenProfileView extends ConsumerStatefulWidget {
     this.overrides,
     this.heroFooter,
     this.initialTab = 0,
+    this.bottomPadding = 32,
     super.key,
   });
 
@@ -191,6 +192,9 @@ class CitizenProfileView extends ConsumerStatefulWidget {
   /// The tab shown first (0 is Stamps, 1 Badges); asking for another while
   /// the page is up switches to it.
   final int initialTab;
+
+  /// Space under the last row: `FoxBottomNav.overlap` under the tab bar.
+  final double bottomPadding;
 
   @override
   ConsumerState<CitizenProfileView> createState() => _CitizenProfileViewState();
@@ -289,7 +293,7 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, widget.bottomPadding),
               children: [
                 CitizenHero(
                   profile: profile,

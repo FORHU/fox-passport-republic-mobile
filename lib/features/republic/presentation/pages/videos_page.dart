@@ -7,21 +7,34 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/data/reel_player.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/features/republic/presentation/pages/video_full_screen_page.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_actions.dart';
+import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/catalog/catalog_labels.dart';
+import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/shared/widgets/avatar_image.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
 
-/// The Republic's videos, one to a screen, swiped up and down like Reels or
-/// TikTok. It is the Republic tab's second view (Posts | Reels), so it has
-/// no back arrow and the bottom bar stays. The server shrinks every upload to
-/// 9:16, 720x1280, so a clip fills
-/// the phone. The one on screen plays (muted at first, looping); the next and
-/// the last are got ready so a swipe does not wait.
+/// The video player (HANDOFF Phase 3, `FlowVideo`): videos one to a screen,
+/// swiped up and down. Opened from Home it has a back arrow and sits above
+/// the bottom bar; as the Republic's Reels view it has neither. Upright clips
+/// fill the phone; wide ones show whole with a Full screen button. The one
+/// on screen plays (muted at first, looping); the next and the last are got
+/// ready so a swipe does not wait.
 class VideosPage extends ConsumerStatefulWidget {
-  const VideosPage({this.tab, this.initialPostId, this.onPost, super.key});
+  const VideosPage({
+    this.tab,
+    this.initialPostId,
+    this.onPost,
+    this.onBack,
+    super.key,
+  });
 
   /// The feed the videos come from (null is the whole Republic), so what is
   /// opened from a tab is what that tab lists.
@@ -32,6 +45,10 @@ class VideosPage extends ConsumerStatefulWidget {
 
   /// Opens the composer on the video picker. Without it there is no way in.
   final VoidCallback? onPost;
+
+  /// Shows a back button at the top left: the page was opened on its own
+  /// (from Home), not as the Republic's Reels view.
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<VideosPage> createState() => _VideosPageState();
@@ -52,6 +69,9 @@ class _VideosPageState extends ConsumerState<VideosPage>
   bool _userPaused = false;
   bool _appActive = true;
 
+  /// True while this video plays full screen: that page drives the player.
+  bool _fullScreen = false;
+
   /// False while the Republic's tab is behind another bottom tab: the tabs
   /// are kept alive side by side, so the video would play on unseen.
   bool _tabActive = true;
@@ -71,7 +91,11 @@ class _VideosPageState extends ConsumerState<VideosPage>
     final active = TickerMode.valuesOf(context).enabled;
     if (active == _tabActive) return;
     _tabActive = active;
-    _applyPlayback();
+    // Not during the build: playing or pausing notifies the players'
+    // listeners at once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _applyPlayback();
+    });
   }
 
   @override
@@ -141,6 +165,7 @@ class _VideosPageState extends ConsumerState<VideosPage>
   /// Plays the video on screen, unless it was paused or the app is in the
   /// background, and holds the others.
   void _applyPlayback([List<Post>? videos]) {
+    if (_fullScreen) return;
     final list = videos ?? _videos;
     final current =
         _index >= 0 && _index < list.length ? list[_index].id : null;
@@ -192,10 +217,10 @@ class _VideosPageState extends ConsumerState<VideosPage>
     final feed = ref.watch(feedControllerProvider(widget.tab));
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: context.fox.mediaBg,
       body: feed.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: context.fox.onMedia),
         ),
         error: (_, __) => _Plain(
           child: AppStateView(
@@ -249,9 +274,9 @@ class _VideosPageState extends ConsumerState<VideosPage>
             final loading = state.hasMore && _emptyLoads < 8;
             return _Plain(
               child: loading
-                  ? const Center(
+                  ? Center(
                       child: CircularProgressIndicator(
-                        color: AppColors.accent,
+                        color: context.fox.onMedia,
                       ),
                     )
                   : AppStateView(
@@ -267,52 +292,69 @@ class _VideosPageState extends ConsumerState<VideosPage>
           }
 
           // The buttons at the top are in a layer of their own over the pager,
-          // like the Republic's Posts | Reels pill, so they stay put as the
-          // reels slide under them.
+          // so they stay put as the reels slide under them.
+          final current = videos[_index.clamp(0, videos.length - 1)];
           return Stack(
+            fit: StackFit.expand,
             children: [
               Positioned.fill(child: _pager(videos)),
-              SafeArea(
-                child: Padding(
-                  // 12 in from the edge and down to the pill's middle.
-                  padding: const EdgeInsets.fromLTRB(4, 12, 12, 0),
-                  child: Align(
-                    alignment: Alignment.topRight,
+              Align(
+                alignment: Alignment.topCenter,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (widget.onPost != null)
-                          IconButton.filled(
+                        if (widget.onBack != null)
+                          FoxIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            onPressed: widget.onBack,
+                            variant: FoxIconButtonVariant.onMedia,
+                            size: 40,
+                          ),
+                        Expanded(
+                          child: widget.onBack == null
+                              ? const SizedBox.shrink()
+                              : const _FeedTabs(),
+                        ),
+                        if (widget.onPost != null) ...[
+                          FoxIconButton(
+                            icon: Icons.add_rounded,
                             tooltip: l10n.republicPostVideo,
                             onPressed: widget.onPost,
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppColors.accent,
-                              foregroundColor: AppColors.canvas,
-                              fixedSize: const Size(40, 40),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            icon: const Icon(Icons.add_rounded),
+                            variant: FoxIconButtonVariant.filledPrimary,
+                            size: 40,
                           ),
-                        if (widget.onPost != null) const SizedBox(width: 8),
-                        // A dark disc keeps the icon readable on a bright clip.
-                        IconButton.filled(
+                          const SizedBox(width: 8),
+                        ],
+                        FoxIconButton(
+                          icon: _muted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
                           tooltip: _muted
                               ? l10n.republicVideoSoundOn
                               : l10n.republicVideoSoundOff,
                           onPressed: _toggleMute,
-                          style: IconButton.styleFrom(
-                            backgroundColor:
-                                AppColors.canvas.withValues(alpha: 0.5),
-                            foregroundColor: AppColors.textPrimary,
-                            fixedSize: const Size(40, 40),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: Icon(
-                            _muted
-                                ? Icons.volume_off_rounded
-                                : Icons.volume_up_rounded,
-                          ),
+                          variant: FoxIconButtonVariant.onMedia,
+                          size: 40,
                         ),
+                        // In the Republic's Reels view the pill needs the
+                        // room: there the menu is at the foot of the rail.
+                        if (widget.onBack != null) ...[
+                          const SizedBox(width: 8),
+                          FoxIconButton(
+                            icon: Icons.more_horiz_rounded,
+                            tooltip: l10n.republicMore,
+                            onPressed: () => unawaited(
+                              PostActions(context, ref, widget.tab)
+                                  .menu(current),
+                            ),
+                            variant: FoxIconButtonVariant.onMedia,
+                            size: 40,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -323,6 +365,27 @@ class _VideosPageState extends ConsumerState<VideosPage>
         },
       ),
     );
+  }
+
+  /// Turns the phone sideways and plays this video full screen, on the same
+  /// player, so it carries on where it was.
+  Future<void> _openFullScreen(Post post) async {
+    final player = _players[post.id];
+    if (player == null || !player.value.isInitialized) return;
+    setState(() => _fullScreen = true);
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => VideoFullScreenPage(
+          postId: post.id,
+          tab: widget.tab,
+          player: player,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _fullScreen = false);
+    _applyPlayback();
   }
 
   Widget _pager(List<Post> videos) {
@@ -341,6 +404,13 @@ class _VideosPageState extends ConsumerState<VideosPage>
           active: i == _index,
           paused: _userPaused && i == _index,
           onTap: _togglePause,
+          onFullScreen: () => unawaited(_openFullScreen(post)),
+          moreInRail: widget.onBack == null,
+          onSave: () => unawaited(
+            ref
+                .read(feedControllerProvider(widget.tab).notifier)
+                .toggleSave(post.id),
+          ),
           actions: PostActions(context, ref, widget.tab),
         );
       },
@@ -348,8 +418,40 @@ class _VideosPageState extends ConsumerState<VideosPage>
   }
 }
 
-/// A plain page for a loading, empty or failed state, clear of the switch
-/// the Republic floats over the top.
+/// Friends · Following · For You (HANDOFF Phase 3). Only For You has a feed
+/// behind it yet, so it is the one tab shown.
+// shortcut: Friends and Following are hidden until the API has those feeds.
+class _FeedTabs extends StatelessWidget {
+  const _FeedTabs();
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            context.l10n.playerForYou,
+            style: AppTypography.display(color: fox.onMedia),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            width: 24,
+            height: 2,
+            decoration: BoxDecoration(
+              color: fox.onMedia,
+              borderRadius: AppRadius.brPill,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plain page for a loading, empty or failed state, clear of the buttons
+/// floating over the top.
 class _Plain extends StatelessWidget {
   const _Plain({required this.child});
 
@@ -372,7 +474,10 @@ class _ReelPage extends StatelessWidget {
     required this.active,
     required this.paused,
     required this.onTap,
+    required this.onFullScreen,
+    required this.onSave,
     required this.actions,
+    this.moreInRail = false,
     super.key,
   });
 
@@ -382,17 +487,24 @@ class _ReelPage extends StatelessWidget {
   final bool active;
   final bool paused;
   final VoidCallback onTap;
+  final VoidCallback onFullScreen;
+  final VoidCallback onSave;
   final PostActions actions;
+
+  /// Puts the post's menu at the foot of the rail, for when the top bar has
+  /// no room for it.
+  final bool moreInRail;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final controller = player;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: AppColors.canvas),
+        ColoredBox(color: fox.mediaBg),
         // The poster holds the screen until the first frame is ready.
         if (post.posterUrl != null)
           Image.network(
@@ -405,8 +517,32 @@ class _ReelPage extends StatelessWidget {
             valueListenable: controller,
             builder: (context, value, _) {
               if (!value.isInitialized) {
-                return const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
+                return Center(
+                  child: CircularProgressIndicator(color: fox.onMedia),
+                );
+              }
+              // Upright video fills the screen; wide video is shown whole,
+              // centred on black, with a way to turn it sideways.
+              if (value.aspectRatio > 1) {
+                return ColoredBox(
+                  color: fox.mediaBg,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AspectRatio(
+                          aspectRatio: value.aspectRatio,
+                          child: VideoPlayer(controller),
+                        ),
+                        const SizedBox(height: 12),
+                        // Room for the button, drawn above the tap layer.
+                        const Opacity(
+                          opacity: 0,
+                          child: _FullScreenButton(onTap: null),
+                        ),
+                      ],
+                    ),
+                  ),
                 );
               }
               return FittedBox(
@@ -421,9 +557,7 @@ class _ReelPage extends StatelessWidget {
             },
           )
         else if (!failed)
-          const Center(
-            child: CircularProgressIndicator(color: AppColors.accent),
-          ),
+          Center(child: CircularProgressIndicator(color: fox.onMedia)),
         // A tap anywhere on the picture plays or pauses.
         Positioned.fill(
           child: GestureDetector(
@@ -432,13 +566,32 @@ class _ReelPage extends StatelessWidget {
           ),
         ),
         const _Shade(),
+        // The Full screen button sits over the tap layer so it can be hit.
+        if (controller != null)
+          ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: controller,
+            builder: (context, value, _) =>
+                value.isInitialized && value.aspectRatio > 1
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Where the video is, so the button sits under it.
+                            AspectRatio(aspectRatio: value.aspectRatio),
+                            const SizedBox(height: 12),
+                            _FullScreenButton(onTap: onFullScreen),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+          ),
         if (paused)
-          const Center(
+          Center(
             child: IgnorePointer(
               child: Icon(
                 Icons.play_arrow_rounded,
                 size: 84,
-                color: AppColors.textPrimary,
+                color: fox.onMedia,
               ),
             ),
           ),
@@ -449,7 +602,7 @@ class _ReelPage extends StatelessWidget {
               child: Text(
                 l10n.republicVideoFailed,
                 textAlign: TextAlign.center,
-                style: AppTypography.body(color: AppColors.textMuted),
+                style: AppTypography.body(color: fox.onMedia),
               ),
             ),
           ),
@@ -457,13 +610,20 @@ class _ReelPage extends StatelessWidget {
           child: Align(
             alignment: Alignment.bottomCenter,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 12, 16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(child: _Caption(post: post)),
+                  Expanded(
+                    child: _SocialBlock(post: post, actions: actions),
+                  ),
                   const SizedBox(width: 12),
-                  _Rail(post: post, actions: actions),
+                  _Rail(
+                    post: post,
+                    actions: actions,
+                    onSave: onSave,
+                    more: moreInRail,
+                  ),
                 ],
               ),
             ),
@@ -479,10 +639,10 @@ class _ReelPage extends StatelessWidget {
                 controller,
                 allowScrubbing: false,
                 padding: EdgeInsets.zero,
-                colors: const VideoProgressColors(
-                  playedColor: AppColors.textPrimary,
-                  bufferedColor: AppColors.border,
-                  backgroundColor: AppColors.surfaceRaised,
+                colors: VideoProgressColors(
+                  playedColor: fox.onMedia,
+                  bufferedColor: fox.onMedia.withValues(alpha: 0.4),
+                  backgroundColor: fox.onMedia.withValues(alpha: 0.2),
                 ),
               ),
             ),
@@ -492,7 +652,40 @@ class _ReelPage extends StatelessWidget {
   }
 }
 
-/// A fade at the bottom so the words read over any picture.
+class _FullScreenButton extends StatelessWidget {
+  const _FullScreenButton({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Material(
+      color: fox.glassOnMedia,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.fullscreen_rounded, size: 18, color: fox.onMedia),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.playerFullScreen,
+                style: AppTypography.label(color: fox.onMedia),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A fade at the top and bottom so the words read over any picture.
 class _Shade extends StatelessWidget {
   const _Shade();
 
@@ -505,9 +698,9 @@ class _Shade extends StatelessWidget {
               end: Alignment.bottomCenter,
               stops: const [0, 0.55, 1],
               colors: [
-                AppColors.canvas.withValues(alpha: 0.35),
-                AppColors.canvas.withValues(alpha: 0),
-                AppColors.canvas.withValues(alpha: 0.8),
+                context.fox.mediaBg.withValues(alpha: 0.35),
+                context.fox.mediaBg.withValues(alpha: 0),
+                context.fox.mediaScrim,
               ],
             ),
           ),
@@ -515,59 +708,9 @@ class _Shade extends StatelessWidget {
       );
 }
 
-class _Caption extends StatelessWidget {
-  const _Caption({required this.post});
-
-  final Post post;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = post.author.name;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            AvatarImage(
-              url: post.author.imageUrl,
-              radius: 16,
-              fallback: Text(
-                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                style: AppTypography.display(
-                  size: 13,
-                  color: AppColors.accent,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.display(),
-              ),
-            ),
-          ],
-        ),
-        if (post.content.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            post.content,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(color: AppColors.textPrimary),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Like, comments, share and the post's menu, down the right edge.
-class _Rail extends StatelessWidget {
-  const _Rail({required this.post, required this.actions});
+/// Who posted it, then the event it is for and an I'm in button.
+class _SocialBlock extends StatelessWidget {
+  const _SocialBlock({required this.post, required this.actions});
 
   final Post post;
   final PostActions actions;
@@ -575,6 +718,115 @@ class _Rail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
+    final listing = post.listing;
+    final category = listing?.category;
+    final facts = listing == null ? '' : _facts(context, listing);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: () => unawaited(
+            context.push(RouteNames.citizen(post.author.id)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FoxAvatar(
+                name: post.author.name,
+                imageUrl: post.author.imageUrl,
+                size: 36,
+                ring: true,
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  post.author.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.display(size: 15, color: fox.onMedia),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (category != null && category.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          EyebrowLabel(categoryLabel(category), color: fox.onMedia),
+        ],
+        if (listing != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            listing.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.display(size: 20, color: fox.onMedia),
+          ),
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              facts,
+              style: AppTypography.body(size: 13, color: fox.onMedia),
+            ),
+          ],
+        ],
+        if (post.content.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            post.content,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(size: 13, color: fox.onMedia),
+          ),
+        ],
+        if (listing != null) ...[
+          const SizedBox(height: 12),
+          FoxButton(
+            label: l10n.playerImIn,
+            onPressed: () => actions.openListing(post),
+            height: 44,
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// "Tonight 6 PM · ₱350": when it is, then the price, each left out when
+  /// the listing has none.
+  static String _facts(BuildContext context, CatalogItem item) {
+    final locale = Localizations.localeOf(context).toString();
+    final at = item.eventStartAt;
+    final price = item.price;
+    return [
+      if (at != null) DateFormat('EEE d MMM · h:mm a', locale).format(at),
+      if (price != null && price > 0) formatMoney(price, item.currency),
+    ].join(' · ');
+  }
+}
+
+/// Like, comment, save and share down the right edge: 48 glass circles with
+/// their counts.
+class _Rail extends StatelessWidget {
+  const _Rail({
+    required this.post,
+    required this.actions,
+    required this.onSave,
+    required this.more,
+  });
+
+  final Post post;
+  final PostActions actions;
+  final VoidCallback onSave;
+  final bool more;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final compact = NumberFormat.compact(
+      locale: Localizations.localeOf(context).toString(),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -583,27 +835,40 @@ class _Rail extends StatelessWidget {
           icon: post.isLikedByMe
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
-          color: post.isLikedByMe ? AppColors.accent : AppColors.textPrimary,
-          label: '${post.likesCount}',
+          color: post.isLikedByMe ? fox.primary : null,
+          label: compact.format(post.likesCount),
           onTap: () => unawaited(actions.like(post.id)),
         ),
         _RailButton(
           tooltip: l10n.republicComments,
           icon: Icons.chat_bubble_outline_rounded,
-          label: '${post.commentsCount}',
+          label: compact.format(post.commentsCount),
           onTap: () => unawaited(actions.comments(post.id)),
         ),
         _RailButton(
-          tooltip: l10n.republicShare,
-          icon: Icons.share_outlined,
-          label: l10n.republicShare,
-          onTap: () => unawaited(actions.share(post)),
+          tooltip: post.isSavedByMe ? l10n.playerUnsave : l10n.playerSave,
+          icon: post.isSavedByMe
+              ? Icons.bookmark_rounded
+              : Icons.bookmark_border_rounded,
+          label: l10n.playerSave,
+          onTap: onSave,
         ),
         _RailButton(
-          tooltip: l10n.republicMore,
-          icon: Icons.more_horiz_rounded,
-          onTap: () => unawaited(actions.menu(post)),
+          tooltip: l10n.republicShare,
+          icon: Icons.reply_rounded,
+          mirror: true,
+          label: compact.format(post.sharesCount),
+          onTap: () => unawaited(actions.share(post)),
         ),
+        if (more)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: IconButton(
+              tooltip: l10n.republicMore,
+              onPressed: () => unawaited(actions.menu(post)),
+              icon: Icon(Icons.more_horiz_rounded, color: fox.onMedia),
+            ),
+          ),
       ],
     );
   }
@@ -614,35 +879,58 @@ class _RailButton extends StatelessWidget {
     required this.tooltip,
     required this.icon,
     required this.onTap,
-    this.label,
-    this.color = AppColors.textPrimary,
+    required this.label,
+    this.color,
+    this.mirror = false,
   });
 
   final String tooltip;
   final IconData icon;
-  final String? label;
-  final Color color;
+  final String label;
+
+  /// Defaults to `onMedia`: the rail sits on the video.
+  final Color? color;
+
+  /// Flips the icon: the share arrow points right.
+  final bool mirror;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: tooltip,
-              onPressed: onTap,
-              iconSize: 32,
-              icon: Icon(icon, color: color),
-            ),
-            if (label != null)
-              Text(
-                label!,
-                style:
-                    AppTypography.body(size: 12, color: AppColors.textPrimary),
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final glyph = Icon(icon, size: 24, color: color ?? fox.onMedia);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Tooltip(
+            message: tooltip,
+            child: Material(
+              color: fox.glassOnMedia,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: mirror
+                        ? Transform.flip(flipX: true, child: glyph)
+                        : glyph,
+                  ),
+                ),
               ),
-          ],
-        ),
-      );
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: AppTypography.display(size: 12, color: fox.onMedia),
+          ),
+        ],
+      ),
+    );
+  }
 }

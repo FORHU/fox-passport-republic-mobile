@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
@@ -24,6 +26,7 @@ import 'package:flutter_template/features/gamification/presentation/pages/leader
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/features/invitation/presentation/pages/invitation_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
@@ -33,6 +36,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
+import 'package:flutter_template/features/my_qr/presentation/pages/my_qr_page.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:flutter_template/features/occasion/presentation/pages/all_categories_page.dart';
@@ -62,6 +66,8 @@ import 'package:flutter_template/features/republic/presentation/pages/compose_po
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/saved_posts_page.dart';
+import 'package:flutter_template/features/republic/presentation/pages/videos_page.dart';
+import 'package:flutter_template/features/republic/presentation/widgets/home_video_grid.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/profile_posts.dart';
 import 'package:flutter_template/features/rewards/presentation/pages/rewards_page.dart';
 import 'package:flutter_template/features/rewards/presentation/pages/wallet_page.dart';
@@ -128,6 +134,7 @@ import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/widgets/achievements_row.dart';
 import 'package:flutter_template/shared/widgets/challenges_row.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/leaderboard_row.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
 import 'package:flutter_template/shared/widgets/milestones_row.dart';
@@ -180,6 +187,8 @@ final routerNotifierProvider = Provider<RouterNotifier>((ref) {
 /// form and logout button also navigate explicitly with `context.go(...)`.
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(routerNotifierProvider);
+  // The citizen tabs' popups, so the floating bar can step aside for them.
+  final popups = ShellPopups();
 
   return GoRouter(
     initialLocation: RouteNames.home,
@@ -607,6 +616,17 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: RouteNames.myQr,
+        builder: (context, state) => const MyQrPage(),
+      ),
+      GoRoute(
+        path: RouteNames.videos,
+        builder: (context, state) => VideosPage(
+          initialPostId: state.uri.queryParameters['post'],
+          onBack: () => context.pop(),
+        ),
+      ),
+      GoRoute(
         path: RouteNames.perkScan,
         // The same camera the ticket check-in uses.
         builder: (context, state) => Consumer(
@@ -764,13 +784,22 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // each tab's own stack, scroll position and typed text.
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
-            MainLayout(navigationShell: navigationShell),
+            MainLayout(navigationShell: navigationShell, popups: popups),
         branches: [
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.home,
-                builder: (context, state) => const HomePage(),
+                builder: (context, state) => HomePage(
+                  videoGrid: (occasion) => HomeVideoGrid(
+                    occasion: occasion,
+                    labelFor: (o) => occasionLabel(context.l10n, o),
+                    onOpen: (post) => unawaited(
+                      context.push(RouteNames.videosAt(post.id)),
+                    ),
+                  ),
+                ),
               ),
               GoRoute(
                 path: RouteNames.notifications,
@@ -779,6 +808,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.republic,
@@ -787,6 +817,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.tickets,
@@ -797,6 +828,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.messages,
@@ -805,6 +837,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.passport,
@@ -822,6 +855,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                         initialTab: state.uri.queryParameters['tab'] == 'badges'
                             ? 1
                             : 0,
+                        bottomPadding: FoxBottomNav.overlap,
                         // The Wallet, then the four rewards as a 2x2 grid,
                         // then Saved. Milestones are the tiered counts that
                         // pay Tokens; Achievements stay for everyone, as

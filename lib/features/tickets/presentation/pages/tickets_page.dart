@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/calendar/presentation/pages/calendar_page.dart';
+import 'package:flutter_template/features/tickets/presentation/pages/booking_detail_page.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/match_request_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/offline_note.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/ticket_card.dart';
@@ -14,8 +17,8 @@ import 'package:flutter_template/shared/matches/match_request_tile.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
-import 'package:flutter_template/shared/widgets/segmented_pills.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -80,28 +83,31 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
         Expanded(
           child: Text(
             l10n.bookings,
-            style: AppTypography.display(size: 28),
+            style: AppTypography.display(size: 28, color: context.fox.ink),
           ),
         ),
-        IconButton(
+        FoxIconButton(
+          icon: Icons.search_rounded,
           tooltip: l10n.search,
-          onPressed: () => context.push(RouteNames.search),
-          icon: const Icon(Icons.search_rounded),
+          onPressed: () => unawaited(context.push(RouteNames.search)),
         ),
+        const SizedBox(width: 6),
         _ViewToggle(
           calendar: _calendar,
           onChanged: (calendar) => setState(() => _calendar = calendar),
         ),
       ],
     );
-    final pills = SegmentedPills<_Segment>(
-      value: _segment,
-      onChanged: (v) => setState(() => _segment = v),
-      options: [
-        SegmentOption(_Segment.upcoming, l10n.ticketsUpcoming),
-        SegmentOption(_Segment.requests, l10n.ticketsRequests),
-        SegmentOption(_Segment.past, l10n.ticketsPast),
+    // The board's Upcoming | History, with Requests between them so match
+    // requests keep a place.
+    final pills = UnderlineTabBar(
+      labels: [
+        l10n.ticketsUpcoming,
+        l10n.ticketsRequests,
+        l10n.bookingsHistory,
       ],
+      selected: _segment.index,
+      onChanged: (i) => setState(() => _segment = _Segment.values[i]),
     );
 
     // The calendar draws its own scrolling month, so it sits below a fixed
@@ -109,7 +115,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
     // role filter, so the Upcoming / Requests / Past switch is not shown.
     if (_calendar) {
       return Scaffold(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: context.fox.ground,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -133,12 +139,12 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: context.fox.ground,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: AppColors.accent,
-          backgroundColor: AppColors.surface,
+          color: context.fox.primaryStrong,
+          backgroundColor: context.fox.surface,
           onRefresh: () async {
             ref
               ..invalidate(upcomingTicketsProvider)
@@ -147,7 +153,8 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
               ..invalidate(myMatchRequestsV2Provider);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding:
+                const EdgeInsets.fromLTRB(16, 12, 16, FoxBottomNav.overlap),
             children: [
               header,
               const SizedBox(height: 16),
@@ -251,7 +258,10 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                       // Saved on the phone, not just fetched: say so.
                       if (_segment == _Segment.upcoming && saved.isNotEmpty)
                         OfflineTicketsNote(savedAt: saved.first),
-                      ..._groupedByMonth(list),
+                      if (_segment == _Segment.upcoming)
+                        ..._upcoming(list)
+                      else
+                        ..._groupedByMonth(list),
                     ];
                   },
                 ),
@@ -287,15 +297,15 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
         padding: const EdgeInsets.all(12),
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          borderRadius: AppRadius.brLg,
-          border: Border.all(color: AppColors.accent),
+          borderRadius: AppRadius.brSection,
+          border: Border.all(color: context.fox.primaryStrong),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.bookingsNeedsYou.toUpperCase(),
-              style: AppTypography.label(color: AppColors.accent),
+            EyebrowLabel(
+              l10n.bookingsNeedsYou,
+              color: context.fox.primaryStrong,
             ),
             const SizedBox(height: 10),
             for (final r in waitingNew) ...[
@@ -312,18 +322,31 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
     ];
   }
 
-  /// A ticket with its date beside it: the month in lime, the day large.
-  Widget _item(Ticket ticket) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _DateBlock(date: ticket.startAt),
-            const SizedBox(width: 8),
-            Expanded(child: TicketCard(ticket: ticket)),
-          ],
+  /// Opens one booking, its numbered sections.
+  void _open(Ticket ticket) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BookingDetailPage(ticket: ticket),
         ),
       );
+
+  /// A booking as one compact row; it opens the booking.
+  Widget _item(Ticket ticket) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _BookingRow(ticket: ticket, onTap: () => _open(ticket)),
+      );
+
+  /// The next booking as the "Next up" card, then the rest under "Later".
+  List<Widget> _upcoming(List<Ticket> tickets) => [
+        _NextUpCard(ticket: tickets.first, onOpen: () => _open(tickets.first)),
+        if (tickets.length > 1) ...[
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: EyebrowLabel(context.l10n.bookingsLater),
+          ),
+          for (final t in tickets.skip(1)) _item(t),
+        ],
+      ];
 
   /// Groups tickets under month headers, in the order they come: this month
   /// reads "This month", any other "November 2026". The year is part of the
@@ -345,7 +368,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
       widgets.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(label.toUpperCase(), style: AppTypography.label()),
+          child: EyebrowLabel(label),
         ),
       );
       for (final t in entry.value) {
@@ -366,17 +389,17 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
         child: Column(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 40, color: AppColors.textMuted),
+              Icon(icon, size: 40, color: context.fox.muted),
               const SizedBox(height: 12),
             ],
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textMuted),
+              style: AppTypography.body(color: context.fox.muted),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
-              FilledButton(onPressed: onAction, child: Text(actionLabel)),
+              FoxButton(label: actionLabel, onPressed: onAction),
             ],
           ],
         ),
@@ -391,7 +414,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: AppTypography.body(color: AppColors.textMuted),
+                style: AppTypography.body(color: context.fox.muted),
               ),
               TextButton(onPressed: onRetry, child: Text(retry)),
             ],
@@ -401,7 +424,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
 }
 
 /// List | Calendar: two icons in a small pill, level with the title. The
-/// chosen one is raised, as in [SegmentedPills]; each is a 44 px thumb target.
+/// chosen one is raised; each is a 44 px thumb target.
 class _ViewToggle extends StatelessWidget {
   const _ViewToggle({required this.calendar, required this.onChanged});
 
@@ -431,13 +454,13 @@ class _ViewToggle extends StatelessWidget {
               width: 44,
               height: 40,
               decoration: BoxDecoration(
-                color: selected ? AppColors.surfaceRaised : Colors.transparent,
+                color: selected ? context.fox.chip : context.fox.surface,
                 borderRadius: AppRadius.brPill,
               ),
               child: Icon(
                 icon,
                 size: 20,
-                color: selected ? AppColors.textPrimary : AppColors.textMuted,
+                color: selected ? context.fox.ink : context.fox.muted,
               ),
             ),
           ),
@@ -448,9 +471,9 @@ class _ViewToggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.fox.surface,
         borderRadius: AppRadius.brPill,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.fox.line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -471,8 +494,7 @@ class _ViewToggle extends StatelessWidget {
   }
 }
 
-/// The date of a booking, beside it in the list: the month in lime, the day
-/// large (the Bookings mockup).
+/// A booking's date as the board's block: FRI / 12 / DEC.
 class _DateBlock extends StatelessWidget {
   const _DateBlock({required this.date});
 
@@ -481,20 +503,190 @@ class _DateBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
-    return SizedBox(
-      width: 40,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Column(
-          children: [
-            Text(
-              DateFormat.MMM(locale).format(date).toUpperCase(),
-              style: AppTypography.label(color: AppColors.accent),
-            ),
-            const SizedBox(height: 2),
-            Text('${date.day}', style: AppTypography.display(size: 20)),
-          ],
+    final fox = context.fox;
+    return Container(
+      width: 52,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: fox.primarySoft,
+        borderRadius: AppRadius.brTile,
+      ),
+      child: Column(
+        children: [
+          Text(
+            DateFormat.E(locale).format(date).toUpperCase(),
+            style: AppTypography.label(color: fox.primaryText),
+          ),
+          Text(
+            '${date.day}',
+            style: AppTypography.display(size: 20, color: fox.ink),
+          ),
+          Text(
+            DateFormat.MMM(locale).format(date).toUpperCase(),
+            style: AppTypography.label(color: fox.primaryText),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One booking in the list: its date, what it is, when and where, and where
+/// it stands.
+class _BookingRow extends StatelessWidget {
+  const _BookingRow({required this.ticket, required this.onTap});
+
+  final Ticket ticket;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final locale = Localizations.localeOf(context).toString();
+    final meta = [
+      DateFormat.jm(locale).format(ticket.startAt),
+      if (ticket.city != null && ticket.city!.isNotEmpty) ticket.city!,
+      l10n.guestsCount(ticket.guestCount),
+    ].join(' · ');
+    return Material(
+      color: fox.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.brSection,
+        side: BorderSide(color: fox.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              _DateBlock(date: ticket.startAt),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ticket.eventName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.display(size: 15, color: fox.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                    const SizedBox(height: 6),
+                    StatusChip(
+                      label: TicketCard.statusLabel(l10n, ticket.status),
+                      colors: TicketCard.statusColors(fox, ticket.status),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: fox.faint),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// The next booking, large: how soon it starts, what and where, and the two
+/// things to do on the way (the pass, directions).
+class _NextUpCard extends StatelessWidget {
+  const _NextUpCard({required this.ticket, required this.onOpen});
+
+  final Ticket ticket;
+  final VoidCallback onOpen;
+
+  /// "Starts in 3 h 20 min", "Starts in 2 days", or "Happening now".
+  static String startsIn(AppLocalizations l10n, Ticket ticket, DateTime now) {
+    final left = ticket.startAt.difference(now);
+    if (left.isNegative) return l10n.bookingsHappeningNow;
+    if (left.inDays >= 1) {
+      return l10n.bookingsStartsIn(l10n.bookingsDays(left.inDays));
+    }
+    return l10n.bookingsStartsIn(
+      l10n.bookingsHoursMinutes(left.inHours, left.inMinutes.remainder(60)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final locale = Localizations.localeOf(context).toString();
+    final when = [
+      ticket.dateLabel(locale),
+      DateFormat.jm(locale).format(ticket.startAt),
+      if (ticket.city != null && ticket.city!.isNotEmpty) ticket.city!,
+    ].join(' · ');
+    // Directions only once the place is shared: a confirmed booking.
+    final directions = ticket.isSample ||
+        (ticket.status == 'confirmed' && ticket.endAt.isAfter(DateTime.now()));
+    return InkCard(
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          EyebrowLabel(l10n.bookingsNextUp, color: fox.primarySoft),
+          const SizedBox(height: 8),
+          Text(
+            startsIn(l10n, ticket, DateTime.now()),
+            style: AppTypography.label(color: fox.onMedia),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            ticket.eventName,
+            style: AppTypography.display(size: 22, color: fox.onMedia),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            when,
+            style: AppTypography.body(size: 13, color: fox.onMedia),
+          ),
+          const SizedBox(height: 8),
+          StatusChip(
+            label: [
+              TicketCard.statusLabel(l10n, ticket.status),
+              l10n.guestsCount(ticket.guestCount),
+            ].join(' · '),
+            colors: TicketCard.statusColors(fox, ticket.status),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FoxButton(
+                  label: l10n.bookingsShowPass,
+                  icon: Icons.qr_code_2_rounded,
+                  onPressed: onOpen,
+                  expand: true,
+                ),
+              ),
+              if (directions) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FoxButton(
+                    label: l10n.ticketDirections,
+                    icon: Icons.location_on_outlined,
+                    variant: FoxButtonVariant.secondary,
+                    expand: true,
+                    onPressed: () =>
+                        unawaited(openTicketDirections(context, ticket)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

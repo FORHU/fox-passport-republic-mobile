@@ -16,6 +16,7 @@ import 'package:flutter_template/features/republic/presentation/widgets/post_car
 import 'package:flutter_template/features/republic/presentation/widgets/videos_shelf.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -80,6 +81,11 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     showTopToast(context, context.l10n.signInToContinue);
     return false;
   }
+
+  /// Posting is for Foxers (api#644). Signed out, it is still offered, and
+  /// asks them to sign in.
+  bool get _mayPost =>
+      ref.watch(authControllerProvider).user?.canPostOnRepublic ?? true;
 
   PostActions get _actions => PostActions(context, ref, _tab);
 
@@ -218,7 +224,8 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                 key: ValueKey(_videosKey),
                 tab: _tab,
                 initialPostId: _videoPostId,
-                onPost: () => unawaited(_compose(video: true)),
+                onPost:
+                    _mayPost ? () => unawaited(_compose(video: true)) : null,
               ),
             ],
           ),
@@ -409,6 +416,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
   /// for a new mix.
   Widget _feedList(BuildContext context, FeedState state, String term) {
     final l10n = context.l10n;
+    final mayPost = _mayPost;
     return RefreshIndicator(
       color: AppColors.accent,
       onRefresh: () =>
@@ -418,7 +426,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
       child: ListView.separated(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: FoxBottomNav.overlap),
         itemCount: state.posts.length + 2,
         separatorBuilder: (_, __) => const Divider(
           height: 8,
@@ -429,7 +437,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
           if (i == 0) {
             return Column(
               children: [
-                _ComposerRow(onTap: _compose),
+                if (mayPost) _ComposerRow(onTap: _compose),
                 // Videos right under the composer, but not while
                 // searching: the words are what is wanted then.
                 if (term.isEmpty)

@@ -66,6 +66,7 @@ class ApiEndpoints {
   /// The signed-in person's Places (api#518).
   static const String places = '/places';
   static const String placesMine = '/places/mine';
+  static String place(String id) => '/places/${Uri.encodeComponent(id)}';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
 
@@ -232,11 +233,14 @@ class ApiEndpoints {
   /// Stripe's hosted payout setup link; creates the account the first time.
   static const String stripeOnboard = '/stripe-connect/onboard';
 
-  /// Checks a guest in by the code on their ticket.
-  static const String bookingCheckIn = '/bookings/check-in';
+  /// The signed-in citizen's own personal code and the link their QR holds.
+  static const String personalCodeMe = '/personal-code/me';
 
-  /// Checks one guest on a booking's list in by the code on their own ticket.
-  static const String bookingAttendeeCheckIn = '/bookings/attendees/check-in';
+  /// Makes a new personal code; the old one stops working at once.
+  static const String personalCodeReplace = '/personal-code/me/replace';
+
+  /// Checks a citizen in by their personal code (api#605).
+  static const String bookingCheckInPerson = '/bookings/check-in/person';
   static const String venues = '/venues';
   static const String venuesNear = '/venues/near';
   static const String venuesCatalog = '/venues/catalog';
@@ -267,6 +271,7 @@ class ApiEndpoints {
   static String bookingVisibility(String id) => '/bookings/$id/visibility';
 
   /// Free public events (api#566): the list, one event, and joining it.
+  static String bookingChat(String id) => '/bookings/$id/chat';
   static const String publicEvents = '/bookings/public';
   static String publicEvent(String id) =>
       '/bookings/public/${Uri.encodeComponent(id)}';
@@ -403,6 +408,7 @@ class ApiEndpoints {
   static String conversationAccept(String id) => '/conversations/$id/accept';
   static String conversationDecline(String id) => '/conversations/$id/decline';
   static const String conversationsInbox = '/conversations/inbox';
+  static String conversationVoice(String id) => '/conversations/$id/voice';
   static const String socketTicket = '/auth/socket-ticket';
   static const String uploadFile = '/files/upload-direct';
 

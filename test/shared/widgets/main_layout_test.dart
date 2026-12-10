@@ -8,19 +8,22 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Two tabs and a pushed screen inside the first, laid out as the app is.
-GoRouter _router() => GoRouter(
+GoRouter _router({ShellPopups? popups}) => GoRouter(
       routes: [
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) =>
-              MainLayout(navigationShell: shell),
+              MainLayout(navigationShell: shell, popups: popups),
           branches: [
             StatefulShellBranch(
+              observers: popups == null ? null : [ShellPopupObserver(popups)],
               routes: [
                 GoRoute(path: '/', builder: (_, __) => const _Tab('home')),
                 GoRoute(
@@ -137,9 +140,9 @@ void main() {
     expect(find.text('NOTIFICATIONS'), findsOneWidget);
 
     // Through the bottom bar, as a user would.
-    await tester.tap(find.text('Republic'));
+    await tester.tap(find.byTooltip('Republic'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.byTooltip('Home'));
     await tester.pumpAndSettle();
 
     expect(find.text('NOTIFICATIONS'), findsOneWidget);
@@ -156,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('NOTIFICATIONS'), findsOneWidget);
 
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.byTooltip('Home'));
     await tester.pumpAndSettle();
 
     expect(find.text('NOTIFICATIONS'), findsNothing);
@@ -166,19 +169,95 @@ void main() {
   testWidgets('the bar has the five destinations, Bookings among them', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(app(_router()));
     await tester.pumpAndSettle();
 
-    for (final label in [
-      'Home',
-      'Republic',
-      'Bookings',
-      'Messages',
-      'Passport',
-    ]) {
-      expect(find.text(label), findsOneWidget, reason: label);
+    const labels = ['Home', 'Republic', 'Bookings', 'Messages', 'Passport'];
+    for (final label in labels) {
+      // Named for screen readers, but icons only on screen.
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      expect(find.text(label), findsNothing, reason: label);
     }
-    expect(find.text('Map'), findsNothing);
+    expect(find.bySemanticsLabel('Map'), findsNothing);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Home')),
+      matchesSemantics(
+        label: 'Home',
+        isButton: true,
+        isSelected: true,
+        hasSelectedState: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('the open tab is drawn in primaryStrong, the rest muted', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(_router()));
+    await tester.pumpAndSettle();
+
+    Color? colorOf(IconData icon) =>
+        tester.widget<Icon>(find.byIcon(icon)).color;
+    expect(colorOf(Icons.home_rounded), FoxColors.light.primaryStrong);
+    expect(colorOf(Icons.person_rounded), FoxColors.light.muted);
+  });
+
+  testWidgets('the bar fades out and lets taps through under a tab sheet', (
+    tester,
+  ) async {
+    final popups = ShellPopups();
+    await tester.pumpWidget(app(_router(popups: popups)));
+    await tester.pumpAndSettle();
+
+    double opacity() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byType(FoxBottomNav),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(opacity(), 1);
+
+    unawaited(
+      showModalBottomSheet<void>(
+        context: tester.element(find.byKey(const Key('field-home'))),
+        builder: (_) => const SizedBox(height: 200, child: Text('SHEET')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('SHEET'), findsOneWidget);
+    expect(opacity(), 0);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('SHEET'), findsNothing);
+    expect(opacity(), 1);
+  });
+
+  testWidgets('a new shell shows the bar even if the last one had a sheet', (
+    tester,
+  ) async {
+    // The old shell went away with a sheet still counted as open.
+    final popups = ShellPopups()..open.value = 1;
+    await tester.pumpWidget(app(_router(popups: popups)));
+    await tester.pumpAndSettle();
+
+    expect(popups.open.value, 0);
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.byType(FoxBottomNav),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity,
+      1,
+    );
   });
 
   MatchRequestItem request({required bool accepted, num total = 0}) =>

@@ -117,17 +117,17 @@ class _Tile extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       stops: const [0.5, 1],
                       colors: [
-                        AppColors.canvas.withValues(alpha: 0),
-                        AppColors.canvas.withValues(alpha: 0.85),
+                        context.fox.mediaScrim.withValues(alpha: 0),
+                        context.fox.mediaScrim,
                       ],
                     ),
                   ),
                 ),
-                const Center(
+                Center(
                   child: Icon(
                     Icons.play_arrow_rounded,
                     size: 36,
-                    color: AppColors.textPrimary,
+                    color: context.fox.onMedia,
                   ),
                 ),
                 Positioned(
@@ -141,7 +141,7 @@ class _Tile extends StatelessWidget {
                     style: AppTypography.body(
                       size: 12,
                       weight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.fox.onMedia,
                     ),
                   ),
                 ),
