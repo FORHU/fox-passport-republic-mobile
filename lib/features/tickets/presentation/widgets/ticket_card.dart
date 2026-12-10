@@ -11,6 +11,7 @@ import 'package:flutter_template/features/tickets/presentation/widgets/replaceme
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
@@ -42,6 +43,13 @@ class TicketCard extends ConsumerWidget {
   /// A live booking that has not started keeps a guest list. Its page lets
   /// only the person who booked change it.
   bool get _hasGuestList => _canCancel;
+
+  /// A live booking that has not finished can have a group chat with its
+  /// guests; the card stays away when there is none.
+  bool get _hasChat =>
+      !ticket.isSample &&
+      (ticket.status == 'pending' || ticket.status == 'confirmed') &&
+      ticket.endAt.isAfter(DateTime.now());
 
   /// A live venue booking (not an event package) can ask for another date or
   /// head count. The API decides whether this particular booking allows it.
@@ -210,6 +218,7 @@ class TicketCard extends ConsumerWidget {
           ),
         ),
         if (_mayHaveProposal) ReplacementProposalCard(bookingId: ticket.id),
+        if (_hasChat) EventChatCard(bookingId: ticket.id),
         const SizedBox(height: 12),
         if (_canDirections)
           _Action(

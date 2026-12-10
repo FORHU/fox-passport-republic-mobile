@@ -1,0 +1,226 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
+import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/core/services/storage_service.dart';
+import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/messages/data/messages_repository.dart';
+import 'package:flutter_template/features/messages/data/voice_recorder.dart';
+import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
+import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
+import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockApi extends Mock implements ApiService {}
+
+class _MockStorage extends Mock implements StorageService {}
+
+class _Auth extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+        user: UserEntity(id: 'me', email: 'me@example.com', name: 'Me'),
+      );
+}
+
+class _FakeRecorder implements VoiceRecorder {
+  bool allowed = true;
+  int cancelled = 0;
+
+  @override
+  Future<bool> start() async => allowed;
+
+  @override
+  Future<VoiceClip?> stop() async =>
+      VoiceClip(bytes: Uint8List.fromList([1, 2, 3]), name: 'voice.m4a');
+
+  @override
+  Future<void> cancel() async => cancelled++;
+
+  @override
+  Future<void> dispose() async {}
+}
+
+const _chat = Conversation(
+  id: 'c1',
+  title: 'Rooftop night',
+  contextLabel: null,
+  lastMessage: '',
+  lastMessageIsMine: false,
+  lastMessageAt: null,
+  unreadCount: 0,
+  isGroup: true,
+  isInbox: false,
+  inboxType: null,
+  isPinned: false,
+  isMuted: false,
+  status: 'accepted',
+  isIncomingRequest: false,
+  otherUserId: null,
+  otherUserVerified: false,
+  otherUserRoles: [],
+  lastMessageHasAttachments: true,
+  bookingId: 'b1',
+);
+
+void main() {
+  late _MockApi api;
+  late _FakeRecorder recorder;
+
+  setUpAll(() => registerFallbackValue(FormData()));
+
+  setUp(() {
+    api = _MockApi();
+    recorder = _FakeRecorder();
+    when(() => api.patch(any(), any())).thenAnswer((_) async => {});
+    when(() => api.patch(any())).thenAnswer((_) async => {});
+    when(() => api.post(any(), any())).thenAnswer((_) async => {});
+  });
+
+  Future<void> pump(WidgetTester tester, Widget home) async {
+    final storage = _MockStorage();
+    when(storage.readUserModel).thenReturn(null);
+    tester.view
+      ..physicalSize = const Size(800, 1800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiServiceProvider.overrideWithValue(api),
+          storageServiceProvider.overrideWithValue(storage),
+          authControllerProvider.overrideWith(_Auth.new),
+          realtimeServiceProvider.overrideWithValue(null),
+          voiceRecorderProvider.overrideWithValue(() => recorder),
+          conversationsProvider.overrideWith((ref) async => [_chat]),
+          chatMessagesProvider.overrideWith(
+            (ref, id) async => [
+              ChatMessage(
+                id: 'm1',
+                senderId: 'u2',
+                content: '',
+                createdAt: DateTime.now(),
+                attachmentUrls: const ['https://x.test/voice/a.m4a'],
+                isSystem: false,
+                isEdited: false,
+              ),
+            ],
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: home,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openChat(WidgetTester tester) => pump(
+        tester,
+        const MessagesChatPage(conversationId: 'c1', conversation: _chat),
+      );
+
+  testWidgets('an event chat records instead of typing', (tester) async {
+    await openChat(tester);
+
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Voice only'), findsOneWidget);
+    expect(find.byType(VoiceBubble), findsOneWidget);
+    expect(find.byTooltip('Play voice message'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Record a voice message'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 14));
+    expect(find.text('0:14 / 2:00'), findsOneWidget);
+
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    final sent = verify(
+      () => api.post(ApiEndpoints.conversationVoice('c1'), captureAny()),
+    ).captured.single as FormData;
+    expect(sent.files.single.key, 'file');
+    expect(sent.files.single.value.filename, 'voice.m4a');
+  });
+
+  testWidgets('a cancelled recording is not sent', (tester) async {
+    await openChat(tester);
+
+    await tester.tap(find.byTooltip('Record a voice message'));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(recorder.cancelled, 1);
+    verifyNever(
+      () => api.post(ApiEndpoints.conversationVoice('c1'), any()),
+    );
+  });
+
+  testWidgets('a recording is sent by itself at two minutes', (tester) async {
+    await openChat(tester);
+
+    await tester.tap(find.byTooltip('Record a voice message'));
+    await tester.pump();
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => api.post(ApiEndpoints.conversationVoice('c1'), any()),
+    ).called(1);
+  });
+
+  testWidgets('a refused microphone says why', (tester) async {
+    recorder.allowed = false;
+    await openChat(tester);
+
+    await tester.tap(find.byTooltip('Record a voice message'));
+    await tester.pump();
+
+    expect(
+      find.text('Allow microphone access to record a voice message.'),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('the group chat card shows only to someone in it',
+      (tester) async {
+    when(() => api.get(ApiEndpoints.bookingChat('b1'))).thenAnswer(
+      (_) async => {
+        'data': {'conversationId': 'c1'},
+      },
+    );
+    when(() => api.get(ApiEndpoints.bookingChat('b2'))).thenThrow(
+      const ServerException('Group chat not found', statusCode: 404),
+    );
+
+    await pump(
+      tester,
+      const Scaffold(
+        body: Column(
+          children: [
+            EventChatCard(bookingId: 'b1'),
+            EventChatCard(bookingId: 'b2'),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Open group chat'), findsOneWidget);
+  });
+
+  test('the inbox calls an event chat attachment a voice message', () {
+    expect(_chat.preview, isA<LastMessageVoice>());
+  });
+}

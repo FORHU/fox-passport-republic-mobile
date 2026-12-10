@@ -17031,6 +17031,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your pass is in FoxPassport'**
   String get invitationPassReady;
+
+  /// No description provided for @eventChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat'**
+  String get eventChatTitle;
+
+  /// No description provided for @eventChatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk with everyone who is going. Voice messages only.'**
+  String get eventChatBody;
+
+  /// No description provided for @eventChatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open group chat'**
+  String get eventChatOpen;
+
+  /// No description provided for @eventChatVoiceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only'**
+  String get eventChatVoiceOnly;
+
+  /// No description provided for @eventChatCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat closes when the event ends.'**
+  String get eventChatCloses;
+
+  /// No description provided for @voiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get voiceMessage;
+
+  /// No description provided for @voicePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play voice message'**
+  String get voicePlay;
+
+  /// No description provided for @voicePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause voice message'**
+  String get voicePause;
+
+  /// No description provided for @voicePlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t play that voice message.'**
+  String get voicePlayFailed;
+
+  /// No description provided for @voiceRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get voiceRecord;
+
+  /// No description provided for @voiceTapToRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to record'**
+  String get voiceTapToRecord;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voiceRecording;
+
+  /// No description provided for @voiceSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get voiceSend;
+
+  /// No description provided for @voiceMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to record a voice message.'**
+  String get voiceMicDenied;
+
+  /// No description provided for @voiceRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record that. Try again.'**
+  String get voiceRecordFailed;
+
+  /// No description provided for @voiceSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send your voice message. Try again.'**
+  String get voiceSendFailed;
 }
 
 class _AppLocalizationsDelegate
