@@ -16,9 +16,11 @@ class MyApp extends ConsumerWidget {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: AppConfig.instance.appName,
-      // Dark only — see docs/mobile-design.md.
-      theme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
+      // Night out, light only for now (HANDOFF.md Phase 0). The dark theme is
+      // defined; a toggle ships later.
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,

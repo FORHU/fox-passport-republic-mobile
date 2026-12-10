@@ -1,5 +1,13 @@
 # FoxPassport Mobile — Design Spec
 
+> **Superseded for colour, shadows and the bottom bar (2026-12-10).** The app
+> is being redesigned to the light **"Night out"** look. `HANDOFF.md` (repo
+> root) and its Phase 0 tokens (`lib/theme/tokens/fox_colors.dart`, read with
+> `context.fox`) are the source of truth for colour, type scale, radii and
+> elevation. The dark / lime rules in sections 2 and 3, the "no shadows, no
+> gradients" rule and the bottom bar in section 6 no longer apply. Layout,
+> copy and behaviour notes below still apply where `HANDOFF.md` says nothing.
+
 Status: **source of truth for visual design** (decided 2026-10-12).
 Supersedes the ink-on-white system in `THEMING.md` and section 1 of
 `DESIGN_SYSTEM_AND_INTEGRATION.md`.
@@ -70,7 +78,10 @@ Rules:
 
 - Lime is for **one primary action per screen**, the active tab, and small
   uppercase labels. Everything else is white or grey on dark.
-- No gradients, glows or blurred blobs. Flat fills and hairline borders.
+- ~~No gradients, glows or blurred blobs. Flat fills and hairline borders.~~
+  Superseded: Night out uses shadows on floating things (bottom bar, map
+  buttons, sheets over maps, menus, pills). See `AppEffects` and `HANDOFF.md`
+  §0.6. Cards stay flat with a 1px `line` border.
 - No hard-coded colours in widgets. Everything goes through `AppColors`.
 
 ### Type (via `google_fonts`)
@@ -267,6 +278,12 @@ These come from problems seen on the web app. Do not carry them over.
 - Every screen needs loading, empty and error states, not only the filled one.
 
 ### Bottom bar
+
+> **Superseded (2026-12-10):** the bar is **Home · Republic · Bookings ·
+> Messages · Passport**, a floating icon-only pill (`HANDOFF.md` Phase 1).
+> Search moves into the Home header and the Map becomes a floating button on
+> Home. The Passport tab shows a person icon, not the profile photo. The
+> history below is kept for reference.
 
 **Home · Search · Bookings · Messages · Passport** (decided 2026-10-15,
 replacing Home · Search · Map · Messages · Passport).

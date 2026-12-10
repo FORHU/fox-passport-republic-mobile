@@ -730,7 +730,7 @@ class _WeavePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            AppColors.textPrimary.withValues(alpha: 0.28),
+            ReelPalette.sheen.withValues(alpha: 0.28),
             AppColors.clear,
             AppColors.onLightSurface.withValues(alpha: 0.14),
           ],

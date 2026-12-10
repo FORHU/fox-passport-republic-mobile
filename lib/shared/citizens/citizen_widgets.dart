@@ -17,9 +17,9 @@ extension CitizenScale on BuildContext {
 /// screen width.
 TextStyle citizenTiny(
   BuildContext context, {
-  Color color = AppColors.textMuted,
+  Color? color,
 }) =>
-    AppTypography.label(color: color).copyWith(
+    AppTypography.label(color: color ?? AppColors.textMuted).copyWith(
       fontSize: 9.5 * context.fit,
       letterSpacing: 0.5 * context.fit,
     );

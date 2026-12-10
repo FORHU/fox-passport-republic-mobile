@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens — typography. Source of truth: `docs/mobile-design.md` §2.
+/// Design tokens — typography. Source of truth: `HANDOFF.md` §0.5 (the
+/// Night out scale below) and `docs/mobile-design.md` §2.
 ///
 /// | Role | Font |
 /// |---|---|
@@ -49,12 +50,14 @@ class AppTypography {
 
   /// Space Mono 11px uppercase label: eyebrows, counters, meta. The caller is
   /// responsible for upper-casing the text it passes in.
-  static TextStyle label({Color color = AppColors.textMuted}) =>
-      GoogleFonts.spaceMono(
+  // `color` is nullable (not a const default) because `textMuted` and
+  // `textSecondary` now share one value; a const default would flag every
+  // caller that passes the other name as redundant.
+  static TextStyle label({Color? color}) => GoogleFonts.spaceMono(
         fontSize: 11,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.12 * 11,
-        color: color,
+        color: color ?? AppColors.textMuted,
       );
 
   /// Space Grotesk 700 — button labels and card titles.
@@ -85,12 +88,84 @@ class AppTypography {
   /// Plus Jakarta Sans 500 body.
   static TextStyle body({
     double size = 14,
-    Color color = AppColors.textSecondary,
+    Color? color,
     FontWeight weight = FontWeight.w500,
   }) =>
       GoogleFonts.plusJakartaSans(
         fontSize: size,
         fontWeight: weight,
+        color: color ?? AppColors.textSecondary,
+      );
+
+  // ── Night out scale (`HANDOFF.md` §0.5) ─────────────────────────────────
+  // Pass a `context.fox` colour. Nothing below 11.
+
+  static TextStyle _grotesk(double size, Color color, {double? height}) =>
+      GoogleFonts.spaceGrotesk(
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        height: height,
+        color: color,
+      );
+
+  /// "Messages", "Republic", "Bookings": Space Grotesk 24/700.
+  static TextStyle screenTitle({required Color color}) => _grotesk(24, color);
+
+  /// "New message", "Switch space": Space Grotesk 18–19/700.
+  static TextStyle sheetTitle({required Color color, double size = 18}) =>
+      _grotesk(size, color);
+
+  /// "Getting there", "Reels": Space Grotesk 15–17/700.
+  static TextStyle sectionTitle({required Color color, double size = 16}) =>
+      _grotesk(size, color);
+
+  /// Names, event titles, list rows: Space Grotesk 14–16/700.
+  static TextStyle cardTitle({required Color color, double size = 15}) =>
+      _grotesk(size, color);
+
+  /// Buttons and chips: Space Grotesk 13.5–16/700.
+  static TextStyle button({required Color color, double size = 15}) =>
+      _grotesk(size, color);
+
+  /// ETA, token balance, rating: Space Grotesk 24–34/700, height 1.1.
+  static TextStyle bigNumber({required Color color, double size = 28}) =>
+      _grotesk(size, color, height: 1.1);
+
+  /// Body, bubbles, post text (14.5): Plus Jakarta Sans 14/500, height 1.45.
+  static TextStyle bodyText({required Color color, double size = 14}) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: size,
+        fontWeight: FontWeight.w500,
+        height: 1.45,
+        color: color,
+      );
+
+  /// Meta lines, subtitles: Plus Jakarta Sans 12–12.5/500.
+  static TextStyle caption({required Color color, double size = 12}) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: size,
+        fontWeight: FontWeight.w500,
+        color: color,
+      );
+
+  /// "PINNED", "ABOUT THIS BOOKING", "02": Space Mono 11/700, letter-spacing
+  /// 1.3. The mockups draw it at 10; it ships at 11. The caller upper-cases.
+  static TextStyle eyebrow({required Color color}) => GoogleFonts.spaceMono(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.3,
+        color: color,
+      );
+
+  /// Avatar letters: Archivo 900 at 40% of the avatar size.
+  static TextStyle avatarInitial({
+    required Color color,
+    required double avatarSize,
+  }) =>
+      GoogleFonts.archivo(
+        fontSize: avatarSize * 0.4,
+        fontWeight: FontWeight.w900,
+        height: 1,
         color: color,
       );
 
