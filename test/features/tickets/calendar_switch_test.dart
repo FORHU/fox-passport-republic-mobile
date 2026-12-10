@@ -55,7 +55,8 @@ void _screen(WidgetTester tester, {double width = 800}) {
 }
 
 void main() {
-  testWidgets('Bookings switches between Upcoming, Requests, Past, Calendar', (
+  testWidgets('Bookings switches between Upcoming, Requests, History, Calendar',
+      (
     tester,
   ) async {
     _screen(tester);
@@ -64,7 +65,7 @@ void main() {
 
     // The tabs are states only. The calendar is the second half of the
     // List | Calendar toggle in the header, not a tab.
-    for (final label in ['Upcoming', 'Requests', 'Past']) {
+    for (final label in ['Upcoming', 'Requests', 'History']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Calendar'), findsNothing);
@@ -132,7 +133,7 @@ void main() {
     // Whether each word fits whole depends on the real font, which widget
     // tests do not load; that needs a look on a device.
     expect(tester.takeException(), isNull);
-    for (final label in ['Upcoming', 'Requests', 'Past']) {
+    for (final label in ['Upcoming', 'Requests', 'History']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.bySemanticsLabel('Calendar view'), findsOneWidget);
@@ -145,14 +146,14 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Past'));
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Calendar view'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('List view'));
     await tester.pumpAndSettle();
 
-    // Still on Past (the sample upcoming booking is not listed).
+    // Still on History (the sample upcoming booking is not listed).
     expect(find.text('Sky Hall'), findsNothing);
     expect(find.text('Requests'), findsOneWidget);
   });

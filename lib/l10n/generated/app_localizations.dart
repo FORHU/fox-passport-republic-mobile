@@ -2104,6 +2104,96 @@ abstract class AppLocalizations {
   /// **'Upcoming'**
   String get ticketsUpcoming;
 
+  /// No description provided for @bookingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get bookingsHistory;
+
+  /// No description provided for @bookingsNextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Next up'**
+  String get bookingsNextUp;
+
+  /// No description provided for @bookingsHappeningNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Happening now'**
+  String get bookingsHappeningNow;
+
+  /// No description provided for @bookingsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String bookingsDays(int count);
+
+  /// No description provided for @bookingsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String bookingsHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @bookingsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get bookingsLater;
+
+  /// No description provided for @bookingsStartsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts in {time}'**
+  String bookingsStartsIn(String time);
+
+  /// No description provided for @bookingsShowPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Show pass'**
+  String get bookingsShowPass;
+
+  /// No description provided for @bookingsYourBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking'**
+  String get bookingsYourBooking;
+
+  /// No description provided for @bookingsYourPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass'**
+  String get bookingsYourPass;
+
+  /// No description provided for @bookingsShowAtDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Admits 1. Show this at the door.} other{Admits {count}. Show this at the door.}}'**
+  String bookingsShowAtDoor(int count);
+
+  /// No description provided for @bookingsGettingThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get bookingsGettingThere;
+
+  /// No description provided for @bookingsYourGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group'**
+  String get bookingsYourGroup;
+
+  /// No description provided for @bookingsPerks.
+  ///
+  /// In en, this message translates to:
+  /// **'Perks included'**
+  String get bookingsPerks;
+
+  /// No description provided for @bookingsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage booking'**
+  String get bookingsManage;
+
   /// No description provided for @ticketsPast.
   ///
   /// In en, this message translates to:

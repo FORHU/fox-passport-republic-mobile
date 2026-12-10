@@ -1078,6 +1078,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ticketsUpcoming => 'Upcoming';
 
   @override
+  String get bookingsHistory => 'History';
+
+  @override
+  String get bookingsNextUp => 'Next up';
+
+  @override
+  String get bookingsHappeningNow => 'Happening now';
+
+  @override
+  String bookingsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get bookingsLater => 'Later';
+
+  @override
+  String bookingsStartsIn(String time) {
+    return 'Starts in $time';
+  }
+
+  @override
+  String get bookingsShowPass => 'Show pass';
+
+  @override
+  String get bookingsYourBooking => 'Your booking';
+
+  @override
+  String get bookingsYourPass => 'Your pass';
+
+  @override
+  String bookingsShowAtDoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Admits $count. Show this at the door.',
+      one: 'Admits 1. Show this at the door.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookingsGettingThere => 'Getting there';
+
+  @override
+  String get bookingsYourGroup => 'Your group';
+
+  @override
+  String get bookingsPerks => 'Perks included';
+
+  @override
+  String get bookingsManage => 'Manage booking';
+
+  @override
   String get ticketsPast => 'Past';
 
   @override
