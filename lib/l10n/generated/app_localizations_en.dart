@@ -3329,6 +3329,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventBook => 'Choose a date';
 
   @override
+  String get joinFactWhen => 'When';
+
+  @override
+  String get joinFactPrice => 'Price';
+
+  @override
+  String get joinFactWhere => 'Where';
+
+  @override
+  String get joinFactSpots => 'Spots';
+
+  @override
+  String get joinWhenYouPick => 'You pick the date';
+
+  @override
+  String get joinFull => 'Full';
+
+  @override
+  String joinImIn(String price) {
+    return 'I\'m in · $price';
+  }
+
+  @override
+  String joinGetTicket(String price) {
+    return 'Get my ticket · $price';
+  }
+
+  @override
+  String get joinYoureGoing => 'You\'re going';
+
+  @override
+  String get joinShowAtDoor => 'Show your ticket at the door.';
+
+  @override
   String get eventIncluded => 'What\'s included';
 
   @override

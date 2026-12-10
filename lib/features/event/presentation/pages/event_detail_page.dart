@@ -11,13 +11,14 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 /// One event package. The citizen sees what it is made of, switches off the
 /// optional parts they do not want (the price follows), then picks a date.
@@ -73,10 +74,10 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
     final async = ref.watch(eventPackageProvider(widget.item));
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: context.fox.ground,
       body: async.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: context.fox.primaryStrong),
         ),
         error: (_, __) => _Failed(
           title: widget.item.title,
@@ -138,7 +139,7 @@ class _Failed extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     message,
-                    style: AppTypography.body(color: AppColors.textMuted),
+                    style: AppTypography.body(color: context.fox.muted),
                   ),
                   TextButton(onPressed: onRetry, child: Text(retry)),
                 ],
@@ -173,6 +174,7 @@ class _Loaded extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final money = ref.watch(moneyFormatterProvider);
     final quote = package.quote(excluded);
@@ -201,9 +203,49 @@ class _Loaded extends ConsumerWidget {
     final category = package.category;
     final required = package.items.where((i) => !i.isOptional).toList();
     final optional = package.optionalItems;
+    final startAt = item.eventStartAt;
 
     String format(num amount) =>
         money.format(amount, package.currency, locale: locale);
+
+    // The board's eyebrow: what kind of night it is, then where.
+    final eyebrow = [
+      if (category != null && category.isNotEmpty) categoryLabel(category),
+      if (package.city != null && package.city!.isNotEmpty) package.city!,
+    ].join(' · ');
+
+    // When / Price / Where / Spots. A fact the event does not have is left
+    // out rather than guessed.
+    final facts = [
+      _Fact(
+        icon: Icons.schedule_rounded,
+        label: l10n.joinFactWhen,
+        value: startAt == null
+            ? l10n.joinWhenYouPick
+            : '${DateFormat.MMMEd(locale).format(startAt)} · '
+                '${DateFormat.jm(locale).format(startAt)}',
+      ),
+      if (package.isPriced)
+        _Fact(
+          icon: Icons.payments_outlined,
+          label: l10n.joinFactPrice,
+          value: format(quote.total),
+        ),
+      if (place.isNotEmpty)
+        _Fact(
+          icon: Icons.place_outlined,
+          label: l10n.joinFactWhere,
+          value: venueName ?? city,
+        ),
+      if (package.spotsLeft != null)
+        _Fact(
+          icon: Icons.event_seat_outlined,
+          label: l10n.joinFactSpots,
+          value: package.isFull
+              ? l10n.joinFull
+              : l10n.eventSpotsLeft(package.spotsLeft!),
+        ),
+    ];
 
     return Column(
       children: [
@@ -217,74 +259,56 @@ class _Loaded extends ConsumerWidget {
                     width: double.infinity,
                     child: PhotoBox(
                       url: package.imageUrl ?? item.imageUrl,
-                      height: 240,
+                      height: 300,
                       radius: 0,
                     ),
                   ),
                   SafeArea(
                     child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Material(
-                        color: AppColors.canvas.withValues(alpha: 0.7),
-                        shape: const CircleBorder(),
-                        child: IconButton(
-                          tooltip: l10n.bookBack,
-                          onPressed: () => context.pop(),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
+                      padding: const EdgeInsets.all(12),
+                      child: FoxIconButton(
+                        icon: Icons.arrow_back_rounded,
+                        tooltip: l10n.bookBack,
+                        variant: FoxIconButtonVariant.onMedia,
+                        onPressed: () => context.pop(),
                       ),
                     ),
                   ),
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (category != null && category.isNotEmpty)
-                      Text(
-                        categoryLabel(category).toUpperCase(),
-                        style: AppTypography.label(color: AppColors.accent),
-                      ),
-                    const SizedBox(height: 4),
+                    if (eyebrow.isNotEmpty) ...[
+                      EyebrowLabel(eyebrow, color: fox.primaryStrong),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       package.name.isEmpty ? item.title : package.name,
-                      style: AppTypography.display(size: 26),
+                      style: AppTypography.display(size: 26, color: fox.ink),
                     ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      children: [
-                        if (place.isNotEmpty)
-                          _Meta(icon: Icons.place_outlined, text: place),
-                        if (package.hostName != null)
-                          _Meta(
-                            icon: Icons.person_outline_rounded,
-                            text: l10n.eventHostedBy(package.hostName!),
-                          ),
-                        if (package.spotsLeft != null && !package.isFull)
-                          _Meta(
-                            icon: Icons.event_seat_outlined,
-                            text: l10n.eventSpotsLeft(package.spotsLeft!),
-                          ),
-                      ],
-                    ),
-                    if (package.isSample) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        l10n.eventSampleNote.toUpperCase(),
-                        style: AppTypography.label(),
-                      ),
-                    ],
                     if (package.description != null) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 6),
                       Text(
                         package.description!,
-                        style: AppTypography.body(),
+                        style: AppTypography.body(color: fox.muted),
                       ),
                     ],
+                    if (package.hostName != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.eventHostedBy(package.hostName!),
+                        style: AppTypography.body(size: 13, color: fox.muted),
+                      ),
+                    ],
+                    if (package.isSample) ...[
+                      const SizedBox(height: 10),
+                      EyebrowLabel(l10n.eventSampleNote),
+                    ],
+                    const SizedBox(height: 18),
+                    _FactGrid(facts: facts),
                     LocationCard(
                       title: l10n.whereYoullBe,
                       place: place,
@@ -295,7 +319,7 @@ class _Loaded extends ConsumerWidget {
                       const SizedBox(height: 24),
                       Text(
                         l10n.eventIncluded,
-                        style: AppTypography.display(size: 18),
+                        style: AppTypography.display(size: 18, color: fox.ink),
                       ),
                       const SizedBox(height: 12),
                       for (final it in required)
@@ -303,16 +327,13 @@ class _Loaded extends ConsumerWidget {
                           item: it,
                           included: true,
                           price: null,
-                          trailing: Text(
-                            l10n.eventIncludedLabel.toUpperCase(),
-                            style: AppTypography.label(),
-                          ),
+                          trailing: EyebrowLabel(l10n.eventIncludedLabel),
                         ),
                       if (optional.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
                           l10n.eventOptionalHint,
-                          style: AppTypography.body(size: 12),
+                          style: AppTypography.body(size: 12, color: fox.muted),
                         ),
                         const SizedBox(height: 8),
                         for (final it in optional)
@@ -322,8 +343,8 @@ class _Loaded extends ConsumerWidget {
                             price: format(it.price),
                             trailing: Switch(
                               value: !excluded.contains(it.id),
-                              activeThumbColor: AppColors.onAccent,
-                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: fox.onPrimary,
+                              activeTrackColor: fox.primaryStrong,
                               onChanged: (v) => onToggle(it.id, included: v),
                             ),
                           ),
@@ -357,7 +378,6 @@ class _Loaded extends ConsumerWidget {
           ),
         ),
         _BottomBar(
-          total: package.isPriced ? format(quote.total) : null,
           note: excluded.isEmpty
               ? null
               : l10n.eventRemoved(
@@ -369,7 +389,9 @@ class _Loaded extends ConsumerWidget {
               ? (waitlist.isOnWaitlist
                   ? l10n.eventWaitlistLeave
                   : l10n.eventWaitlistJoin)
-              : l10n.eventBook,
+              : package.isPriced
+                  ? l10n.joinImIn(format(quote.total))
+                  : l10n.eventBook,
           onTap: waiting
               ? (waitlistBusy ? null : () => onWaitlist(waitlist))
               : bookable
@@ -388,21 +410,63 @@ class _Loaded extends ConsumerWidget {
   }
 }
 
-class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text});
+/// One cell of the fact grid: an icon, a small label and the value.
+class _Fact {
+  const _Fact({required this.icon, required this.label, required this.value});
 
   final IconData icon;
-  final String text;
+  final String label;
+  final String value;
+}
+
+/// The board's 2 x 2 facts; fewer cells when the event has fewer facts.
+class _FactGrid extends StatelessWidget {
+  const _FactGrid({required this.facts});
+
+  final List<_Fact> facts;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: AppColors.textMuted),
-        const SizedBox(width: 4),
-        Flexible(child: Text(text, style: AppTypography.body(size: 13))),
-      ],
+    final fox = context.fox;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 8) / 2;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final f in facts)
+              Container(
+                width: width,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: fox.surface,
+                  borderRadius: AppRadius.brTile,
+                  border: Border.all(color: fox.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(f.icon, size: 15, color: fox.primaryStrong),
+                        const SizedBox(width: 6),
+                        Flexible(child: EyebrowLabel(f.label)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      f.value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.display(size: 14, color: fox.ink),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -422,24 +486,25 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final icon = switch (item.kind) {
       PackageItemKind.venue => Icons.apartment_rounded,
       PackageItemKind.gear => Icons.speaker_outlined,
       PackageItemKind.service => Icons.room_service_outlined,
     };
-    final color = included ? AppColors.textPrimary : AppColors.textFaint;
+    final color = included ? fox.ink : fox.faint;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       constraints: const BoxConstraints(minHeight: 56),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.brSm,
-        border: Border.all(color: AppColors.border),
+        color: fox.surface,
+        borderRadius: AppRadius.brTile,
+        border: Border.all(color: fox.line),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: included ? AppColors.accent : color),
+          Icon(icon, size: 20, color: included ? fox.primaryStrong : color),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -454,7 +519,10 @@ class _ItemRow extends StatelessWidget {
                   ),
                 ),
                 if (price != null)
-                  Text(price!, style: AppTypography.body(size: 12)),
+                  Text(
+                    price!,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
               ],
             ),
           ),
@@ -472,25 +540,22 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
+    final colors = fox.statusPending;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.12),
-        borderRadius: AppRadius.brSm,
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+        color: colors.background,
+        borderRadius: AppRadius.brTile,
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 18,
-            color: AppColors.warning,
-          ),
+          Icon(Icons.info_outline_rounded, size: 18, color: colors.foreground),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: AppTypography.body(size: 13, color: AppColors.warning),
+              style: AppTypography.body(size: 13, color: colors.foreground),
             ),
           ),
         ],
@@ -499,63 +564,41 @@ class _Notice extends StatelessWidget {
   }
 }
 
+/// The sticky bar: "I'm in · ₱350", or the waitlist when the event is full.
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.total,
-    required this.cta,
-    required this.onTap,
-    this.note,
-  });
+  const _BottomBar({required this.cta, required this.onTap, this.note});
 
-  final String? total;
   final String? note;
   final String cta;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
+    final note = this.note;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      decoration: const BoxDecoration(
-        color: AppColors.canvas,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        border: Border(top: BorderSide(color: fox.line)),
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (total != null)
-                    Text(total!, style: AppTypography.display(size: 18)),
-                  if (note != null)
-                    Text(note!, style: AppTypography.body(size: 12)),
-                ],
+            if (note != null) ...[
+              Text(
+                note,
+                style: AppTypography.body(size: 12, color: fox.muted),
               ),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
+              const SizedBox(height: 8),
+            ],
+            FoxButton(
+              label: cta,
+              onPressed: onTap,
               height: 52,
-              child: ElevatedButton(
-                onPressed: onTap,
-                style: ElevatedButton.styleFrom(
-                  // The theme makes buttons full width, which a Row
-                  // cannot hold.
-                  minimumSize: const Size(140, 52),
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.onAccent,
-                  disabledBackgroundColor:
-                      AppColors.accent.withValues(alpha: 0.35),
-                  shape: RoundedRectangleBorder(borderRadius: AppRadius.brPill),
-                ),
-                child: Text(
-                  cta,
-                  style: AppTypography.display(color: AppColors.onAccent),
-                ),
-              ),
+              expand: true,
             ),
           ],
         ),

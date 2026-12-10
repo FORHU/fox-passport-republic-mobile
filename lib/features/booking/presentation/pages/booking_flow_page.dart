@@ -413,6 +413,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                             notice: _guestNotice,
                             onViewTicket: () => context.go(RouteNames.tickets),
                             onMessageOwner: _messageOwner,
+                            onBackHome: () => context.go(RouteNames.home),
                           ),
             _ => Column(
                 children: [
@@ -598,7 +599,16 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               ? l10n.agreementSendRequest
               : (_pricing?.needsApproval ?? _selection.isOverCapacity)
                   ? l10n.bookRequestToBook
-                  : l10n.bookContinuePay,
+                  // An event: the board's "Get my ticket · ₱350".
+                  : widget.package != null && _pricing != null
+                      ? l10n.joinGetTicket(
+                          formatMoney(
+                            _pricing!.totalAmount,
+                            _selection.venue.currency,
+                            locale: locale,
+                          ),
+                        )
+                      : l10n.bookContinuePay,
           _pricing == null ? null : _continueFromReview,
           loading: _paying,
         ),
