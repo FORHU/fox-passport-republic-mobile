@@ -8,9 +8,8 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
-import 'package:flutter_template/shared/widgets/avatar_image.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -20,9 +19,10 @@ Future<String?> showNewChatSheet(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.fox.surface,
+    barrierColor: context.fox.scrim,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (_) => const _NewChatSheet(),
   );
@@ -78,6 +78,7 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final results = ref.watch(
       catalogProvider(CatalogQuery(CatalogKind.foxers, query: _query)),
     );
@@ -97,13 +98,14 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                     Expanded(
                       child: Text(
                         l10n.messageNewChatTitle,
-                        style: AppTypography.display(size: 18),
+                        style: AppTypography.display(size: 20, color: fox.ink),
                       ),
                     ),
-                    IconButton(
+                    FoxIconButton(
+                      icon: Icons.close_rounded,
                       tooltip: l10n.bookClose,
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
+                      size: 40,
                     ),
                   ],
                 ),
@@ -113,42 +115,39 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                 child: TextField(
                   autofocus: true,
                   onChanged: _onQuery,
-                  cursorColor: AppColors.accent,
-                  style: AppTypography.body(color: AppColors.textPrimary),
+                  cursorColor: fox.primaryStrong,
+                  style: AppTypography.body(color: fox.ink),
                   decoration: InputDecoration(
                     hintText: l10n.messageNewChatSearch,
-                    hintStyle: AppTypography.body(color: AppColors.textMuted),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.textMuted,
-                    ),
+                    hintStyle: AppTypography.body(color: fox.muted),
+                    prefixIcon: Icon(Icons.search_rounded, color: fox.muted),
                     filled: true,
-                    fillColor: AppColors.canvas,
+                    fillColor: fox.chip,
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: AppRadius.brPill,
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: AppRadius.brPill,
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: AppRadius.brPill,
-                      borderSide: const BorderSide(color: AppColors.accent),
+                      borderSide: BorderSide(color: fox.primaryStrong),
                     ),
                   ),
                 ),
               ),
               Expanded(
                 child: results.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(color: AppColors.accent),
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: fox.primaryStrong),
                   ),
                   error: (_, __) => Center(
                     child: Text(
                       l10n.messagesLoadFailed,
-                      style: AppTypography.body(color: AppColors.textMuted),
+                      style: AppTypography.body(color: fox.muted),
                     ),
                   ),
                   data: (page) {
@@ -156,7 +155,7 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                       return Center(
                         child: Text(
                           l10n.messageNewChatEmpty,
-                          style: AppTypography.body(color: AppColors.textMuted),
+                          style: AppTypography.body(color: fox.muted),
                         ),
                       );
                     }
@@ -193,16 +192,12 @@ class _FoxerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final role = foxerRoleLabel(context.l10n, foxer.roles);
-    final initial = foxer.title.isEmpty ? '?' : foxer.title[0].toUpperCase();
     return ListTile(
       enabled: enabled,
       onTap: onTap,
-      leading: AvatarImage(
-        url: foxer.imageUrl,
-        radius: 20,
-        fallback: Text(initial, style: AppTypography.display()),
-      ),
+      leading: FoxAvatar(name: foxer.title, imageUrl: foxer.imageUrl),
       title: Row(
         children: [
           Flexible(
@@ -210,16 +205,12 @@ class _FoxerTile extends StatelessWidget {
               foxer.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.display(size: 15),
+              style: AppTypography.display(size: 15, color: fox.ink),
             ),
           ),
           if (foxer.verified) ...[
             const SizedBox(width: 4),
-            const Icon(
-              Icons.verified_rounded,
-              size: 15,
-              color: AppColors.accent,
-            ),
+            const VerifiedTick(size: 15),
           ],
         ],
       ),
@@ -229,7 +220,7 @@ class _FoxerTile extends StatelessWidget {
               role,
               style: AppTypography.body(
                 size: 12,
-                color: AppColors.roleLabel,
+                color: fox.socialText,
                 weight: FontWeight.w600,
               ),
             ),

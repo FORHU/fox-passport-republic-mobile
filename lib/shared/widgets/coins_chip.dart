@@ -40,14 +40,13 @@ class CoinsChip extends ConsumerWidget {
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.fox.goldSoft,
             borderRadius: AppRadius.brPill,
-            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(coinsIcon, size: 16, color: AppColors.textPrimary),
+              Icon(coinsIcon, size: 16, color: context.fox.socialText),
               const SizedBox(width: 6),
               // A big balance shrinks to the room the chip is given.
               Flexible(
@@ -55,7 +54,10 @@ class CoinsChip extends ConsumerWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _coins(context, wallet.coins),
-                    style: AppTypography.display(size: 14),
+                    style: AppTypography.display(
+                      size: 14,
+                      color: context.fox.socialText,
+                    ),
                   ),
                 ),
               ),

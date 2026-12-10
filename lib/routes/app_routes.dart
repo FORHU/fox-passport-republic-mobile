@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
@@ -24,6 +26,7 @@ import 'package:flutter_template/features/gamification/presentation/pages/leader
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/features/invitation/presentation/pages/invitation_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
@@ -63,6 +66,8 @@ import 'package:flutter_template/features/republic/presentation/pages/compose_po
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/saved_posts_page.dart';
+import 'package:flutter_template/features/republic/presentation/pages/videos_page.dart';
+import 'package:flutter_template/features/republic/presentation/widgets/home_video_grid.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/profile_posts.dart';
 import 'package:flutter_template/features/rewards/presentation/pages/rewards_page.dart';
 import 'package:flutter_template/features/rewards/presentation/pages/wallet_page.dart';
@@ -615,6 +620,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MyQrPage(),
       ),
       GoRoute(
+        path: RouteNames.videos,
+        builder: (context, state) => VideosPage(
+          initialPostId: state.uri.queryParameters['post'],
+          onBack: () => context.pop(),
+        ),
+      ),
+      GoRoute(
         path: RouteNames.perkScan,
         // The same camera the ticket check-in uses.
         builder: (context, state) => Consumer(
@@ -779,7 +791,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RouteNames.home,
-                builder: (context, state) => const HomePage(),
+                builder: (context, state) => HomePage(
+                  videoGrid: (occasion) => HomeVideoGrid(
+                    occasion: occasion,
+                    labelFor: (o) => occasionLabel(context.l10n, o),
+                    onOpen: (post) => unawaited(
+                      context.push(RouteNames.videosAt(post.id)),
+                    ),
+                  ),
+                ),
               ),
               GoRoute(
                 path: RouteNames.notifications,

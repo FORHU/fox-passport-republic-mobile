@@ -50,7 +50,10 @@ class VideoTile extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (url != null && url.isNotEmpty) NetworkImageBox(url: url),
+                  // Contain is the fit rule: 9:16 media fills the tile, and
+                  // wider media shows whole on mediaBg instead of cropped.
+                  if (url != null && url.isNotEmpty)
+                    NetworkImageBox(url: url, fit: BoxFit.contain),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -67,7 +70,7 @@ class VideoTile extends StatelessWidget {
                   if (duration != null)
                     Positioned(
                       top: 8,
-                      right: 8,
+                      left: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 7,

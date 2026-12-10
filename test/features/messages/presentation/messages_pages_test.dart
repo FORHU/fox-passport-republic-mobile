@@ -41,10 +41,12 @@ Conversation _conversation({
   bool request = false,
   bool noPreview = false,
   bool sentPost = false,
+  bool pinned = false,
+  String title = 'Rico Rival',
 }) =>
     Conversation(
       id: id,
-      title: group ? 'Planning group' : 'Rico Rival',
+      title: group ? 'Planning group' : title,
       contextLabel: 'Sky Hall · Sat 17 Oct',
       lastMessage: sentPost
           ? ''
@@ -58,7 +60,7 @@ Conversation _conversation({
       isGroup: group,
       isInbox: false,
       inboxType: null,
-      isPinned: false,
+      isPinned: pinned,
       isMuted: false,
       status: request ? 'pending' : 'accepted',
       isIncomingRequest: request,
@@ -117,10 +119,70 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // On All, requests wait in one row at the top.
+    expect(find.text('1 message request'), findsOneWidget);
+    expect(find.text('Rico Rival'), findsOneWidget);
+    expect(find.text('Wants to message you'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('inbox-requests-row')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("won't know you've seen"), findsOneWidget);
     expect(find.text('Rico Rival'), findsOneWidget);
     expect(find.text('Wants to message you'), findsOneWidget);
     expect(find.text('Message request'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pinned chats sit under PINNED, the rest under ALL CHATS', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
+          currentUserIdProvider.overrideWithValue(null),
+          conversationsProvider.overrideWith(
+            (ref) async => [
+              _conversation(id: 'a', title: 'Ana Pin', pinned: true),
+              _conversation(id: 'b', title: 'Ben Rest'),
+            ],
+          ),
+        ],
+        child: _app(const MessagesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final pinned = tester.getTopLeft(find.text('PINNED')).dy;
+    final all = tester.getTopLeft(find.text('ALL CHATS')).dy;
+    final ana = tester.getTopLeft(find.text('Ana Pin')).dy;
+    expect(ana, inInclusiveRange(pinned, all));
+    expect(tester.getTopLeft(find.text('Ben Rest')).dy, greaterThan(all));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a search with no match says so', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
+          currentUserIdProvider.overrideWithValue(null),
+          conversationsProvider.overrideWith(
+            (ref) async => [_conversation()],
+          ),
+        ],
+        child: _app(const MessagesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Search messages'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No conversations match.'), findsOneWidget);
   });
 
   testWidgets('a post sent without text reads "Sent a post" (api#514)', (

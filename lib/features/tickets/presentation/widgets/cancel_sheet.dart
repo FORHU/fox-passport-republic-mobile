@@ -7,8 +7,8 @@ import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/tickets/cancel_quote.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -18,9 +18,10 @@ Future<bool> showCancelSheet(BuildContext context, Ticket ticket) async {
   final done = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.fox.surface,
+    barrierColor: context.fox.scrim,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (_) => _CancelSheet(ticket: ticket),
   );
@@ -62,6 +63,7 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final quote = ref.watch(cancelQuoteProvider(widget.ticket.id));
+    final fox = context.fox;
 
     return SafeArea(
       child: Padding(
@@ -70,15 +72,21 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.cancelTitle, style: AppTypography.display(size: 18)),
+            Text(
+              l10n.cancelTitle,
+              style: AppTypography.display(size: 20, color: fox.ink),
+            ),
             const SizedBox(height: 4),
-            Text(widget.ticket.eventName, style: AppTypography.body()),
+            Text(
+              widget.ticket.eventName,
+              style: AppTypography.body(color: fox.muted),
+            ),
             const SizedBox(height: 16),
             quote.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
+              loading: () => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
+                  child: CircularProgressIndicator(color: fox.primaryStrong),
                 ),
               ),
               error: (e, _) => Column(
@@ -86,7 +94,7 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
                 children: [
                   Text(
                     e is AppException ? e.message : l10n.cancelFailed,
-                    style: AppTypography.body(color: AppColors.error),
+                    style: AppTypography.body(color: fox.danger),
                   ),
                   TextButton(
                     onPressed: () =>
@@ -102,57 +110,22 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: _cancelling
-                          ? null
-                          : () => Navigator.of(context).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        side: const BorderSide(color: AppColors.borderStrong),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppRadius.brSm,
-                        ),
-                      ),
-                      child: Text(l10n.cancelKeep),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed:
-                          _cancelling || !(quote.value?.eligible ?? false)
-                              ? null
-                              : _cancel,
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        backgroundColor: AppColors.error,
-                        foregroundColor: AppColors.canvas,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppRadius.brSm,
-                        ),
-                      ),
-                      child: _cancelling
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.canvas,
-                              ),
-                            )
-                          : Text(l10n.cancelConfirm),
-                    ),
-                  ),
-                ),
-              ],
+            // The board: Cancel booking (danger), then Keep my booking.
+            FoxButton(
+              label: l10n.cancelConfirm,
+              variant: FoxButtonVariant.danger,
+              expand: true,
+              onPressed: _cancelling || !(quote.value?.eligible ?? false)
+                  ? null
+                  : _cancel,
+            ),
+            const SizedBox(height: 8),
+            FoxButton(
+              label: l10n.cancelKeep,
+              variant: FoxButtonVariant.secondary,
+              expand: true,
+              onPressed:
+                  _cancelling ? null : () => Navigator.of(context).pop(false),
             ),
           ],
         ),
@@ -182,15 +155,15 @@ class _Quote extends StatelessWidget {
     if (!quote.eligible) {
       return Text(
         quote.message.isEmpty ? l10n.cancelNotEligible : quote.message,
-        style: AppTypography.body(color: AppColors.warning),
+        style: AppTypography.body(color: context.fox.statusPending.foreground),
       );
     }
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.canvas,
-        borderRadius: AppRadius.brSm,
-        border: Border.all(color: AppColors.border),
+        color: context.fox.ground,
+        borderRadius: AppRadius.brTile,
+        border: Border.all(color: context.fox.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,12 +207,12 @@ class _Line extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: AppTypography.body()),
+        Text(label, style: AppTypography.body(color: context.fox.muted)),
         Text(
           value,
           style: AppTypography.display(
             size: strong ? 16 : 14,
-            color: accent ? AppColors.success : AppColors.textPrimary,
+            color: accent ? context.fox.successText : context.fox.ink,
           ),
         ),
       ],

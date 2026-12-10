@@ -10,6 +10,7 @@ import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_actions.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/avatar_image.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:video_player/video_player.dart';
@@ -21,7 +22,13 @@ import 'package:video_player/video_player.dart';
 /// the phone. The one on screen plays (muted at first, looping); the next and
 /// the last are got ready so a swipe does not wait.
 class VideosPage extends ConsumerStatefulWidget {
-  const VideosPage({this.tab, this.initialPostId, this.onPost, super.key});
+  const VideosPage({
+    this.tab,
+    this.initialPostId,
+    this.onPost,
+    this.onBack,
+    super.key,
+  });
 
   /// The feed the videos come from (null is the whole Republic), so what is
   /// opened from a tab is what that tab lists.
@@ -32,6 +39,10 @@ class VideosPage extends ConsumerStatefulWidget {
 
   /// Opens the composer on the video picker. Without it there is no way in.
   final VoidCallback? onPost;
+
+  /// Shows a back button at the top left: the page was opened on its own
+  /// (from Home), not as the Republic's Reels view.
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<VideosPage> createState() => _VideosPageState();
@@ -272,6 +283,20 @@ class _VideosPageState extends ConsumerState<VideosPage>
           return Stack(
             children: [
               Positioned.fill(child: _pager(videos)),
+              if (widget.onBack != null)
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 0, 0),
+                    child: FoxIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip:
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: widget.onBack,
+                      variant: FoxIconButtonVariant.onMedia,
+                      size: 40,
+                    ),
+                  ),
+                ),
               SafeArea(
                 child: Padding(
                   // 12 in from the edge and down to the pill's middle.
