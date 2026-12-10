@@ -238,6 +238,28 @@ void main() {
     expect(opacity(), 1);
   });
 
+  testWidgets('a new shell shows the bar even if the last one had a sheet', (
+    tester,
+  ) async {
+    // The old shell went away with a sheet still counted as open.
+    final popups = ShellPopups()..open.value = 1;
+    await tester.pumpWidget(app(_router(popups: popups)));
+    await tester.pumpAndSettle();
+
+    expect(popups.open.value, 0);
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.byType(FoxBottomNav),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity,
+      1,
+    );
+  });
+
   MatchRequestItem request({required bool accepted, num total = 0}) =>
       MatchRequestItem.tryParse({
         'id': 'b-${accepted ? 'a' : 'w'}',

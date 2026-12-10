@@ -37,6 +37,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.popups?.reset();
     // Tokens earned since the last look.
     unawaited(_offerRewards());
     // The first-run tour, once per account on this device, and again when

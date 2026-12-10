@@ -82,6 +82,10 @@ class ShellPopups {
 
   int _count = 0;
 
+  /// Starts again from none: a new shell has new tab navigators, and a shell
+  /// torn down under an open sheet never reported its pop.
+  void reset() => open.value = _count = 0;
+
   void _add(Route<dynamic>? route, int delta) {
     if (route is! PopupRoute) return;
     _count += delta;
