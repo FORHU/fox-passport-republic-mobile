@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/places/add_place_sheet.dart';
+import 'package:flutter_template/shared/places/delete_place.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -12,7 +13,8 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// The person's own Places: a home, a garden or a hall they can use for a
-/// request or an event. v1 lists and adds them; editing comes later.
+/// request or an event. Lists, adds and deletes them (api#641); editing
+/// comes later.
 class MyPlacesPage extends ConsumerWidget {
   const MyPlacesPage({super.key});
 
@@ -86,6 +88,17 @@ class MyPlacesPage extends ConsumerWidget {
                                       ),
                                     ),
                                 ],
+                              ),
+                            ),
+                            IconButton(
+                              key: ValueKey('place-delete-${p.id}'),
+                              tooltip: l10n.placeDeleteLabel(p.name),
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                color: AppColors.textMuted,
+                              ),
+                              onPressed: () => unawaited(
+                                confirmDeletePlace(context, ref, p),
                               ),
                             ),
                           ],

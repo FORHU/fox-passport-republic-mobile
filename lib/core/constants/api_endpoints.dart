@@ -66,6 +66,7 @@ class ApiEndpoints {
   /// The signed-in person's Places (api#518).
   static const String places = '/places';
   static const String placesMine = '/places/mine';
+  static String place(String id) => '/places/${Uri.encodeComponent(id)}';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
 
