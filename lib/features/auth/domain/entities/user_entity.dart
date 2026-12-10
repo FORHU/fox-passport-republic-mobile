@@ -76,6 +76,18 @@ class UserEntity extends Equatable {
   bool get isAdmin => systemRole == 'admin' || systemRole == 'admin_secretary';
   bool hasRole(String role) => roleType.contains(role);
 
+  /// Whether they may post and repost on Republic (api#644): venue, provider
+  /// and event Foxers, Partners, and admins. The API refuses anyone else.
+  bool get canPostOnRepublic =>
+      systemRole == 'admin' || roleType.any(_postingRoles.contains);
+
+  static const _postingRoles = {
+    'venueFoxer',
+    'providerFoxer',
+    'eventFoxer',
+    'investor',
+  };
+
   @override
   List<Object?> get props => [
         id,

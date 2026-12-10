@@ -129,10 +129,12 @@ class PostActions {
   Future<void> share(Post post) async {
     if (!_signedIn()) return;
     final l10n = context.l10n;
+    final me = ref.read(authControllerProvider).user;
     final action = await showShareSheet(
       context,
-      // A repost cannot be reposted; share the original instead.
-      canRepost: post.original == null,
+      // A repost cannot be reposted; share the original instead. Reposting
+      // is posting, so only Foxers get it (api#644).
+      canRepost: post.original == null && (me?.canPostOnRepublic ?? false),
       canCopyLink: _link(post) != null,
     );
     if (action == null || !context.mounted) return;
