@@ -2,89 +2,97 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/theme/components/button_theme.dart';
 import 'package:flutter_template/theme/components/card_theme.dart';
 import 'package:flutter_template/theme/components/input_theme.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// The app's one theme: dark, lime-accented, matching the web app.
-/// See `docs/mobile-design.md`. There is no light variant.
+/// The app's themes, built from the Night out tokens (`HANDOFF.md` Phase 0).
+/// The app runs [light]; [dark] is defined for a later dark-mode toggle.
+/// Both carry their [FoxColors], read with `context.fox`.
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get dark => _build();
+  static ThemeData get light => _build(FoxColors.light, Brightness.light);
 
-  static ThemeData _build() {
+  static ThemeData get dark => _build(FoxColors.dark, Brightness.dark);
+
+  static ThemeData _build(FoxColors c, Brightness brightness) {
     final textTheme = AppTypography.textTheme.apply(
-      bodyColor: AppColors.textPrimary,
-      displayColor: AppColors.textPrimary,
+      bodyColor: c.ink,
+      displayColor: c.ink,
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.accent,
-        onPrimary: AppColors.onAccent,
-        secondary: AppColors.accent,
-        onSecondary: AppColors.onAccent,
-        surface: AppColors.surface,
-        onSurfaceVariant: AppColors.textSecondary,
-        surfaceContainerHighest: AppColors.surfaceRaised,
-        outline: AppColors.borderStrong,
-        outlineVariant: AppColors.border,
-        error: AppColors.error,
-        onError: AppColors.canvas,
-        inverseSurface: AppColors.surfaceRaised,
-        onInverseSurface: AppColors.textPrimary,
+      brightness: brightness,
+      extensions: [c],
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: c.primaryStrong,
+        onPrimary: c.onPrimary,
+        primaryContainer: c.primarySoft,
+        onPrimaryContainer: c.primaryText,
+        secondary: c.primaryStrong,
+        onSecondary: c.onPrimary,
+        surface: c.surface,
+        onSurface: c.ink,
+        onSurfaceVariant: c.muted,
+        surfaceContainerHighest: c.chip,
+        outline: c.lineStrong,
+        outlineVariant: c.line,
+        error: c.danger,
+        onError: c.surface,
+        inverseSurface: c.ink,
+        onInverseSurface: c.surface,
+        scrim: c.scrim,
       ),
-      scaffoldBackgroundColor: AppColors.canvas,
-      canvasColor: AppColors.canvas,
+      scaffoldBackgroundColor: c.ground,
+      canvasColor: c.ground,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         centerTitle: true,
-        backgroundColor: AppColors.canvas,
+        backgroundColor: c.ground,
+        foregroundColor: c.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: c.ink),
         titleTextStyle: textTheme.titleLarge,
       ),
-      elevatedButtonTheme: AppButtonTheme.elevated,
-      outlinedButtonTheme: AppButtonTheme.outlined,
-      textButtonTheme: AppButtonTheme.text,
-      inputDecorationTheme: AppInputTheme.inputDecoration,
-      cardTheme: AppCardTheme.cardTheme,
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
-        thickness: 1,
-        space: 1,
-      ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surfaceRaised,
+      elevatedButtonTheme: AppButtonTheme.elevatedFor(c),
+      outlinedButtonTheme: AppButtonTheme.outlinedFor(c),
+      textButtonTheme: AppButtonTheme.textFor(c),
+      inputDecorationTheme: AppInputTheme.inputDecorationFor(c),
+      cardTheme: AppCardTheme.cardThemeFor(c),
+      dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
+        modalBarrierColor: c.scrim,
         showDragHandle: true,
-        dragHandleColor: AppColors.borderStrong,
-        shape: RoundedRectangleBorder(
+        dragHandleColor: c.line,
+        dragHandleSize: const Size(44, 5),
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.xl),
           ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceRaised,
-        contentTextStyle: textTheme.bodyMedium,
+        backgroundColor: c.ink,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: c.surface),
+        actionTextColor: c.primary,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.brMd,
-          side: const BorderSide(color: AppColors.border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.brMd),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.accent,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: c.primaryStrong,
+        linearTrackColor: c.chip,
       ),
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: AppColors.accent,
-        selectionHandleColor: AppColors.accent,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: c.primaryStrong,
+        selectionHandleColor: c.primaryStrong,
+        selectionColor: c.primarySoft,
       ),
     );
   }

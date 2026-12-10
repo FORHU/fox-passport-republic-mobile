@@ -41,7 +41,6 @@ class GlassCard extends StatelessWidget {
         color: surface,
         borderRadius: borderRadius,
         border: border ? Border.all(color: AppColors.ui.borderDark) : null,
-        boxShadow: AppEffects.cardShadow,
       ),
       child: Padding(padding: padding, child: child),
     );

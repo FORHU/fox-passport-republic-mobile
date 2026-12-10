@@ -71,7 +71,7 @@ class AnimatedBottomNavigation extends StatelessWidget {
             color: AppColors.ui.surface,
             borderRadius: AppRadius.brPill,
             border: Border.all(color: AppColors.ui.borderHairline),
-            boxShadow: AppEffects.surfaceShadow,
+            boxShadow: AppEffects.navShadow,
           ),
           child: Row(
             children: [

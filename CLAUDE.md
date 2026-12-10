@@ -6,8 +6,14 @@ version of the web app `fox-passport-republic-app` and talks to
 
 ## Design — read before building or restyling any screen
 
-- **`docs/mobile-design.md` is the source of truth for how the app looks**:
-  dark canvas, lime accent, same as the web app. Read it first.
+- **`HANDOFF.md` is the source of truth for the Night out redesign** (light,
+  coral, from 2026-12-10): colour, type scale, radii, elevation, shared
+  components and each screen's new layout. Colours come from `FoxColors`
+  (`lib/theme/tokens/fox_colors.dart`), read with `context.fox`; new code does
+  not add `AppColors` call sites. The dark / lime rules are superseded.
+- `docs/mobile-design.md` still holds layout, copy and behaviour notes where
+  `HANDOFF.md` says nothing; ignore its dark / lime colours, its "no shadows"
+  rule and its bottom bar.
 - **`docs/mockups/full-app.html`** is the layout and copy reference for every
   screen designed so far, in app order; `docs/mockups/onboarding-auth.html`
   has the clickable welcome carousel and auth. Match them.
@@ -24,8 +30,8 @@ version of the web app `fox-passport-republic-app` and talks to
 ## Scope and plan
 
 - `docs/CITIZEN_CORE_PORT_PLAN.md` — screen list, API mapping, milestones and
-  progress. Bottom bar is to become Home · Search · Bookings · Messages ·
-  Passport (milestone 11; the code still has Map as a tab).
+  progress. The bottom bar is Home · Republic · Bookings · Messages ·
+  Passport, icons only (`HANDOFF.md` Phase 1).
 - `docs/BACKEND_INTEGRATION.md` and `SYSTEM_ARCHITECTURE.md` — API and
   architecture.
 

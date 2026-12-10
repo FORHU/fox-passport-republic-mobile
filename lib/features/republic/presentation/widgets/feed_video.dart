@@ -8,7 +8,6 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_video_focus.dart';
 import 'package:flutter_template/features/republic/data/reel_player.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:video_player/video_player.dart';
 
 /// A video in a post, in the feed. Its poster shows at first; once most of it
@@ -159,7 +158,7 @@ class _FeedVideoState extends ConsumerState<FeedVideo> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: AppColors.surface),
+          ColoredBox(color: context.fox.mediaBg),
           if (poster != null)
             Image.network(
               resolveAssetUrl(poster),
@@ -184,11 +183,11 @@ class _FeedVideoState extends ConsumerState<FeedVideo> {
             ),
           // The play mark until it is playing.
           if (player == null || !player.value.isPlaying)
-            const Center(
+            Center(
               child: Icon(
                 Icons.play_circle_fill_rounded,
                 size: 52,
-                color: AppColors.textPrimary,
+                color: context.fox.onMedia,
               ),
             ),
           if (player != null && player.value.isInitialized)
@@ -202,7 +201,7 @@ class _FeedVideoState extends ConsumerState<FeedVideo> {
                 onPressed: () => _focus.muted.value = !muted,
                 icon: Icon(
                   muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                  color: AppColors.textPrimary,
+                  color: context.fox.onMedia,
                 ),
               ),
             ),

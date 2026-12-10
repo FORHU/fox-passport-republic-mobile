@@ -1,50 +1,58 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// Material button themes for `docs/mobile-design.md` §3: 52 tall, radius 16,
-/// Space Grotesk 700, no shadow.
+/// Material button themes (`HANDOFF.md` §0.7 `FoxButton`): 52 tall, pill
+/// shape for main page actions, Space Grotesk 700, no shadow.
 class AppButtonTheme {
   AppButtonTheme._();
 
   static const double height = 52;
 
-  static final _shape = RoundedRectangleBorder(borderRadius: AppRadius.brMd);
+  static final _shape = RoundedRectangleBorder(borderRadius: AppRadius.brPill);
 
-  /// Primary: lime fill, `onAccent` text.
-  static ElevatedButtonThemeData get elevated => ElevatedButtonThemeData(
+  /// Primary: `primaryStrong` fill, `onPrimary` text.
+  static ElevatedButtonThemeData elevatedFor(FoxColors c) =>
+      ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
-          disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.4),
-          disabledForegroundColor: AppColors.onAccent.withValues(alpha: 0.6),
+          backgroundColor: c.primaryStrong,
+          foregroundColor: c.onPrimary,
+          disabledBackgroundColor: c.primaryStrong.withValues(alpha: 0.4),
+          disabledForegroundColor: c.onPrimary.withValues(alpha: 0.7),
           minimumSize: const Size.fromHeight(height),
           shape: _shape,
           elevation: 0,
           shadowColor: Colors.transparent,
-          textStyle: AppTypography.display(size: 15),
+          textStyle: AppTypography.button(color: c.onPrimary),
         ),
       );
 
-  /// Secondary: transparent, 1px `borderStrong`, white text.
-  static OutlinedButtonThemeData get outlined => OutlinedButtonThemeData(
+  /// Secondary: `surface` fill, 1px `line`, `ink` text.
+  static OutlinedButtonThemeData outlinedFor(FoxColors c) =>
+      OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
+          foregroundColor: c.ink,
+          backgroundColor: c.surface,
           minimumSize: const Size.fromHeight(height),
           shape: _shape,
-          side: const BorderSide(color: AppColors.borderStrong),
-          textStyle: AppTypography.display(size: 14),
+          side: BorderSide(color: c.line),
+          textStyle: AppTypography.button(color: c.ink, size: 14),
         ),
       );
 
-  /// Text link: lime, bold, no underline.
-  static TextButtonThemeData get text => TextButtonThemeData(
+  /// Text link: `primaryStrong`, bold, no underline.
+  static TextButtonThemeData textFor(FoxColors c) => TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.accent,
+          foregroundColor: c.primaryStrong,
           textStyle: AppTypography.body(
             weight: FontWeight.w700,
+            color: c.primaryStrong,
           ),
         ),
       );
+
+  static ElevatedButtonThemeData get elevated => elevatedFor(FoxColors.light);
+  static OutlinedButtonThemeData get outlined => outlinedFor(FoxColors.light);
+  static TextButtonThemeData get text => textFor(FoxColors.light);
 }

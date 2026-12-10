@@ -286,8 +286,8 @@ class _VideosPageState extends ConsumerState<VideosPage>
                             tooltip: l10n.republicPostVideo,
                             onPressed: widget.onPost,
                             style: IconButton.styleFrom(
-                              backgroundColor: AppColors.accent,
-                              foregroundColor: AppColors.canvas,
+                              backgroundColor: context.fox.primaryStrong,
+                              foregroundColor: context.fox.onPrimary,
                               fixedSize: const Size(40, 40),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
@@ -301,9 +301,8 @@ class _VideosPageState extends ConsumerState<VideosPage>
                               : l10n.republicVideoSoundOff,
                           onPressed: _toggleMute,
                           style: IconButton.styleFrom(
-                            backgroundColor:
-                                AppColors.canvas.withValues(alpha: 0.5),
-                            foregroundColor: AppColors.textPrimary,
+                            backgroundColor: context.fox.glassOnMedia,
+                            foregroundColor: context.fox.onMedia,
                             fixedSize: const Size(40, 40),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
@@ -387,12 +386,13 @@ class _ReelPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final controller = player;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: AppColors.canvas),
+        ColoredBox(color: fox.mediaBg),
         // The poster holds the screen until the first frame is ready.
         if (post.posterUrl != null)
           Image.network(
@@ -433,12 +433,12 @@ class _ReelPage extends StatelessWidget {
         ),
         const _Shade(),
         if (paused)
-          const Center(
+          Center(
             child: IgnorePointer(
               child: Icon(
                 Icons.play_arrow_rounded,
                 size: 84,
-                color: AppColors.textPrimary,
+                color: fox.onMedia,
               ),
             ),
           ),
@@ -449,7 +449,7 @@ class _ReelPage extends StatelessWidget {
               child: Text(
                 l10n.republicVideoFailed,
                 textAlign: TextAlign.center,
-                style: AppTypography.body(color: AppColors.textMuted),
+                style: AppTypography.body(color: fox.onMedia),
               ),
             ),
           ),
@@ -479,10 +479,10 @@ class _ReelPage extends StatelessWidget {
                 controller,
                 allowScrubbing: false,
                 padding: EdgeInsets.zero,
-                colors: const VideoProgressColors(
-                  playedColor: AppColors.textPrimary,
-                  bufferedColor: AppColors.border,
-                  backgroundColor: AppColors.surfaceRaised,
+                colors: VideoProgressColors(
+                  playedColor: fox.onMedia,
+                  bufferedColor: fox.onMedia.withValues(alpha: 0.4),
+                  backgroundColor: fox.onMedia.withValues(alpha: 0.2),
                 ),
               ),
             ),
@@ -505,9 +505,9 @@ class _Shade extends StatelessWidget {
               end: Alignment.bottomCenter,
               stops: const [0, 0.55, 1],
               colors: [
-                AppColors.canvas.withValues(alpha: 0.35),
-                AppColors.canvas.withValues(alpha: 0),
-                AppColors.canvas.withValues(alpha: 0.8),
+                context.fox.mediaBg.withValues(alpha: 0.35),
+                context.fox.mediaBg.withValues(alpha: 0),
+                context.fox.mediaScrim,
               ],
             ),
           ),
@@ -546,7 +546,7 @@ class _Caption extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.display(),
+                style: AppTypography.display(color: context.fox.onMedia),
               ),
             ),
           ],
@@ -557,7 +557,7 @@ class _Caption extends StatelessWidget {
             post.content,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(color: AppColors.textPrimary),
+            style: AppTypography.body(color: context.fox.onMedia),
           ),
         ],
       ],
@@ -583,7 +583,7 @@ class _Rail extends StatelessWidget {
           icon: post.isLikedByMe
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
-          color: post.isLikedByMe ? AppColors.accent : AppColors.textPrimary,
+          color: post.isLikedByMe ? context.fox.primary : null,
           label: '${post.likesCount}',
           onTap: () => unawaited(actions.like(post.id)),
         ),
@@ -615,13 +615,15 @@ class _RailButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.label,
-    this.color = AppColors.textPrimary,
+    this.color,
   });
 
   final String tooltip;
   final IconData icon;
   final String? label;
-  final Color color;
+
+  /// Defaults to `onMedia`: the rail sits on the video.
+  final Color? color;
   final VoidCallback onTap;
 
   @override
@@ -634,13 +636,12 @@ class _RailButton extends StatelessWidget {
               tooltip: tooltip,
               onPressed: onTap,
               iconSize: 32,
-              icon: Icon(icon, color: color),
+              icon: Icon(icon, color: color ?? context.fox.onMedia),
             ),
             if (label != null)
               Text(
                 label!,
-                style:
-                    AppTypography.body(size: 12, color: AppColors.textPrimary),
+                style: AppTypography.body(size: 12, color: context.fox.onMedia),
               ),
           ],
         ),
