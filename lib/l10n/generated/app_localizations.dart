@@ -7180,6 +7180,54 @@ abstract class AppLocalizations {
   /// **'You have no places yet'**
   String get myPlacesEmpty;
 
+  /// No description provided for @placeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get placeDelete;
+
+  /// No description provided for @placeDeleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String placeDeleteLabel(String name);
+
+  /// No description provided for @placeDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String placeDeleteTitle(String name);
+
+  /// No description provided for @placeDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.'**
+  String get placeDeleteBody;
+
+  /// No description provided for @placeDeleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get placeDeleteKeep;
+
+  /// No description provided for @placeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was deleted, with its address.'**
+  String placeDeleted(String name);
+
+  /// No description provided for @placeArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed from your list. Its address is kept because an event, package or stamp uses it.'**
+  String placeArchived(String name);
+
+  /// No description provided for @placeDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete this place. Try again.'**
+  String get placeDeleteFailed;
+
   /// No description provided for @mrNotEventFoxer.
   ///
   /// In en, this message translates to:

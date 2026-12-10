@@ -92,6 +92,15 @@ class PlacesRepository {
     return MyPlace.tryParse(data) ??
         MyPlace(id: '', name: place.name.trim(), city: place.city);
   }
+
+  /// Deletes a Place (`DELETE /v1/places/:id`, api#641). True when it is gone
+  /// with its address; false when something uses it (an event, a package, a
+  /// stamp or a match request), so the API only archived it.
+  Future<bool> delete(String id) async {
+    final body = await _api.delete(ApiEndpoints.place(id));
+    final data = body is Map ? body['data'] : null;
+    return data is Map && data['removed'] == true;
+  }
 }
 
 final placesRepositoryProvider = Provider<PlacesRepository>(

@@ -4012,6 +4012,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myPlacesEmpty => 'You have no places yet';
 
   @override
+  String get placeDelete => 'Delete';
+
+  @override
+  String placeDeleteLabel(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String placeDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get placeDeleteBody =>
+      'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.';
+
+  @override
+  String get placeDeleteKeep => 'Keep it';
+
+  @override
+  String placeDeleted(String name) {
+    return '$name was deleted, with its address.';
+  }
+
+  @override
+  String placeArchived(String name) {
+    return '$name was removed from your list. Its address is kept because an event, package or stamp uses it.';
+  }
+
+  @override
+  String get placeDeleteFailed => 'We couldn\'t delete this place. Try again.';
+
+  @override
   String mrNotEventFoxer(String name) {
     return '$name isn\'t an Event Foxer, so they can\'t take match requests.';
   }
