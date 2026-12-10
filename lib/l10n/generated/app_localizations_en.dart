@@ -5670,6 +5670,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicSharedPost => 'Shared a post';
 
   @override
+  String get commentsCreator => 'Creator';
+
+  @override
+  String get commentsAddHint => 'Add a comment…';
+
+  @override
+  String get commentsMention => 'Mention someone';
+
+  @override
+  String commentsViewMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View $count more replies',
+      one: 'View 1 more reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commentsHideReplies => 'Hide replies';
+
+  @override
+  String get commentsCopyText => 'Copy text';
+
+  @override
+  String get commentsCopied => 'Comment copied';
+
+  @override
+  String get shareTitle => 'Share';
+
+  @override
+  String get shareSendInMessages => 'Send in Messages';
+
+  @override
+  String get shareOnFoxPassport => 'On FoxPassport';
+
+  @override
+  String get shareOutside => 'Share outside FoxPassport';
+
+  @override
+  String get sharePlanLike => 'Plan one like this';
+
+  @override
+  String get shareTextMessage => 'Text message';
+
+  @override
+  String get shareEmail => 'Email';
+
+  @override
+  String get shareNotInterested => 'Not interested';
+
+  @override
+  String shareSendTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send to $count',
+      one: 'Send to 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareReposted =>
+      'Reposted to your profile · Your followers will see it in Following';
+
+  @override
+  String get shareUndo => 'Undo';
+
+  @override
+  String get shareRepostUndone => 'Repost removed';
+
+  @override
   String get republicTypeStory => 'Story';
 
   @override

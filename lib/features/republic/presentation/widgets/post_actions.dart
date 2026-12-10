@@ -23,6 +23,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/reports/report_sheet.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// What a person can do with a post in a feed list, shared by the Republic
 /// and the Saved posts so both behave the same. [tab] picks the feed whose
@@ -106,10 +107,13 @@ class PostActions {
       showReactionBreakdown(context, postId);
 
   Future<void> comments(String postId) async {
+    final post = _find(postId);
     final result = await showCommentsSheet(
       context,
       postId: postId,
       signedIn: ref.read(authControllerProvider).user != null,
+      creatorId: post?.author.id,
+      link: post == null ? null : () => _link(post),
     );
     // The socket usually has the count here already; reading it back covers
     // a dropped connection without counting the same comment twice.
@@ -125,54 +129,162 @@ class PostActions {
     return '$trimmed/republic?postId=${post.id}';
   }
 
-  /// Share: repost onto your own feed, send in a chat, or copy the link.
+  /// The post with [postId] in this feed, if it is loaded.
+  Post? _find(String postId) {
+    final posts = ref.read(feedControllerProvider(tab)).value?.posts;
+    for (final p in posts ?? const <Post>[]) {
+      if (p.id == postId) return p;
+    }
+    return null;
+  }
+
+  /// The Share sheet (send in a chat, repost, save, share outside, not
+  /// interested, report) and whatever is picked in it.
   Future<void> share(Post post) async {
     if (!_signedIn()) return;
     final l10n = context.l10n;
-    final action = await showShareSheet(
+    final me = ref.read(authControllerProvider).user;
+    final link = _link(post);
+    final result = await showShareSheet(
       context,
+      post: post,
       // A repost cannot be reposted; share the original instead.
       canRepost: post.original == null,
-      canCopyLink: _link(post) != null,
+      canCopyLink: link != null,
+      isOwner: me != null && me.id == post.author.id,
     );
-    if (action == null || !context.mounted) return;
-    switch (action) {
+    if (!context.mounted) return;
+    if (result.sent > 0) {
+      _feed.updateShareCounts(post.id, addSends: result.sent);
+      showTopToast(
+        context,
+        result.sent == 1
+            ? l10n.republicPostSent
+            : l10n.republicPostSentMany(result.sent),
+      );
+      return;
+    }
+    switch (result.action) {
+      case null:
+        return;
       case ShareAction.repost:
-        final caption = await showComposeSheet(
-          context,
-          title: l10n.republicRepostTitle,
-          action: l10n.republicRepost,
-          hint: l10n.republicRepostHint,
-          allowEmpty: true,
-        );
-        if (caption == null || !context.mounted) return;
-        await _run(
-          () async {
-            await ref.read(republicRepositoryProvider).repost(post.id, caption);
-            // Shown at once; the refresh then brings the server's numbers.
-            _feed.updateShareCounts(post.id, addReposts: 1);
-            await _feed.refresh();
-          },
-          l10n.republicReposted,
-        );
-      case ShareAction.send:
-        final sent = await showSendPostSheet(context, post);
-        if (sent > 0 && context.mounted) {
-          _feed.updateShareCounts(post.id, addSends: sent);
-        }
-        if (sent > 0 && context.mounted) {
-          showTopToast(
-            context,
-            sent == 1 ? l10n.republicPostSent : l10n.republicPostSentMany(sent),
-          );
-        }
+        await _repost(post);
+      case ShareAction.save:
+        await _save(post);
+      case ShareAction.planLike:
+        openListing(post);
       case ShareAction.copyLink:
-        final link = _link(post);
         if (link == null) return;
         await Clipboard.setData(ClipboardData(text: link));
         if (context.mounted) showTopToast(context, l10n.republicLinkCopied);
         unawaited(_trackShare(post.id));
+      case ShareAction.textMessage:
+        await _openOutside(
+          post,
+          Uri(scheme: 'sms', queryParameters: {'body': link}),
+        );
+      case ShareAction.email:
+        await _openOutside(
+          post,
+          Uri(scheme: 'mailto', queryParameters: {'body': link}),
+        );
+      case ShareAction.notInterested:
+        await _hide(post);
+      case ShareAction.report:
+        await _report(post);
     }
+  }
+
+  /// Reposts at once, then offers to take it back (`FlowReposted`).
+  Future<void> _repost(Post post) async {
+    final l10n = context.l10n;
+    final repo = ref.read(republicRepositoryProvider);
+    final feed = _feed;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    String? newId;
+    try {
+      newId = await repo.repost(post.id, '');
+    } on Object catch (e) {
+      if (context.mounted) {
+        showTopToast(
+          context,
+          e is AppException ? e.message : l10n.republicActionFailed,
+        );
+      }
+      return;
+    }
+    // Shown at once; the refresh then brings the server's numbers.
+    feed.updateShareCounts(post.id, addReposts: 1);
+    unawaited(feed.refresh());
+    final id = newId;
+    if (messenger == null || id == null) {
+      if (context.mounted) showTopToast(context, l10n.shareReposted);
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.shareReposted),
+        action: SnackBarAction(
+          label: l10n.shareUndo,
+          onPressed: () => unawaited(() async {
+            try {
+              await repo.delete(id);
+              feed.updateShareCounts(post.id, addReposts: -1);
+              unawaited(feed.refresh());
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.shareRepostUndone)),
+              );
+            } on Object {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.republicActionFailed)),
+              );
+            }
+          }()),
+        ),
+      ),
+    );
+  }
+
+  /// Opens a text message or an email with the post's link, and counts the
+  /// share.
+  Future<void> _openOutside(Post post, Uri uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri);
+    } on Object {
+      opened = false;
+    }
+    if (opened) {
+      unawaited(_trackShare(post.id));
+    } else if (context.mounted) {
+      showTopToast(context, context.l10n.republicActionFailed);
+    }
+  }
+
+  Future<void> _save(Post post) async {
+    final wasSaved = post.isSavedByMe;
+    final ok = await _feed.toggleSave(post.id);
+    if (!context.mounted) return;
+    showTopToast(
+      context,
+      !ok
+          ? context.l10n.republicActionFailed
+          : wasSaved
+              ? context.l10n.republicUnsaved
+              : context.l10n.republicSaved,
+    );
+  }
+
+  Future<void> _hide(Post post) =>
+      _run(() => _feed.hide(post.id), context.l10n.republicHidden);
+
+  Future<void> _report(Post post) async {
+    final reason = await showReportSheet(context);
+    if (reason == null || !context.mounted) return;
+    await _run(
+      () => ref.read(republicRepositoryProvider).report(post.id, reason),
+      context.l10n.republicReported,
+    );
   }
 
   /// Counts the share on the server (once per person, as on the web) and
@@ -213,24 +325,14 @@ class PostActions {
         }
       case PostMenuAction.save:
         if (!_signedIn()) return;
-        final wasSaved = post.isSavedByMe;
-        final ok = await _feed.toggleSave(post.id);
-        if (!context.mounted) return;
-        showTopToast(
-          context,
-          !ok
-              ? context.l10n.republicActionFailed
-              : wasSaved
-                  ? context.l10n.republicUnsaved
-                  : context.l10n.republicSaved,
-        );
+        await _save(post);
       case PostMenuAction.edit:
         await _edit(post);
       case PostMenuAction.delete:
         await _delete(post);
       case PostMenuAction.hide:
         if (!_signedIn()) return;
-        await _run(() => _feed.hide(post.id), context.l10n.republicHidden);
+        await _hide(post);
       case PostMenuAction.block:
         if (!_signedIn()) return;
         final blocked = await confirmBlock(
@@ -243,12 +345,7 @@ class PostActions {
         if (blocked) await _feed.refresh();
       case PostMenuAction.report:
         if (!_signedIn()) return;
-        final reason = await showReportSheet(context);
-        if (reason == null || !context.mounted) return;
-        await _run(
-          () => ref.read(republicRepositoryProvider).report(post.id, reason),
-          context.l10n.republicReported,
-        );
+        await _report(post);
     }
   }
 
