@@ -237,15 +237,16 @@ void main() {
       await open(tester);
 
       expect(find.text('Garden Birthday'), findsOneWidget);
-      expect(find.text('BIRTHDAY'), findsOneWidget);
+      expect(find.textContaining('BIRTHDAY'), findsOneWidget);
       expect(find.text('Hosted by Ivan Dela Cruz'), findsOneWidget);
       expect(find.text('40 spots left'), findsOneWidget);
-      expect(find.text('Garden Hall'), findsOneWidget);
+      // In the Where fact and as the venue in the package.
+      expect(find.text('Garden Hall'), findsNWidgets(2));
       expect(find.text('INCLUDED'), findsOneWidget);
       expect(find.text('Sound system'), findsOneWidget);
       expect(find.text('₱5,000'), findsOneWidget);
       expect(find.text('₱21,000'), findsOneWidget);
-      expect(find.text('Choose a date'), findsOneWidget);
+      expect(find.text("I'm in · ₱21,000"), findsOneWidget);
     });
 
     testWidgets('switching an optional item off lowers the price', (
@@ -267,7 +268,7 @@ void main() {
 
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose a date'));
+      await tester.tap(find.textContaining("I'm in"));
       await tester.pumpAndSettle();
 
       expect(find.text('BOOK ta1'), findsOneWidget);

@@ -5956,6 +5956,66 @@ abstract class AppLocalizations {
   /// **'Choose a date'**
   String get eventBook;
 
+  /// No description provided for @joinFactWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get joinFactWhen;
+
+  /// No description provided for @joinFactPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get joinFactPrice;
+
+  /// No description provided for @joinFactWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get joinFactWhere;
+
+  /// No description provided for @joinFactSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Spots'**
+  String get joinFactSpots;
+
+  /// No description provided for @joinWhenYouPick.
+  ///
+  /// In en, this message translates to:
+  /// **'You pick the date'**
+  String get joinWhenYouPick;
+
+  /// No description provided for @joinFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get joinFull;
+
+  /// No description provided for @joinImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in · {price}'**
+  String joinImIn(String price);
+
+  /// No description provided for @joinGetTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Get my ticket · {price}'**
+  String joinGetTicket(String price);
+
+  /// No description provided for @joinYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get joinYoureGoing;
+
+  /// No description provided for @joinShowAtDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Show your ticket at the door.'**
+  String get joinShowAtDoor;
+
   /// No description provided for @eventIncluded.
   ///
   /// In en, this message translates to:
