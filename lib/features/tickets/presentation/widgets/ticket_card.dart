@@ -16,9 +16,10 @@ import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
-import 'package:flutter_template/shared/widgets/ticket_panel.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -130,65 +131,58 @@ class TicketCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final date = ticket.dateLabel(locale);
     final doors = DateFormat.jm(locale).format(ticket.startAt);
+    final upcoming = ticket.endAt.isAfter(DateTime.now());
+    final showCode =
+        ticket.ticketCode != null && (_showQr || ticket.status != 'cancelled');
+    final manage = _canReview ||
+        _isReviewed ||
+        _canRebook ||
+        _canRequestChange ||
+        _canCancel;
+
+    // The board numbers its sections 01 to 05; a section with nothing in it
+    // for this booking is left out and the numbers close up.
+    var number = 0;
+    String next() => (++number).toString().padLeft(2, '0');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TicketPanel(
-          borderColor: AppColors.border,
-          top: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _status(l10n, ticket.status).toUpperCase(),
-                        style: AppTypography.label(
-                          color: _statusColor(ticket.status),
-                        ),
-                      ),
-                    ),
-                    if (ticket.isSample) ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          l10n.sampleTag.toUpperCase(),
-                          textAlign: TextAlign.end,
-                          style: AppTypography.label(),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  ticket.eventName,
-                  style: AppTypography.display(size: 22),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(child: _Fact(l10n.ticketDate, date)),
-                    Expanded(child: _Fact(l10n.ticketDoors, doors)),
-                    Expanded(
-                      child: _Fact(
-                        l10n.ticketGuests,
-                        '${ticket.guestCount}',
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            StatusChip(
+              label: statusLabel(l10n, ticket.status),
+              colors: statusColors(fox, ticket.status),
             ),
-          ),
-          bottom: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            StatusChip(
+              label: l10n.guestsCount(ticket.guestCount),
+              colors: fox.statusDraft,
+            ),
+            if (ticket.isSample)
+              StatusChip(label: l10n.sampleTag, colors: fox.statusDraft),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          ticket.eventName,
+          style: AppTypography.display(size: 24, color: fox.ink),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '$date · $doors',
+          style: AppTypography.body(color: fox.muted),
+        ),
+        const SizedBox(height: 16),
+        if (_showQr || _showPendingQr || showCode)
+          _Section(
+            number: next(),
+            title: l10n.bookingsYourPass,
             child: Column(
               children: [
                 if (_showQr)
@@ -197,141 +191,153 @@ class TicketCard extends ConsumerWidget {
                   const _PendingQr(),
                 // Without a QR the code stays as a reference, except on a
                 // cancelled booking, where it is no longer good for anything.
-                if (ticket.ticketCode != null &&
-                    (_showQr || ticket.status != 'cancelled')) ...[
+                if (showCode) ...[
                   if (_showQr || _showPendingQr) const SizedBox(height: 10),
                   Text(
                     ticket.ticketCode!,
-                    style: AppTypography.label(color: AppColors.textSecondary),
+                    style: AppTypography.label(color: fox.muted),
+                  ),
+                ],
+                if (_showQr) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.bookingsShowAtDoor(ticket.guestCount),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body(size: 13, color: fox.muted),
                   ),
                 ],
               ],
             ),
           ),
-        ),
         if (_mayHaveProposal) ReplacementProposalCard(bookingId: ticket.id),
-        const SizedBox(height: 12),
-        if (_canDirections)
-          _Action(
-            icon: Icons.location_on_outlined,
-            label: l10n.ticketDirections,
-            onTap: () => _directions(context),
-          ),
-        if (_canPerks) ...[
-          const SizedBox(height: 8),
-          _Action(
-            icon: Icons.redeem_outlined,
-            label: l10n.perkForThisEvent,
-            onTap: () => unawaited(
-              context.push(RouteNames.packagePerks(ticket.templateId!)),
-            ),
-          ),
-        ],
-        if (_hasGuestList) ...[
-          if (_canDirections || _canPerks) const SizedBox(height: 8),
-          _Action(
-            icon: Icons.person_add_alt_1_outlined,
-            label: l10n.guestsTitle,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => BookingGuestsPage(bookingId: ticket.id),
-              ),
-            ),
-          ),
-          if (_showPendingQr) const SizedBox(height: 8),
-        ],
-        if (_showPendingQr) ...[
-          Text(
-            l10n.ticketDirectionsAfterConfirm,
-            textAlign: TextAlign.center,
-            style: AppTypography.body(size: 12, color: AppColors.textMuted),
-          ),
-        ],
-        if (_canReview || _isReviewed || _canRebook || _canRequestChange)
-          const SizedBox(height: 12),
-        if (_isReviewed)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+        if (upcoming && (_canDirections || _showPendingQr))
+          _Section(
+            number: next(),
+            title: l10n.bookingsGettingThere,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 18,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.ticketReviewed,
-                  style: AppTypography.display(
-                    size: 14,
-                    color: AppColors.accent,
+                if (ticket.city != null && ticket.city!.isNotEmpty) ...[
+                  Text(
+                    ticket.city!,
+                    style: AppTypography.body(color: fox.ink),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                ],
+                if (_canDirections)
+                  FoxButton(
+                    label: l10n.ticketDirections,
+                    icon: Icons.location_on_outlined,
+                    onPressed: () =>
+                        unawaited(openTicketDirections(context, ticket)),
+                    expand: true,
+                  )
+                else
+                  Text(
+                    l10n.ticketDirectionsAfterConfirm,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
               ],
             ),
           ),
-        if (_canReview)
-          TextButton.icon(
-            onPressed: () => unawaited(_review(context, ref)),
-            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-            icon: const Icon(Icons.star_outline_rounded),
-            label: Text(l10n.reviewWrite),
+        if (_hasGuestList)
+          _Section(
+            number: next(),
+            title: l10n.bookingsYourGroup,
+            child: FoxButton(
+              label: l10n.guestsTitle,
+              icon: Icons.person_add_alt_1_outlined,
+              variant: FoxButtonVariant.secondary,
+              expand: true,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BookingGuestsPage(bookingId: ticket.id),
+                ),
+              ),
+            ),
           ),
-        if (_canRebook)
-          TextButton.icon(
-            onPressed: () => _rebook(context),
-            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-            icon: const Icon(Icons.replay_rounded),
-            label: Text(l10n.ticketBookAgain),
+        if (_canPerks)
+          _Section(
+            number: next(),
+            title: l10n.bookingsPerks,
+            child: FoxButton(
+              label: l10n.perkForThisEvent,
+              icon: Icons.redeem_outlined,
+              variant: FoxButtonVariant.secondary,
+              expand: true,
+              onPressed: () => unawaited(
+                context.push(RouteNames.packagePerks(ticket.templateId!)),
+              ),
+            ),
           ),
-        if (_canRequestChange)
-          TextButton(
-            onPressed: () => unawaited(showEditRequestSheet(context, ticket)),
-            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: Text(l10n.ticketRequestChange),
+        if (manage)
+          _Section(
+            number: next(),
+            title: l10n.bookingsManage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_isReviewed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: fox.successText,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          l10n.ticketReviewed,
+                          style: AppTypography.display(
+                            size: 14,
+                            color: fox.successText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_canReview)
+                  TextButton.icon(
+                    onPressed: () => unawaited(_review(context, ref)),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                    icon: const Icon(Icons.star_outline_rounded),
+                    label: Text(l10n.reviewWrite),
+                  ),
+                if (_canRebook)
+                  TextButton.icon(
+                    onPressed: () => _rebook(context),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                    icon: const Icon(Icons.replay_rounded),
+                    label: Text(l10n.ticketBookAgain),
+                  ),
+                if (_canRequestChange)
+                  TextButton(
+                    onPressed: () =>
+                        unawaited(showEditRequestSheet(context, ticket)),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                    child: Text(l10n.ticketRequestChange),
+                  ),
+                if (_canCancel) ...[
+                  const SizedBox(height: 8),
+                  FoxButton(
+                    label: l10n.ticketCancel,
+                    variant: FoxButtonVariant.dangerOutline,
+                    expand: true,
+                    onPressed: () => showCancelSheet(context, ticket),
+                  ),
+                ],
+              ],
+            ),
           ),
-        if (_canCancel) ...[
-          const SizedBox(height: 12),
-          _CancelAction(
-            label: l10n.ticketCancel,
-            onTap: () => showCancelSheet(context, ticket),
-          ),
-        ],
       ],
     );
   }
 
-  Future<void> _directions(BuildContext context) async {
-    // The phone's own maps app does the navigation. If it will not open the
-    // platform link, Google Maps in the browser is the fallback.
-    final uri = directionsUri(
-      ticket,
-      platform: defaultTargetPlatform,
-      isWeb: kIsWeb,
-    );
-    var opened = false;
-    try {
-      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } on Object {
-      opened = false;
-    }
-    if (!opened) {
-      try {
-        opened = await launchUrl(
-          googleDirectionsUri(ticket),
-          mode: LaunchMode.externalApplication,
-        );
-      } on Object {
-        opened = false;
-      }
-    }
-    if (!opened && context.mounted) {
-      showTopToast(context, context.l10n.comingSoonMap);
-    }
-  }
-
-  static String _status(AppLocalizations l10n, String status) =>
+  /// "Confirmed", "Waiting for the venue", ... for a booking's status.
+  static String statusLabel(AppLocalizations l10n, String status) =>
       switch (status) {
         'confirmed' => l10n.ticketStatusConfirmed,
         'pending' => l10n.ticketStatusPending,
@@ -340,34 +346,90 @@ class TicketCard extends ConsumerWidget {
         _ => status,
       };
 
-  static Color _statusColor(String status) => switch (status) {
-        'confirmed' => AppColors.accent,
-        'pending' => AppColors.warning,
-        'cancelled' => AppColors.error,
-        _ => AppColors.textSecondary,
+  /// The chip colours for a booking's status.
+  static FoxPair statusColors(FoxColors fox, String status) => switch (status) {
+        'confirmed' => fox.statusLive,
+        'pending' => fox.statusPending,
+        'completed' => fox.statusAttended,
+        _ => fox.statusCancelled,
       };
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
+/// Opens directions to a booking in the phone's maps app. If it will not open
+/// the platform link, Google Maps in the browser is the fallback.
+Future<void> openTicketDirections(BuildContext context, Ticket ticket) async {
+  final uri = directionsUri(
+    ticket,
+    platform: defaultTargetPlatform,
+    isWeb: kIsWeb,
+  );
+  var opened = false;
+  try {
+    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on Object {
+    opened = false;
+  }
+  if (!opened) {
+    try {
+      opened = await launchUrl(
+        googleDirectionsUri(ticket),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Object {
+      opened = false;
+    }
+  }
+  if (!opened && context.mounted) {
+    showTopToast(context, context.l10n.comingSoonMap);
+  }
+}
 
-  final String label;
-  final String value;
+/// One numbered section of a booking (HANDOFF `FlowBookingDetail`): a
+/// `surface` card, radius 22, a Space Mono "01" in `primaryStrong` and a title.
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.number,
+    required this.title,
+    required this.child,
+  });
+
+  final String number;
+  final String title;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(), style: AppTypography.label()),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.display(size: 15),
-        ),
-      ],
+    final fox = context.fox;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: AppRadius.brSection,
+        border: Border.all(color: fox.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                number,
+                style: AppTypography.label(color: fox.primaryStrong),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.display(color: fox.ink),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
     );
   }
 }
@@ -435,87 +497,6 @@ class _Qr extends StatelessWidget {
                 backgroundColor: AppColors.lightSurface,
               ),
             ),
-    );
-  }
-}
-
-/// "Cancel booking": the same 48 px outlined button as the actions above it,
-/// in the error colour, so it reads as a button and not as loose text.
-class _CancelAction extends StatelessWidget {
-  const _CancelAction({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: AppRadius.brMd,
-      child: InkWell(
-        borderRadius: AppRadius.brMd,
-        onTap: onTap,
-        child: Container(
-          height: 48,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.brMd,
-            border: Border.all(color: AppColors.error.withValues(alpha: 0.6)),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.display(size: 14, color: AppColors.error),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: AppRadius.brMd,
-      child: InkWell(
-        borderRadius: AppRadius.brMd,
-        onTap: onTap,
-        child: Container(
-          height: 48,
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.brMd,
-            border: Border.all(color: AppColors.borderStrong),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: AppColors.textPrimary),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.display(size: 14),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -143,12 +143,12 @@ void main() {
       expect(find.text('Sky Hall'), findsOneWidget);
     });
 
-    testWidgets('Past shows the same while it loads', (tester) async {
+    testWidgets('History shows the same while it loads', (tester) async {
       await open(tester);
       upcoming.complete(const []);
       await tester.pump();
 
-      await tester.tap(find.text('Past'));
+      await tester.tap(find.text('History'));
       await tester.pump();
 
       expect(find.byType(TicketsSkeleton), findsOneWidget);
