@@ -22,6 +22,8 @@ class Conversation {
     this.otherUserOnline = false,
     this.avatarUrl,
     this.bookingId,
+    this.voiceOnly = false,
+    this.lastMessageIsVoice = false,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -76,6 +78,8 @@ class Conversation {
       otherUserOnline: otherUser?['isOnline'] == true,
       avatarUrl: (otherUser?['imgId'] ?? json['imgId']) as String?,
       bookingId: json['bookingId'] as String?,
+      voiceOnly: json['voiceOnly'] == true,
+      lastMessageIsVoice: lastMessage?['isVoice'] == true,
     );
   }
 
@@ -109,8 +113,13 @@ class Conversation {
   /// Set on the group chat of a booked event (api#645).
   final String? bookingId;
 
-  /// An event's group chat takes voice messages only.
-  bool get isVoiceOnly => bookingId != null;
+  /// The server's word that this private chat is between two citizens
+  /// (api#657).
+  final bool voiceOnly;
+  final bool lastMessageIsVoice;
+
+  /// People send recordings here instead of typing.
+  bool get isVoiceOnly => voiceOnly || bookingId != null;
 
   bool get hasPendingRequest => status == 'pending';
 
@@ -121,7 +130,8 @@ class Conversation {
     if (text.isNotEmpty) return LastMessageText(text);
     if (lastMessageHasPost) return const LastMessagePost();
     if (lastMessageHasAttachments) {
-      return isVoiceOnly
+      // An event chat has nothing but voice messages to attach.
+      return lastMessageIsVoice || bookingId != null
           ? const LastMessageVoice()
           : const LastMessageAttachment();
     }

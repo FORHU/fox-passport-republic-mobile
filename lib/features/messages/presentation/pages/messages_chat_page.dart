@@ -267,7 +267,11 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                         onLongPress: message.isSystem ||
                                 message.attachmentUrls.any(isVoiceUrl)
                             ? null
-                            : () => _showActions(message, mine: mine),
+                            : () => _showActions(
+                                  message,
+                                  mine: mine,
+                                  voiceOnly: conversation.isVoiceOnly,
+                                ),
                       ),
                     );
                     if (index == lastOutgoingIndex && message.isRead) {
@@ -323,7 +327,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                 ),
               )
             else if (conversation.isVoiceOnly)
-              VoiceComposer(onSend: _sendVoice)
+              VoiceComposer(
+                onSend: _sendVoice,
+                note: conversation.bookingId == null
+                    ? null
+                    : l10n.eventChatCloses,
+              )
             else ...[
               if (_replyTo != null || _editing != null)
                 _ComposerBanner(
@@ -459,7 +468,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     }
   }
 
-  Future<void> _showActions(ChatMessage message, {required bool mine}) async {
+  /// Replying and editing are typing, so a voice-only chat offers neither.
+  Future<void> _showActions(
+    ChatMessage message, {
+    required bool mine,
+    required bool voiceOnly,
+  }) async {
     final l10n = context.l10n;
     final action = await showModalBottomSheet<_MessageAction>(
       context: context,
@@ -492,13 +506,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                 ],
               ),
               const Divider(color: AppColors.border),
-              _ActionTile(
-                icon: Icons.reply_rounded,
-                label: l10n.messageReply,
-                onTap: () => Navigator.of(sheetContext)
-                    .pop(const _MessageAction.reply()),
-              ),
-              if (mine && message.content.isNotEmpty)
+              if (!voiceOnly)
+                _ActionTile(
+                  icon: Icons.reply_rounded,
+                  label: l10n.messageReply,
+                  onTap: () => Navigator.of(sheetContext)
+                      .pop(const _MessageAction.reply()),
+                ),
+              if (!voiceOnly && mine && message.content.isNotEmpty)
                 _ActionTile(
                   icon: Icons.edit_outlined,
                   label: l10n.messageEdit,
