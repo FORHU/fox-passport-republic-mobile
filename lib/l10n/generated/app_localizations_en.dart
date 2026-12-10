@@ -5160,6 +5160,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicVideoFailed => 'This reel could not play.';
 
   @override
+  String get playerForYou => 'For You';
+
+  @override
+  String get playerImIn => 'I\'m in';
+
+  @override
+  String get playerSave => 'Save';
+
+  @override
+  String get playerUnsave => 'Remove from saved';
+
+  @override
+  String get playerFullScreen => 'Full screen';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String playerSpeed(String speed) {
+    return '${speed}x';
+  }
+
+  @override
   String get republicVideoSoundOn => 'Turn sound on';
 
   @override

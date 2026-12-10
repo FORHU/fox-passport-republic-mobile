@@ -9142,6 +9142,54 @@ abstract class AppLocalizations {
   /// **'This reel could not play.'**
   String get republicVideoFailed;
 
+  /// No description provided for @playerForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For You'**
+  String get playerForYou;
+
+  /// No description provided for @playerImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in'**
+  String get playerImIn;
+
+  /// No description provided for @playerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get playerSave;
+
+  /// No description provided for @playerUnsave.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get playerUnsave;
+
+  /// No description provided for @playerFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get playerFullScreen;
+
+  /// No description provided for @playerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playerPlay;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get playerPause;
+
+  /// No description provided for @playerSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}x'**
+  String playerSpeed(String speed);
+
   /// No description provided for @republicVideoSoundOn.
   ///
   /// In en, this message translates to:
