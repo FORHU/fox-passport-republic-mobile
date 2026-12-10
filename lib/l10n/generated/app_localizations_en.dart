@@ -977,6 +977,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesEmpty => 'Your conversations will show up here.';
 
   @override
+  String get inboxPinned => 'Pinned';
+
+  @override
+  String get inboxAllChats => 'All chats';
+
+  @override
+  String get inboxNoResults => 'No conversations match.';
+
+  @override
+  String get inboxRequestsNote =>
+      'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.';
+
+  @override
+  String inboxRequestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count message requests',
+      one: '1 message request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxAnd => ', ';
+
+  @override
   String get messagesLoadFailed => 'Couldn\'t load messages.';
 
   @override

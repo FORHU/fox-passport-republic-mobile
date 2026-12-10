@@ -1906,6 +1906,42 @@ abstract class AppLocalizations {
   /// **'Your conversations will show up here.'**
   String get messagesEmpty;
 
+  /// No description provided for @inboxPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get inboxPinned;
+
+  /// No description provided for @inboxAllChats.
+  ///
+  /// In en, this message translates to:
+  /// **'All chats'**
+  String get inboxAllChats;
+
+  /// No description provided for @inboxNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations match.'**
+  String get inboxNoResults;
+
+  /// No description provided for @inboxRequestsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.'**
+  String get inboxRequestsNote;
+
+  /// No description provided for @inboxRequestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message request} other{{count} message requests}}'**
+  String inboxRequestsCount(int count);
+
+  /// No description provided for @inboxAnd.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get inboxAnd;
+
   /// No description provided for @messagesLoadFailed.
   ///
   /// In en, this message translates to:
