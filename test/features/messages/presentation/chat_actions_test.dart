@@ -154,6 +154,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
+    // The chat's reaction set sits above the held message.
+    for (final emoji in ['👍', '❤️', '😂', '🎉', '🙏']) {
+      expect(find.text(emoji), findsOneWidget);
+    }
   });
 
   testWidgets('editing patches the message and clears the composer', (
@@ -197,8 +201,11 @@ void main() {
   testWidgets('the menu mutes the chat', (tester) async {
     await open(tester);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
+    expect(find.text('Still shows in your inbox'), findsOneWidget);
+    expect(find.text('Pin chat'), findsOneWidget);
+    expect(find.text('Pinned chats stay on top'), findsOneWidget);
     await tester.tap(find.text('Mute notifications'));
     await tester.pumpAndSettle();
 

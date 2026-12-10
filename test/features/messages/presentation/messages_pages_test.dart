@@ -358,6 +358,15 @@ void main() {
 
     expect(find.text('Accept'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+    expect(
+      find.text(
+        "Rico Rival wants to message you. They won't know you've seen this "
+        'until you accept.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Decline'), findsOneWidget);
+    expect(find.text('View profile'), findsOneWidget);
 
     await tester.tap(find.text('Accept'));
     await tester.pumpAndSettle();

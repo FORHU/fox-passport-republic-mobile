@@ -1358,6 +1358,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageTyping => 'typing…';
 
   @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatMuteHint => 'Still shows in your inbox';
+
+  @override
+  String get chatPinHint => 'Pinned chats stay on top';
+
+  @override
+  String chatRequestNote(String name) {
+    return '$name wants to message you. They won\'t know you\'ve seen this until you accept.';
+  }
+
+  @override
+  String get chatViewProfile => 'View profile';
+
+  @override
+  String chatPhotosOf(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get chatReactLike => 'Like';
+
+  @override
+  String get chatReactLove => 'Love';
+
+  @override
+  String get chatReactHaha => 'Haha';
+
+  @override
+  String get chatReactCelebrate => 'Celebrate';
+
+  @override
+  String get chatReactThanks => 'Thanks';
+
+  @override
   String get messageUploadFailed => 'We couldn\'t send the photo. Try again.';
 
   @override
