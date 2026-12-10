@@ -191,6 +191,9 @@ class RouteNames {
   static const String perksOffered = '/perks/offered';
   static const String perkNew = '/perks/new';
   static const String perkScan = '/perks/scan';
+
+  /// The citizen's own QR (api#605).
+  static const String myQr = '/my-qr';
   static String packagePerks(String templateId) =>
       '/perks/package/${Uri.encodeComponent(templateId)}';
   static String perkDetail(String id) => '/perks/${Uri.encodeComponent(id)}';

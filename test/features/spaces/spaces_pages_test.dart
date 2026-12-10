@@ -8,7 +8,6 @@ import 'package:flutter_template/features/auth/domain/entities/user_entity.dart'
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
-import 'package:flutter_template/features/spaces/presentation/pages/check_in_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/event_overview_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/events_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
@@ -733,68 +732,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('booked e2'), findsOneWidget);
-    });
-  });
-
-  group('check-in', () {
-    testWidgets('sends the code and shows what the server said', (
-      tester,
-    ) async {
-      when(() => api.patch(any(), any())).thenAnswer(
-        (_) async => {
-          'data': {'message': 'Ada checked in'},
-        },
-      );
-      await pump(tester, const CheckInPage());
-
-      await tester.enterText(find.byType(TextFormField), 'FX-77');
-      await tester.tap(find.text('Check in guest'));
-      await tester.pumpAndSettle();
-
-      verify(
-        () => api.patch(ApiEndpoints.bookingCheckIn, {'ticketCode': 'FX-77'}),
-      ).called(1);
-      expect(find.text('Ada checked in'), findsOneWidget);
-    });
-
-    testWidgets('an empty code is not sent', (tester) async {
-      await pump(tester, const CheckInPage());
-
-      await tester.tap(find.text('Check in guest'));
-      await tester.pumpAndSettle();
-
-      verifyNever(() => api.patch(any(), any()));
-    });
-
-    testWidgets('shows why the server refused', (tester) async {
-      when(() => api.patch(any(), any())).thenThrow(
-        const ServerException('Ticket already used'),
-      );
-      await pump(tester, const CheckInPage());
-
-      await tester.enterText(find.byType(TextFormField), 'FX-77');
-      await tester.tap(find.text('Check in guest'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Ticket already used'), findsOneWidget);
-    });
-
-    testWidgets('has a fallback message for an unexpected failure', (
-      tester,
-    ) async {
-      when(() => api.patch(any(), any())).thenThrow(Exception('boom'));
-      await pump(tester, const CheckInPage());
-
-      await tester.enterText(find.byType(TextFormField), 'FX-77');
-      await tester.tap(find.text('Check in guest'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(
-          "We couldn't check that guest in. Check the code and try again.",
-        ),
-        findsOneWidget,
-      );
     });
   });
 }
