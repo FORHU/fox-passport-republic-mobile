@@ -194,6 +194,11 @@ class RouteNames {
 
   /// The citizen's own QR (api#605).
   static const String myQr = '/my-qr';
+
+  /// The videos, full screen over the tabs, opened at one post's video.
+  static const String videos = '/videos';
+  static String videosAt(String postId) =>
+      '$videos?post=${Uri.encodeQueryComponent(postId)}';
   static String packagePerks(String templateId) =>
       '/perks/package/${Uri.encodeComponent(templateId)}';
   static String perkDetail(String id) => '/perks/${Uri.encodeComponent(id)}';

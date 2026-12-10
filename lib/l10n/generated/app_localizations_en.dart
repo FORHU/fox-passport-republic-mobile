@@ -977,6 +977,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesEmpty => 'Your conversations will show up here.';
 
   @override
+  String get inboxPinned => 'Pinned';
+
+  @override
+  String get inboxAllChats => 'All chats';
+
+  @override
+  String get inboxNoResults => 'No conversations match.';
+
+  @override
+  String get inboxRequestsNote =>
+      'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.';
+
+  @override
+  String inboxRequestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count message requests',
+      one: '1 message request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxAnd => ', ';
+
+  @override
   String get messagesLoadFailed => 'Couldn\'t load messages.';
 
   @override
@@ -1076,6 +1103,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketsUpcoming => 'Upcoming';
+
+  @override
+  String get bookingsHistory => 'History';
+
+  @override
+  String get bookingsNextUp => 'Next up';
+
+  @override
+  String get bookingsHappeningNow => 'Happening now';
+
+  @override
+  String bookingsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get bookingsLater => 'Later';
+
+  @override
+  String bookingsStartsIn(String time) {
+    return 'Starts in $time';
+  }
+
+  @override
+  String get bookingsShowPass => 'Show pass';
+
+  @override
+  String get bookingsYourBooking => 'Your booking';
+
+  @override
+  String get bookingsYourPass => 'Your pass';
+
+  @override
+  String bookingsShowAtDoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Admits $count. Show this at the door.',
+      one: 'Admits 1. Show this at the door.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookingsGettingThere => 'Getting there';
+
+  @override
+  String get bookingsYourGroup => 'Your group';
+
+  @override
+  String get bookingsPerks => 'Perks included';
+
+  @override
+  String get bookingsManage => 'Manage booking';
 
   @override
   String get ticketsPast => 'Past';
@@ -3329,6 +3421,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventBook => 'Choose a date';
 
   @override
+  String get joinFactWhen => 'When';
+
+  @override
+  String get joinFactPrice => 'Price';
+
+  @override
+  String get joinFactWhere => 'Where';
+
+  @override
+  String get joinFactSpots => 'Spots';
+
+  @override
+  String get joinWhenYouPick => 'You pick the date';
+
+  @override
+  String get joinFull => 'Full';
+
+  @override
+  String joinImIn(String price) {
+    return 'I\'m in · $price';
+  }
+
+  @override
+  String joinGetTicket(String price) {
+    return 'Get my ticket · $price';
+  }
+
+  @override
+  String get joinYoureGoing => 'You\'re going';
+
+  @override
+  String get joinShowAtDoor => 'Show your ticket at the door.';
+
+  @override
   String get eventIncluded => 'What\'s included';
 
   @override
@@ -4012,6 +4138,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myPlacesEmpty => 'You have no places yet';
 
   @override
+  String get placeDelete => 'Delete';
+
+  @override
+  String placeDeleteLabel(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String placeDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get placeDeleteBody =>
+      'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.';
+
+  @override
+  String get placeDeleteKeep => 'Keep it';
+
+  @override
+  String placeDeleted(String name) {
+    return '$name was deleted, with its address.';
+  }
+
+  @override
+  String placeArchived(String name) {
+    return '$name was removed from your list. Its address is kept because an event, package or stamp uses it.';
+  }
+
+  @override
+  String get placeDeleteFailed => 'We couldn\'t delete this place. Try again.';
+
+  @override
   String mrNotEventFoxer(String name) {
     return '$name isn\'t an Event Foxer, so they can\'t take match requests.';
   }
@@ -4376,6 +4535,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePlanning => 'What are you planning?';
+
+  @override
+  String get homeGridAll => 'All';
+
+  @override
+  String get homeGridMap => 'Map';
+
+  @override
+  String get homeGridEmpty => 'No videos yet. Check back soon.';
+
+  @override
+  String homeGridEmptyIn(String occasion) {
+    return 'No $occasion videos yet.';
+  }
 
   @override
   String homeGreeting(String name) {

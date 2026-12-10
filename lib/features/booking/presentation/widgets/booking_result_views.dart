@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -13,6 +13,7 @@ class BookingConfirmedView extends StatelessWidget {
     required this.receipt,
     required this.onViewTicket,
     required this.onMessageOwner,
+    required this.onBackHome,
     this.notice,
     super.key,
   });
@@ -24,6 +25,7 @@ class BookingConfirmedView extends StatelessWidget {
   final BookingReceipt receipt;
   final VoidCallback onViewTicket;
   final VoidCallback onMessageOwner;
+  final VoidCallback onBackHome;
 
   @override
   Widget build(BuildContext context) {
@@ -31,28 +33,28 @@ class BookingConfirmedView extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final when = selection.dateLabel(locale) ?? '';
 
+    final fox = context.fox;
+    // An event is a night out: "You're going" (HANDOFF FlowTicket).
+    final event = selection.package != null;
     return _ResultScaffold(
-      icon: const _StatusBadge(
-        color: AppColors.accent,
+      icon: _StatusBadge(
+        color: fox.primaryStrong,
         filled: true,
-        child: Icon(Icons.check_rounded, size: 34, color: AppColors.onAccent),
+        child: Icon(Icons.check_rounded, size: 34, color: fox.onPrimary),
       ),
-      title: l10n.bookBookedTitle,
+      title: event ? l10n.joinYoureGoing : l10n.bookBookedTitle,
       subtitle: l10n.bookBookedSub,
       body: [
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration,
+          decoration: _cardDecoration(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    l10n.bookConfirmed.toUpperCase(),
-                    style: AppTypography.label(color: AppColors.accent),
-                  ),
+                  EyebrowLabel(l10n.bookConfirmed, color: fox.primaryStrong),
                   if (receipt.isSample)
                     Text(
                       l10n.bookSampleTag.toUpperCase(),
@@ -70,9 +72,9 @@ class BookingConfirmedView extends StatelessWidget {
                 '$when · ${l10n.guestsCount(selection.guests)}',
                 style: AppTypography.body(),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Divider(color: AppColors.borderStrong, height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Divider(color: fox.line, height: 1),
               ),
               _KeyValue(
                 label: l10n.bookReference,
@@ -96,15 +98,19 @@ class BookingConfirmedView extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.workspace_premium_outlined,
+            Icon(
+              event
+                  ? Icons.qr_code_2_rounded
+                  : Icons.workspace_premium_outlined,
               size: 16,
-              color: AppColors.accent,
+              color: fox.primaryStrong,
             ),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                l10n.bookAttendHint,
+                event
+                    ? '${l10n.joinShowAtDoor} ${l10n.bookAttendHint}'
+                    : l10n.bookAttendHint,
                 style: AppTypography.body(size: 12),
               ),
             ),
@@ -120,6 +126,8 @@ class BookingConfirmedView extends StatelessWidget {
           icon: Icons.chat_bubble_outline_rounded,
           onTap: onMessageOwner,
         ),
+        const SizedBox(height: 4),
+        TextButton(onPressed: onBackHome, child: Text(l10n.bookBackHome)),
       ],
     );
   }
@@ -151,12 +159,12 @@ class BookingRequestSentView extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
 
     return _ResultScaffold(
-      icon: const _StatusBadge(
-        color: AppColors.warning,
+      icon: _StatusBadge(
+        color: context.fox.statusPending.foreground,
         child: Icon(
           Icons.hourglass_bottom_rounded,
           size: 30,
-          color: AppColors.warning,
+          color: context.fox.statusPending.foreground,
         ),
       ),
       title: l10n.bookRequestSentTitle,
@@ -182,7 +190,7 @@ class BookingRequestSentView extends StatelessWidget {
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration,
+          decoration: _cardDecoration(context),
           child: Column(
             children: [
               _KeyValue(
@@ -239,12 +247,12 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
 
     return _ResultScaffold(
-      icon: const _StatusBadge(
-        color: AppColors.warning,
+      icon: _StatusBadge(
+        color: context.fox.statusPending.foreground,
         child: Icon(
           Icons.hourglass_bottom_rounded,
           size: 30,
-          color: AppColors.warning,
+          color: context.fox.statusPending.foreground,
         ),
       ),
       title: l10n.bookAwaitingTitle,
@@ -258,7 +266,7 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration,
+          decoration: _cardDecoration(context),
           child: Column(
             children: [
               _KeyValue(
@@ -290,11 +298,11 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
   }
 }
 
-final _cardDecoration = BoxDecoration(
-  color: AppColors.surface,
-  borderRadius: AppRadius.brMd,
-  border: Border.all(color: AppColors.border),
-);
+BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
+      color: context.fox.surface,
+      borderRadius: AppRadius.brTile,
+      border: Border.all(color: context.fox.line),
+    );
 
 class _ResultScaffold extends StatelessWidget {
   const _ResultScaffold({
@@ -389,10 +397,10 @@ class _Step extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: context.fox.chip,
             borderRadius: AppRadius.brSm,
           ),
-          child: Icon(icon, size: 18, color: AppColors.accent),
+          child: Icon(icon, size: 18, color: context.fox.primaryStrong),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -438,7 +446,7 @@ class _KeyValue extends StatelessWidget {
             value,
             overflow: TextOverflow.ellipsis,
             style: mono
-                ? AppTypography.label(color: AppColors.textPrimary)
+                ? AppTypography.label(color: context.fox.ink)
                 : AppTypography.display(size: strong ? 16 : 14),
           ),
         ),
@@ -454,24 +462,8 @@ class _PrimaryButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.brSm),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.display(color: AppColors.onAccent),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      FoxButton(label: label, onPressed: onTap, height: 52, expand: true);
 }
 
 class _OutlineButton extends StatelessWidget {
@@ -482,27 +474,12 @@ class _OutlineButton extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: OutlinedButton(
+  Widget build(BuildContext context) => FoxButton(
+        label: label,
         onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AppColors.borderStrong),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.brSm),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: AppColors.textPrimary),
-              const SizedBox(width: 8),
-            ],
-            Text(label, style: AppTypography.display(size: 15)),
-          ],
-        ),
-      ),
-    );
-  }
+        variant: FoxButtonVariant.secondary,
+        icon: icon,
+        height: 52,
+        expand: true,
+      );
 }

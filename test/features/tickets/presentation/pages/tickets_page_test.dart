@@ -26,7 +26,7 @@ Widget _app({List<Ticket> upcoming = const [], List<Ticket> past = const []}) {
 }
 
 void main() {
-  testWidgets('shows a ticket with its facts, code and actions', (
+  testWidgets('the next booking is a Next up card with its pass and way', (
     tester,
   ) async {
     tester.view
@@ -38,24 +38,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bookings'), findsOneWidget);
-    expect(find.text('CONFIRMED'), findsOneWidget);
+    expect(find.text('NEXT UP'), findsOneWidget);
     expect(find.text('Sky Hall'), findsOneWidget);
-    expect(find.text('DATE'), findsOneWidget);
-    expect(find.text('DOORS'), findsOneWidget);
-    expect(find.text('GUESTS'), findsOneWidget);
-    expect(find.text('FXP-0000-SAMPLE'), findsOneWidget);
+    expect(find.textContaining('Confirmed'), findsOneWidget);
+    expect(find.text('Show pass'), findsOneWidget);
     expect(find.text('Add to wallet'), findsNothing);
     expect(find.text('Directions'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the Past switch shows an empty message when there are none', (
+  testWidgets('Show pass opens the booking: code, then numbered sections', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(800, 2400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app(upcoming: [Ticket.sample()]));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show pass'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your booking'), findsOneWidget);
+    expect(find.text('FXP-0000-SAMPLE'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
+    expect(find.text('Your pass'), findsOneWidget);
+    expect(find.text('02'), findsOneWidget);
+    expect(find.text('Getting there'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the History tab shows an empty message when there are none', (
     tester,
   ) async {
     await tester.pumpWidget(_app(upcoming: [Ticket.sample()]));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Past'));
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
 
     expect(find.text('No past bookings yet'), findsOneWidget);

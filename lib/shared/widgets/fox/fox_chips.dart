@@ -121,9 +121,14 @@ class _Pill extends StatelessWidget {
             Icon(icon, size: 11, color: colors.foreground),
             const SizedBox(width: 3),
           ],
-          Text(
-            label,
-            style: AppTypography.display(size: 11, color: colors.foreground),
+          // Shrinks with an ellipsis in a narrow row or at large text.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.display(size: 11, color: colors.foreground),
+            ),
           ),
         ],
       ),

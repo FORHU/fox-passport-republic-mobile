@@ -1906,6 +1906,42 @@ abstract class AppLocalizations {
   /// **'Your conversations will show up here.'**
   String get messagesEmpty;
 
+  /// No description provided for @inboxPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get inboxPinned;
+
+  /// No description provided for @inboxAllChats.
+  ///
+  /// In en, this message translates to:
+  /// **'All chats'**
+  String get inboxAllChats;
+
+  /// No description provided for @inboxNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations match.'**
+  String get inboxNoResults;
+
+  /// No description provided for @inboxRequestsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.'**
+  String get inboxRequestsNote;
+
+  /// No description provided for @inboxRequestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message request} other{{count} message requests}}'**
+  String inboxRequestsCount(int count);
+
+  /// No description provided for @inboxAnd.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get inboxAnd;
+
   /// No description provided for @messagesLoadFailed.
   ///
   /// In en, this message translates to:
@@ -2103,6 +2139,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upcoming'**
   String get ticketsUpcoming;
+
+  /// No description provided for @bookingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get bookingsHistory;
+
+  /// No description provided for @bookingsNextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Next up'**
+  String get bookingsNextUp;
+
+  /// No description provided for @bookingsHappeningNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Happening now'**
+  String get bookingsHappeningNow;
+
+  /// No description provided for @bookingsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String bookingsDays(int count);
+
+  /// No description provided for @bookingsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String bookingsHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @bookingsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get bookingsLater;
+
+  /// No description provided for @bookingsStartsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts in {time}'**
+  String bookingsStartsIn(String time);
+
+  /// No description provided for @bookingsShowPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Show pass'**
+  String get bookingsShowPass;
+
+  /// No description provided for @bookingsYourBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking'**
+  String get bookingsYourBooking;
+
+  /// No description provided for @bookingsYourPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass'**
+  String get bookingsYourPass;
+
+  /// No description provided for @bookingsShowAtDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Admits 1. Show this at the door.} other{Admits {count}. Show this at the door.}}'**
+  String bookingsShowAtDoor(int count);
+
+  /// No description provided for @bookingsGettingThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get bookingsGettingThere;
+
+  /// No description provided for @bookingsYourGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group'**
+  String get bookingsYourGroup;
+
+  /// No description provided for @bookingsPerks.
+  ///
+  /// In en, this message translates to:
+  /// **'Perks included'**
+  String get bookingsPerks;
+
+  /// No description provided for @bookingsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage booking'**
+  String get bookingsManage;
 
   /// No description provided for @ticketsPast.
   ///
@@ -5956,6 +6082,66 @@ abstract class AppLocalizations {
   /// **'Choose a date'**
   String get eventBook;
 
+  /// No description provided for @joinFactWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get joinFactWhen;
+
+  /// No description provided for @joinFactPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get joinFactPrice;
+
+  /// No description provided for @joinFactWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get joinFactWhere;
+
+  /// No description provided for @joinFactSpots.
+  ///
+  /// In en, this message translates to:
+  /// **'Spots'**
+  String get joinFactSpots;
+
+  /// No description provided for @joinWhenYouPick.
+  ///
+  /// In en, this message translates to:
+  /// **'You pick the date'**
+  String get joinWhenYouPick;
+
+  /// No description provided for @joinFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get joinFull;
+
+  /// No description provided for @joinImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in · {price}'**
+  String joinImIn(String price);
+
+  /// No description provided for @joinGetTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Get my ticket · {price}'**
+  String joinGetTicket(String price);
+
+  /// No description provided for @joinYoureGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get joinYoureGoing;
+
+  /// No description provided for @joinShowAtDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Show your ticket at the door.'**
+  String get joinShowAtDoor;
+
   /// No description provided for @eventIncluded.
   ///
   /// In en, this message translates to:
@@ -7180,6 +7366,54 @@ abstract class AppLocalizations {
   /// **'You have no places yet'**
   String get myPlacesEmpty;
 
+  /// No description provided for @placeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get placeDelete;
+
+  /// No description provided for @placeDeleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String placeDeleteLabel(String name);
+
+  /// No description provided for @placeDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String placeDeleteTitle(String name);
+
+  /// No description provided for @placeDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.'**
+  String get placeDeleteBody;
+
+  /// No description provided for @placeDeleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get placeDeleteKeep;
+
+  /// No description provided for @placeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was deleted, with its address.'**
+  String placeDeleted(String name);
+
+  /// No description provided for @placeArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed from your list. Its address is kept because an event, package or stamp uses it.'**
+  String placeArchived(String name);
+
+  /// No description provided for @placeDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t delete this place. Try again.'**
+  String get placeDeleteFailed;
+
   /// No description provided for @mrNotEventFoxer.
   ///
   /// In en, this message translates to:
@@ -7845,6 +8079,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What are you planning?'**
   String get homePlanning;
+
+  /// No description provided for @homeGridAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeGridAll;
+
+  /// No description provided for @homeGridMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get homeGridMap;
+
+  /// No description provided for @homeGridEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos yet. Check back soon.'**
+  String get homeGridEmpty;
+
+  /// No description provided for @homeGridEmptyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No {occasion} videos yet.'**
+  String homeGridEmptyIn(String occasion);
 
   /// No description provided for @homeGreeting.
   ///
