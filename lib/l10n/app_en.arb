@@ -3326,5 +3326,21 @@
   "invitationSignUp": "Sign up with {email} to get your pass",
   "@invitationSignUp": {"placeholders": {"email": {"type": "String"}}},
   "invitationSignUpButton": "Create your free account",
-  "invitationPassReady": "Your pass is in FoxPassport"
+  "invitationPassReady": "Your pass is in FoxPassport",
+  "eventChatTitle": "Group chat",
+  "eventChatBody": "Talk with everyone who is going. Voice messages only.",
+  "eventChatOpen": "Open group chat",
+  "eventChatVoiceOnly": "Voice only",
+  "eventChatCloses": "This chat closes when the event ends.",
+  "voiceMessage": "Voice message",
+  "voicePlay": "Play voice message",
+  "voicePause": "Pause voice message",
+  "voicePlayFailed": "Couldn't play that voice message.",
+  "voiceRecord": "Record a voice message",
+  "voiceTapToRecord": "Tap to record",
+  "voiceRecording": "Recording",
+  "voiceSend": "Send",
+  "voiceMicDenied": "Allow microphone access to record a voice message.",
+  "voiceRecordFailed": "Couldn't record that. Try again.",
+  "voiceSendFailed": "Couldn't send your voice message. Try again."
 }

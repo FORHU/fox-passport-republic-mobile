@@ -271,6 +271,7 @@ class ApiEndpoints {
   static String bookingVisibility(String id) => '/bookings/$id/visibility';
 
   /// Free public events (api#566): the list, one event, and joining it.
+  static String bookingChat(String id) => '/bookings/$id/chat';
   static const String publicEvents = '/bookings/public';
   static String publicEvent(String id) =>
       '/bookings/public/${Uri.encodeComponent(id)}';
@@ -407,6 +408,7 @@ class ApiEndpoints {
   static String conversationAccept(String id) => '/conversations/$id/accept';
   static String conversationDecline(String id) => '/conversations/$id/decline';
   static const String conversationsInbox = '/conversations/inbox';
+  static String conversationVoice(String id) => '/conversations/$id/voice';
   static const String socketTicket = '/auth/socket-ticket';
   static const String uploadFile = '/files/upload-direct';
 
