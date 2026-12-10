@@ -21,6 +21,7 @@ class Conversation {
     this.lastMessageHasAttachments = false,
     this.otherUserOnline = false,
     this.avatarUrl,
+    this.bookingId,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -74,6 +75,7 @@ class Conversation {
       otherUserRoles: roles,
       otherUserOnline: otherUser?['isOnline'] == true,
       avatarUrl: (otherUser?['imgId'] ?? json['imgId']) as String?,
+      bookingId: json['bookingId'] as String?,
     );
   }
 
@@ -104,6 +106,12 @@ class Conversation {
   /// The other person's photo, or the group's.
   final String? avatarUrl;
 
+  /// Set on the group chat of a booked event (api#645).
+  final String? bookingId;
+
+  /// An event's group chat takes voice messages only.
+  bool get isVoiceOnly => bookingId != null;
+
   bool get hasPendingRequest => status == 'pending';
 
   /// What the inbox line shows, as the web does: the text when there is
@@ -112,7 +120,11 @@ class Conversation {
     final text = lastMessage?.trim() ?? '';
     if (text.isNotEmpty) return LastMessageText(text);
     if (lastMessageHasPost) return const LastMessagePost();
-    if (lastMessageHasAttachments) return const LastMessageAttachment();
+    if (lastMessageHasAttachments) {
+      return isVoiceOnly
+          ? const LastMessageVoice()
+          : const LastMessageAttachment();
+    }
     return const LastMessageNone();
   }
 }
@@ -136,6 +148,11 @@ class LastMessagePost extends LastMessagePreview {
 /// Files sent without a caption.
 class LastMessageAttachment extends LastMessagePreview {
   const LastMessageAttachment();
+}
+
+/// A voice message, in a chat that takes nothing else.
+class LastMessageVoice extends LastMessagePreview {
+  const LastMessageVoice();
 }
 
 /// No message yet, or one with nothing to show.
