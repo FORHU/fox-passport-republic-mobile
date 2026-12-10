@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
@@ -25,7 +24,6 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// One booking: status, event, when, a QR code to scan at the door, and the
 /// two things you do with a ticket (wallet, directions).
@@ -355,30 +353,14 @@ class TicketCard extends ConsumerWidget {
       };
 }
 
-/// Opens directions to a booking in the phone's maps app. If it will not open
-/// the platform link, Google Maps in the browser is the fallback.
+/// Opens the in-app route preview when the booking has coordinates;
+/// otherwise the phone's maps app searches for the event and its town.
 Future<void> openTicketDirections(BuildContext context, Ticket ticket) async {
-  final uri = directionsUri(
-    ticket,
-    platform: defaultTargetPlatform,
-    isWeb: kIsWeb,
-  );
-  var opened = false;
-  try {
-    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } on Object {
-    opened = false;
+  if (ticket.hasPin) {
+    await context.push(RouteNames.directions, extra: ticket);
+    return;
   }
-  if (!opened) {
-    try {
-      opened = await launchUrl(
-        googleDirectionsUri(ticket),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Object {
-      opened = false;
-    }
-  }
+  final opened = await openExternalDirections(ticket);
   if (!opened && context.mounted) {
     showTopToast(context, context.l10n.comingSoonMap);
   }
