@@ -81,6 +81,11 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     return false;
   }
 
+  /// Posting is for Foxers (api#644). Signed out, it is still offered, and
+  /// asks them to sign in.
+  bool get _mayPost =>
+      ref.watch(authControllerProvider).user?.canPostOnRepublic ?? true;
+
   PostActions get _actions => PostActions(context, ref, _tab);
 
   void _applySearch(String term) {
@@ -218,7 +223,8 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                 key: ValueKey(_videosKey),
                 tab: _tab,
                 initialPostId: _videoPostId,
-                onPost: () => unawaited(_compose(video: true)),
+                onPost:
+                    _mayPost ? () => unawaited(_compose(video: true)) : null,
               ),
             ],
           ),
@@ -409,6 +415,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
   /// for a new mix.
   Widget _feedList(BuildContext context, FeedState state, String term) {
     final l10n = context.l10n;
+    final mayPost = _mayPost;
     return RefreshIndicator(
       color: AppColors.accent,
       onRefresh: () =>
@@ -429,7 +436,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
           if (i == 0) {
             return Column(
               children: [
-                _ComposerRow(onTap: _compose),
+                if (mayPost) _ComposerRow(onTap: _compose),
                 // Videos right under the composer, but not while
                 // searching: the words are what is wanted then.
                 if (term.isEmpty)
