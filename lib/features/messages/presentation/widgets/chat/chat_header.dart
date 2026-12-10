@@ -76,6 +76,11 @@ class ChatTopBar extends StatelessWidget {
                     ),
                     if (!conversation.isGroup && !conversation.isInbox)
                       _Subtitle(conversation: conversation),
+                    if (conversation.isVoiceOnly)
+                      Text(
+                        context.l10n.eventChatVoiceOnly,
+                        style: AppTypography.body(size: 12, color: fox.muted),
+                      ),
                   ],
                 ),
               ),

@@ -4,6 +4,7 @@ import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 
@@ -64,6 +65,14 @@ class MessagesRepository {
       if (attachmentUrls.isNotEmpty) 'attachmentUrls': attachmentUrls,
       if (sharedPostId != null) 'sharedPostId': sharedPostId,
     });
+  }
+
+  /// Records into a voice-only chat (api#645); the server makes the message.
+  Future<void> sendVoice(String conversationId, VoiceClip clip) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(clip.bytes, filename: clip.name),
+    });
+    await _api.post(ApiEndpoints.conversationVoice(conversationId), form);
   }
 
   /// Uploads a photo and returns its public URL, to send as an attachment.

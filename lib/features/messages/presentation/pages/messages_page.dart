@@ -369,6 +369,7 @@ class _ConversationTile extends ConsumerWidget {
       LastMessageText(:final text) => text,
       LastMessagePost() => l10n.messageSentPost,
       LastMessageAttachment() => l10n.messageSentAttachment,
+      LastMessageVoice() => l10n.voiceMessage,
       LastMessageNone() => null,
     };
     final request = conversation.hasPendingRequest && said == null;

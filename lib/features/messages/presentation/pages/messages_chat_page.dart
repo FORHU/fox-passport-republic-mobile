@@ -6,6 +6,7 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/messages/data/messages_realtime.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_bubbles.dart';
@@ -13,6 +14,8 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_header.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_hold.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_composer.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -94,10 +97,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         backgroundColor: fox.ground,
         body: SafeArea(
           child: Center(
-            child: Text(
-              l10n.messagesLoadFailed,
-              style: AppTypography.body(color: fox.muted),
-            ),
+            // A chat just opened from an event may not be in the list yet.
+            child: ref.watch(conversationsProvider).isLoading
+                ? CircularProgressIndicator(color: fox.primaryStrong)
+                : Text(
+                    l10n.messagesLoadFailed,
+                    style: AppTypography.body(color: fox.muted),
+                  ),
           ),
         ),
       );
@@ -183,7 +189,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     ChatBubble(
                       message: message,
                       isMine: mine,
-                      onLongPress: message.isSystem
+                      onLongPress: message.isSystem ||
+                              message.attachmentUrls.any(isVoiceUrl)
                           ? null
                           : () => _showActions(message, mine: mine),
                     ),
@@ -227,39 +234,41 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onDecline: () => _resolveRequest(accept: false),
                     onAccept: () => _resolveRequest(accept: true),
                   )
-                : DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: fox.surface,
-                      border: Border(top: BorderSide(color: fox.line)),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_replyTo != null || _editing != null)
-                          ChatComposerStrip(
-                            title: _editing != null
-                                ? l10n.messageEditing
-                                : l10n.messageReplyingTo,
-                            text: (_editing ?? _replyTo)!.content,
-                            onCancel: _clearComposerMode,
-                          ),
-                        if (_photos.isNotEmpty)
-                          ChatPhotosStrip(
-                            photos: _photos,
-                            onRemove: (i) =>
-                                setState(() => _photos.removeAt(i)),
-                            onAdd: _pickPhoto,
-                          ),
-                        ChatComposer(
-                          controller: _messageController,
-                          sending: _sending,
-                          onSend: _send,
-                          onAttach: _pickPhoto,
-                          onChanged: _signalTyping,
+                : conversation.isVoiceOnly
+                    ? VoiceComposer(onSend: _sendVoice)
+                    : DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: fox.surface,
+                          border: Border(top: BorderSide(color: fox.line)),
                         ),
-                      ],
-                    ),
-                  ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_replyTo != null || _editing != null)
+                              ChatComposerStrip(
+                                title: _editing != null
+                                    ? l10n.messageEditing
+                                    : l10n.messageReplyingTo,
+                                text: (_editing ?? _replyTo)!.content,
+                                onCancel: _clearComposerMode,
+                              ),
+                            if (_photos.isNotEmpty)
+                              ChatPhotosStrip(
+                                photos: _photos,
+                                onRemove: (i) =>
+                                    setState(() => _photos.removeAt(i)),
+                                onAdd: _pickPhoto,
+                              ),
+                            ChatComposer(
+                              controller: _messageController,
+                              sending: _sending,
+                              onSend: _send,
+                              onAttach: _pickPhoto,
+                              onChanged: _signalTyping,
+                            ),
+                          ],
+                        ),
+                      ),
           ),
         ],
       ),
@@ -354,6 +363,22 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       if (mounted) _showError(context.l10n.messageUploadFailed);
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _sendVoice(VoiceClip clip) async {
+    try {
+      await ref
+          .read(messagesRepositoryProvider)
+          .sendVoice(widget.conversationId, clip);
+      if (!mounted) return;
+      ref
+        ..invalidate(chatMessagesProvider(widget.conversationId))
+        ..invalidate(conversationsProvider);
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+    } on Object {
+      if (mounted) _showError(context.l10n.voiceSendFailed);
     }
   }
 

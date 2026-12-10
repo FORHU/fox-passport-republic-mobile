@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
@@ -99,8 +100,14 @@ class ChatBubble extends StatelessWidget {
             SharedPostCard(post: message.sharedPost!, mine: isMine),
           if (message.content.isNotEmpty)
             Text(message.content, style: AppTypography.body(color: ink)),
-          if (message.attachmentUrls.isNotEmpty)
-            ChatAttachments(urls: message.attachmentUrls),
+          for (final url in message.attachmentUrls.where(isVoiceUrl))
+            VoiceBubble(key: ValueKey(url), url: url),
+          if (message.attachmentUrls.any((url) => !isVoiceUrl(url)))
+            ChatAttachments(
+              urls: message.attachmentUrls
+                  .where((url) => !isVoiceUrl(url))
+                  .toList(growable: false),
+            ),
         ],
       ),
     );

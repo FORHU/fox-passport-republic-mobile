@@ -5197,6 +5197,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicVideoFailed => 'This reel could not play.';
 
   @override
+  String get playerForYou => 'For You';
+
+  @override
+  String get playerImIn => 'I\'m in';
+
+  @override
+  String get playerSave => 'Save';
+
+  @override
+  String get playerUnsave => 'Remove from saved';
+
+  @override
+  String get playerFullScreen => 'Full screen';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String playerSpeed(String speed) {
+    return '${speed}x';
+  }
+
+  @override
   String get republicVideoSoundOn => 'Turn sound on';
 
   @override
@@ -10124,4 +10150,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationPassReady => 'Your pass is in FoxPassport';
+
+  @override
+  String get eventChatTitle => 'Group chat';
+
+  @override
+  String get eventChatBody =>
+      'Talk with everyone who is going. Voice messages only.';
+
+  @override
+  String get eventChatOpen => 'Open group chat';
+
+  @override
+  String get eventChatVoiceOnly => 'Voice only';
+
+  @override
+  String get eventChatCloses => 'This chat closes when the event ends.';
+
+  @override
+  String get voiceMessage => 'Voice message';
+
+  @override
+  String get voicePlay => 'Play voice message';
+
+  @override
+  String get voicePause => 'Pause voice message';
+
+  @override
+  String get voicePlayFailed => 'Couldn\'t play that voice message.';
+
+  @override
+  String get voiceRecord => 'Record a voice message';
+
+  @override
+  String get voiceTapToRecord => 'Tap to record';
+
+  @override
+  String get voiceRecording => 'Recording';
+
+  @override
+  String get voiceSend => 'Send';
+
+  @override
+  String get voiceMicDenied =>
+      'Allow microphone access to record a voice message.';
+
+  @override
+  String get voiceRecordFailed => 'Couldn\'t record that. Try again.';
+
+  @override
+  String get voiceSendFailed => 'Couldn\'t send your voice message. Try again.';
 }
