@@ -86,7 +86,13 @@ void main() {
     when(() => api.post(any(), any())).thenAnswer((_) async => {});
   });
 
-  Future<void> pump(WidgetTester tester, Widget home) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget home, {
+    Conversation chat = _chat,
+    String text = '',
+    List<String> attachments = const ['https://x.test/voice/a.m4a'],
+  }) async {
     final storage = _MockStorage();
     when(storage.readUserModel).thenReturn(null);
     tester.view
@@ -101,15 +107,15 @@ void main() {
           authControllerProvider.overrideWith(_Auth.new),
           realtimeServiceProvider.overrideWithValue(null),
           voiceRecorderProvider.overrideWithValue(() => recorder),
-          conversationsProvider.overrideWith((ref) async => [_chat]),
+          conversationsProvider.overrideWith((ref) async => [chat]),
           chatMessagesProvider.overrideWith(
             (ref, id) async => [
               ChatMessage(
                 id: 'm1',
                 senderId: 'u2',
-                content: '',
+                content: text,
                 createdAt: DateTime.now(),
-                attachmentUrls: const ['https://x.test/voice/a.m4a'],
+                attachmentUrls: attachments,
                 isSystem: false,
                 isEdited: false,
               ),
@@ -159,6 +165,39 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a chat between citizens records, with no reply or edit',
+      (tester) async {
+    final chat = Conversation.fromJson(const {
+      'id': 'c1',
+      'isGroup': false,
+      'voiceOnly': true,
+      'otherUser': {'id': 'u2', 'name': 'Ben'},
+      'createdAt': '2026-12-01T00:00:00Z',
+      'lastMessage': {
+        'content': '',
+        'hasAttachments': true,
+        'isVoice': true,
+      },
+    });
+    expect(chat.preview, isA<LastMessageVoice>());
+
+    await pump(
+      tester,
+      MessagesChatPage(conversationId: 'c1', conversation: chat),
+      chat: chat,
+      text: 'typed before',
+      attachments: const [],
+    );
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byTooltip('Record a voice message'), findsOneWidget);
+    expect(find.text('This chat closes when the event ends.'), findsNothing);
+
+    await tester.longPress(find.text('typed before'));
+    await tester.pumpAndSettle();
+    expect(find.text('👍'), findsOneWidget);
+    expect(find.text('Reply'), findsNothing);
   });
 
   testWidgets('a cancelled recording is not sent', (tester) async {

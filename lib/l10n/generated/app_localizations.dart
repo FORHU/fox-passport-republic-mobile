@@ -17068,6 +17068,12 @@ abstract class AppLocalizations {
   /// **'Voice message'**
   String get voiceMessage;
 
+  /// No description provided for @republicSendNoteLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note wasn\'t sent: chats between citizens are voice only.'**
+  String get republicSendNoteLeftOut;
+
   /// No description provided for @voicePlay.
   ///
   /// In en, this message translates to:
