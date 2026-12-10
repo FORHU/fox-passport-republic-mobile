@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_template/shared/door_team/door_team.dart';
 
 /// What a guest answered to their invitation.
 enum GuestAnswer {
@@ -116,6 +117,7 @@ class BookingGuests extends Equatable {
     this.isMine = false,
     this.open = true,
     this.total,
+    this.doorTeam = const [],
   });
 
   factory BookingGuests.fromJson(Map<String, dynamic> json, String? userId) {
@@ -135,6 +137,7 @@ class BookingGuests extends Equatable {
       capacity: (json['guestCount'] as num?)?.toInt() ?? 0,
       locked: json['isGuestListLocked'] == true,
       isMine: userId != null && json['userId'] == userId,
+      doorTeam: parseDoorTeam(json['doorTeam']),
     );
   }
 
@@ -152,6 +155,9 @@ class BookingGuests extends Equatable {
   /// The booking is live and hasn't started.
   final bool open;
 
+  /// Who runs the door, for the one who booked; empty for anyone else.
+  final List<DoorTeamMember> doorTeam;
+
   /// What the server counts on the list; null from an older one.
   final int? total;
 
@@ -164,7 +170,8 @@ class BookingGuests extends Equatable {
   bool get canLock => isMine && open;
 
   @override
-  List<Object?> get props => [guests, capacity, locked, isMine, open, total];
+  List<Object?> get props =>
+      [guests, capacity, locked, isMine, open, total, doorTeam];
 }
 
 /// Of [wanted], the guests [saved] doesn't have yet. Two guests with the same

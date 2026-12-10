@@ -232,11 +232,14 @@ class ApiEndpoints {
   /// Stripe's hosted payout setup link; creates the account the first time.
   static const String stripeOnboard = '/stripe-connect/onboard';
 
-  /// Checks a guest in by the code on their ticket.
-  static const String bookingCheckIn = '/bookings/check-in';
+  /// The signed-in citizen's own personal code and the link their QR holds.
+  static const String personalCodeMe = '/personal-code/me';
 
-  /// Checks one guest on a booking's list in by the code on their own ticket.
-  static const String bookingAttendeeCheckIn = '/bookings/attendees/check-in';
+  /// Makes a new personal code; the old one stops working at once.
+  static const String personalCodeReplace = '/personal-code/me/replace';
+
+  /// Checks a citizen in by their personal code (api#605).
+  static const String bookingCheckInPerson = '/bookings/check-in/person';
   static const String venues = '/venues';
   static const String venuesNear = '/venues/near';
   static const String venuesCatalog = '/venues/catalog';

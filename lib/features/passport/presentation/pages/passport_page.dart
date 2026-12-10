@@ -50,6 +50,11 @@ class PassportPage extends ConsumerWidget {
                     padding: EdgeInsets.only(right: 4),
                   ),
                   IconButton(
+                    tooltip: l10n.myQrTitle,
+                    onPressed: () => context.push(RouteNames.myQr),
+                    icon: const Icon(Icons.qr_code_2_rounded),
+                  ),
+                  IconButton(
                     tooltip: l10n.settingsTitle,
                     onPressed: () => context.push(RouteNames.settings),
                     icon: const Icon(Icons.settings_outlined),

@@ -7,8 +7,10 @@ import 'package:flutter_template/features/invitation/data/invitation_repository.
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/features/invitation/presentation/pages/invitation_page.dart';
 import 'package:flutter_template/features/notifications/domain/entities/user_notification.dart';
+import 'package:flutter_template/features/notifications/domain/notification_category.dart';
 import 'package:flutter_template/features/notifications/domain/notification_route.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -28,6 +30,7 @@ Map<String, dynamic> _json({
   String? address,
   bool hasAccount = false,
   String? inviteEmail = 'g***@yopmail.com',
+  List<Map<String, Object?>>? doorTeam,
 }) =>
     {
       'success': true,
@@ -47,6 +50,7 @@ Map<String, dynamic> _json({
         'hasAccount': hasAccount,
         'inviteEmail': inviteEmail,
         'address': address,
+        if (doorTeam != null) 'doorTeam': doorTeam,
       },
     };
 
@@ -139,6 +143,20 @@ void main() {
       expect(notificationRoute(note.link), '/invitation/g1');
     });
 
+    test('"checked you in" opens the booking, under the Bookings tab', () {
+      final note = UserNotification.fromJson(const {
+        'id': 'n2',
+        'type': 'BOOKING_CHECKED_IN',
+        'title': "You're checked in",
+        'message': 'Rina checked you in at Beach Sunset Party.',
+        'createdAt': '2026-12-13T08:05:00.000Z',
+        'isRead': false,
+        'metadata': {'bookingId': 'b1', 'link': '/booking/b1'},
+      });
+      expect(note.category, NotificationCategory.bookings);
+      expect(notificationRoute(note.link), RouteNames.tickets);
+    });
+
     test('a notice without a guest id opens nothing', () {
       final note = UserNotification.fromJson(const {
         'id': 'n1',
@@ -206,6 +224,33 @@ void main() {
       expect(find.text("You're going"), findsOneWidget);
       expect(find.text('GOING'), findsOneWidget);
       expect(find.textContaining('12 Sample St'), findsOneWidget);
+    });
+
+    testWidgets('shows who runs the door, and nothing when nobody is sent',
+        (tester) async {
+      when(() => api.get(any())).thenAnswer(
+        (_) async => _json(
+          doorTeam: [
+            {'name': 'Rina Cruz', 'photo': null, 'role': 'owner'},
+            {'name': 'Mara Lim', 'photo': null, 'role': 'check_in_helper'},
+          ],
+        ),
+      );
+      await open(tester);
+
+      expect(find.text('Who runs the door'), findsOneWidget);
+      expect(find.text('Rina Cruz'), findsOneWidget);
+      expect(find.text('Host'), findsOneWidget);
+      expect(find.text('Mara Lim'), findsOneWidget);
+      expect(find.text('Door helper'), findsOneWidget);
+    });
+
+    testWidgets('has no door team section when the list is empty',
+        (tester) async {
+      when(() => api.get(any())).thenAnswer((_) async => _json(doorTeam: []));
+      await open(tester);
+
+      expect(find.text('Who runs the door'), findsNothing);
     });
 
     testWidgets('an answered invitation shows the answer and lets them change',
