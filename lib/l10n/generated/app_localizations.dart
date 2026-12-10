@@ -7894,6 +7894,30 @@ abstract class AppLocalizations {
   /// **'What are you planning?'**
   String get homePlanning;
 
+  /// No description provided for @homeGridAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeGridAll;
+
+  /// No description provided for @homeGridMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get homeGridMap;
+
+  /// No description provided for @homeGridEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos yet. Check back soon.'**
+  String get homeGridEmpty;
+
+  /// No description provided for @homeGridEmptyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No {occasion} videos yet.'**
+  String homeGridEmptyIn(String occasion);
+
   /// No description provided for @homeGreeting.
   ///
   /// In en, this message translates to:

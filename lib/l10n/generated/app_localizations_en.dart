@@ -4411,6 +4411,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePlanning => 'What are you planning?';
 
   @override
+  String get homeGridAll => 'All';
+
+  @override
+  String get homeGridMap => 'Map';
+
+  @override
+  String get homeGridEmpty => 'No videos yet. Check back soon.';
+
+  @override
+  String homeGridEmptyIn(String occasion) {
+    return 'No $occasion videos yet.';
+  }
+
+  @override
   String homeGreeting(String name) {
     return 'Hi, $name';
   }
