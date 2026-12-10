@@ -955,12 +955,19 @@ class SpacesRepository {
     return (items: items, total: total);
   }
 
-  /// Checks a guest in by the code on their ticket.
-  Future<CheckInResult> checkIn(String ticketCode) async {
-    final body = await _api.patch(ApiEndpoints.bookingCheckIn, {
-      'ticketCode': ticketCode.trim(),
+  /// Checks a citizen in by their personal code (api#605). `eventId` is sent
+  /// once the door knows which event; `changeAnswer` is a declined guest's yes.
+  Future<DoorScanResult> checkInPerson(
+    String personalCode, {
+    String? eventId,
+    bool changeAnswer = false,
+  }) async {
+    final body = await _api.patch(ApiEndpoints.bookingCheckInPerson, {
+      'personalCode': personalCode,
+      if (eventId != null) 'eventId': eventId,
+      if (changeAnswer) 'changeAnswer': true,
     });
-    return CheckInResult.fromJson(body);
+    return DoorScanResult.fromJson(body);
   }
 }
 

@@ -5578,6 +5578,60 @@ abstract class AppLocalizations {
   /// **'Archived'**
   String get listingStatusArchived;
 
+  /// No description provided for @myQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My QR'**
+  String get myQrTitle;
+
+  /// No description provided for @myQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this at the door to be checked in. Anyone who scans it with their camera sees only your name and photo.'**
+  String get myQrHint;
+
+  /// No description provided for @myQrReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace my QR'**
+  String get myQrReplace;
+
+  /// No description provided for @myQrReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace your QR?'**
+  String get myQrReplaceTitle;
+
+  /// No description provided for @myQrReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current QR stops working at once, and anyone who saved it can no longer use it.'**
+  String get myQrReplaceBody;
+
+  /// No description provided for @myQrKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get myQrKeep;
+
+  /// No description provided for @myQrReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get myQrReplaceConfirm;
+
+  /// No description provided for @myQrReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Your QR was replaced.'**
+  String get myQrReplaced;
+
+  /// No description provided for @myQrReplaceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t replace your QR. Your current one still works.'**
+  String get myQrReplaceFailed;
+
   /// No description provided for @checkInTitle.
   ///
   /// In en, this message translates to:
@@ -5587,25 +5641,25 @@ abstract class AppLocalizations {
   /// No description provided for @checkInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Scan the QR on a guest\'s ticket, or type the code printed under it.'**
+  /// **'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.'**
   String get checkInIntro;
 
   /// No description provided for @checkInScan.
   ///
   /// In en, this message translates to:
-  /// **'Scan ticket'**
+  /// **'Scan a guest'**
   String get checkInScan;
 
   /// No description provided for @checkInScanTitle.
   ///
   /// In en, this message translates to:
-  /// **'Scan a ticket'**
+  /// **'Scan a guest\'s QR'**
   String get checkInScanTitle;
 
   /// No description provided for @checkInScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Point the camera at the QR on the ticket.'**
+  /// **'Point the camera at the QR in their Fox Passport app.'**
   String get checkInScanHint;
 
   /// No description provided for @checkInTorch.
@@ -5617,62 +5671,116 @@ abstract class AppLocalizations {
   /// No description provided for @checkInCameraDenied.
   ///
   /// In en, this message translates to:
-  /// **'Camera access is off. Allow it in your phone\'s settings, or type the code instead.'**
+  /// **'Camera access is off. Allow it in your phone\'s settings.'**
   String get checkInCameraDenied;
 
   /// No description provided for @checkInCameraFailed.
   ///
   /// In en, this message translates to:
-  /// **'The camera isn\'t available. Type the code instead.'**
+  /// **'The camera isn\'t available right now.'**
   String get checkInCameraFailed;
-
-  /// No description provided for @checkInTypeInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Type the code'**
-  String get checkInTypeInstead;
-
-  /// No description provided for @checkInCodeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Ticket code'**
-  String get checkInCodeLabel;
-
-  /// No description provided for @checkInAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Check in guest'**
-  String get checkInAction;
-
-  /// No description provided for @checkInDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Guest checked in.'**
-  String get checkInDone;
 
   /// No description provided for @checkInFailed.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t check that guest in. Check the code and try again.'**
+  /// **'We couldn\'t check that person in. Try again.'**
   String get checkInFailed;
 
-  /// No description provided for @doorGuestScan.
+  /// No description provided for @checkInClose.
   ///
   /// In en, this message translates to:
-  /// **'Scan a guest\'s ticket'**
-  String get doorGuestScan;
+  /// **'Close'**
+  String get checkInClose;
 
-  /// No description provided for @doorGuestCodeLabel.
+  /// No description provided for @doorTeamTitle.
   ///
   /// In en, this message translates to:
-  /// **'Guest\'s ticket code'**
-  String get doorGuestCodeLabel;
+  /// **'Who runs the door'**
+  String get doorTeamTitle;
 
-  /// No description provided for @doorGuestCheckedIn.
+  /// No description provided for @doorTeamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these people check guests in.'**
+  String get doorTeamHint;
+
+  /// No description provided for @doorRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get doorRoleOwner;
+
+  /// No description provided for @doorRoleOrganizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get doorRoleOrganizer;
+
+  /// No description provided for @doorRoleHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Door helper'**
+  String get doorRoleHelper;
+
+  /// No description provided for @doorRoleVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue staff'**
+  String get doorRoleVenue;
+
+  /// No description provided for @checkInNotPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a Fox Passport QR. Ask them to open My QR.'**
+  String get checkInNotPersonal;
+
+  /// No description provided for @checkInDoneNamed.
   ///
   /// In en, this message translates to:
   /// **'{name} is checked in.'**
-  String doorGuestCheckedIn(String name);
+  String checkInDoneNamed(String name);
+
+  /// No description provided for @checkInDoneAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is checked in at {event}.'**
+  String checkInDoneAt(String name, String event);
+
+  /// No description provided for @checkInChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which event?'**
+  String get checkInChooseTitle;
+
+  /// No description provided for @checkInChooseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on more than one event right now.'**
+  String checkInChooseBody(String name);
+
+  /// No description provided for @checkInDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} said no to this invitation'**
+  String checkInDeclinedTitle(String name);
+
+  /// No description provided for @checkInDeclinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask if they have changed their mind. If they say yes, the invitation is accepted and they are checked in.'**
+  String get checkInDeclinedBody;
+
+  /// No description provided for @checkInDeclinedNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get checkInDeclinedNotNow;
+
+  /// No description provided for @checkInDeclinedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, check them in'**
+  String get checkInDeclinedYes;
 
   /// No description provided for @blockedTitle.
   ///

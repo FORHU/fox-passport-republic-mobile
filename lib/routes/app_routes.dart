@@ -33,6 +33,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
+import 'package:flutter_template/features/my_qr/presentation/pages/my_qr_page.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:flutter_template/features/occasion/presentation/pages/all_categories_page.dart';
@@ -608,6 +609,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             return AddPerkPage(targets: targets);
           },
         ),
+      ),
+      GoRoute(
+        path: RouteNames.myQr,
+        builder: (context, state) => const MyQrPage(),
       ),
       GoRoute(
         path: RouteNames.perkScan,
