@@ -14,6 +14,7 @@ import 'package:flutter_template/shared/matches/match_request_tile.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -147,7 +148,8 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
               ..invalidate(myMatchRequestsV2Provider);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding:
+                const EdgeInsets.fromLTRB(16, 12, 16, FoxBottomNav.overlap),
             children: [
               header,
               const SizedBox(height: 16),

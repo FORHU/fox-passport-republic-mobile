@@ -560,7 +560,7 @@ void main() {
     await settle(tester);
 
     expect(where(), RouteNames.home);
-    expect(find.text('Passport'), findsWidgets);
+    expect(find.byTooltip('Passport'), findsOneWidget);
     expect(prefs.getString('active_space_u1'), 'citizen');
     await finish(tester);
   });

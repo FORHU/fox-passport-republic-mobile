@@ -9,6 +9,7 @@ import 'package:flutter_template/features/messages/domain/entities/conversation.
 import 'package:flutter_template/features/messages/presentation/widgets/new_chat_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -174,7 +175,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
                       }
                     },
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(
+                        16,
+                        4,
+                        16,
+                        FoxBottomNav.overlap,
+                      ),
                       itemCount: visible.length,
                       separatorBuilder: (_, __) => const Divider(
                         color: AppColors.border,

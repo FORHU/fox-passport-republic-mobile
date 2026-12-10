@@ -128,6 +128,7 @@ import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/widgets/achievements_row.dart';
 import 'package:flutter_template/shared/widgets/challenges_row.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/leaderboard_row.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
 import 'package:flutter_template/shared/widgets/milestones_row.dart';
@@ -180,6 +181,8 @@ final routerNotifierProvider = Provider<RouterNotifier>((ref) {
 /// form and logout button also navigate explicitly with `context.go(...)`.
 final goRouterProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(routerNotifierProvider);
+  // The citizen tabs' popups, so the floating bar can step aside for them.
+  final popups = ShellPopups();
 
   return GoRouter(
     initialLocation: RouteNames.home,
@@ -764,9 +767,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // each tab's own stack, scroll position and typed text.
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
-            MainLayout(navigationShell: navigationShell),
+            MainLayout(navigationShell: navigationShell, popups: popups),
         branches: [
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.home,
@@ -779,6 +783,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.republic,
@@ -787,6 +792,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.tickets,
@@ -797,6 +803,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.messages,
@@ -805,6 +812,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [ShellPopupObserver(popups)],
             routes: [
               GoRoute(
                 path: RouteNames.passport,
@@ -822,6 +830,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                         initialTab: state.uri.queryParameters['tab'] == 'badges'
                             ? 1
                             : 0,
+                        bottomPadding: FoxBottomNav.overlap,
                         // The Wallet, then the four rewards as a 2x2 grid,
                         // then Saved. Milestones are the tiered counts that
                         // pay Tokens; Achievements stay for everyone, as

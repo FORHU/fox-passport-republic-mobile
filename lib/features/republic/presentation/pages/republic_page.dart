@@ -16,6 +16,7 @@ import 'package:flutter_template/features/republic/presentation/widgets/post_car
 import 'package:flutter_template/features/republic/presentation/widgets/videos_shelf.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -418,7 +419,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
       child: ListView.separated(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: FoxBottomNav.overlap),
         itemCount: state.posts.length + 2,
         separatorBuilder: (_, __) => const Divider(
           height: 8,

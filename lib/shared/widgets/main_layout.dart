@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/data/messages_realtime.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/notifications/data/notifications_realtime.dart';
@@ -13,17 +12,20 @@ import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/reward_moment/reward_moments.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
 import 'package:flutter_template/shared/widgets/animated_bottom_navigation.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:go_router/go_router.dart';
 
 /// App shell: hosts the tabs (one navigator each) and the bottom navigation.
 ///
 /// ADD or REMOVE tabs by editing `_destinations` — no other changes needed.
 class MainLayout extends ConsumerStatefulWidget {
-  const MainLayout({required this.navigationShell, super.key});
+  const MainLayout({required this.navigationShell, this.popups, super.key});
 
   /// The tabs, each with its own navigator, and which one is showing.
   final StatefulNavigationShell navigationShell;
+
+  /// The popups open in the tabs; the bar fades out while any is open.
+  final ShellPopups? popups;
 
   @override
   ConsumerState<MainLayout> createState() => _MainLayoutState();
@@ -106,8 +108,8 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       _Destination(
         item: NavBarItem(
           label: context.l10n.bookings,
-          icon: Icons.event_available_outlined,
-          activeIcon: Icons.event_available_rounded,
+          icon: Icons.calendar_month_outlined,
+          activeIcon: Icons.calendar_month_rounded,
           badgeLabel: _countLabel(ref.watch(needsYouCountProvider)),
         ),
         route: RouteNames.tickets,
@@ -124,14 +126,8 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       _Destination(
         item: NavBarItem(
           label: context.l10n.passport,
-          icon: Icons.badge_outlined,
-          activeIcon: Icons.badge_rounded,
-          avatarInitial: _initial(
-            ref.watch(authControllerProvider.select((s) => s.user?.name)),
-          ),
-          avatarImageUrl: ref.watch(
-            authControllerProvider.select((s) => s.user?.imageUrl),
-          ),
+          icon: Icons.person_outline_rounded,
+          activeIcon: Icons.person_rounded,
         ),
         route: RouteNames.passport,
       ),
@@ -147,28 +143,28 @@ class _MainLayoutState extends ConsumerState<MainLayout>
 
     final currentIndex = widget.navigationShell.currentIndex;
 
+    // The tabs scroll under the floating bar; each ends with
+    // FoxBottomNav.overlap of bottom padding.
     return Scaffold(
-      backgroundColor: AppColors.ui.background,
+      backgroundColor: context.fox.ground,
+      extendBody: true,
       body: widget.navigationShell,
-      bottomNavigationBar: AnimatedBottomNavigation(
-        items: [for (final d in destinations) d.item],
-        currentIndex: currentIndex,
-        itemKeys: [
-          for (var i = 0; i < destinations.length; i++) citizenTabKey(i),
-        ],
-        // Tapping the tab you are on goes back to its first screen.
-        onTap: (index) => widget.navigationShell.goBranch(
-          index,
-          initialLocation: index == currentIndex,
+      bottomNavigationBar: _StepAside(
+        popups: widget.popups,
+        child: FoxBottomNav(
+          items: [for (final d in destinations) d.item],
+          currentIndex: currentIndex,
+          itemKeys: [
+            for (var i = 0; i < destinations.length; i++) citizenTabKey(i),
+          ],
+          // Tapping the tab you are on goes back to its first screen.
+          onTap: (index) => widget.navigationShell.goBranch(
+            index,
+            initialLocation: index == currentIndex,
+          ),
         ),
       ),
     );
-  }
-
-  /// The first letter of the person's name, for the Passport tab.
-  static String? _initial(String? name) {
-    final trimmed = name?.trim() ?? '';
-    return trimmed.isEmpty ? null : trimmed.substring(0, 1).toUpperCase();
   }
 
   static String? _countLabel(int count) {
@@ -185,6 +181,34 @@ class _MainLayoutState extends ConsumerState<MainLayout>
         0;
     if (count == 0) return null;
     return count > 99 ? '99+' : '$count';
+  }
+}
+
+/// Fades the bar out, and lets taps through, while a popup is open in a tab,
+/// so the popup is not drawn under it. The bar keeps its place, so the tabs'
+/// bottom padding does not jump.
+class _StepAside extends StatelessWidget {
+  const _StepAside({required this.popups, required this.child});
+
+  final ShellPopups? popups;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = popups?.open;
+    if (open == null) return child;
+    return ValueListenableBuilder<int>(
+      valueListenable: open,
+      builder: (context, count, child) => IgnorePointer(
+        ignoring: count > 0,
+        child: AnimatedOpacity(
+          opacity: count > 0 ? 0 : 1,
+          duration: const Duration(milliseconds: 150),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
   }
 }
 

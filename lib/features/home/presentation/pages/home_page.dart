@@ -31,6 +31,7 @@ import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/daily_login_card.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/skeleton.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -157,7 +158,8 @@ class HomePage extends ConsumerWidget {
           child: ListView(
             // Always scrollable, so a short page can still be pulled down.
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding:
+                const EdgeInsets.fromLTRB(16, 12, 16, FoxBottomNav.overlap),
             children: [
               _Header(
                 // With the device position the label is the city it is in

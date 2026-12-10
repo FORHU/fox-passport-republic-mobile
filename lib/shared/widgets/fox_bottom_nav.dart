@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/widgets/animated_bottom_navigation.dart';
+import 'package:flutter_template/theme/tokens/effects.dart';
+import 'package:flutter_template/theme/tokens/radius.dart';
+import 'package:flutter_template/theme/tokens/typography.dart';
+
+/// The Night out bottom bar (`HANDOFF.md` Phase 1): a floating pill of
+/// icon-only destinations. Each label stays as semantics and tooltip text.
+///
+/// Content scrolls under the bar, so the host `Scaffold` sets
+/// `extendBody: true` and each tab's scroll view ends with [overlap] of
+/// bottom padding. It takes any list of [NavBarItem]s, so the role shells can
+/// switch to it later; their avatar fields are ignored.
+class FoxBottomNav extends StatelessWidget {
+  const FoxBottomNav({
+    required this.items,
+    required this.currentIndex,
+    required this.onTap,
+    this.itemKeys,
+    super.key,
+  });
+
+  /// Bottom padding for a scroll view under the bar, so its last item clears
+  /// it: the 64 bar, its 16 inset and room for the safe area.
+  static const double overlap = 120;
+
+  final List<NavBarItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  /// A key for each destination, for something that points at one (a tour).
+  final List<GlobalKey>? itemKeys;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Container(
+          height: 64,
+          decoration: BoxDecoration(
+            color: fox.surface,
+            borderRadius: AppRadius.brPill,
+            border: Border.all(color: fox.line),
+            boxShadow: AppEffects.navShadow,
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: KeyedSubtree(
+                    key: itemKeys != null && i < itemKeys!.length
+                        ? itemKeys![i]
+                        : null,
+                    child: _Cell(
+                      item: items[i],
+                      selected: i == currentIndex,
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Counts the sheets, menus and dialogs open in the tab navigators, so the
+/// floating bar can step aside for them: a sheet opened inside a tab is
+/// drawn under the bar, which `extendBody` lays over the tabs.
+///
+/// Give each tab branch its own [ShellPopupObserver]; they share [open].
+class ShellPopups {
+  /// How many popups are open in the tabs right now.
+  final ValueNotifier<int> open = ValueNotifier<int>(0);
+
+  int _count = 0;
+
+  void _add(Route<dynamic>? route, int delta) {
+    if (route is! PopupRoute) return;
+    _count += delta;
+    // Routes change during a navigator's own build; update after the frame.
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) => open.value = _count)
+      ..ensureVisualUpdate();
+  }
+}
+
+/// Reports one tab navigator's popups to [ShellPopups].
+class ShellPopupObserver extends NavigatorObserver {
+  ShellPopupObserver(this._popups);
+
+  final ShellPopups _popups;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _popups._add(route, 1);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _popups._add(route, -1);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _popups._add(route, -1);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _popups
+      .._add(oldRoute, -1)
+      .._add(newRoute, 1);
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NavBarItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final badge = item.badgeLabel;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      value: badge,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: item.label,
+        excludeFromSemantics: true,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 28,
+          child: SizedBox(
+            height: 64,
+            child: Center(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(
+                      end: selected ? fox.primaryStrong : fox.muted,
+                    ),
+                    duration: const Duration(milliseconds: 150),
+                    builder: (context, color, _) =>
+                        Icon(item.activeIcon, size: 24, color: color),
+                  ),
+                  if (badge != null || item.showBadge)
+                    Positioned(
+                      right: badge == null ? -3 : -11,
+                      top: badge == null ? -2 : -8,
+                      child: _Badge(label: badge),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A count in a `primaryStrong` pill with a 2 px ring in the bar's colour,
+/// or a plain dot without a count.
+class _Badge extends StatelessWidget {
+  const _Badge({this.label});
+
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final dot = label == null;
+    return Container(
+      constraints: BoxConstraints(
+        minWidth: dot ? 12 : 22,
+        minHeight: dot ? 12 : 22,
+      ),
+      padding: dot ? null : const EdgeInsets.symmetric(horizontal: 4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: fox.primaryStrong,
+        borderRadius: AppRadius.brPill,
+        border: Border.all(color: fox.surface, width: 2),
+      ),
+      child: dot
+          ? null
+          : Text(
+              label!,
+              style: AppTypography.display(size: 10.5, color: fox.onPrimary)
+                  .copyWith(height: 1),
+            ),
+    );
+  }
+}
