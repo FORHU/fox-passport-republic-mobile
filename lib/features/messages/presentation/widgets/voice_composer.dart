@@ -24,11 +24,18 @@ class VoiceComposer extends ConsumerStatefulWidget {
 }
 
 class _VoiceComposerState extends ConsumerState<VoiceComposer> {
-  late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider)();
+  late final VoiceRecorder _recorder;
   Timer? _timer;
   Duration _length = Duration.zero;
   bool _recording = false;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Made here, not on first use: dispose can no longer read providers.
+    _recorder = ref.read(voiceRecorderProvider)();
+  }
 
   @override
   void dispose() {

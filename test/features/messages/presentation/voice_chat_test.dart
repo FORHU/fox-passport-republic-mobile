@@ -153,6 +153,14 @@ void main() {
     expect(sent.files.single.value.filename, 'voice.m4a');
   });
 
+  testWidgets('leaving without recording closes cleanly', (tester) async {
+    await openChat(tester);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a cancelled recording is not sent', (tester) async {
     await openChat(tester);
 
