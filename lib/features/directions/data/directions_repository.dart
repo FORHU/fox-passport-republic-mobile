@@ -23,6 +23,7 @@ class MapboxDirectionsRepository implements DirectionsRepository {
         queryParameters: {
           'geometries': 'geojson',
           'overview': 'full',
+          'steps': 'true',
           'access_token': _token,
         },
       );
@@ -49,6 +50,29 @@ TravelRoute? parseMapboxRoute(Map<String, dynamic>? json) {
         if (c is List && c.length >= 2)
           LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()),
     ],
+    steps: [
+      for (final leg in (first['legs'] as List?) ?? const <Object>[])
+        if (leg is Map)
+          for (final step in (leg['steps'] as List?) ?? const <Object>[])
+            if (_step(step) case final RouteStep parsed) parsed,
+    ],
+  );
+}
+
+/// One Mapbox step, or null when it has no manoeuvre location.
+RouteStep? _step(Object? json) {
+  if (json is! Map) return null;
+  final maneuver = json['maneuver'];
+  if (maneuver is! Map) return null;
+  final at = maneuver['location'];
+  if (at is! List || at.length < 2) return null;
+  return RouteStep(
+    location: LatLng((at[1] as num).toDouble(), (at[0] as num).toDouble()),
+    distanceMeters: (json['distance'] as num?)?.toDouble() ?? 0,
+    instruction: maneuver['instruction'] as String? ?? '',
+    street: json['name'] as String? ?? '',
+    type: maneuver['type'] as String? ?? '',
+    modifier: maneuver['modifier'] as String? ?? '',
   );
 }
 
@@ -66,6 +90,11 @@ class FakeDirectionsRepository implements DirectionsRepository {
       distanceMeters: meters,
       duration: Duration(seconds: (meters / metersPerSecond).round()),
       points: [from, to],
+      // Leave, then arrive: the page words these itself.
+      steps: [
+        RouteStep(location: from, distanceMeters: meters, type: 'depart'),
+        RouteStep(location: to, distanceMeters: 0, type: 'arrive'),
+      ],
     );
   }
 }

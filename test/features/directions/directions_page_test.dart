@@ -103,6 +103,69 @@ void main() {
       expect(route.points, [_start, _venue]);
     });
 
+    test('reads each manoeuvre of the route', () {
+      final route = parseMapboxRoute({
+        'routes': [
+          {
+            'distance': 900,
+            'duration': 120,
+            'geometry': {
+              'coordinates': [
+                [123.9, 10.33],
+                [123.8854, 10.3157],
+              ],
+            },
+            'legs': [
+              {
+                'steps': [
+                  {
+                    'distance': 600,
+                    'name': 'Osmeña Blvd',
+                    'maneuver': {
+                      'type': 'depart',
+                      'instruction': 'Head south on Osmeña Blvd',
+                      'location': [123.9, 10.33],
+                    },
+                  },
+                  {
+                    'distance': 300,
+                    'name': 'Colon St',
+                    'maneuver': {
+                      'type': 'turn',
+                      'modifier': 'right',
+                      'instruction': 'Turn right onto Colon St',
+                      'location': [123.89, 10.32],
+                    },
+                  },
+                  // No location: skipped.
+                  {'distance': 5, 'maneuver': <String, Object>{}},
+                  {
+                    'distance': 0,
+                    'name': '',
+                    'maneuver': {
+                      'type': 'arrive',
+                      'instruction': 'You have arrived',
+                      'location': [123.8854, 10.3157],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      })!;
+
+      expect(route.steps, hasLength(3));
+      final turn = route.steps[1];
+      expect(turn.instruction, 'Turn right onto Colon St');
+      expect(turn.street, 'Colon St');
+      expect(turn.location, const LatLng(10.32, 123.89));
+      expect(turn.distanceMeters, 300);
+      expect(turnIcon(turn), Icons.turn_right);
+      expect(route.steps.last.isArrival, isTrue);
+      expect(turnIcon(route.steps.last), Icons.flag_rounded);
+    });
+
     test('no route is null', () {
       expect(parseMapboxRoute({'routes': <Object>[]}), isNull);
       expect(parseMapboxRoute(null), isNull);
@@ -116,6 +179,60 @@ void main() {
 
     expect(walk!.duration, greaterThan(drive!.duration));
     expect(drive.distanceMeters, walk.distanceMeters);
+  });
+
+  group('progress along the steps', () {
+    const a = LatLng(10.3300, 123.9000);
+    const b = LatLng(10.3250, 123.9000);
+    const c = LatLng(10.3200, 123.9000);
+    const d = LatLng(10.3157, 123.8854);
+    const steps = [
+      RouteStep(location: a, distanceMeters: 556, type: 'depart'),
+      RouteStep(location: b, distanceMeters: 556, type: 'turn'),
+      RouteStep(location: c, distanceMeters: 1660, type: 'turn'),
+      RouteStep(location: d, distanceMeters: 0, type: 'arrive'),
+    ];
+
+    test('stays on the next turn until it is reached', () {
+      final p = navProgress(steps, 1, const LatLng(10.3280, 123.9000));
+
+      expect(p.next, 1);
+      expect(p.toNextMeters, closeTo(334, 5));
+      // To b, then b to c, then c to the venue.
+      expect(p.remainingMeters, closeTo(334 + 556 + 1660, 5));
+    });
+
+    test('moves on once within reach of the turn', () {
+      final p = navProgress(steps, 1, const LatLng(10.3251, 123.9000));
+
+      expect(p.next, 2);
+    });
+
+    test('catches up past a turn it missed', () {
+      final p = navProgress(steps, 1, const LatLng(10.3201, 123.9000));
+
+      expect(p.next, 3);
+    });
+
+    test('never moves past the arrival', () {
+      final p = navProgress(steps, 3, d);
+
+      expect(p.next, 3);
+      expect(p.remainingMeters, closeTo(0, 1));
+    });
+  });
+
+  test('a step without words says where to go', () {
+    const venue = RouteStep(location: _venue, distanceMeters: 0);
+    expect(stepText(l10n, venue, 'Rooftop Night'), 'Head to Rooftop Night');
+    expect(
+      stepText(
+        l10n,
+        const RouteStep(location: _venue, distanceMeters: 0, type: 'arrive'),
+        'Rooftop Night',
+      ),
+      'Arrive at Rooftop Night',
+    );
   });
 
   test('times and distances read the way people say them', () {
@@ -196,7 +313,10 @@ void main() {
       await tester.tap(find.text('Start'));
       await tester.pump();
       expect(find.text('End'), findsOneWidget);
-      expect(find.text('Following your location'), findsOneWidget);
+      // Turn-by-turn: the fake route's only manoeuvre is arriving.
+      expect(find.text('Arrive at Rooftop Night'), findsOneWidget);
+      expect(find.byTooltip('Route overview'), findsOneWidget);
+      expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
 
       moves.add(const LatLng(10.32, 123.89));
       await tester.pump();
@@ -218,6 +338,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("You're here"), findsNothing);
       expect(find.text('Start'), findsOneWidget);
+    });
+
+    testWidgets('End leaves turn-by-turn for the preview', (tester) async {
+      final moves = StreamController<LatLng>();
+      addTearDown(moves.close);
+      await _pump(tester, follow: moves.stream);
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(find.text('Arrive at Rooftop Night'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Route overview'));
+      await tester.pump();
+      // Still navigating while looking at the whole route.
+      expect(find.text('End'), findsOneWidget);
+
+      await tester.tap(find.text('End'));
+      await tester.pump();
+      expect(find.text('Arrive at Rooftop Night'), findsNothing);
+      expect(find.text('Start'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

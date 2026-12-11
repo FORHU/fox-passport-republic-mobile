@@ -12,6 +12,7 @@ import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -125,8 +126,8 @@ void main() {
       await tester.pump();
     }
 
-    ElevatedButton postButton(WidgetTester tester) =>
-        tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    FoxButton postButton(WidgetTester tester) =>
+        tester.widget<FoxButton>(find.byKey(const Key('compose-post')));
 
     testWidgets('a chosen video shows its name and size, and can go', (
       tester,
@@ -134,7 +135,7 @@ void main() {
       picker.video = _clip();
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
+      await tester.tap(find.text('Video'));
       await tester.pump();
 
       expect(find.text('party.mp4'), findsOneWidget);
@@ -152,12 +153,12 @@ void main() {
       await open(tester);
       expect(postButton(tester).onPressed, isNull);
 
-      await tester.tap(find.text('Add a video'));
+      await tester.tap(find.text('Video'));
       await tester.pump();
 
       expect(postButton(tester).onPressed, isNotNull);
-      final add = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Add a video'),
+      final add = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Video'),
       );
       expect(add.onPressed, isNull);
     });
@@ -166,7 +167,7 @@ void main() {
       picker.tooLarge = true;
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
+      await tester.tap(find.text('Video'));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.textContaining('over 100 MB'), findsOneWidget);
@@ -188,9 +189,9 @@ void main() {
       );
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
+      await tester.tap(find.text('Video'));
       await tester.pump();
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       final sent = verify(() => api.post(ApiEndpoints.feed, captureAny()))
@@ -212,9 +213,9 @@ void main() {
       );
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
+      await tester.tap(find.text('Video'));
       await tester.pump();
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(
