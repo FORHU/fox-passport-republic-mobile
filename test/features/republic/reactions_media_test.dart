@@ -348,7 +348,7 @@ void main() {
     testWidgets('hold Like, slide to a reaction and let go to react', (
       tester,
     ) async {
-      final post = Post.fromJson(_post(likes: 0));
+      final post = Post.fromJson(_post());
       ReactionType? picked;
       await pump(
         tester,
@@ -379,7 +379,7 @@ void main() {
     });
 
     testWidgets('letting go away from the picker cancels', (tester) async {
-      final post = Post.fromJson(_post(likes: 0));
+      final post = Post.fromJson(_post());
       ReactionType? picked;
       await pump(
         tester,
