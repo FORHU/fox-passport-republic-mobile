@@ -232,13 +232,22 @@ Future<int> sendToChats(
 }) async {
   final l10n = context.l10n;
   final repo = ref.read(messagesRepositoryProvider);
+  final chats = ref.read(conversationsProvider).asData?.value ?? [];
   var sent = 0;
+  var noteLeftOut = false;
   try {
     for (final id in ids) {
-      await repo.sendMessage(id, text, sharedPostId: sharedPostId);
+      // Between two citizens a post goes alone: nothing typed (api#657).
+      final voice =
+          sharedPostId != null && chats.any((c) => c.id == id && c.voiceOnly);
+      if (voice && text.isNotEmpty) noteLeftOut = true;
+      await repo.sendMessage(id, voice ? '' : text, sharedPostId: sharedPostId);
       sent++;
     }
     ref.invalidate(conversationsProvider);
+    if (noteLeftOut && context.mounted) {
+      showTopToast(context, l10n.republicSendNoteLeftOut);
+    }
   } on Object catch (e) {
     if (context.mounted) {
       showTopToast(
@@ -251,7 +260,8 @@ Future<int> sendToChats(
 }
 
 /// A search field and a row of the chats you can send to (accepted chats,
-/// not venue or event inboxes); tap one to pick it, again to drop it.
+/// not venue or event inboxes or event group chats); tap one to pick it,
+/// again to drop it.
 class ChatPicker extends ConsumerStatefulWidget {
   const ChatPicker({
     required this.selected,
@@ -311,7 +321,9 @@ class _ChatPickerState extends ConsumerState<ChatPicker> {
             data: (all) {
               final list = [
                 for (final c in all)
+                  // An event's group chat takes voice messages only.
                   if (!c.isInbox &&
+                      c.bookingId == null &&
                       c.status == 'accepted' &&
                       c.title.toLowerCase().contains(_query))
                     c,
