@@ -49,6 +49,7 @@ void main() {
 
     expect(find.text('Where are you?'), findsOneWidget);
     expect(find.text('Show'), findsOneWidget);
+    expect(find.text('Set it on the map'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
