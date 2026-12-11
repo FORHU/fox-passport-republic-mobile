@@ -5,20 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
-import 'package:flutter_template/features/republic/data/feed_video_focus.dart';
 import 'package:flutter_template/features/republic/data/post_view_tracker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
-import 'package:flutter_template/features/republic/presentation/pages/videos_page.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/feed_skeleton.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_actions.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
-import 'package:flutter_template/features/republic/presentation/widgets/videos_shelf.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -36,23 +34,10 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
   // Tab ids as the API names them; null is everything.
   static const _tabs = <String?>[null, 'community', 'marketplace', 'partners'];
 
-  // The menu's id for "All", which has no tab id of its own.
-  static const _allSections = 'all';
-
   String? _tab;
   final _scroll = ScrollController();
   final _search = TextEditingController();
   bool _searching = false;
-
-  // The tab's two views, side by side: Posts (0) and Videos (1).
-  final _views = PageController();
-
-  /// The video the Videos view opens at, when it was opened from a post or a
-  /// tile; null opens at the first one.
-  String? _videoPostId;
-
-  // Changed to start the Videos view over, such as after posting a video.
-  int _videosKey = 0;
 
   @override
   void initState() {
@@ -64,7 +49,6 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
   void dispose() {
     _scroll.dispose();
     _search.dispose();
-    _views.dispose();
     super.dispose();
   }
 
@@ -106,14 +90,10 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     _applySearch(tag);
   }
 
-  Future<void> _compose({bool video = false}) async {
+  Future<void> _compose() async {
     if (!_signedIn()) return;
-    final id = await context.push<String>(
-      video ? RouteNames.republicComposeVideo : RouteNames.republicCompose,
-    );
+    final id = await context.push<String>(RouteNames.republicCompose);
     if (id == null || !mounted) return;
-    // The Videos view starts over, so it opens on the newest video.
-    if (video) setState(() => _videosKey++);
     showTopToast(context, context.l10n.republicPosted);
     final repo = ref.read(republicRepositoryProvider);
     Post? post;
@@ -148,26 +128,10 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     }
   }
 
-  /// Shows the Videos view, at one post if given.
-  void _openVideos({String? postId}) {
-    setState(() => _videoPostId = postId);
-    unawaited(_showView(1));
-  }
-
-  Future<void> _showView(int view) => _views.animateToPage(
-        view,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
-
-  void _onViewChanged(int view) {
-    // The feed's videos stop while the Videos view is showing.
-    ref.read(feedVideoFocusProvider).suspend(view != 0);
-    // Back on Posts, the next swipe to Videos starts at the first one.
-    if (view == 0 && _videoPostId != null) {
-      setState(() => _videoPostId = null);
-    }
-  }
+  /// Videos are watched in the Home player, not in the Republic (HANDOFF
+  /// Phase 5).
+  void _openVideo(Post post) =>
+      unawaited(context.push(RouteNames.videosAt(post.id)));
 
   /// "New posts": puts them on top, then scrolls up to them.
   Future<void> _showNewPosts() async {
@@ -180,8 +144,16 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     );
   }
 
-  void _selectMode(FeedMode mode) {
-    ref.read(feedModeProvider.notifier).select(mode);
+  /// The sort chip toggles For you and Recent.
+  void _toggleMode(FeedMode mode) {
+    ref.read(feedModeProvider.notifier).select(
+          mode == FeedMode.forYou ? FeedMode.recent : FeedMode.forYou,
+        );
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _selectTab(String? tab) {
+    setState(() => _tab = tab);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -202,252 +174,172 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
     final feed = ref.watch(feedControllerProvider(_tab));
     final term = ref.watch(feedSearchProvider);
+    final mode = ref.watch(feedModeProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: Stack(
-        children: [
-          PageView(
-            controller: _views,
-            onPageChanged: _onViewChanged,
-            children: [
-              _KeepAlive(
-                child: SafeArea(
-                  bottom: false,
-                  child: _posts(context, feed, term),
+      backgroundColor: fox.ground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                children: [
+                  // A tab now; the arrow only shows if it was pushed.
+                  if (Navigator.canPop(context)) ...[
+                    FoxIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      tooltip:
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Text(
+                      l10n.republicTitle,
+                      style: AppTypography.display(size: 24, color: fox.ink),
+                    ),
+                  ),
+                  FoxIconButton(
+                    // The same magnifier open or shut; the field has its
+                    // own clear button.
+                    icon: Icons.search_rounded,
+                    tooltip: l10n.republicSearchHint,
+                    onPressed: () {
+                      if (_searching && _search.text.isNotEmpty) {
+                        _clearSearch();
+                      }
+                      setState(() => _searching = !_searching);
+                    },
+                  ),
+                  // Posting is for Foxers (api#644); signed out it asks them
+                  // to sign in.
+                  if (_mayPost) ...[
+                    const SizedBox(width: 8),
+                    FoxIconButton(
+                      icon: Icons.add_rounded,
+                      tooltip: l10n.republicCompose,
+                      variant: FoxIconButtonVariant.filledPrimary,
+                      onPressed: () => unawaited(_compose()),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (_searching)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: TextField(
+                  controller: _search,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: _applySearch,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: l10n.republicSearchHint,
+                    suffixIcon: IconButton(
+                      tooltip: l10n.republicClearSearch,
+                      onPressed: _clearSearch,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ),
                 ),
               ),
-              // Dropped when swiped away, so it stops playing.
-              VideosPage(
-                key: ValueKey(_videosKey),
-                tab: _tab,
-                initialPostId: _videoPostId,
-                onPost:
-                    _mayPost ? () => unawaited(_compose(video: true)) : null,
+            // Sort, a hairline, then the sections; always in view. A Row,
+            // not a lazy list, so every chip is built and can be read out.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  FoxChip(
+                    label: _modeLabel(mode),
+                    icon: Icons.swap_vert_rounded,
+                    selected: true,
+                    onTap: () => _toggleMode(mode),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: fox.line,
+                  ),
+                  for (final t in _tabs) ...[
+                    FoxChip(
+                      label: _tabLabel(t),
+                      style: FoxChipStyle.soft,
+                      selected: t == _tab,
+                      onTap: () => _selectTab(t),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
               ),
-            ],
-          ),
-          // Over both views, so it stays put as they slide. It keeps clear of
-          // the header buttons on each side (a back arrow, or sort, filter
-          // and search): 132 is room for three buttons, and it shrinks to fit
-          // rather than run under them on a narrow phone.
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 132, top: 8, right: 132),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: FittedBox(
-                  child: _ViewSwitch(controller: _views, onSelect: _showView),
+            ),
+            Expanded(
+              child: feed.when(
+                loading: () => const FeedSkeleton(),
+                error: (_, __) => AppStateView(
+                  kind: AppStateKind.error,
+                  title: l10n.apiLoadFailed,
+                  actionLabel: l10n.retry,
+                  onAction: () => ref.invalidate(feedControllerProvider(_tab)),
+                ),
+                data: (state) => Stack(
+                  children: [
+                    _feedList(context, state, term),
+                    // Floats over the list, so nothing moves until tapped.
+                    if (state.newCount > 0)
+                      Positioned(
+                        top: 8,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: _NewPostsPill(
+                            count: state.newCount,
+                            onTap: () => unawaited(_showNewPosts()),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  /// The Posts view: the header, the sections and the feed.
-  Widget _posts(BuildContext context, AsyncValue<FeedState> feed, String term) {
-    final l10n = context.l10n;
-    final mode = ref.watch(feedModeProvider);
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            Navigator.canPop(context) ? 8 : 16,
-            8,
-            8,
-            // Room under the Posts | Reels pill, so the feed does not start
-            // right against it.
-            8,
-          ),
-          child: Row(
-            children: [
-              // A tab now; the arrow only shows if it was pushed.
-              if (Navigator.canPop(context))
-                IconButton(
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
-              // Where the Posts | Reels switch floats.
-              const Expanded(child: SizedBox(height: 48)),
-              // For you or Recent: lit while Recent is picked, since For you
-              // is the default (app#308).
-              PopupMenuButton<FeedMode>(
-                tooltip: l10n.republicSortPosts,
-                style: const ButtonStyle(
-                  minimumSize: WidgetStatePropertyAll(Size(40, 40)),
-                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: Icon(
-                  Icons.swap_vert_rounded,
-                  size: 26,
-                  color: mode == FeedMode.recent ? AppColors.accent : null,
-                ),
-                onSelected: _selectMode,
-                itemBuilder: (context) => [
-                  for (final m in FeedMode.values)
-                    CheckedPopupMenuItem<FeedMode>(
-                      value: m,
-                      checked: m == mode,
-                      child: Text(_modeLabel(m)),
-                    ),
-                ],
-              ),
-              // The sections (All, Community, Marketplace, Partners): lit
-              // while one is picked.
-              PopupMenuButton<String>(
-                tooltip: l10n.republicFilterSections,
-                style: const ButtonStyle(
-                  minimumSize: WidgetStatePropertyAll(Size(40, 40)),
-                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: Icon(
-                  Icons.tune_rounded,
-                  size: 26,
-                  color: _tab != null ? AppColors.accent : null,
-                ),
-                onSelected: (id) =>
-                    setState(() => _tab = id == _allSections ? null : id),
-                itemBuilder: (context) => [
-                  for (final t in _tabs)
-                    CheckedPopupMenuItem<String>(
-                      value: t ?? _allSections,
-                      checked: t == _tab,
-                      child: Text(_tabLabel(t)),
-                    ),
-                ],
-              ),
-              IconButton(
-                tooltip: l10n.republicSearchHint,
-                padding: EdgeInsets.zero,
-                constraints:
-                    const BoxConstraints.tightFor(width: 40, height: 40),
-                onPressed: () {
-                  if (_searching && _search.text.isNotEmpty) {
-                    _clearSearch();
-                  }
-                  setState(() => _searching = !_searching);
-                },
-                // The same magnifier open or shut: it lights up while the
-                // search field is showing.
-                icon: Icon(
-                  Icons.search_rounded,
-                  size: 28,
-                  color: _searching ? AppColors.accent : null,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_searching)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: _search,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              onSubmitted: _applySearch,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded),
-                hintText: l10n.republicSearchHint,
-                suffixIcon: IconButton(
-                  tooltip: l10n.republicClearSearch,
-                  onPressed: _clearSearch,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ),
-            ),
-          ),
-        // Only while a section is picked: what the feed is narrowed to, and
-        // a way back to everything.
-        if (_tab != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: InputChip(
-                label: Text(_tabLabel(_tab)),
-                onDeleted: () => setState(() => _tab = null),
-              ),
-            ),
-          ),
-        Expanded(
-          child: feed.when(
-            loading: () => const FeedSkeleton(),
-            error: (_, __) => AppStateView(
-              kind: AppStateKind.error,
-              title: l10n.apiLoadFailed,
-              actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(feedControllerProvider(_tab)),
-            ),
-            data: (state) => Stack(
-              children: [
-                _feedList(context, state, term),
-                // Floats over the list, so nothing moves until it is tapped.
-                if (state.newCount > 0)
-                  Positioned(
-                    top: 8,
-                    left: 0,
-                    right: 0,
-                    child: Center(
-                      child: _NewPostsPill(
-                        count: state.newCount,
-                        onTap: () => unawaited(_showNewPosts()),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// The composer, the videos shelf, the posts and the footer; pull it down
+  /// The composer, the posts and the footer; pull it down
   /// for a new mix.
   Widget _feedList(BuildContext context, FeedState state, String term) {
     final l10n = context.l10n;
     final mayPost = _mayPost;
+    final fox = context.fox;
     return RefreshIndicator(
-      color: AppColors.accent,
+      color: fox.primary,
       onRefresh: () =>
           ref.read(feedControllerProvider(_tab).notifier).refresh(),
-      // The composer is the first row, then the posts, each one
-      // full width and split by a thick rule, like a feed.
+      // The composer is the first row, then the posts as cards.
       child: ListView.separated(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: FoxBottomNav.overlap),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, FoxBottomNav.overlap),
         itemCount: state.posts.length + 2,
-        separatorBuilder: (_, __) => const Divider(
-          height: 8,
-          thickness: 8,
-          color: AppColors.surface,
-        ),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, i) {
           if (i == 0) {
-            return Column(
-              children: [
-                if (mayPost) _ComposerRow(onTap: _compose),
-                // Videos right under the composer, but not while
-                // searching: the words are what is wanted then.
-                if (term.isEmpty)
-                  VideosShelf(
-                    posts: state.posts,
-                    onOpen: (p) => _openVideos(postId: p.id),
-                    onSeeAll: _openVideos,
-                  ),
-              ],
-            );
+            return mayPost
+                ? _ComposerRow(onTap: () => unawaited(_compose()))
+                : const SizedBox.shrink();
           }
           if (i == state.posts.length + 1) {
             return state.posts.isEmpty
@@ -460,9 +352,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                               ? l10n.republicEmpty
                               : l10n.republicSearchEmpty(term),
                           textAlign: TextAlign.center,
-                          style: AppTypography.body(
-                            color: AppColors.textMuted,
-                          ),
+                          style: AppTypography.body(color: fox.muted),
                         ),
                         if (term.isNotEmpty)
                           TextButton(
@@ -503,7 +393,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
             onMessage: () => unawaited(_actions.messageAuthor(post)),
             onShare: () => unawaited(_actions.share(post)),
             onHashtag: _searchFor,
-            onOpenVideo: () => _openVideos(postId: post.id),
+            onOpenVideo: () => _openVideo(post),
           );
         },
       ),
@@ -520,154 +410,43 @@ class _NewPostsPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.accent,
-      elevation: 6,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.arrow_upward_rounded,
-                size: 16,
-                color: AppColors.onAccent,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                context.l10n.republicNewPosts(count),
-                style: AppTypography.body(
-                  size: 13,
-                  weight: FontWeight.w700,
-                  color: AppColors.onAccent,
+    final fox = context.fox;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.brPill,
+        boxShadow: AppEffects.pillShadow,
+      ),
+      child: Material(
+        color: fox.primaryStrong,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.arrow_upward_rounded,
+                  size: 16,
+                  color: fox.onPrimary,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  context.l10n.republicNewPosts(count),
+                  style: AppTypography.body(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    color: fox.onPrimary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-  }
-}
-
-/// Posts | Reels, the two views of the tab, as a small pill. The lime marker
-/// follows the swipe, so the pill shows where the pages are. A dark,
-/// see-through body keeps it readable over a bright video and over the feed.
-class _ViewSwitch extends StatelessWidget {
-  const _ViewSwitch({required this.controller, required this.onSelect});
-
-  final PageController controller;
-  final ValueChanged<int> onSelect;
-
-  static const _segmentWidth = 60.0;
-  static const _height = 36.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final labels = [l10n.republicViewPosts, l10n.republicVideos];
-    return SizedBox(
-      height: 48,
-      child: Center(
-        child: AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            // 0 on Posts, 1 on Videos, in between while swiping.
-            final page =
-                controller.hasClients && controller.position.haveDimensions
-                    ? (controller.page ?? 0).clamp(0.0, 1.0)
-                    : 0.0;
-            return Container(
-              // The segments, 4 of padding each side and 1 of border.
-              width: _segmentWidth * labels.length + 10,
-              height: _height + 10,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.canvas.withValues(alpha: 0.6),
-                borderRadius: AppRadius.brPill,
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: page * _segmentWidth,
-                    width: _segmentWidth,
-                    top: 0,
-                    bottom: 0,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        borderRadius: AppRadius.brPill,
-                      ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < labels.length; i++)
-                        SizedBox(
-                          width: _segmentWidth,
-                          child: Semantics(
-                            button: true,
-                            selected: (page - i).abs() < 0.5,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => onSelect(i),
-                              child: Center(
-                                child: Text(
-                                  labels[i],
-                                  maxLines: 1,
-                                  style: AppTypography.display(
-                                    size: 14,
-                                    // Dark on the lime marker, light off it.
-                                    color: Color.lerp(
-                                          AppColors.textPrimary,
-                                          AppColors.canvas,
-                                          (1 - (page - i).abs())
-                                              .clamp(0.0, 1.0),
-                                        ) ??
-                                        AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// Keeps the Posts view built while the Videos view is showing, so its scroll
-/// position and search are still there on the way back.
-class _KeepAlive extends StatefulWidget {
-  const _KeepAlive({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_KeepAlive> createState() => _KeepAliveState();
-}
-
-class _KeepAliveState extends State<_KeepAlive>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
   }
 }
 
@@ -680,28 +459,39 @@ class _ComposerRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(
-          children: [
-            AuthorAvatar(
-              author: PostAuthor(
-                id: user?.id ?? '',
-                name: user?.name ?? '',
-                imageUrl: user?.imageUrl,
+    final fox = context.fox;
+    return Material(
+      color: fox.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: fox.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              AuthorAvatar(
+                author: PostAuthor(
+                  id: user?.id ?? '',
+                  name: user?.name ?? '',
+                  imageUrl: user?.imageUrl,
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                context.l10n.republicComposePrompt,
-                style: AppTypography.body(color: AppColors.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  context.l10n.republicComposePrompt,
+                  style: AppTypography.body(color: fox.muted),
+                ),
               ),
-            ),
-            const Icon(Icons.image_outlined, color: AppColors.textMuted),
-          ],
+              Icon(Icons.image_outlined, color: fox.muted),
+              const SizedBox(width: 8),
+              Icon(Icons.poll_outlined, color: fox.muted),
+            ],
+          ),
         ),
       ),
     );

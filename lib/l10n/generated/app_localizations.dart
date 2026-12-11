@@ -10378,6 +10378,12 @@ abstract class AppLocalizations {
   /// **'From earlier'**
   String get republicFromEarlier;
 
+  /// No description provided for @republicVenueSpotlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue spotlight'**
+  String get republicVenueSpotlight;
+
   /// No description provided for @republicSortPosts.
   ///
   /// In en, this message translates to:
