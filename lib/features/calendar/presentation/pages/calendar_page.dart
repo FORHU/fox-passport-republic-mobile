@@ -12,6 +12,7 @@ import 'package:flutter_template/shared/calendar/calendar_entry.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -230,13 +231,15 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       });
 }
 
-/// Colour and name of each role, shared by the dots, the chips and the list.
-Color roleColor(CalendarRole role) => switch (role) {
-      CalendarRole.guest => AppColors.warning,
-      CalendarRole.host => AppColors.accent,
-      CalendarRole.organizer => AppColors.roleTalent,
-      CalendarRole.venue => AppColors.roleVenue,
-      CalendarRole.supplier => AppColors.roleGear,
+/// Colour of each role, shared by the dots, the chips and the list (app#526).
+/// Reads from [FoxColors] so dark and light themes stay readable and match web.
+Color roleColor(CalendarRole role, [FoxColors fox = FoxColors.light]) =>
+    switch (role) {
+      CalendarRole.guest => fox.socialText,
+      CalendarRole.host => fox.roleEvent.foreground,
+      CalendarRole.organizer => fox.roleCoordinator.foreground,
+      CalendarRole.venue => fox.roleVenue.foreground,
+      CalendarRole.supplier => fox.roleProvider.foreground,
     };
 
 String roleLabel(AppLocalizations l10n, CalendarRole role) => switch (role) {
@@ -582,7 +585,7 @@ class _DayCell extends StatelessWidget {
                         height: 6,
                         margin: const EdgeInsets.symmetric(horizontal: 1.5),
                         decoration: BoxDecoration(
-                          color: roleColor(role),
+                          color: roleColor(role, context.fox),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -634,7 +637,8 @@ class _EntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final color = entry.isBlock ? AppColors.textMuted : roleColor(entry.role);
+    final fox = context.fox;
+    final color = entry.isBlock ? fox.muted : roleColor(entry.role, fox);
     final hold = entry.hold;
     return Material(
       color: AppColors.surface,
@@ -724,7 +728,9 @@ class _EntryTile extends StatelessWidget {
               children: [
                 Text(
                   roleLabel(l10n, entry.role).toUpperCase(),
-                  style: AppTypography.label(color: roleColor(entry.role)),
+                  style: AppTypography.label(
+                    color: roleColor(entry.role, sheet.fox),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(entry.title, style: AppTypography.display(size: 22)),
@@ -1098,7 +1104,8 @@ class _RoleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = roleColor(role);
+    final fox = context.fox;
+    final color = roleColor(role, fox);
     return FilterChip(
       selected: selected,
       onSelected: (_) => onTap(),
@@ -1110,11 +1117,11 @@ class _RoleChip extends StatelessWidget {
       label: Text(label),
       labelStyle: AppTypography.body(
         size: 13,
-        color: selected ? AppColors.textPrimary : AppColors.textMuted,
+        color: selected ? fox.ink : fox.muted,
       ),
       backgroundColor: Colors.transparent,
       selectedColor: color.withValues(alpha: 0.16),
-      side: BorderSide(color: selected ? color : AppColors.border),
+      side: BorderSide(color: selected ? color : fox.line),
     );
   }
 }

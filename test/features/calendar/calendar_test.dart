@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/calendar/presentation/pages/calendar_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/calendar/calendar_entry.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 CalendarEntry _entry(
@@ -193,6 +194,82 @@ void main() {
       expect(host.selectedColor!.a, lessThan(0.5));
       expect(dot.a, 1.0);
       expect(dot, roleColor(CalendarRole.host));
+    });
+
+    test('each role has a distinct colour in both light and dark FoxColors',
+        () {
+      for (final fox in const [FoxColors.light, FoxColors.dark]) {
+        final colours = {
+          for (final role in CalendarRole.values) roleColor(role, fox),
+        };
+        expect(colours.length, CalendarRole.values.length);
+      }
+
+      expect(roleColor(CalendarRole.guest, FoxColors.light),
+          const Color(0xFF7A5600));
+      expect(roleColor(CalendarRole.host, FoxColors.light),
+          const Color(0xFFA8222D));
+      expect(roleColor(CalendarRole.organizer, FoxColors.light),
+          const Color(0xFF5B47C9));
+      expect(roleColor(CalendarRole.venue, FoxColors.light),
+          const Color(0xFF1F4FBF));
+      expect(roleColor(CalendarRole.supplier, FoxColors.light),
+          const Color(0xFF137A4A));
+
+      expect(roleColor(CalendarRole.guest, FoxColors.dark),
+          const Color(0xFFFFD76B));
+      expect(roleColor(CalendarRole.host, FoxColors.dark),
+          const Color(0xFFFFB3B5));
+      expect(roleColor(CalendarRole.organizer, FoxColors.dark),
+          const Color(0xFFC9BEFF));
+      expect(roleColor(CalendarRole.venue, FoxColors.dark),
+          const Color(0xFFA9C2FF));
+      expect(roleColor(CalendarRole.supplier, FoxColors.dark),
+          const Color(0xFF7FE8B4));
+    });
+
+    testWidgets('legend chips show five distinct role colours in dark theme', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(800, 2400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, __) => null,
+          overrides: [
+            calendarEntriesProvider.overrideWith(
+              (ref, range) async => [
+                _entry('1', CalendarRole.guest, 'Jazz Night'),
+                _entry('2', CalendarRole.host, 'Launch Party', startHour: 10),
+                _entry('3', CalendarRole.organizer, 'Gala', startHour: 11),
+                _entry('4', CalendarRole.venue, 'Villa Wedding', startHour: 12),
+                _entry('5', CalendarRole.supplier, 'Audio Rig', startHour: 13),
+              ],
+            ),
+          ],
+          child: MaterialApp(
+            theme:
+                ThemeData.dark().copyWith(extensions: const [FoxColors.dark]),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: CalendarView(onOpenTickets: () {})),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+      expect(chips.length, CalendarRole.values.length);
+      final dotColours = {
+        for (final chip in chips)
+          (chip.avatar! as CircleAvatar).backgroundColor!,
+      };
+      expect(dotColours, {
+        for (final role in CalendarRole.values) roleColor(role, FoxColors.dark),
+      });
     });
 
     testWidgets('has a Today button and no title or back arrow of its own', (
