@@ -5766,6 +5766,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicFromEarlier => 'From earlier';
 
   @override
+  String get republicVenueSpotlight => 'Venue spotlight';
+
+  @override
   String get republicSortPosts => 'Sort posts';
 
   @override

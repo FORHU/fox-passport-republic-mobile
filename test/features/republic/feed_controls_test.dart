@@ -139,36 +139,25 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the sections are in a filter menu', (tester) async {
+    testWidgets('the sections are an always-visible chip row', (tester) async {
       await pumpPage(tester);
 
-      // Closed, only the button shows.
-      for (final label in ['Community', 'Marketplace', 'Partners']) {
-        expect(find.text(label), findsNothing, reason: label);
-      }
-      expect(find.byTooltip('Filter by section'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Filter by section'));
-      await tester.pumpAndSettle();
       for (final label in ['All', 'Community', 'Marketplace', 'Partners']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-      // The order is its own menu, not one of the sections.
-      expect(find.text('Recent'), findsNothing);
+      // The old menus are gone (HANDOFF Phase 5).
+      expect(find.byTooltip('Filter by section'), findsNothing);
+      expect(find.byTooltip('Sort posts'), findsNothing);
     });
 
     // app#308: For you (the default) or Recent, like the web.
-    testWidgets('a sort menu offers For you and Recent', (tester) async {
+    testWidgets('the sort chip toggles For you and Recent', (tester) async {
       await pumpPage(tester);
-      expect(find.byTooltip('Sort posts'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Sort posts'));
-      await tester.pumpAndSettle();
       expect(find.text('For you'), findsOneWidget);
-      expect(find.text('Recent'), findsOneWidget);
 
-      await tester.tap(find.text('Recent'));
+      await tester.tap(find.text('For you'));
       await tester.pumpAndSettle();
+      expect(find.text('Recent'), findsOneWidget);
       final queries = verify(
         () => api.get(ApiEndpoints.feed, query: captureAny(named: 'query')),
       ).captured.cast<Map<String, dynamic>>();
@@ -176,79 +165,45 @@ void main() {
       expect(queries.last['mode'], 'recent');
     });
 
-    testWidgets('there is room between the pill and the feed', (tester) async {
+    testWidgets('the header is title, search and no Saved', (tester) async {
       await pumpPage(tester);
 
-      final pillBottom = tester.getRect(find.text('Posts')).bottom;
-      final feedTop = tester.getRect(find.text("What's on your mind?")).top;
-      // 36 before the header got 8 more under it.
-      expect(feedTop - pillBottom, greaterThanOrEqualTo(44));
-    });
-
-    testWidgets('the header is just search; Saved lives in the Passport', (
-      tester,
-    ) async {
-      await pumpPage(tester);
-
+      expect(find.text('Republic'), findsOneWidget);
       expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.add_box_outlined), findsNothing);
       expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
       expect(find.text('Saved'), findsNothing);
-      // Writing a post stays one tap away, from the row under the header.
+      // No Posts | Reels switch: videos are watched from Home.
+      expect(find.text('Reels'), findsNothing);
       expect(find.text("What's on your mind?"), findsOneWidget);
     });
 
     for (final width in [320.0, 360.0, 412.0]) {
-      testWidgets('the header buttons stay clear of the pill at $width wide', (
-        tester,
-      ) async {
+      testWidgets('the header and chips fit at $width wide', (tester) async {
         tester.view
           ..physicalSize = Size(width, 800)
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await pumpPage(tester);
 
-        // The pill is the Posts and Videos labels with their padding; it
-        // floats over the header, so a button under it would lose its taps.
-        final pill = tester
-            .getRect(find.text('Posts'))
-            .expandToInclude(tester.getRect(find.text('Reels')))
-            .inflate(3);
-        for (final tooltip in ['Filter by section', 'Search the Republic']) {
-          final button = tester.getRect(find.byTooltip(tooltip));
-          expect(button.right, lessThanOrEqualTo(width), reason: tooltip);
-          expect(
-            button.left,
-            greaterThanOrEqualTo(pill.right),
-            reason: tooltip,
-          );
-        }
-
-        await tester.tap(find.byTooltip('Filter by section'));
-        await tester.pumpAndSettle();
-        expect(find.text('Marketplace'), findsOneWidget);
+        final search = tester.getRect(find.byTooltip('Search the Republic'));
+        expect(search.right, lessThanOrEqualTo(width));
+        expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('choosing a section opens it, and the chip clears it', (
+    testWidgets('choosing a section opens it, and All clears it', (
       tester,
     ) async {
       await pumpPage(tester);
       clearInteractions(api);
 
-      await tester.tap(find.byTooltip('Filter by section'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Partners'));
       await tester.pumpAndSettle();
-
       expect(lastQuery()['tab'], 'partners');
-      expect(find.byType(InputChip), findsOneWidget);
 
       clearInteractions(api);
-      await tester.tap(find.byTooltip('Delete'));
+      await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
-
-      expect(find.byType(InputChip), findsNothing);
       expect(lastQuery().containsKey('tab'), isFalse);
     });
 

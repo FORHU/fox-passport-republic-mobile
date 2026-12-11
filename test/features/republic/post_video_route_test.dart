@@ -59,7 +59,7 @@ class _FakePlayer extends VideoPlayerController {
 }
 
 void main() {
-  testWidgets('"+" in the Videos view opens the composer on the video picker', (
+  testWidgets('the red + in the header opens the composer', (
     tester,
   ) async {
     final api = _MockApi();
@@ -102,12 +102,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Reels').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Post a reel'));
+    await tester.tap(find.byTooltip('New post'));
     await tester.pumpAndSettle();
 
     expect(find.text('COMPOSER'), findsOneWidget);
-    expect(opened, '/republic/compose?video=1');
+    expect(opened, '/republic/compose');
   });
 }

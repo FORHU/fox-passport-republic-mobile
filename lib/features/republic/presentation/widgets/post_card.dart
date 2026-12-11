@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/features/republic/domain/post_extras.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/feed_video.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_embeds.dart';
@@ -9,9 +10,9 @@ import 'package:flutter_template/features/republic/presentation/widgets/post_vie
 import 'package:flutter_template/features/republic/presentation/widgets/reaction_picker.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/formatting/compact_count.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/shared/widgets/post_media.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:intl/intl.dart';
 
@@ -47,11 +48,14 @@ class AuthorAvatar extends StatelessWidget {
         height: size,
         child: author.imageUrl == null
             ? ColoredBox(
-                color: AppColors.surfaceRaised,
+                color: context.fox.chip,
                 child: Center(
                   child: Text(
                     name.characters.first.toUpperCase(),
-                    style: AppTypography.display(size: size * 0.4),
+                    style: AppTypography.display(
+                      size: size * 0.4,
+                      color: context.fox.ink,
+                    ),
                   ),
                 ),
               )
@@ -146,62 +150,65 @@ class _PostCardState extends State<PostCard> {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final age = postAge(l10n, post.createdAt, locale);
-    final muted = AppTypography.body(size: 13, color: AppColors.textMuted);
+    final fox = context.fox;
+    final muted = AppTypography.body(size: 13, color: fox.muted);
+    final chips = [
+      if (post.type == PostTypes.venueSpotlight)
+        StatusChip(label: l10n.republicVenueSpotlight, colors: fox.roleVenue),
+    ];
 
-    final card = ColoredBox(
-      color: AppColors.canvas,
+    final card = Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: fox.line),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // For you marks its one rotating featured post; other lists fall
           // back to the pin.
           if (post.showsFeatured)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            Container(
+              color: fox.goldSoft,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.push_pin_outlined,
-                    size: 16,
-                    color: AppColors.accent,
-                  ),
+                  Icon(Icons.star_rounded, size: 16, color: fox.gold),
                   const SizedBox(width: 6),
                   Text(
                     l10n.republicPinned,
                     style: AppTypography.body(
                       size: 12,
                       weight: FontWeight.w700,
-                      color: AppColors.accent,
+                      color: fox.socialText,
                     ),
                   ),
                 ],
               ),
             ),
-          // An older post For you brought back into the mix (app#308).
+          // An older post For you brought back into the mix (app#308): an
+          // eyebrow between two hairlines.
           if (post.resurfaced)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.history_rounded,
-                    size: 15,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    l10n.republicFromEarlier,
-                    style: AppTypography.body(
-                      size: 12,
-                      weight: FontWeight.w700,
-                      color: AppColors.textMuted,
+                  Expanded(child: Divider(height: 1, color: fox.line)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      l10n.republicFromEarlier,
+                      style: AppTypography.label(color: fox.muted),
                     ),
                   ),
+                  Expanded(child: Divider(height: 1, color: fox.line)),
                 ],
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 0),
             child: Row(
               children: [
                 GestureDetector(
@@ -217,18 +224,18 @@ class _PostCardState extends State<PostCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          post.author.name.isEmpty ? '—' : post.author.name,
-                          style: AppTypography.body(weight: FontWeight.w700),
+                          post.author.name.isEmpty
+                              ? '\u2014'
+                              : post.author.name,
+                          style:
+                              AppTypography.display(size: 15, color: fox.ink),
                         ),
                         Text(
                           [
                             if (age.isNotEmpty) age,
                             if (post.edited) l10n.republicEdited,
-                          ].join(' · '),
-                          style: AppTypography.body(
-                            size: 12,
-                            color: AppColors.textMuted,
-                          ),
+                          ].join(' \u00b7 '),
+                          style: AppTypography.body(size: 12, color: fox.muted),
                         ),
                       ],
                     ),
@@ -238,14 +245,19 @@ class _PostCardState extends State<PostCard> {
                   IconButton(
                     tooltip: l10n.republicMore,
                     onPressed: widget.onMore,
-                    icon: const Icon(Icons.more_horiz_rounded),
+                    icon: Icon(Icons.more_horiz_rounded, color: fox.muted),
                   ),
               ],
             ),
           ),
+          if (chips.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Wrap(spacing: 6, runSpacing: 6, children: chips),
+            ),
           if (post.content.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
               child: _Body(
                 text: post.content,
                 onHashtag: widget.onHashtag,
@@ -278,7 +290,7 @@ class _PostCardState extends State<PostCard> {
             ),
           ],
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
             child: Row(
               children: [
                 InkWell(
@@ -288,10 +300,10 @@ class _PostCardState extends State<PostCard> {
                       if (post.topReactions.isNotEmpty)
                         ReactionStack(reactions: post.topReactions)
                       else
-                        const Icon(
+                        Icon(
                           Icons.favorite_rounded,
                           size: 16,
-                          color: AppColors.accent,
+                          color: fox.primary,
                         ),
                       const SizedBox(width: 4),
                       Text('${post.likesCount}', style: muted),
@@ -318,7 +330,7 @@ class _PostCardState extends State<PostCard> {
           ),
           if (post.viewsCount > 0)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Text(
@@ -331,7 +343,7 @@ class _PostCardState extends State<PostCard> {
                 ),
               ),
             ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: fox.line),
           Row(
             children: [
               Expanded(
@@ -407,18 +419,19 @@ class _Body extends StatelessWidget {
     final shown = long && !expanded
         ? text.substring(0, PostCard.foldAt).trimRight()
         : text;
+    final fox = context.fox;
     return Text.rich(
       TextSpan(
-        style: AppTypography.body(),
+        style: AppTypography.body(size: 14.5, color: fox.ink),
         children: [
-          ..._withTags(shown, onHashtag),
+          ..._withTags(shown, onHashtag, fox.primaryText),
           if (long) ...[
             TextSpan(text: expanded ? ' ' : '… '),
             TextSpan(
               text: expanded ? l10n.republicSeeLess : l10n.republicSeeMore,
               style: AppTypography.body(
                 weight: FontWeight.w700,
-                color: AppColors.textMuted,
+                color: fox.muted,
               ),
               recognizer: TapGestureRecognizer()..onTap = onToggle,
             ),
@@ -444,21 +457,27 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        alignment: Alignment.center,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: AppColors.textMuted),
+              Icon(icon, size: 20, color: fox.muted),
               const SizedBox(width: 8),
               Text(
                 label,
                 maxLines: 1,
-                style: AppTypography.body(color: AppColors.textMuted),
+                style: AppTypography.body(
+                  color: fox.muted,
+                  weight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -481,6 +500,7 @@ class ReactionStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = reactions.length;
+    final fox = context.fox;
     return SizedBox(
       width: _size + _step * (n - 1),
       height: _size,
@@ -496,9 +516,9 @@ class ReactionStack extends StatelessWidget {
                 height: _size,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceRaised,
+                  color: fox.chip,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.canvas, width: 1.5),
+                  border: Border.all(color: fox.surface, width: 1.5),
                 ),
                 child: Text(
                   reactions[i].emoji,
@@ -529,7 +549,8 @@ class _LikeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final reacted = reaction != null;
-    final color = reacted ? AppColors.accent : AppColors.textMuted;
+    final fox = context.fox;
+    final color = reacted ? fox.primaryStrong : fox.muted;
     return Builder(
       builder: (anchor) => InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -542,19 +563,9 @@ class _LikeButton extends StatelessWidget {
                 if (picked != null) onPick!(picked);
               },
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-          decoration: BoxDecoration(
-            color: reacted
-                ? AppColors.accent.withValues(alpha: 0.14)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: reacted
-                  ? AppColors.accent.withValues(alpha: 0.45)
-                  : Colors.transparent,
-            ),
-          ),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -563,13 +574,13 @@ class _LikeButton extends StatelessWidget {
                 if (reacted)
                   Text(reaction!.emoji, style: const TextStyle(fontSize: 18))
                 else
-                  Icon(Icons.favorite_border_rounded, color: color),
+                  Icon(Icons.favorite_border_rounded, size: 20, color: color),
                 const SizedBox(width: 8),
                 Text(
                   !reacted ? l10n.republicLike : reactionLabel(l10n, reaction!),
                   style: AppTypography.body(
                     color: color,
-                    weight: reacted ? FontWeight.w700 : FontWeight.w400,
+                    weight: reacted ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),
               ],
@@ -581,9 +592,13 @@ class _LikeButton extends StatelessWidget {
   }
 }
 
-/// Words with each `@name` in the accent colour and each `#tag` too, the
+/// Words with each `@name` in `primaryText` and each `#tag` too, the
 /// tag opening a search when [onHashtag] is given.
-List<InlineSpan> _withTags(String text, ValueChanged<String>? onHashtag) {
+List<InlineSpan> _withTags(
+  String text,
+  ValueChanged<String>? onHashtag,
+  Color tagColor,
+) {
   final spans = <InlineSpan>[];
   var from = 0;
   for (final m in RegExp('[@#][A-Za-z0-9_]{1,32}').allMatches(text)) {
@@ -595,10 +610,7 @@ List<InlineSpan> _withTags(String text, ValueChanged<String>? onHashtag) {
     spans.add(
       TextSpan(
         text: word,
-        style: const TextStyle(
-          color: AppColors.accent,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: tagColor, fontWeight: FontWeight.w700),
         recognizer: word.startsWith('#') && onHashtag != null
             ? (TapGestureRecognizer()..onTap = () => onHashtag(word))
             : null,
