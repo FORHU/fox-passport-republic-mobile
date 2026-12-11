@@ -6,6 +6,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/location/area.dart';
@@ -78,18 +79,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                     sliver: SliverToBoxAdapter(
-                      child: _Header(
+                      child: HomeHeader(
                         // With the device position the label is the city it
                         // is in; "Near you" when that is unknown.
-                        area: areaSource == AreaSource.device && area.hasPoint
-                            ? (area.label ?? l10n.homeNearYou)
-                            : area.label,
+                        area: homeAreaLabel(l10n, area, areaSource),
                         unread: unread,
                       ),
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: _Chips(
+                    child: HomeOccasionChips(
                       selected: _occasion,
                       onSelect: (o) => setState(() => _occasion = o),
                     ),
@@ -110,10 +109,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             bottom: MediaQuery.paddingOf(context).bottom + 16,
             child: Center(
               child: _MapButton(
-                // Search's events until M2c brings the Home map.
-                onTap: () => unawaited(
-                  context.push(RouteNames.searchFor('events', city: area.city)),
-                ),
+                onTap: () => unawaited(context.push(RouteNames.homeMap)),
               ),
             ),
           ),
@@ -123,8 +119,21 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.area, required this.unread});
+/// With the device position the label is the city it is in; "Near you" when
+/// that is unknown.
+String? homeAreaLabel(
+  AppLocalizations l10n,
+  AreaFilter area,
+  AreaSource source,
+) =>
+    source == AreaSource.device && area.hasPoint
+        ? (area.label ?? l10n.homeNearYou)
+        : area.label;
+
+/// Home's top row: area, Tokens, Search and notifications. The map shows it
+/// too.
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({required this.area, required this.unread, super.key});
 
   final String? area;
   final int unread;
@@ -217,8 +226,12 @@ class _Header extends StatelessWidget {
 }
 
 /// All, then one chip per occasion; one is chosen at a time.
-class _Chips extends StatelessWidget {
-  const _Chips({required this.selected, required this.onSelect});
+class HomeOccasionChips extends StatelessWidget {
+  const HomeOccasionChips({
+    required this.selected,
+    required this.onSelect,
+    super.key,
+  });
 
   final Occasion? selected;
   final ValueChanged<Occasion?> onSelect;

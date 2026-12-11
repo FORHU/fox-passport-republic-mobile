@@ -1548,6 +1548,29 @@
   "homePlanning": "What are you planning?",
   "homeGridAll": "All",
   "homeGridMap": "Map",
+  "homeMapCount": "{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}",
+  "@homeMapCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeMapPager": "{index} of {total}",
+  "@homeMapPager": {
+    "placeholders": {
+      "index": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeMapList": "List",
+  "homeMapLocate": "Show where I am",
+  "homeMapDetails": "Details",
+  "homeMapImIn": "I'm in",
+  "homeMapPlay": "Play the video about {title}",
+  "@homeMapPlay": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "homeGridEmpty": "No videos yet. Check back soon.",
   "homeGridEmptyIn": "No {occasion} videos yet.",
   "@homeGridEmptyIn": {"placeholders":{"occasion":{"type":"String"}}},

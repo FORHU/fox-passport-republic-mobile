@@ -26,6 +26,7 @@ import 'package:flutter_template/features/gamification/presentation/pages/how_it
 import 'package:flutter_template/features/gamification/presentation/pages/leaderboard_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
+import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
@@ -63,6 +64,7 @@ import 'package:flutter_template/features/public_events/presentation/pages/publi
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
+import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -631,6 +633,32 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         },
         builder: (context, state) =>
             DirectionsPage(ticket: state.extra! as Ticket),
+      ),
+      GoRoute(
+        path: RouteNames.homeMap,
+        builder: (context, state) => HomeMapPage(
+          unreadOf: (ref) =>
+              ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
+          onDetails: (event) =>
+              unawaited(context.push(RouteNames.eventDetail, extra: event)),
+          // A video about the event from the Republic feed Home has loaded;
+          // the event's page when there is none yet.
+          onPlay: (event) {
+            final posts = ProviderScope.containerOf(context, listen: false)
+                    .read(feedControllerProvider(null))
+                    .value
+                    ?.posts ??
+                const [];
+            final post = posts
+                .where((p) => p.videoUrl != null && p.listing?.id == event.id)
+                .firstOrNull;
+            unawaited(
+              post == null
+                  ? context.push(RouteNames.eventDetail, extra: event)
+                  : context.push(RouteNames.videosAt(post.id)),
+            );
+          },
+        ),
       ),
       GoRoute(
         path: RouteNames.videos,

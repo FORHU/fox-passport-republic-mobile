@@ -4724,6 +4724,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeGridMap => 'Map';
 
   @override
+  String homeMapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events near you',
+      one: '1 event near you',
+      zero: 'No events here yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapPager(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get homeMapList => 'List';
+
+  @override
+  String get homeMapLocate => 'Show where I am';
+
+  @override
+  String get homeMapDetails => 'Details';
+
+  @override
+  String get homeMapImIn => 'I\'m in';
+
+  @override
+  String homeMapPlay(String title) {
+    return 'Play the video about $title';
+  }
+
+  @override
   String get homeGridEmpty => 'No videos yet. Check back soon.';
 
   @override
