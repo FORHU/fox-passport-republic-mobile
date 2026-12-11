@@ -58,12 +58,9 @@ Widget _profile(BuildContext context, PassportSummary? summary) =>
             ),
       extraTabs: [
         CitizenExtraTab(
-          label: 'Matches',
-          builder: (_) => const PassportMatchesTab(),
-        ),
-        CitizenExtraTab(
-          label: 'Earn',
-          builder: (_) => const PassportEarnTab(),
+          label: 'Saved',
+          locked: true,
+          builder: (_) => const PassportSavedTab(),
         ),
       ],
     );
@@ -126,50 +123,63 @@ Future<GoRouter> _open(
 }
 
 void main() {
-  testWidgets('the Passport is your profile, with no row of pill tabs', (
+  testWidgets('the Passport is your profile under your handle', (
     tester,
   ) async {
     await _open(tester);
 
-    expect(find.text('Passport'), findsOneWidget);
+    // The top bar: your handle in the middle and the ☰ menu.
+    expect(find.text('@fox_partner'), findsOneWidget);
+    expect(find.byTooltip('Passport menu'), findsOneWidget);
     // The card others see, with no level or XP.
     expect(find.text('Fox Partner'), findsOneWidget);
-    expect(find.text('@fox_partner'), findsOneWidget);
     expect(find.textContaining('Level'), findsNothing);
     expect(find.textContaining('XP'), findsNothing);
     expect(find.text('Edit profile'), findsOneWidget);
-    // The profile's tabs, with the counts from your Passport.
-    expect(find.text('Stamps (2)'), findsOneWidget);
-    expect(find.textContaining('Badges ('), findsOneWidget);
-    // The old row of pills is gone: Progress was its first.
+    expect(find.text('Share profile'), findsOneWidget);
+    // Yours leads with your stamps, counted from your Passport.
+    expect(find.text('Stamps 2'), findsOneWidget);
+    expect(find.textContaining('Badges '), findsOneWidget);
+    // The old pill row and the Matches and Earn tabs are gone.
     expect(find.text('Progress'), findsNothing);
-    expect(find.text('Saved'), findsNothing);
+    expect(find.text('Matches'), findsNothing);
+    expect(find.text('Earn'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Matches and Earn are tabs on it', (tester) async {
+  testWidgets('the ☰ menu holds your tools', (tester) async {
     await _open(tester);
 
-    await tester.ensureVisible(find.text('Matches'));
-    await tester.tap(find.text('Matches'));
+    await tester.tap(find.byTooltip('Passport menu'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No requests yet'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Earn'));
-    await tester.tap(find.text('Earn'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ElevatedButton), findsOneWidget);
+    for (final label in [
+      'Wallet',
+      'Rewards',
+      'My QR code',
+      'Match requests',
+      'Become a Foxer',
+      'Settings',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Saved is not in the top bar: it is a row in Settings', (
+  testWidgets('Saved is a locked tab that says only you see it', (
     tester,
   ) async {
     await _open(tester);
 
+    // Not a top bar button.
     expect(find.byTooltip('Saved'), findsNothing);
-    expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
-    expect(find.byTooltip('Settings'), findsOneWidget);
+    final saved = find.text('\u{1F512} Saved');
+    await tester.ensureVisible(saved);
+    await tester.tap(saved);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Only you can see what you saved'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('fits a narrow phone and scrolls to the end', (tester) async {

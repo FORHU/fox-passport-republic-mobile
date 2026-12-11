@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/passport/data/passport_repository.dart';
 import 'package:flutter_template/features/passport/domain/entities/passport_summary.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_switcher.dart';
@@ -8,15 +9,18 @@ import 'package:flutter_template/features/tickets/presentation/widgets/match_req
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/passport_link_rows.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
-/// Passport: your profile, as others see it, under a top bar that holds the
-/// things only you have: the space switcher and Settings (Saved posts is a
-/// row there). The profile itself is passed in by the route, so this feature
-/// does not reach into Profile. It is given your [PassportSummary] once that
-/// has loaded.
+/// Passport (HANDOFF Phase 8, `FlowPassport`): your profile, as others see
+/// it, under a top bar with the space switcher pill, your @handle and the ☰
+/// menu that holds what only you use (Wallet, Rewards, Match requests,
+/// Become a Foxer, Settings). The profile itself is passed in by the route,
+/// so this feature does not reach into Profile. It is given your
+/// [PassportSummary] once that has loaded.
 class PassportPage extends ConsumerWidget {
   const PassportPage({required this.bodyBuilder, super.key});
 
@@ -26,49 +30,129 @@ class PassportPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final summary = ref.watch(passportProvider).value;
+    final username = ref.watch(authControllerProvider).user?.username ?? '';
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.passportTitle,
-                      style: AppTypography.display(size: 28),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SizedBox(
+                height: 48,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Only for someone who holds a role to switch to.
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: SpaceSwitchButton(),
                     ),
-                  ),
-                  // Only for someone who holds a role to switch to.
-                  const SpaceSwitchButton(
-                    padding: EdgeInsets.only(right: 4),
-                  ),
-                  IconButton(
-                    tooltip: l10n.myQrTitle,
-                    onPressed: () => context.push(RouteNames.myQr),
-                    icon: const Icon(Icons.qr_code_2_rounded),
-                  ),
-                  IconButton(
-                    tooltip: l10n.settingsTitle,
-                    onPressed: () => context.push(RouteNames.settings),
-                    icon: const Icon(Icons.settings_outlined),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 96),
+                      child: Text(
+                        username.isEmpty ? l10n.passportTitle : '@$username',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.display(color: fox.ink),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FoxIconButton(
+                        icon: Icons.menu_rounded,
+                        tooltip: l10n.passportMenu,
+                        onPressed: () => showPassportMenu(context),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
             Expanded(child: bodyBuilder(context, summary)),
           ],
         ),
       ),
     );
   }
+}
+
+/// The ☰ menu: your private tools. M8b restyles it as `FlowPassportMenu`.
+Future<void> showPassportMenu(BuildContext context) {
+  final l10n = context.l10n;
+  final router = GoRouter.of(context);
+  final items = <(IconData, String, VoidCallback)>[
+    (
+      Icons.account_balance_wallet_outlined,
+      l10n.passportMenuWallet,
+      () => router.push(RouteNames.wallet),
+    ),
+    (
+      Icons.emoji_events_outlined,
+      l10n.passportMenuRewards,
+      () => router.push(RouteNames.rewards),
+    ),
+    (
+      Icons.qr_code_2_rounded,
+      l10n.passportMenuQr,
+      () => router.push(RouteNames.myQr),
+    ),
+    // Match requests also show in Bookings.
+    (
+      Icons.handshake_outlined,
+      l10n.passportMenuMatches,
+      () => router.go('${RouteNames.tickets}?segment=requests'),
+    ),
+    (
+      Icons.workspace_premium_outlined,
+      l10n.passportMenuBecomeFoxer,
+      () => router.push(RouteNames.roles),
+    ),
+    (
+      Icons.settings_outlined,
+      l10n.passportMenuSettings,
+      () => router.push(RouteNames.settings),
+    ),
+  ];
+  return showFoxSheet<void>(
+    context: context,
+    builder: (sheet) {
+      final fox = sheet.fox;
+      // Its own Material, so the rows' ink shows over the sheet's colour.
+      return Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (icon, label, open) in items)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(icon, color: fox.ink),
+                  title: Text(
+                    label,
+                    style: AppTypography.body(
+                      color: fox.ink,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: Icon(Icons.chevron_right_rounded, color: fox.muted),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    open();
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The people you have asked to match with, and where each stands. A tab on
@@ -142,6 +226,37 @@ class PassportEarnTab extends StatelessWidget {
             child: Text(l10n.passportEarnApply),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Saved, a locked tab on your own Passport: only you see it. Saved posts
+/// and your places; M8b adds collections.
+class PassportSavedTab extends StatelessWidget {
+  const PassportSavedTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 16, color: fox.muted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                context.l10n.passportSavedPrivate,
+                style: AppTypography.body(size: 13, color: fox.muted),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const SavedRow(),
+        const MyPlacesRow(),
       ],
     );
   }
