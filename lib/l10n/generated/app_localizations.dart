@@ -2716,6 +2716,72 @@ abstract class AppLocalizations {
   /// **'typing…'**
   String get messageTyping;
 
+  /// No description provided for @chatYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatYesterday;
+
+  /// No description provided for @chatMuteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Still shows in your inbox'**
+  String get chatMuteHint;
+
+  /// No description provided for @chatPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned chats stay on top'**
+  String get chatPinHint;
+
+  /// No description provided for @chatRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to message you. They won\'t know you\'ve seen this until you accept.'**
+  String chatRequestNote(String name);
+
+  /// No description provided for @chatViewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get chatViewProfile;
+
+  /// No description provided for @chatPhotosOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String chatPhotosOf(int count, int max);
+
+  /// No description provided for @chatReactLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get chatReactLike;
+
+  /// No description provided for @chatReactLove.
+  ///
+  /// In en, this message translates to:
+  /// **'Love'**
+  String get chatReactLove;
+
+  /// No description provided for @chatReactHaha.
+  ///
+  /// In en, this message translates to:
+  /// **'Haha'**
+  String get chatReactHaha;
+
+  /// No description provided for @chatReactCelebrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Celebrate'**
+  String get chatReactCelebrate;
+
+  /// No description provided for @chatReactThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks'**
+  String get chatReactThanks;
+
   /// No description provided for @messageUploadFailed.
   ///
   /// In en, this message translates to:
