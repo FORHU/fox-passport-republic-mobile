@@ -3225,6 +3225,7 @@
   "guestsCheckedIn": "Checked in",
   "guestsComing": "Coming",
   "guestsWaiting": "Waiting for an answer",
+  "guestsSaidYes": "Said yes, not signed up",
   "guestsSendAgain": "Send again",
   "guestsSendAgainLabel": "Send the invitation to {name} again",
   "@guestsSendAgainLabel": {"placeholders":{"name":{"type":"String"}}},
