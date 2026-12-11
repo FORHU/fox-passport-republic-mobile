@@ -244,6 +244,42 @@ void main() {
       expect(find.text('No posts match “zzz”.'), findsNothing);
     });
 
+    testWidgets('search results are compact rows with related tags', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await tester.tap(find.byIcon(Icons.search_rounded));
+      await tester.pumpAndSettle();
+      when(() => api.get(any(), query: any(named: 'query'))).thenAnswer(
+        (_) async => {
+          'data': [
+            {
+              'id': 'p1',
+              'content': 'Sunset drinks #rooftop #sunset',
+              'author': {'id': 'a1', 'name': 'Ada'},
+              'reactionCounts': [
+                {'type': 'love', 'count': 3},
+              ],
+            },
+          ],
+          'nextCursor': null,
+        },
+      );
+      await tester.enterText(find.byType(TextField), '#rooftop');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 post tagged #rooftop'), findsOneWidget);
+      expect(find.text('Ada'), findsOneWidget);
+      expect(find.textContaining('3 reactions'), findsOneWidget);
+      // Follow tag is not offered: there is no API for it.
+      expect(find.textContaining('Follow'), findsNothing);
+      expect(find.text('RELATED TAGS'), findsOneWidget);
+      expect(find.text('#sunset'), findsOneWidget);
+      // While searching, the header is back and the field.
+      expect(find.byTooltip('Close search'), findsOneWidget);
+    });
+
     testWidgets('a tapped hashtag is handed back with its #', (tester) async {
       String? tapped;
       await tester.pumpWidget(

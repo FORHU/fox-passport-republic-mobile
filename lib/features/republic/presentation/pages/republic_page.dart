@@ -15,6 +15,7 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
+import 'package:flutter_template/shared/widgets/post_media.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -187,69 +188,88 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(
-                children: [
-                  // A tab now; the arrow only shows if it was pushed.
-                  if (Navigator.canPop(context)) ...[
-                    FoxIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      tooltip:
-                          MaterialLocalizations.of(context).backButtonTooltip,
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: Text(
-                      l10n.republicTitle,
-                      style: AppTypography.display(size: 24, color: fox.ink),
-                    ),
-                  ),
-                  FoxIconButton(
-                    // The same magnifier open or shut; the field has its
-                    // own clear button.
-                    icon: Icons.search_rounded,
-                    tooltip: l10n.republicSearchHint,
-                    onPressed: () {
-                      if (_searching && _search.text.isNotEmpty) {
-                        _clearSearch();
-                      }
-                      setState(() => _searching = !_searching);
-                    },
-                  ),
-                  // Posting is for Foxers (api#644); signed out it asks them
-                  // to sign in.
-                  if (_mayPost) ...[
-                    const SizedBox(width: 8),
-                    FoxIconButton(
-                      icon: Icons.add_rounded,
-                      tooltip: l10n.republicCompose,
-                      variant: FoxIconButtonVariant.filledPrimary,
-                      onPressed: () => unawaited(_compose()),
-                    ),
-                  ],
-                ],
-              ),
-            ),
             if (_searching)
+              // Search (`FlowRepublicSearch`): back, the field, its clear.
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: TextField(
-                  controller: _search,
-                  autofocus: true,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: _applySearch,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    hintText: l10n.republicSearchHint,
-                    suffixIcon: IconButton(
-                      tooltip: l10n.republicClearSearch,
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.close_rounded),
+                child: Row(
+                  children: [
+                    FoxIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      tooltip: l10n.republicSearchClose,
+                      onPressed: () {
+                        _clearSearch();
+                        setState(() => _searching = false);
+                      },
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _search,
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: _applySearch,
+                        style: AppTypography.body(color: fox.ink),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: fox.sunken,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: BorderSide.none,
+                          ),
+                          prefixIcon:
+                              Icon(Icons.search_rounded, color: fox.muted),
+                          hintText: l10n.republicSearchHint,
+                          suffixIcon: IconButton(
+                            tooltip: l10n.republicClearSearch,
+                            onPressed: _clearSearch,
+                            icon: Icon(Icons.close_rounded, color: fox.muted),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Row(
+                  children: [
+                    // A tab now; the arrow only shows if it was pushed.
+                    if (Navigator.canPop(context)) ...[
+                      FoxIconButton(
+                        icon: Icons.chevron_left_rounded,
+                        tooltip:
+                            MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        l10n.republicTitle,
+                        style: AppTypography.display(size: 24, color: fox.ink),
+                      ),
+                    ),
+                    FoxIconButton(
+                      icon: Icons.search_rounded,
+                      tooltip: l10n.republicSearchHint,
+                      onPressed: () => setState(() => _searching = true),
+                    ),
+                    // Posting is for Foxers (api#644); signed out it asks them
+                    // to sign in.
+                    if (_mayPost) ...[
+                      const SizedBox(width: 8),
+                      FoxIconButton(
+                        icon: Icons.add_rounded,
+                        tooltip: l10n.republicCompose,
+                        variant: FoxIconButtonVariant.filledPrimary,
+                        onPressed: () => unawaited(_compose()),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             // Sort, a hairline, then the sections; always in view. A Row,
@@ -374,6 +394,24 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                   );
           }
           final post = state.posts[i - 1];
+          if (term.isNotEmpty) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (i == 1) _SearchCount(term: term, count: state.posts.length),
+                _SearchRow(
+                  post: post,
+                  onTap: () => context.push(RouteNames.republicPost(post.id)),
+                ),
+                if (i == state.posts.length)
+                  _RelatedTags(
+                    posts: state.posts,
+                    term: term,
+                    onTag: _searchFor,
+                  ),
+              ],
+            );
+          }
           return PostCard(
             post: post,
             onSeen: () => ref
@@ -525,5 +563,154 @@ class _Footer extends StatelessWidget {
       );
     }
     return const SizedBox(height: 8);
+  }
+}
+
+/// "12 posts tagged #rooftop", or "12 posts" for words. Follow tag is not
+/// offered: the API cannot follow a tag yet.
+class _SearchCount extends StatelessWidget {
+  const _SearchCount({required this.term, required this.count});
+
+  final String term;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+      child: Text(
+        term.startsWith('#')
+            ? l10n.republicSearchTagged(count, term)
+            : l10n.republicSearchCount(count),
+        style: AppTypography.sectionTitle(color: context.fox.ink),
+      ),
+    );
+  }
+}
+
+/// One search result: a 72 thumbnail, the author, two lines of the post and
+/// "3h · 128 reactions".
+class _SearchRow extends StatelessWidget {
+  const _SearchRow({required this.post, required this.onTap});
+
+  final Post post;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final locale = Localizations.localeOf(context).toString();
+    final thumb = post.posterUrl ??
+        post.mediaUrls.where((u) => !isVideoUrl(u)).firstOrNull;
+    final reactions = post.reactionCounts.fold(0, (n, c) => n + c.count);
+    return Material(
+      color: fox.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: fox.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: thumb == null
+                      ? ColoredBox(
+                          color: fox.sunken,
+                          child: Icon(Icons.notes_rounded, color: fox.muted),
+                        )
+                      : Image.network(
+                          thumb,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              ColoredBox(color: fox.sunken),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      post.author.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.cardTitle(color: fox.ink, size: 14),
+                    ),
+                    Text(
+                      post.content,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(size: 13, color: fox.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.republicSearchMeta(
+                        postAge(l10n, post.createdAt, locale),
+                        reactions,
+                      ),
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Other tags in the results, as outline chips that search for them.
+class _RelatedTags extends StatelessWidget {
+  const _RelatedTags({
+    required this.posts,
+    required this.term,
+    required this.onTag,
+  });
+
+  final List<Post> posts;
+  final String term;
+  final ValueChanged<String> onTag;
+
+  @override
+  Widget build(BuildContext context) {
+    final wanted = term.toLowerCase();
+    final tags = <String>{
+      for (final p in posts)
+        for (final m in RegExp('#[A-Za-z0-9_]{1,32}').allMatches(p.content))
+          if (m.group(0)!.toLowerCase() != wanted) m.group(0)!,
+    }.take(8).toList();
+    if (tags.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          EyebrowLabel(context.l10n.republicSearchRelated),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in tags)
+                FoxChip(label: t, selected: false, onTap: () => onTag(t)),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

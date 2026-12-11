@@ -204,7 +204,10 @@ void main() {
       expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
     });
 
+    PostMenuAction? chosen;
+
     Future<void> open(WidgetTester tester, {required bool owner}) async {
+      chosen = null;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
@@ -213,7 +216,7 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => showPostMenu(
+                onPressed: () async => chosen = await showPostMenu(
                   context,
                   isOwner: owner,
                   saved: false,
@@ -249,6 +252,17 @@ void main() {
       expect(find.text('Block Ada'), findsOneWidget);
       expect(find.text('Edit post'), findsNothing);
       expect(find.text('Delete post'), findsNothing);
+    });
+
+    testWidgets('Share is a quick button at the top', (tester) async {
+      await open(tester, owner: false);
+
+      final share = tester.getRect(find.text('Share'));
+      expect(share.top, lessThan(tester.getRect(find.text('Hide post')).top));
+      await tester.tap(find.text('Share'));
+      await tester.pumpAndSettle();
+
+      expect(chosen, PostMenuAction.share);
     });
   });
 }

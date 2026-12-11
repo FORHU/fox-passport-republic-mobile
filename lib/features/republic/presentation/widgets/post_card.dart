@@ -532,9 +532,10 @@ class ReactionStack extends StatelessWidget {
   }
 }
 
-/// Like: a tap likes or takes the reaction back, a long press opens the six
-/// reactions. Once reacted it shows that reaction's emoji and name.
-class _LikeButton extends StatelessWidget {
+/// Like: a tap likes or takes the reaction back; holding it opens the six
+/// reactions to slide across (`FlowRepublicReact`). Once reacted it shows
+/// that reaction's emoji and name.
+class _LikeButton extends StatefulWidget {
   const _LikeButton({
     required this.reaction,
     required this.onTap,
@@ -546,46 +547,94 @@ class _LikeButton extends StatelessWidget {
   final ValueChanged<ReactionType>? onPick;
 
   @override
+  State<_LikeButton> createState() => _LikeButtonState();
+}
+
+class _LikeButtonState extends State<_LikeButton> {
+  HoldToReact? _hold;
+
+  @override
+  void dispose() {
+    _hold?.close();
+    super.dispose();
+  }
+
+  void _start() {
+    final onPick = widget.onPick;
+    if (onPick == null) return;
+    _hold?.close();
+    _hold = HoldToReact(
+      anchor: context,
+      onPick: onPick,
+      lit: _LikeFace(reaction: widget.reaction, lit: true),
+    )..start();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final holdable = widget.onPick != null;
+    return Semantics(
+      onLongPress: holdable ? _start : null,
+      child: GestureDetector(
+        onLongPressStart: holdable ? (_) => _start() : null,
+        onLongPressMoveUpdate:
+            holdable ? (d) => _hold?.move(d.globalPosition) : null,
+        onLongPressEnd: holdable ? (d) => _hold?.end(d.globalPosition) : null,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: widget.onTap,
+          child: _LikeFace(reaction: widget.reaction),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the Like button shows. [lit] is the held button over the scrim.
+class _LikeFace extends StatelessWidget {
+  const _LikeFace({required this.reaction, this.lit = false});
+
+  final ReactionType? reaction;
+  final bool lit;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final reacted = reaction != null;
     final fox = context.fox;
-    final color = reacted ? fox.primaryStrong : fox.muted;
-    return Builder(
-      builder: (anchor) => InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        onLongPress: onPick == null
-            ? null
-            : () async {
-                final picked =
-                    await showReactionPicker(anchor, current: reaction);
-                if (picked != null) onPick!(picked);
-              },
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          alignment: Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (reacted)
-                  Text(reaction!.emoji, style: const TextStyle(fontSize: 18))
-                else
-                  Icon(Icons.favorite_border_rounded, size: 20, color: color),
-                const SizedBox(width: 8),
-                Text(
-                  !reacted ? l10n.republicLike : reactionLabel(l10n, reaction!),
-                  style: AppTypography.body(
-                    color: color,
-                    weight: reacted ? FontWeight.w700 : FontWeight.w600,
-                  ),
-                ),
-              ],
+    final reacted = reaction != null;
+    final color = reacted || lit ? fox.primaryStrong : fox.muted;
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: lit
+          ? BoxDecoration(
+              color: fox.surface,
+              borderRadius: BorderRadius.circular(10),
+            )
+          : null,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (reacted)
+              Text(reaction!.emoji, style: const TextStyle(fontSize: 18))
+            else
+              Icon(
+                lit ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                size: 20,
+                color: color,
+              ),
+            const SizedBox(width: 8),
+            Text(
+              !reacted ? l10n.republicLike : reactionLabel(l10n, reaction!),
+              style: AppTypography.body(
+                color: color,
+                weight: reacted || lit ? FontWeight.w700 : FontWeight.w600,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

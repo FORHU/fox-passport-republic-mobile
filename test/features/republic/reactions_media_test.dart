@@ -7,6 +7,7 @@ import 'package:flutter_template/features/republic/data/republic_repository.dart
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
+import 'package:flutter_template/features/republic/presentation/widgets/reaction_picker.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
@@ -195,6 +196,48 @@ void main() {
       expect(types, [ReactionType.love, ReactionType.like]);
       expect(list.first.count, 3);
     });
+
+    testWidgets('Who reacted has a tab for All and for each reaction', (
+      tester,
+    ) async {
+      when(() => api.get(ApiEndpoints.feedReactions('1'))).thenAnswer(
+        (_) async => {
+          'data': [
+            {'type': 'love', 'count': 3},
+            {'type': 'haha', 'count': 2},
+          ],
+        },
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showReactionBreakdown(context, '1'),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('All 5'), findsOneWidget);
+      expect(find.text('Love'), findsOneWidget);
+      expect(find.text('Haha'), findsOneWidget);
+
+      await tester.tap(find.text('😂 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Love'), findsNothing);
+      expect(find.text('Haha'), findsOneWidget);
+    });
   });
 
   group('screens', () {
@@ -300,6 +343,65 @@ void main() {
       await tester.tap(find.text('😮').last);
       await tester.pumpAndSettle();
       expect(picked, ReactionType.wow);
+    });
+
+    testWidgets('hold Like, slide to a reaction and let go to react', (
+      tester,
+    ) async {
+      final post = Post.fromJson(_post(likes: 0));
+      ReactionType? picked;
+      await pump(
+        tester,
+        PostCard(
+          post: post,
+          onLike: () {},
+          onComments: () {},
+          onReact: (r) => picked = r,
+        ),
+      );
+
+      final hold = await tester.startGesture(
+        tester.getCenter(find.text('Like')),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      // The screen dims, with the hint beside the held button.
+      expect(find.text('Slide, then let go'), findsOneWidget);
+
+      await hold.moveTo(tester.getCenter(find.text('😮')));
+      await tester.pump();
+      // The emoji under the finger rises with its name.
+      expect(find.text('Wow'), findsOneWidget);
+      await hold.up();
+      await tester.pumpAndSettle();
+
+      expect(picked, ReactionType.wow);
+      expect(find.text('Slide, then let go'), findsNothing);
+    });
+
+    testWidgets('letting go away from the picker cancels', (tester) async {
+      final post = Post.fromJson(_post(likes: 0));
+      ReactionType? picked;
+      await pump(
+        tester,
+        PostCard(
+          post: post,
+          onLike: () {},
+          onComments: () {},
+          onReact: (r) => picked = r,
+        ),
+      );
+
+      final hold = await tester.startGesture(
+        tester.getCenter(find.text('Like')),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await hold.moveTo(const Offset(400, 590));
+      await tester.pump();
+      await hold.up();
+      await tester.pumpAndSettle();
+
+      expect(picked, isNull);
+      expect(find.text('Slide, then let go'), findsNothing);
     });
   });
 }
