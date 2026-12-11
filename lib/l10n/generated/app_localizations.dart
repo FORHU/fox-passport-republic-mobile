@@ -2536,6 +2536,36 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get directionsDone;
 
+  /// No description provided for @directionsNavHeadTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Head to {place}'**
+  String directionsNavHeadTo(String place);
+
+  /// No description provided for @directionsNavArrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrive at {place}'**
+  String directionsNavArrive(String place);
+
+  /// No description provided for @directionsNavThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Then {instruction}'**
+  String directionsNavThen(String instruction);
+
+  /// No description provided for @directionsNavLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} · arrive {time}'**
+  String directionsNavLeft(String distance, String time);
+
+  /// No description provided for @directionsNavOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Route overview'**
+  String get directionsNavOverview;
+
   /// No description provided for @ticketStatusConfirmed.
   ///
   /// In en, this message translates to:

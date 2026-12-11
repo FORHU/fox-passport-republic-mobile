@@ -1341,6 +1341,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get directionsDone => 'Done';
 
   @override
+  String directionsNavHeadTo(String place) {
+    return 'Head to $place';
+  }
+
+  @override
+  String directionsNavArrive(String place) {
+    return 'Arrive at $place';
+  }
+
+  @override
+  String directionsNavThen(String instruction) {
+    return 'Then $instruction';
+  }
+
+  @override
+  String directionsNavLeft(String distance, String time) {
+    return '$distance · arrive $time';
+  }
+
+  @override
+  String get directionsNavOverview => 'Route overview';
+
+  @override
   String get ticketStatusConfirmed => 'Confirmed';
 
   @override
