@@ -72,6 +72,7 @@ import 'package:flutter_template/features/republic/presentation/pages/saved_post
 import 'package:flutter_template/features/republic/presentation/pages/videos_page.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/home_video_grid.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/profile_posts.dart';
+import 'package:flutter_template/features/reviews/presentation/widgets/reviews_section.dart';
 import 'package:flutter_template/features/rewards/presentation/pages/rewards_page.dart';
 import 'package:flutter_template/features/rewards/presentation/pages/wallet_page.dart';
 import 'package:flutter_template/features/roles/domain/role_application.dart';
@@ -717,8 +718,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.foxer,
         redirect: (context, state) =>
             state.extra is CatalogItem ? null : RouteNames.search,
-        builder: (context, state) =>
-            FoxerProfilePage(item: state.extra! as CatalogItem),
+        builder: (context, state) => FoxerProfilePage(
+          item: state.extra! as CatalogItem,
+          reviewsOf: _venueReviews,
+        ),
       ),
       GoRoute(
         path: RouteNames.match,
@@ -805,7 +808,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => OpenByIdPage(
           kind: CatalogKind.foxers,
           id: state.pathParameters['id']!,
-          builder: (item) => FoxerProfilePage(item: item),
+          builder: (item) =>
+              FoxerProfilePage(item: item, reviewsOf: _venueReviews),
         ),
       ),
       GoRoute(
@@ -1254,3 +1258,6 @@ StatefulShellRoute _providerShell(ProviderKind kind) {
     ],
   );
 }
+
+/// A venue's reviews, for the Reviews tab of a Foxer's profile.
+Widget _venueReviews(String listingId) => ReviewsSection(listingId: listingId);

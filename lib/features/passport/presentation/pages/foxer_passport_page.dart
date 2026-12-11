@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/passport/data/passport_repository.dart';
+import 'package:flutter_template/shared/foxers/foxer_roles.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/foxer_score_card.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// A Foxer's Passport for one role: their own Foxer Score, the perks they hold
@@ -23,17 +23,24 @@ class FoxerPassportPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final passport = ref.watch(foxerPassportProvider(path));
+    final roles = FoxerRole.of([path]);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: AppBar(
-        backgroundColor: AppColors.canvas,
-        title: Text(l10n.passportTitle, style: AppTypography.display(size: 22)),
+        backgroundColor: fox.ground,
+        surfaceTintColor: fox.ground,
+        foregroundColor: fox.ink,
+        title: Text(
+          l10n.passportTitle,
+          style: AppTypography.screenTitle(color: fox.ink),
+        ),
       ),
       body: passport.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -42,12 +49,21 @@ class FoxerPassportPage extends ConsumerWidget {
           onAction: () => ref.invalidate(foxerPassportProvider(path)),
         ),
         data: (data) => RefreshIndicator(
-          color: AppColors.accent,
+          color: fox.primaryStrong,
           onRefresh: () => ref.refresh(foxerPassportProvider(path).future),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
+              // Which space this Passport is for.
+              for (final role in roles)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: RoleChip(
+                    label: role.label(l10n),
+                    colors: role.colors(fox),
+                  ),
+                ),
               // Only the Foxer sees their score.
               const FoxerScoreCard(),
               const SizedBox(height: 24),
@@ -105,7 +121,10 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(title, style: AppTypography.display()),
+        child: Text(
+          title,
+          style: AppTypography.sectionTitle(color: context.fox.ink),
+        ),
       );
 }
 
@@ -117,7 +136,7 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: AppTypography.body(size: 13, color: AppColors.textMuted),
+        style: AppTypography.body(size: 13, color: context.fox.muted),
       );
 }
 
@@ -128,19 +147,23 @@ class _Chip extends StatelessWidget {
   final bool muted;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: muted ? AppColors.surface : AppColors.surfaceRaised,
-          borderRadius: AppRadius.brPill,
-          border: Border.all(color: AppColors.border),
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: muted ? fox.ground : fox.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: fox.line),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.body(
+          size: 13,
+          color: muted ? fox.muted : fox.ink,
+          weight: FontWeight.w600,
         ),
-        child: Text(
-          label,
-          style: AppTypography.body(
-            size: 13,
-            color: muted ? AppColors.textMuted : AppColors.textPrimary,
-          ),
-        ),
-      );
+      ),
+    );
+  }
 }

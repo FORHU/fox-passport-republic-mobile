@@ -185,9 +185,19 @@ void main() {
       expect(find.byIcon(Icons.verified_rounded), findsOneWidget);
       expect(find.text('Match me'), findsOneWidget);
       expect(find.text('Message'), findsOneWidget);
+      // Role first: an Event Foxer opens on their Packages.
+      expect(find.text('Packages'), findsOneWidget);
       expect(find.text('Garden Birthday'), findsOneWidget);
+      expect(find.text('Photographer'), findsNothing);
+
+      await tester.tap(find.text('Services'));
+      await tester.pumpAndSettle();
       expect(find.text('Photographer'), findsOneWidget);
       expect(find.text('₱6,000/day'), findsOneWidget);
+
+      await tester.tap(find.text('Reviews'));
+      await tester.pumpAndSettle();
+      expect(find.text('12 reviews from checked-in guests'), findsOneWidget);
     });
 
     testWidgets('Match me opens the request form for this Foxer', (
@@ -277,6 +287,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Services'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Photographer'));
       await tester.pumpAndSettle();
 

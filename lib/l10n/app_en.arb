@@ -1297,6 +1297,45 @@
   "followRequestSent": "Follow request sent.",
   "followFailed": "Could not update your follow. Try again.",
   "foxerOffers": "What they offer",
+  "foxerRoleProvider": "Provider Foxer",
+  "foxerRoleCoordinator": "Coordinator",
+  "foxerTabVenues": "Venues",
+  "foxerTabServices": "Services",
+  "foxerTabGear": "Gear",
+  "foxerTabPackages": "Packages",
+  "foxerTabReviews": "Reviews",
+  "foxerUpToGuests": "Up to {count} guests",
+  "@foxerUpToGuests": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "foxerBook": "Book",
+  "foxerCtaVenues": "{count, plural, =1{1 venue you can book} other{{count} venues you can book}}",
+  "@foxerCtaVenues": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "foxerCtaPackages": "{name} is booked through packages.",
+  "@foxerCtaPackages": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "foxerCtaEvent": "Plan your night with {name}",
+  "@foxerCtaEvent": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "foxerReviewsFrom": "{count, plural, =1{1 review from checked-in guests} other{{count} reviews from checked-in guests}}",
+  "@foxerReviewsFrom": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "foxerReviewsNone": "No reviews yet",
   "foxerNoOffers": "Nothing listed yet. Send a request and tell them what you need.",
   "foxerSampleNote": "Sample Foxer",
   "foxerReviews": "{count, plural, =0{No reviews yet} =1{1 review} other{{count} reviews}}",

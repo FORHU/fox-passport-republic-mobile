@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/foxers/foxer_score.dart';
 import 'package:flutter_template/shared/foxers/foxer_score_source.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// The Foxer's own Foxer Score, out of 100, with the five parts behind it and
@@ -19,16 +18,12 @@ class FoxerScoreCard extends ConsumerWidget {
     final score = ref.watch(myFoxerScoreProvider).value;
     if (score == null) return const SizedBox.shrink();
     final l10n = context.l10n;
+    final fox = context.fox;
     final b = score.breakdown;
+    // On ink (`HANDOFF.md` Phase 9): the owner's score card.
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: AppRadius.brMd,
-          border: Border.all(color: AppColors.border),
-        ),
+      child: InkCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -38,23 +33,23 @@ class FoxerScoreCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     l10n.foxerScoreTitle,
-                    style: AppTypography.display(),
+                    style: AppTypography.cardTitle(color: fox.onMedia),
                   ),
                 ),
                 Text(
                   l10n.foxerScoreOutOf(score.score),
-                  style: AppTypography.display(size: 24),
+                  style: AppTypography.bigNumber(color: fox.onMedia),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             ClipRRect(
-              borderRadius: AppRadius.brPill,
+              borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
                 value: score.score / 100,
                 minHeight: 8,
-                backgroundColor: AppColors.surfaceRaised,
-                valueColor: const AlwaysStoppedAnimation(AppColors.violet),
+                backgroundColor: fox.glassOnMedia,
+                valueColor: AlwaysStoppedAnimation(fox.primary),
               ),
             ),
             const SizedBox(height: 14),
@@ -111,7 +106,7 @@ class FoxerScoreCard extends ConsumerWidget {
             const SizedBox(height: 12),
             Text(
               l10n.foxerScorePrivate,
-              style: AppTypography.body(size: 12, color: AppColors.textMuted),
+              style: AppTypography.body(size: 12, color: fox.inkCardMuted),
             ),
           ],
         ),
@@ -131,6 +126,7 @@ class _Part extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final shown = value == value.roundToDouble()
         ? value.toStringAsFixed(0)
         : value.toStringAsFixed(1);
@@ -140,22 +136,25 @@ class _Part extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(label, style: AppTypography.body(size: 13)),
+              Text(
+                label,
+                style: AppTypography.body(size: 13, color: fox.onMedia),
+              ),
               const Spacer(),
               Text(
                 l10n.foxerScorePart(shown, max.round()),
-                style: AppTypography.body(size: 12, color: AppColors.textMuted),
+                style: AppTypography.body(size: 12, color: fox.inkCardMuted),
               ),
             ],
           ),
           const SizedBox(height: 4),
           ClipRRect(
-            borderRadius: AppRadius.brPill,
+            borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: max == 0 ? 0 : (value / max).clamp(0.0, 1.0),
               minHeight: 5,
-              backgroundColor: AppColors.surfaceRaised,
-              valueColor: const AlwaysStoppedAnimation(AppColors.violet),
+              backgroundColor: fox.glassOnMedia,
+              valueColor: AlwaysStoppedAnimation(fox.primary),
             ),
           ),
         ],
@@ -172,16 +171,17 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     return Text.rich(
       TextSpan(
         children: [
           TextSpan(
             text: '$value ',
-            style: AppTypography.display(size: 13),
+            style: AppTypography.cardTitle(color: fox.onMedia, size: 13),
           ),
           TextSpan(
             text: label,
-            style: AppTypography.body(size: 12, color: AppColors.textMuted),
+            style: AppTypography.body(size: 12, color: fox.inkCardMuted),
           ),
         ],
       ),
