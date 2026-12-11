@@ -182,7 +182,19 @@ class _Loaded extends ConsumerWidget {
     final waitlist = package.isSample
         ? const WaitlistStatus()
         : ref.watch(waitlistProvider(item.id)).value ?? const WaitlistStatus();
-    final bookable = package.isPriced && !package.isFull;
+    // The package's booking window (api#675), for this viewer. Display only:
+    // the API decides, and the booking flow shows its refusal if this is
+    // stale. A sample row has no window.
+    final opening = package.isSample
+        ? const BookingOpening.open()
+        : package.bookingOpening(
+            identityVerified:
+                ref.watch(authControllerProvider).user?.isIdentityVerified ??
+                    false,
+            now: DateTime.now(),
+          );
+    final openingNotice = _openingNotice(context, package, opening);
+    final bookable = package.isPriced && !package.isFull && opening.isOpen;
     // The only thing left to do on a full event is to wait for a place.
     final waiting = package.isFull && !package.isSample;
     // Every event has a venue (api#477) or the host's own Place: name it
@@ -370,6 +382,9 @@ class _Loaded extends ConsumerWidget {
                     ] else if (!package.isPriced) ...[
                       const SizedBox(height: 16),
                       _Notice(text: l10n.eventNotPriced),
+                    ] else if (openingNotice != null) ...[
+                      const SizedBox(height: 16),
+                      _Notice(text: openingNotice),
                     ],
                   ],
                 ),
@@ -408,6 +423,40 @@ class _Loaded extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// What the package page says about when booking opens for this viewer
+/// (api#675), in their local time; null when there's nothing to say.
+String? _openingNotice(
+  BuildContext context,
+  EventPackage package,
+  BookingOpening opening,
+) {
+  final l10n = context.l10n;
+  final locale = Localizations.localeOf(context).toString();
+  String when(DateTime at) {
+    final local = at.toLocal();
+    return '${DateFormat.MMMEd(locale).format(local)} · '
+        '${DateFormat.jm(locale).format(local)}';
+  }
+
+  final publicAt = package.publicOpenAt;
+  if (opening.isOpen) {
+    return opening.earlyAccess && publicAt != null
+        ? l10n.eventBookingEarlyAccess(when(publicAt))
+        : null;
+  }
+  final opensAt = opening.opensAt!;
+  if (opening.verifiedCanBookNow) {
+    return l10n.eventBookingVerifiedNow(when(opensAt));
+  }
+  final priorityAt = package.priorityOpenAt;
+  // Not verified, before the priority date: both dates, so they know
+  // verifying their ID lets them book earlier.
+  if (priorityAt != null && opensAt == publicAt) {
+    return l10n.eventBookingOpensWithPriority(when(opensAt), when(priorityAt));
+  }
+  return l10n.eventBookingOpensOn(when(opensAt));
 }
 
 /// One cell of the fact grid: an icon, a small label and the value.

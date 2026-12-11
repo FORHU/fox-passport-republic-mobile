@@ -6592,6 +6592,30 @@ abstract class AppLocalizations {
   /// **'This event has no price yet, so it cannot be booked.'**
   String get eventNotPriced;
 
+  /// No description provided for @eventBookingOpensOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking opens for you on {when}.'**
+  String eventBookingOpensOn(String when);
+
+  /// No description provided for @eventBookingOpensWithPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking opens on {when}. Citizens with a verified ID can book from {priorityWhen}.'**
+  String eventBookingOpensWithPriority(String when, String priorityWhen);
+
+  /// No description provided for @eventBookingVerifiedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizens with a verified ID can book now. Booking opens for everyone on {when}.'**
+  String eventBookingVerifiedNow(String when);
+
+  /// No description provided for @eventBookingEarlyAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ID is verified, so you can book now. Booking opens for everyone on {when}.'**
+  String eventBookingEarlyAccess(String when);
+
   /// No description provided for @eventLoadFailed.
   ///
   /// In en, this message translates to:

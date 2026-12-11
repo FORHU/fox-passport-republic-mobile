@@ -3720,6 +3720,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'This event has no price yet, so it cannot be booked.';
 
   @override
+  String eventBookingOpensOn(String when) {
+    return 'Booking opens for you on $when.';
+  }
+
+  @override
+  String eventBookingOpensWithPriority(String when, String priorityWhen) {
+    return 'Booking opens on $when. Citizens with a verified ID can book from $priorityWhen.';
+  }
+
+  @override
+  String eventBookingVerifiedNow(String when) {
+    return 'Citizens with a verified ID can book now. Booking opens for everyone on $when.';
+  }
+
+  @override
+  String eventBookingEarlyAccess(String when) {
+    return 'Your ID is verified, so you can book now. Booking opens for everyone on $when.';
+  }
+
+  @override
   String get eventLoadFailed => 'We couldn\'t load this event.';
 
   @override
