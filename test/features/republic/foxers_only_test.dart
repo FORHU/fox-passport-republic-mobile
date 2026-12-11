@@ -101,7 +101,7 @@ void main() {
     await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
     expect(find.text('Repost'), findsNothing);
-    expect(find.text('Send in message'), findsOneWidget);
+    expect(find.text('SEND IN MESSAGES'), findsOneWidget);
   });
 
   testWidgets('a Citizen gets no post button on Reels', (tester) async {

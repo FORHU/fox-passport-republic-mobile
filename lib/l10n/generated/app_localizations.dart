@@ -10096,6 +10096,120 @@ abstract class AppLocalizations {
   /// **'Shared a post'**
   String get republicSharedPost;
 
+  /// No description provided for @commentsCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Creator'**
+  String get commentsCreator;
+
+  /// No description provided for @commentsAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment…'**
+  String get commentsAddHint;
+
+  /// No description provided for @commentsMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention someone'**
+  String get commentsMention;
+
+  /// No description provided for @commentsViewMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{View 1 more reply} other{View {count} more replies}}'**
+  String commentsViewMore(int count);
+
+  /// No description provided for @commentsHideReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide replies'**
+  String get commentsHideReplies;
+
+  /// No description provided for @commentsCopyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get commentsCopyText;
+
+  /// No description provided for @commentsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment copied'**
+  String get commentsCopied;
+
+  /// No description provided for @shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareTitle;
+
+  /// No description provided for @shareSendInMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in Messages'**
+  String get shareSendInMessages;
+
+  /// No description provided for @shareOnFoxPassport.
+  ///
+  /// In en, this message translates to:
+  /// **'On FoxPassport'**
+  String get shareOnFoxPassport;
+
+  /// No description provided for @shareOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Share outside FoxPassport'**
+  String get shareOutside;
+
+  /// No description provided for @sharePlanLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan one like this'**
+  String get sharePlanLike;
+
+  /// No description provided for @shareTextMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text message'**
+  String get shareTextMessage;
+
+  /// No description provided for @shareEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get shareEmail;
+
+  /// No description provided for @shareNotInterested.
+  ///
+  /// In en, this message translates to:
+  /// **'Not interested'**
+  String get shareNotInterested;
+
+  /// No description provided for @shareSendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Send to 1} other{Send to {count}}}'**
+  String shareSendTo(int count);
+
+  /// No description provided for @shareReposted.
+  ///
+  /// In en, this message translates to:
+  /// **'Reposted to your profile · Your followers will see it in Following'**
+  String get shareReposted;
+
+  /// No description provided for @shareUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get shareUndo;
+
+  /// No description provided for @shareRepostUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost removed'**
+  String get shareRepostUndone;
+
   /// No description provided for @republicTypeStory.
   ///
   /// In en, this message translates to:
