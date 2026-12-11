@@ -10739,4 +10739,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'Couldn\'t send your voice message. Try again.';
+
+  @override
+  String voiceLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice messages left',
+      one: '1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceStoppedByYou => 'You stopped paying for this chat.';
+
+  @override
+  String voiceWaitForPayer(String name) {
+    return '$name is paying. You can reply after their first message.';
+  }
+
+  @override
+  String voicePayerStopped(String name) {
+    return '$name stopped paying for this chat.';
+  }
+
+  @override
+  String voicePayerEmpty(String name) {
+    return '$name has no messages left.';
+  }
+
+  @override
+  String voicePayerPaying(String name) {
+    return '$name is paying for this chat.';
+  }
+
+  @override
+  String get voiceStopPaying => 'Stop paying';
+
+  @override
+  String get voiceResumePaying => 'Resume paying';
+
+  @override
+  String get voiceGetMore => 'Get more';
+
+  @override
+  String get voiceGetMessages => 'Get messages';
+
+  @override
+  String get voicePayInstead => 'Pay instead';
+
+  @override
+  String get voiceActionFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get voiceShopTitle => 'Voice messages';
+
+  @override
+  String voiceShopBalance(int messages, int tokens) {
+    return 'You have $messages voice messages and $tokens Tokens.';
+  }
+
+  @override
+  String voiceShopPackage(int count) {
+    return '$count messages';
+  }
+
+  @override
+  String voiceShopTokens(int count) {
+    return '$count Tokens';
+  }
+
+  @override
+  String get voiceShopNotOnSale => 'This isn\'t on sale yet.';
+
+  @override
+  String get voiceShopLoadFailed => 'Couldn\'t load the packages.';
+
+  @override
+  String voiceShopBought(int count) {
+    return '$count voice messages added.';
+  }
+
+  @override
+  String get voiceShopHistory => 'Your purchases';
 }

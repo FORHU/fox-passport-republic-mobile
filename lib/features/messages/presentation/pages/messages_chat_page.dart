@@ -16,6 +16,8 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_composer.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_pay_bar.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -43,6 +45,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
   bool _sending = false;
+  bool _changingPayer = false;
   bool _requestResolved = false;
 
   /// The message being replied to, or edited, shown above the composer.
@@ -239,11 +242,24 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onAccept: () => _resolveRequest(accept: true),
                   )
                 : conversation.isVoiceOnly
-                    ? VoiceComposer(
-                        onSend: _sendVoice,
-                        note: conversation.bookingId == null
-                            ? null
-                            : l10n.eventChatCloses,
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (conversation.voice case final voice?)
+                            VoicePayBar(
+                              voice: voice,
+                              otherName: conversation.title,
+                              onAction: _changingPayer ? null : _setVoicePayer,
+                              onShop: () => showVoiceShopSheet(context),
+                            ),
+                          VoiceComposer(
+                            onSend: _sendVoice,
+                            enabled: conversation.voice?.canSend ?? true,
+                            note: conversation.bookingId == null
+                                ? null
+                                : l10n.eventChatCloses,
+                          ),
+                        ],
                       )
                     : DecoratedBox(
                         decoration: BoxDecoration(
@@ -385,9 +401,30 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         ..invalidate(chatMessagesProvider(widget.conversationId))
         ..invalidate(conversationsProvider);
     } on AppException catch (error) {
-      if (mounted) _showError(error.message);
+      if (!mounted) return;
+      // A refusal means the chat's payment state changed under us.
+      ref.invalidate(conversationsProvider);
+      _showError(error.message);
     } on Object {
       if (mounted) _showError(context.l10n.voiceSendFailed);
+    }
+  }
+
+  Future<void> _setVoicePayer(VoicePayerAction action) async {
+    setState(() => _changingPayer = true);
+    try {
+      await ref
+          .read(messagesRepositoryProvider)
+          .setVoicePayer(widget.conversationId, action);
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+    } on Object {
+      if (mounted) _showError(context.l10n.voiceActionFailed);
+    } finally {
+      if (mounted) {
+        setState(() => _changingPayer = false);
+        ref.invalidate(conversationsProvider);
+      }
     }
   }
 
