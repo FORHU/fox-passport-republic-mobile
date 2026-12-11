@@ -2356,6 +2356,138 @@ abstract class AppLocalizations {
   /// **'Directions appear once this booking is confirmed.'**
   String get ticketDirectionsAfterConfirm;
 
+  /// No description provided for @directionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get directionsTitle;
+
+  /// No description provided for @directionsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location'**
+  String get directionsFrom;
+
+  /// No description provided for @directionsDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get directionsDrive;
+
+  /// No description provided for @directionsWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk'**
+  String get directionsWalk;
+
+  /// No description provided for @directionsArriveAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrive {time}'**
+  String directionsArriveAt(String time);
+
+  /// No description provided for @directionsStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {time}'**
+  String directionsStartsAt(String time);
+
+  /// No description provided for @directionsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String directionsMinutes(int minutes);
+
+  /// No description provided for @directionsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String directionsHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @directionsKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String directionsKm(String km);
+
+  /// No description provided for @directionsMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'{meters} m'**
+  String directionsMeters(int meters);
+
+  /// No description provided for @directionsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get directionsStart;
+
+  /// No description provided for @directionsEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get directionsEnd;
+
+  /// No description provided for @directionsFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Following your location'**
+  String get directionsFollowing;
+
+  /// No description provided for @directionsRecenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-center'**
+  String get directionsRecenter;
+
+  /// No description provided for @directionsLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding where you are…'**
+  String get directionsLocating;
+
+  /// No description provided for @directionsNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location to see the route from where you are.'**
+  String get directionsNoLocation;
+
+  /// No description provided for @directionsNoRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'No route was found from here.'**
+  String get directionsNoRoute;
+
+  /// No description provided for @directionsOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in maps app'**
+  String get directionsOpenMaps;
+
+  /// No description provided for @directionsArrivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re here'**
+  String get directionsArrivedTitle;
+
+  /// No description provided for @directionsArrivedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve arrived at {event}.'**
+  String directionsArrivedBody(String event);
+
+  /// No description provided for @directionsOpenPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Open pass'**
+  String get directionsOpenPass;
+
+  /// No description provided for @directionsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get directionsDone;
+
   /// No description provided for @ticketStatusConfirmed.
   ///
   /// In en, this message translates to:

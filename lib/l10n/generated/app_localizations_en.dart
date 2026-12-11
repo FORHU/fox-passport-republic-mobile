@@ -1236,6 +1236,87 @@ class AppLocalizationsEn extends AppLocalizations {
       'Directions appear once this booking is confirmed.';
 
   @override
+  String get directionsTitle => 'Directions';
+
+  @override
+  String get directionsFrom => 'Your location';
+
+  @override
+  String get directionsDrive => 'Drive';
+
+  @override
+  String get directionsWalk => 'Walk';
+
+  @override
+  String directionsArriveAt(String time) {
+    return 'Arrive $time';
+  }
+
+  @override
+  String directionsStartsAt(String time) {
+    return 'Starts $time';
+  }
+
+  @override
+  String directionsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String directionsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String directionsKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String directionsMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String get directionsStart => 'Start';
+
+  @override
+  String get directionsEnd => 'End';
+
+  @override
+  String get directionsFollowing => 'Following your location';
+
+  @override
+  String get directionsRecenter => 'Re-center';
+
+  @override
+  String get directionsLocating => 'Finding where you are…';
+
+  @override
+  String get directionsNoLocation =>
+      'Turn on location to see the route from where you are.';
+
+  @override
+  String get directionsNoRoute => 'No route was found from here.';
+
+  @override
+  String get directionsOpenMaps => 'Open in maps app';
+
+  @override
+  String get directionsArrivedTitle => 'You\'re here';
+
+  @override
+  String directionsArrivedBody(String event) {
+    return 'You\'ve arrived at $event.';
+  }
+
+  @override
+  String get directionsOpenPass => 'Open pass';
+
+  @override
+  String get directionsDone => 'Done';
+
+  @override
   String get ticketStatusConfirmed => 'Confirmed';
 
   @override

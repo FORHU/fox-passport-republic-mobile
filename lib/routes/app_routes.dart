@@ -14,6 +14,7 @@ import 'package:flutter_template/features/auth/presentation/pages/verify_email_p
 import 'package:flutter_template/features/blocks/presentation/pages/blocked_users_page.dart';
 import 'package:flutter_template/features/booking/presentation/pages/booking_flow_page.dart';
 import 'package:flutter_template/features/booking/presentation/pages/item_booking_page.dart';
+import 'package:flutter_template/features/directions/presentation/pages/directions_page.dart';
 import 'package:flutter_template/features/event/presentation/pages/event_detail_page.dart';
 import 'package:flutter_template/features/event/presentation/pages/scheduled_event_detail_page.dart';
 import 'package:flutter_template/features/foxer/presentation/pages/foxer_profile_page.dart';
@@ -131,6 +132,7 @@ import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
+import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/widgets/achievements_row.dart';
 import 'package:flutter_template/shared/widgets/challenges_row.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
@@ -618,6 +620,17 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.myQr,
         builder: (context, state) => const MyQrPage(),
+      ),
+      GoRoute(
+        path: RouteNames.directions,
+        // The booking travels as `extra`; without it, or without coordinates
+        // (a stale deep link), go to Bookings.
+        redirect: (context, state) {
+          final ticket = state.extra;
+          return ticket is Ticket && ticket.hasPin ? null : RouteNames.tickets;
+        },
+        builder: (context, state) =>
+            DirectionsPage(ticket: state.extra! as Ticket),
       ),
       GoRoute(
         path: RouteNames.videos,

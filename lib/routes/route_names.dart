@@ -195,6 +195,10 @@ class RouteNames {
   /// The citizen's own QR (api#605).
   static const String myQr = '/my-qr';
 
+  /// The route from the person to a booking, full screen over the tabs.
+  /// The booking travels as `extra`.
+  static const String directions = '/directions';
+
   /// The videos, full screen over the tabs, opened at one post's video.
   static const String videos = '/videos';
   static String videosAt(String postId) =>
