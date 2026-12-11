@@ -41,11 +41,13 @@ List<FoxReaction> chatReactions(BuildContext context) {
 
 /// Holding a message (HANDOFF `FlowChatActions`): the screen dims, the bubble
 /// lifts, the reaction picker sits above it and Reply, Edit and Delete below.
-/// Edit and Delete only on your own messages, Edit only on text.
+/// Edit and Delete only on your own messages, Edit only on text. A
+/// voice-only chat has no Reply or Edit, since both are typing.
 Future<MessageAction?> showMessageHold(
   BuildContext context, {
   required ChatMessage message,
   required bool mine,
+  bool voiceOnly = false,
 }) {
   final fox = context.fox;
   final l10n = context.l10n;
@@ -84,30 +86,33 @@ Future<MessageAction?> showMessageHold(
                   showTime: false,
                 ),
               ),
-              const SizedBox(height: 6),
-              FoxPopoverMenu(
-                width: 220,
-                items: [
-                  FoxMenuItem(
-                    icon: Icons.reply_rounded,
-                    label: l10n.messageReply,
-                    onTap: () => pick(const ReplyAction()),
-                  ),
-                  if (mine && message.content.isNotEmpty)
-                    FoxMenuItem(
-                      icon: Icons.edit_outlined,
-                      label: l10n.messageEdit,
-                      onTap: () => pick(const EditAction()),
-                    ),
-                  if (mine)
-                    FoxMenuItem(
-                      icon: Icons.delete_outline_rounded,
-                      label: l10n.messageDelete,
-                      destructive: true,
-                      onTap: () => pick(const DeleteAction()),
-                    ),
-                ],
-              ),
+              if (mine || !voiceOnly) ...[
+                const SizedBox(height: 6),
+                FoxPopoverMenu(
+                  width: 220,
+                  items: [
+                    if (!voiceOnly)
+                      FoxMenuItem(
+                        icon: Icons.reply_rounded,
+                        label: l10n.messageReply,
+                        onTap: () => pick(const ReplyAction()),
+                      ),
+                    if (!voiceOnly && mine && message.content.isNotEmpty)
+                      FoxMenuItem(
+                        icon: Icons.edit_outlined,
+                        label: l10n.messageEdit,
+                        onTap: () => pick(const EditAction()),
+                      ),
+                    if (mine)
+                      FoxMenuItem(
+                        icon: Icons.delete_outline_rounded,
+                        label: l10n.messageDelete,
+                        destructive: true,
+                        onTap: () => pick(const DeleteAction()),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

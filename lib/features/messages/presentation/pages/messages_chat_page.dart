@@ -192,7 +192,11 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                       onLongPress: message.isSystem ||
                               message.attachmentUrls.any(isVoiceUrl)
                           ? null
-                          : () => _showActions(message, mine: mine),
+                          : () => _showActions(
+                                message,
+                                mine: mine,
+                                voiceOnly: conversation.isVoiceOnly,
+                              ),
                     ),
                   );
                   if (index == lastOutgoingIndex && message.isRead) {
@@ -235,7 +239,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onAccept: () => _resolveRequest(accept: true),
                   )
                 : conversation.isVoiceOnly
-                    ? VoiceComposer(onSend: _sendVoice)
+                    ? VoiceComposer(
+                        onSend: _sendVoice,
+                        note: conversation.bookingId == null
+                            ? null
+                            : l10n.eventChatCloses,
+                      )
                     : DecoratedBox(
                         decoration: BoxDecoration(
                           color: fox.surface,
@@ -382,8 +391,18 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     }
   }
 
-  Future<void> _showActions(ChatMessage message, {required bool mine}) async {
-    final action = await showMessageHold(context, message: message, mine: mine);
+  /// Replying and editing are typing, so a voice-only chat offers neither.
+  Future<void> _showActions(
+    ChatMessage message, {
+    required bool mine,
+    required bool voiceOnly,
+  }) async {
+    final action = await showMessageHold(
+      context,
+      message: message,
+      mine: mine,
+      voiceOnly: voiceOnly,
+    );
     if (action == null || !mounted) return;
 
     final repository = ref.read(messagesRepositoryProvider);

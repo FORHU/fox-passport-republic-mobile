@@ -3346,6 +3346,7 @@
   "eventChatVoiceOnly": "Voice only",
   "eventChatCloses": "This chat closes when the event ends.",
   "voiceMessage": "Voice message",
+  "republicSendNoteLeftOut": "Your note wasn't sent: chats between citizens are voice only.",
   "voicePlay": "Play voice message",
   "voicePause": "Pause voice message",
   "voicePlayFailed": "Couldn't play that voice message.",

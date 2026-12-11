@@ -10171,6 +10171,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceMessage => 'Voice message';
 
   @override
+  String get republicSendNoteLeftOut =>
+      'Your note wasn\'t sent: chats between citizens are voice only.';
+
+  @override
   String get voicePlay => 'Play voice message';
 
   @override

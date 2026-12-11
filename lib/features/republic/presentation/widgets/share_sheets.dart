@@ -92,15 +92,23 @@ class _SendPostState extends ConsumerState<_SendPost> {
     setState(() => _sending = true);
     try {
       final repo = ref.read(messagesRepositoryProvider);
+      final chats = ref.read(conversationsProvider).asData?.value ?? [];
+      final note = _caption.text.trim();
+      var noteLeftOut = false;
       for (final id in _selected) {
+        // Between two citizens the post goes alone: nothing typed (api#657).
+        final voice = chats.any((c) => c.id == id && c.voiceOnly);
+        if (voice && note.isNotEmpty) noteLeftOut = true;
         await repo.sendMessage(
           id,
-          _caption.text.trim(),
+          voice ? '' : note,
           sharedPostId: widget.post.id,
         );
       }
       ref.invalidate(conversationsProvider);
-      if (mounted) Navigator.pop(context, _selected.length);
+      if (!mounted) return;
+      if (noteLeftOut) showTopToast(context, l10n.republicSendNoteLeftOut);
+      Navigator.pop(context, _selected.length);
     } on Object catch (e) {
       if (mounted) {
         setState(() => _sending = false);
@@ -181,7 +189,9 @@ class _SendPostState extends ConsumerState<_SendPost> {
                 data: (all) {
                   final list = [
                     for (final c in all)
+                      // An event's group chat takes voice messages only.
                       if (!c.isInbox &&
+                          c.bookingId == null &&
                           c.status == 'accepted' &&
                           c.title.toLowerCase().contains(_query))
                         c,
