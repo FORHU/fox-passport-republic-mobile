@@ -16,6 +16,7 @@ class UserModel extends UserEntity {
     super.hasPassword,
     super.needsCredentialSetup,
     super.isEventCoordinator,
+    super.isIdentityVerified,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -58,6 +59,10 @@ class UserModel extends UserEntity {
       isEventCoordinator: user['isEventCoordinator'] is bool
           ? user['isEventCoordinator'] as bool
           : null,
+      // Sent by /profile as `identityVerifiedAt` (a date, or null); stored
+      // by [toJson] as `isIdentityVerified`.
+      isIdentityVerified: user['identityVerifiedAt'] != null ||
+          user['isIdentityVerified'] == true,
     );
   }
 
@@ -76,6 +81,7 @@ class UserModel extends UserEntity {
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
         isEventCoordinator: isEventCoordinator,
+        isIdentityVerified: isIdentityVerified,
       );
 
   /// The profile photo, from whichever field the response carries it in.
@@ -104,6 +110,7 @@ class UserModel extends UserEntity {
         'needsCredentialSetup': needsCredentialSetup,
         if (isEventCoordinator != null)
           'isEventCoordinator': isEventCoordinator,
+        'isIdentityVerified': isIdentityVerified,
       };
 
   @override
