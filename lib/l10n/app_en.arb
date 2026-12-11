@@ -1946,6 +1946,35 @@
   "republicReactSad": "Sad",
   "republicReactAngry": "Angry",
   "republicReactions": "Reactions",
+  "republicHoldHint": "Slide, then let go",
+  "republicWhoAll": "All {count}",
+  "@republicWhoAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "republicSearchCount": "{count, plural, =1{1 post} other{{count} posts}}",
+  "@republicSearchCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "republicSearchTagged": "{count, plural, =1{1 post tagged {tag}} other{{count} posts tagged {tag}}}",
+  "@republicSearchTagged": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "tag": {"type": "String"}
+    }
+  },
+  "republicSearchRelated": "Related tags",
+  "republicSearchMeta": "{time} · {count, plural, =1{1 reaction} other{{count} reactions}}",
+  "@republicSearchMeta": {
+    "placeholders": {
+      "time": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "republicSearchClose": "Close search",
   "republicTabPartners": "Partners",
   "republicSearchHint": "Search the Republic",
   "republicSearchEmpty": "No posts match “{query}”.",

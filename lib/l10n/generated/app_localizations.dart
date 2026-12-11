@@ -10306,6 +10306,48 @@ abstract class AppLocalizations {
   /// **'Reactions'**
   String get republicReactions;
 
+  /// No description provided for @republicHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide, then let go'**
+  String get republicHoldHint;
+
+  /// No description provided for @republicWhoAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count}'**
+  String republicWhoAll(int count);
+
+  /// No description provided for @republicSearchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 post} other{{count} posts}}'**
+  String republicSearchCount(int count);
+
+  /// No description provided for @republicSearchTagged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 post tagged {tag}} other{{count} posts tagged {tag}}}'**
+  String republicSearchTagged(int count, String tag);
+
+  /// No description provided for @republicSearchRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Related tags'**
+  String get republicSearchRelated;
+
+  /// No description provided for @republicSearchMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {count, plural, =1{1 reaction} other{{count} reactions}}'**
+  String republicSearchMeta(String time, int count);
+
+  /// No description provided for @republicSearchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get republicSearchClose;
+
   /// No description provided for @republicTabPartners.
   ///
   /// In en, this message translates to:

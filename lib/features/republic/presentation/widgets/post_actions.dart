@@ -327,6 +327,8 @@ class PostActions {
       case PostMenuAction.save:
         if (!_signedIn()) return;
         await _save(post);
+      case PostMenuAction.share:
+        await share(post);
       case PostMenuAction.edit:
         await _edit(post);
       case PostMenuAction.delete:

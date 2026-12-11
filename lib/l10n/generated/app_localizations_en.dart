@@ -5830,6 +5830,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicReactions => 'Reactions';
 
   @override
+  String get republicHoldHint => 'Slide, then let go';
+
+  @override
+  String republicWhoAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String republicSearchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts',
+      one: '1 post',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicSearchTagged(int count, String tag) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts tagged $tag',
+      one: '1 post tagged $tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get republicSearchRelated => 'Related tags';
+
+  @override
+  String republicSearchMeta(String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reactions',
+      one: '1 reaction',
+    );
+    return '$time · $_temp0';
+  }
+
+  @override
+  String get republicSearchClose => 'Close search';
+
+  @override
   String get republicTabPartners => 'Partners';
 
   @override
