@@ -8,14 +8,15 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
-import 'package:flutter_template/shared/citizens/citizen_hero.dart';
 import 'package:flutter_template/shared/citizens/citizen_profile.dart';
 import 'package:flutter_template/shared/citizens/citizen_repository.dart';
 import 'package:flutter_template/shared/citizens/citizen_widgets.dart';
+import 'package:flutter_template/shared/citizens/passport_header.dart';
 import 'package:flutter_template/shared/fox_stamp/fox_stamp.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/avatar_image.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/shared/widgets/post_media.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -62,16 +63,6 @@ class CitizenProfilePage extends ConsumerStatefulWidget {
 }
 
 class _CitizenProfilePageState extends ConsumerState<CitizenProfilePage> {
-  Future<void> _share(CitizenProfile profile) async {
-    final l10n = context.l10n;
-    final base = AppConfig.instance.webAppUrl;
-    final link = base.isEmpty
-        ? profile.username ?? profile.id
-        : '$base/user/${profile.id}';
-    await Clipboard.setData(ClipboardData(text: link));
-    if (mounted) showTopToast(context, l10n.citizenLinkCopied);
-  }
-
   Future<void> _block(CitizenProfile profile) async {
     final blocked = await confirmBlock(
       context,
@@ -96,23 +87,35 @@ class _CitizenProfilePageState extends ConsumerState<CitizenProfilePage> {
         textScaler: media.textScaler.clamp(maxScaleFactor: 1.1),
       ),
       child: Scaffold(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: context.fox.ground,
         appBar: AppBar(
-          backgroundColor: AppColors.canvas,
-          foregroundColor: AppColors.textPrimary,
-          title: widget.title == null
-              ? null
-              : Text(widget.title!, style: AppTypography.display(size: 18)),
-          actions: [
-            if (async.value case final profile?) ...[
-              IconButton(
-                tooltip: l10n.citizenShare,
-                icon: const Icon(Icons.ios_share_rounded),
-                onPressed: () => unawaited(_share(profile)),
+          backgroundColor: context.fox.ground,
+          surfaceTintColor: context.fox.ground,
+          foregroundColor: context.fox.ink,
+          centerTitle: true,
+          title: switch (async.value) {
+            final profile? when profile.username != null => Text(
+                '@${profile.username}',
+                style: AppTypography.display(color: context.fox.ink),
               ),
-              if (profile.id != me)
-                PopupMenuButton<void>(
-                  itemBuilder: (_) => [
+            _ => widget.title == null
+                ? null
+                : Text(
+                    widget.title!,
+                    style: AppTypography.display(color: context.fox.ink),
+                  ),
+          },
+          actions: [
+            if (async.value case final profile?)
+              PopupMenuButton<void>(
+                tooltip: l10n.citizenMore,
+                icon: const Icon(Icons.more_horiz_rounded),
+                itemBuilder: (_) => [
+                  PopupMenuItem<void>(
+                    onTap: () => unawaited(shareCitizen(context, profile)),
+                    child: Text(l10n.passportShareProfile),
+                  ),
+                  if (profile.id != me) ...[
                     PopupMenuItem<void>(
                       onTap: () => unawaited(
                         fileReport(
@@ -130,8 +133,8 @@ class _CitizenProfilePageState extends ConsumerState<CitizenProfilePage> {
                       child: Text(l10n.foxerMenuBlock),
                     ),
                   ],
-                ),
-            ],
+                ],
+              ),
           ],
         ),
         body: CitizenProfileView(
@@ -144,12 +147,30 @@ class _CitizenProfilePageState extends ConsumerState<CitizenProfilePage> {
   }
 }
 
+/// Copies the link to a profile and says so.
+Future<void> shareCitizen(BuildContext context, CitizenProfile profile) async {
+  final l10n = context.l10n;
+  final base = AppConfig.instance.webAppUrl;
+  final link = base.isEmpty
+      ? profile.username ?? profile.id
+      : '$base/user/${profile.id}';
+  await Clipboard.setData(ClipboardData(text: link));
+  if (context.mounted) showTopToast(context, l10n.citizenLinkCopied);
+}
+
 /// A tab only you see on your own profile, such as your match requests.
 class CitizenExtraTab {
-  const CitizenExtraTab({required this.label, required this.builder});
+  const CitizenExtraTab({
+    required this.label,
+    required this.builder,
+    this.locked = false,
+  });
 
   final String label;
   final WidgetBuilder builder;
+
+  /// Only you can see it: the label shows a lock (Saved).
+  final bool locked;
 }
 
 /// Counts the caller knows better than the public profile does: the Passport
@@ -171,7 +192,6 @@ class CitizenProfileView extends ConsumerStatefulWidget {
     this.activityBuilder,
     this.extraTabs = const [],
     this.overrides,
-    this.heroFooter,
     this.initialTab = 0,
     this.bottomPadding = 32,
     super.key,
@@ -186,10 +206,8 @@ class CitizenProfileView extends ConsumerStatefulWidget {
   final List<CitizenExtraTab> extraTabs;
   final CitizenOverrides? overrides;
 
-  /// Under the level bar on your own profile: the Passport's Wallet row.
-  final Widget? heroFooter;
-
-  /// The tab shown first (0 is Stamps, 1 Badges); asking for another while
+  /// The tab shown first (on your own: 0 Stamps, 1 Posts, 2 Badges); asking
+  /// for another while
   /// the page is up switches to it.
   final int initialTab;
 
@@ -237,8 +255,8 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
         textScaler: media.textScaler.clamp(maxScaleFactor: 1.1),
       ),
       child: async.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: context.fox.primary),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -254,33 +272,37 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
           final isMe = profile.id == me;
           final stampCount = o?.stamps ?? profile.stamps.length;
           final badgeCount = o?.badges ?? profile.badges.length;
+          final stamps = (
+            '${l10n.citizenTabStamps} $stampCount',
+            (BuildContext _) => _StampsTab(stamps: profile.stamps),
+          );
+          final posts = (
+            '${l10n.citizenTabPosts} ${profile.postCount}',
+            (BuildContext c) =>
+                widget.activityBuilder?.call(c, profile) ??
+                _ActivityTab(profile: profile),
+          );
+          final badges = (
+            '${l10n.citizenTabBadges} $badgeCount',
+            (BuildContext _) => _BadgesTab(badges: profile.badges),
+          );
+          // Yours leads with your stamps; someone else's with their posts.
           final tabs = <(String, WidgetBuilder)>[
-            (
-              '${l10n.citizenTabStamps} ($stampCount)',
-              (_) => _StampsTab(stamps: profile.stamps),
-            ),
-            (
-              '${l10n.citizenTabBadges} ($badgeCount)',
-              (_) => _BadgesTab(badges: profile.badges),
-            ),
-            (
-              '${l10n.citizenTabActivity} (${profile.postCount})',
-              (c) =>
-                  widget.activityBuilder?.call(c, profile) ??
-                  _ActivityTab(profile: profile),
-            ),
+            if (isMe) ...[stamps, posts, badges],
+            if (!isMe) ...[posts, stamps, badges],
             if (profile.offerings.isNotEmpty)
               (
                 l10n.citizenTabOfferings,
                 (_) => _OfferingsTab(items: profile.offerings),
               ),
             if (isMe)
-              for (final t in widget.extraTabs) (t.label, t.builder),
+              for (final t in widget.extraTabs)
+                (t.locked ? '\u{1F512} ${t.label}' : t.label, t.builder),
           ];
           final index = _tab.clamp(0, tabs.length - 1);
 
           return RefreshIndicator(
-            color: AppColors.accent,
+            color: context.fox.primary,
             onRefresh: () async {
               ref
                 ..invalidate(citizenProfileProvider(widget.userId))
@@ -295,25 +317,20 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(16, 0, 16, widget.bottomPadding),
               children: [
-                CitizenHero(
+                PassportHeader(
                   profile: profile,
                   isMe: isMe,
-                  footer: widget.heroFooter,
+                  stampCount: stampCount,
+                  onShare: () => unawaited(shareCitizen(context, profile)),
                   onMessage: widget.onMessage == null
                       ? null
                       : () => unawaited(_message(profile)),
                 ),
-                const SizedBox(height: 12),
-                CitizenStats(
-                  profile: profile,
-                  stampCount: o?.stamps,
-                  badgeCount: o?.badges,
-                ),
                 const SizedBox(height: 16),
-                _TabBar(
+                UnderlineTabBar(
                   labels: [for (final t in tabs) t.$1],
                   selected: index,
-                  onSelect: (i) => setState(() => _tab = i),
+                  onChanged: (i) => setState(() => _tab = i),
                 ),
                 const SizedBox(height: 12),
                 tabs[index].$2(context),
@@ -321,68 +338,6 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _TabBar extends StatelessWidget {
-  const _TabBar({
-    required this.labels,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < labels.length; i++)
-              // Equal side padding inside the InkWell keeps each label
-              // centred in its press highlight; the gap between tabs
-              // (10 + 10) is part of each tab's own padding.
-              InkWell(
-                onTap: () => onSelect(i),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: i == selected
-                              ? AppColors.accent
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      labels[i],
-                      style: AppTypography.body(
-                        size: 12 * context.fit,
-                        weight: FontWeight.w700,
-                        color: i == selected
-                            ? AppColors.accent
-                            : AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }

@@ -10000,6 +10000,18 @@ abstract class AppLocalizations {
   /// **'Activity'**
   String get citizenTabActivity;
 
+  /// No description provided for @citizenTabPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get citizenTabPosts;
+
+  /// No description provided for @citizenMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get citizenMore;
+
   /// No description provided for @citizenTabOfferings.
   ///
   /// In en, this message translates to:
@@ -10773,6 +10785,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get passportTabSaved;
+
+  /// No description provided for @passportShareProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share profile'**
+  String get passportShareProfile;
+
+  /// No description provided for @passportMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport menu'**
+  String get passportMenu;
+
+  /// No description provided for @passportSavedPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see what you saved'**
+  String get passportSavedPrivate;
+
+  /// No description provided for @passportMenuWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get passportMenuWallet;
+
+  /// No description provided for @passportMenuRewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards'**
+  String get passportMenuRewards;
+
+  /// No description provided for @passportMenuMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Match requests'**
+  String get passportMenuMatches;
+
+  /// No description provided for @passportMenuBecomeFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a Foxer'**
+  String get passportMenuBecomeFoxer;
+
+  /// No description provided for @passportMenuSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get passportMenuSettings;
+
+  /// No description provided for @passportMenuQr.
+  ///
+  /// In en, this message translates to:
+  /// **'My QR code'**
+  String get passportMenuQr;
 
   /// No description provided for @passportTabEarn.
   ///

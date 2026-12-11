@@ -5645,6 +5645,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get citizenTabActivity => 'Activity';
 
   @override
+  String get citizenTabPosts => 'Posts';
+
+  @override
+  String get citizenMore => 'More';
+
+  @override
   String get citizenTabOfferings => 'Offerings';
 
   @override
@@ -6129,6 +6135,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passportTabSaved => 'Saved';
+
+  @override
+  String get passportShareProfile => 'Share profile';
+
+  @override
+  String get passportMenu => 'Passport menu';
+
+  @override
+  String get passportSavedPrivate => 'Only you can see what you saved';
+
+  @override
+  String get passportMenuWallet => 'Wallet';
+
+  @override
+  String get passportMenuRewards => 'Rewards';
+
+  @override
+  String get passportMenuMatches => 'Match requests';
+
+  @override
+  String get passportMenuBecomeFoxer => 'Become a Foxer';
+
+  @override
+  String get passportMenuSettings => 'Settings';
+
+  @override
+  String get passportMenuQr => 'My QR code';
 
   @override
   String get passportTabEarn => 'Earn';
