@@ -10831,7 +10831,7 @@ abstract class AppLocalizations {
   /// No description provided for @passportMenuSettings.
   ///
   /// In en, this message translates to:
-  /// **'Settings'**
+  /// **'Settings and privacy'**
   String get passportMenuSettings;
 
   /// No description provided for @passportMenuQr.
@@ -10839,6 +10839,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My QR code'**
   String get passportMenuQr;
+
+  /// No description provided for @passportMenuYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours only'**
+  String get passportMenuYours;
+
+  /// No description provided for @passportMenuGrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Grow'**
+  String get passportMenuGrow;
+
+  /// No description provided for @passportMenuAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get passportMenuAccount;
+
+  /// No description provided for @passportMenuHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'@{handle} · Citizen'**
+  String passportMenuHandle(String handle);
+
+  /// No description provided for @passportMenuWalletSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Tokens and history'**
+  String get passportMenuWalletSub;
+
+  /// No description provided for @passportMenuRewardsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones, challenges and what Tokens buy'**
+  String get passportMenuRewardsSub;
+
+  /// No description provided for @passportMenuPlacesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Places you\'ve added'**
+  String get passportMenuPlacesSub;
+
+  /// No description provided for @passportMenuMatchesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in Bookings'**
+  String get passportMenuMatchesSub;
+
+  /// No description provided for @passportMenuBecomeFoxerSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Host, list a venue, gear or talent'**
+  String get passportMenuBecomeFoxerSub;
 
   /// No description provided for @passportTabEarn.
   ///
@@ -14427,6 +14481,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rewards'**
   String get rewardsTitle;
+
+  /// No description provided for @rewardsNextReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Next reward'**
+  String get rewardsNextReward;
+
+  /// No description provided for @rewardsNextTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{more} to {track}'**
+  String rewardsNextTo(String more, String track);
+
+  /// No description provided for @rewardsLeaderboardSub.
+  ///
+  /// In en, this message translates to:
+  /// **'See who leads this month'**
+  String get rewardsLeaderboardSub;
+
+  /// No description provided for @rewardsMilestonesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{reached} of {total} reached'**
+  String rewardsMilestonesSub(int reached, int total);
+
+  /// No description provided for @rewardsChallengesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String rewardsChallengesSub(int count);
+
+  /// No description provided for @rewardsAchievementsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} earned · {locked} locked'**
+  String rewardsAchievementsSub(int earned, int locked);
+
+  /// No description provided for @rewardsActiveChallenges.
+  ///
+  /// In en, this message translates to:
+  /// **'Active challenges'**
+  String get rewardsActiveChallenges;
+
+  /// No description provided for @rewardsChallengeTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'+{tokens}'**
+  String rewardsChallengeTokens(int tokens);
+
+  /// No description provided for @rewardsBalanceTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{balance} Tokens'**
+  String rewardsBalanceTokens(String balance);
+
+  /// No description provided for @rewardsOpenWalletShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Open wallet'**
+  String get rewardsOpenWalletShort;
+
+  /// No description provided for @rewardsSpendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend your Tokens'**
+  String get rewardsSpendTitle;
 
   /// No description provided for @rewardsFilterAll.
   ///

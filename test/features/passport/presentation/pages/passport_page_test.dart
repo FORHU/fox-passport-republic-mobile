@@ -153,13 +153,21 @@ void main() {
     await tester.tap(find.byTooltip('Passport menu'));
     await tester.pumpAndSettle();
 
+    // Who you are, with your QR code a tap away.
+    expect(find.text('@fox_partner · Citizen'), findsOneWidget);
+    expect(find.byTooltip('My QR code'), findsOneWidget);
     for (final label in [
+      'YOURS ONLY',
       'Wallet',
       'Rewards',
-      'My QR code',
+      'My places',
       'Match requests',
+      'GROW',
       'Become a Foxer',
-      'Settings',
+      'Host, list a venue, gear or talent',
+      'ACCOUNT',
+      'Settings and privacy',
+      'Help',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }

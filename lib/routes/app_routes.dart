@@ -26,6 +26,7 @@ import 'package:flutter_template/features/gamification/presentation/pages/how_it
 import 'package:flutter_template/features/gamification/presentation/pages/leaderboard_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
+import 'package:flutter_template/features/gamification/presentation/widgets/rewards_progress.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
@@ -586,8 +587,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.rewards,
-        builder: (context, state) =>
-            const RewardsPage(perksSection: PerksSection()),
+        builder: (context, state) => const RewardsPage(
+          progress: RewardsProgress(),
+          perksSection: PerksSection(),
+        ),
       ),
       // Token perks. `/perks/mine` comes before `/perks/:id` so it is not read
       // as a perk id.
