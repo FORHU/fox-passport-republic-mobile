@@ -104,7 +104,21 @@ void main() {
 
       expect(find.text('Open mic on Friday'), findsOneWidget);
       expect(find.text('Draft restored'), findsOneWidget);
-      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      // A banner, not a toast: it stays until it is closed.
+      await tester.tap(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('Draft restored'),
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byTooltip('Close'),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Draft restored'), findsNothing);
     });
 
     testWidgets('keeps the words after typing stops', (tester) async {
@@ -140,7 +154,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(prefs.getString(_key), isNotNull);
 
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       expect(prefs.getString(_key), isNull);

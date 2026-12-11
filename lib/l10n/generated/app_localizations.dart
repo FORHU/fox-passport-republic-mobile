@@ -10423,7 +10423,7 @@ abstract class AppLocalizations {
   /// No description provided for @republicTypeVenue.
   ///
   /// In en, this message translates to:
-  /// **'Spotlight venue'**
+  /// **'Spotlight'**
   String get republicTypeVenue;
 
   /// No description provided for @republicVisibility.
@@ -10491,6 +10491,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} of {max} photos'**
   String republicPhotoCount(int count, int max);
+
+  /// No description provided for @republicComposeNeedTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill at least 2 options to post.'**
+  String get republicComposeNeedTwo;
+
+  /// No description provided for @republicComposePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos {count} of {max}'**
+  String republicComposePhotos(int count, int max);
+
+  /// No description provided for @republicComposeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get republicComposeVideo;
+
+  /// No description provided for @republicComposeTrayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos up to 100 MB. Video posts also show up in Home.'**
+  String get republicComposeTrayNote;
 
   /// No description provided for @republicChooseVenue.
   ///

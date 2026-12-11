@@ -5894,7 +5894,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicTypePoll => 'Poll';
 
   @override
-  String get republicTypeVenue => 'Spotlight venue';
+  String get republicTypeVenue => 'Spotlight';
 
   @override
   String get republicVisibility => 'Who can see this';
@@ -5934,6 +5934,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String republicPhotoCount(int count, int max) {
     return '$count of $max photos';
   }
+
+  @override
+  String get republicComposeNeedTwo => 'Fill at least 2 options to post.';
+
+  @override
+  String republicComposePhotos(int count, int max) {
+    return 'Photos $count of $max';
+  }
+
+  @override
+  String get republicComposeVideo => 'Video';
+
+  @override
+  String get republicComposeTrayNote =>
+      'Videos up to 100 MB. Video posts also show up in Home.';
 
   @override
   String get republicChooseVenue => 'Choose a venue';
