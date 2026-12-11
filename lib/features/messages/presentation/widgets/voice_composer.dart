@@ -14,7 +14,15 @@ const voiceLimit = Duration(minutes: 2);
 /// Where a voice-only chat's text field would be: tap to record, then send or
 /// cancel. At the limit the recording is sent as it is.
 class VoiceComposer extends ConsumerStatefulWidget {
-  const VoiceComposer({required this.onSend, this.note, super.key});
+  const VoiceComposer({
+    required this.onSend,
+    this.note,
+    this.enabled = true,
+    super.key,
+  });
+
+  /// Off when this chat takes no recording right now.
+  final bool enabled;
 
   /// A line under the record button, about this chat.
   final String? note;
@@ -162,7 +170,7 @@ class _VoiceComposerState extends ConsumerState<VoiceComposer> {
                     minimumSize: const Size(64, 64),
                   ),
                   iconSize: 30,
-                  onPressed: _busy ? null : _start,
+                  onPressed: _busy || !widget.enabled ? null : _start,
                   icon: Icon(
                     _busy ? Icons.hourglass_top_rounded : Icons.mic_rounded,
                   ),

@@ -17751,6 +17751,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t send your voice message. Try again.'**
   String get voiceSendFailed;
+
+  /// No description provided for @voiceLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 voice message left} other{{count} voice messages left}}'**
+  String voiceLeft(int count);
+
+  /// No description provided for @voiceStoppedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped paying for this chat.'**
+  String get voiceStoppedByYou;
+
+  /// No description provided for @voiceWaitForPayer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is paying. You can reply after their first message.'**
+  String voiceWaitForPayer(String name);
+
+  /// No description provided for @voicePayerStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stopped paying for this chat.'**
+  String voicePayerStopped(String name);
+
+  /// No description provided for @voicePayerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no messages left.'**
+  String voicePayerEmpty(String name);
+
+  /// No description provided for @voicePayerPaying.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is paying for this chat.'**
+  String voicePayerPaying(String name);
+
+  /// No description provided for @voiceStopPaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop paying'**
+  String get voiceStopPaying;
+
+  /// No description provided for @voiceResumePaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume paying'**
+  String get voiceResumePaying;
+
+  /// No description provided for @voiceGetMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Get more'**
+  String get voiceGetMore;
+
+  /// No description provided for @voiceGetMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Get messages'**
+  String get voiceGetMessages;
+
+  /// No description provided for @voicePayInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay instead'**
+  String get voicePayInstead;
+
+  /// No description provided for @voiceActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get voiceActionFailed;
+
+  /// No description provided for @voiceShopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice messages'**
+  String get voiceShopTitle;
+
+  /// No description provided for @voiceShopBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {messages} voice messages and {tokens} Tokens.'**
+  String voiceShopBalance(int messages, int tokens);
+
+  /// No description provided for @voiceShopPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} messages'**
+  String voiceShopPackage(int count);
+
+  /// No description provided for @voiceShopTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Tokens'**
+  String voiceShopTokens(int count);
+
+  /// No description provided for @voiceShopNotOnSale.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t on sale yet.'**
+  String get voiceShopNotOnSale;
+
+  /// No description provided for @voiceShopLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the packages.'**
+  String get voiceShopLoadFailed;
+
+  /// No description provided for @voiceShopBought.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} voice messages added.'**
+  String voiceShopBought(int count);
+
+  /// No description provided for @voiceShopHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchases'**
+  String get voiceShopHistory;
 }
 
 class _AppLocalizationsDelegate
