@@ -56,7 +56,12 @@ class _FakePlayer extends VideoPlayerController {
 class _Session extends AuthController {
   @override
   AuthState build() => const AuthState(
-        user: UserEntity(id: 'me', email: 'a@b.co', name: 'Ada'),
+        user: UserEntity(
+          id: 'me',
+          email: 'a@b.co',
+          name: 'Ada',
+          roleType: ['venueFoxer'],
+        ),
       );
 }
 

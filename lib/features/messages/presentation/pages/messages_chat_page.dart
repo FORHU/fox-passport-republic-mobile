@@ -6,8 +6,11 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/messages/data/messages_realtime.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_composer.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
@@ -98,7 +101,10 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         backgroundColor: AppColors.canvas,
         body: SafeArea(
           child: Center(
-            child: Text(l10n.messagesLoadFailed, style: AppTypography.body()),
+            // A chat just opened from an event may not be in the list yet.
+            child: ref.watch(conversationsProvider).isLoading
+                ? const CircularProgressIndicator(color: AppColors.accent)
+                : Text(l10n.messagesLoadFailed, style: AppTypography.body()),
           ),
         ),
       );
@@ -153,6 +159,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                   ),
                   if (!conversation.isGroup && !conversation.isInbox)
                     _Subtitle(conversation: conversation),
+                  if (conversation.isVoiceOnly)
+                    Text(
+                      l10n.eventChatVoiceOnly,
+                      style: AppTypography.body(
+                        size: 11,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -250,9 +264,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                       _MessageBubble(
                         message: message,
                         isMine: mine,
-                        onLongPress: message.isSystem
+                        onLongPress: message.isSystem ||
+                                message.attachmentUrls.any(isVoiceUrl)
                             ? null
-                            : () => _showActions(message, mine: mine),
+                            : () => _showActions(
+                                  message,
+                                  mine: mine,
+                                  voiceOnly: conversation.isVoiceOnly,
+                                ),
                       ),
                     );
                     if (index == lastOutgoingIndex && message.isRead) {
@@ -306,6 +325,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     ),
                   ],
                 ),
+              )
+            else if (conversation.isVoiceOnly)
+              VoiceComposer(
+                onSend: _sendVoice,
+                note: conversation.bookingId == null
+                    ? null
+                    : l10n.eventChatCloses,
               )
             else ...[
               if (_replyTo != null || _editing != null)
@@ -426,7 +452,28 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     }
   }
 
-  Future<void> _showActions(ChatMessage message, {required bool mine}) async {
+  Future<void> _sendVoice(VoiceClip clip) async {
+    try {
+      await ref
+          .read(messagesRepositoryProvider)
+          .sendVoice(widget.conversationId, clip);
+      if (!mounted) return;
+      ref
+        ..invalidate(chatMessagesProvider(widget.conversationId))
+        ..invalidate(conversationsProvider);
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+    } on Object {
+      if (mounted) _showError(context.l10n.voiceSendFailed);
+    }
+  }
+
+  /// Replying and editing are typing, so a voice-only chat offers neither.
+  Future<void> _showActions(
+    ChatMessage message, {
+    required bool mine,
+    required bool voiceOnly,
+  }) async {
     final l10n = context.l10n;
     final action = await showModalBottomSheet<_MessageAction>(
       context: context,
@@ -459,13 +506,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                 ],
               ),
               const Divider(color: AppColors.border),
-              _ActionTile(
-                icon: Icons.reply_rounded,
-                label: l10n.messageReply,
-                onTap: () => Navigator.of(sheetContext)
-                    .pop(const _MessageAction.reply()),
-              ),
-              if (mine && message.content.isNotEmpty)
+              if (!voiceOnly)
+                _ActionTile(
+                  icon: Icons.reply_rounded,
+                  label: l10n.messageReply,
+                  onTap: () => Navigator.of(sheetContext)
+                      .pop(const _MessageAction.reply()),
+                ),
+              if (!voiceOnly && mine && message.content.isNotEmpty)
                 _ActionTile(
                   icon: Icons.edit_outlined,
                   label: l10n.messageEdit,
@@ -823,8 +871,14 @@ class _MessageBubble extends StatelessWidget {
                   ],
                 ),
               ],
-              if (message.attachmentUrls.isNotEmpty)
-                _Attachments(urls: message.attachmentUrls),
+              for (final url in message.attachmentUrls.where(isVoiceUrl))
+                VoiceBubble(key: ValueKey(url), url: url),
+              if (message.attachmentUrls.any((url) => !isVoiceUrl(url)))
+                _Attachments(
+                  urls: message.attachmentUrls
+                      .where((url) => !isVoiceUrl(url))
+                      .toList(growable: false),
+                ),
               const SizedBox(height: 4),
               Text(
                 message.isEdited ? '$time · ${l10n.messageEditedSuffix}' : time,

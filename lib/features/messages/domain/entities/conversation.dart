@@ -21,6 +21,9 @@ class Conversation {
     this.lastMessageHasAttachments = false,
     this.otherUserOnline = false,
     this.avatarUrl,
+    this.bookingId,
+    this.voiceOnly = false,
+    this.lastMessageIsVoice = false,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -74,6 +77,9 @@ class Conversation {
       otherUserRoles: roles,
       otherUserOnline: otherUser?['isOnline'] == true,
       avatarUrl: (otherUser?['imgId'] ?? json['imgId']) as String?,
+      bookingId: json['bookingId'] as String?,
+      voiceOnly: json['voiceOnly'] == true,
+      lastMessageIsVoice: lastMessage?['isVoice'] == true,
     );
   }
 
@@ -104,6 +110,17 @@ class Conversation {
   /// The other person's photo, or the group's.
   final String? avatarUrl;
 
+  /// Set on the group chat of a booked event (api#645).
+  final String? bookingId;
+
+  /// The server's word that this private chat is between two citizens
+  /// (api#657).
+  final bool voiceOnly;
+  final bool lastMessageIsVoice;
+
+  /// People send recordings here instead of typing.
+  bool get isVoiceOnly => voiceOnly || bookingId != null;
+
   bool get hasPendingRequest => status == 'pending';
 
   /// What the inbox line shows, as the web does: the text when there is
@@ -112,7 +129,12 @@ class Conversation {
     final text = lastMessage?.trim() ?? '';
     if (text.isNotEmpty) return LastMessageText(text);
     if (lastMessageHasPost) return const LastMessagePost();
-    if (lastMessageHasAttachments) return const LastMessageAttachment();
+    if (lastMessageHasAttachments) {
+      // An event chat has nothing but voice messages to attach.
+      return lastMessageIsVoice || bookingId != null
+          ? const LastMessageVoice()
+          : const LastMessageAttachment();
+    }
     return const LastMessageNone();
   }
 }
@@ -136,6 +158,11 @@ class LastMessagePost extends LastMessagePreview {
 /// Files sent without a caption.
 class LastMessageAttachment extends LastMessagePreview {
   const LastMessageAttachment();
+}
+
+/// A voice message, in a chat that takes nothing else.
+class LastMessageVoice extends LastMessagePreview {
+  const LastMessageVoice();
 }
 
 /// No message yet, or one with nothing to show.
