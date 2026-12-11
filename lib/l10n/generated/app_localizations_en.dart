@@ -9662,6 +9662,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestsWaiting => 'Waiting for an answer';
 
   @override
+  String get guestsSaidYes => 'Said yes, not signed up';
+
+  @override
   String get guestsSendAgain => 'Send again';
 
   @override

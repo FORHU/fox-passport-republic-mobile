@@ -16672,6 +16672,12 @@ abstract class AppLocalizations {
   /// **'Waiting for an answer'**
   String get guestsWaiting;
 
+  /// No description provided for @guestsSaidYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Said yes, not signed up'**
+  String get guestsSaidYes;
+
   /// No description provided for @guestsSendAgain.
   ///
   /// In en, this message translates to:

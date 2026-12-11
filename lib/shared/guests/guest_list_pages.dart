@@ -611,13 +611,16 @@ class _GuestRow extends StatelessWidget {
                 if (showStatus && guest.invitedAt != null)
                   Text(
                     switch (guest.answer) {
-                      GuestAnswer.accepted => l10n.guestsComing,
+                      GuestAnswer.accepted => guest.hasAccount
+                          ? l10n.guestsComing
+                          : l10n.guestsSaidYes,
                       GuestAnswer.declined => l10n.guestsNotComing,
                       GuestAnswer.pending => l10n.guestsWaiting,
                     },
                     style: AppTypography.body(
                       size: 12,
-                      color: guest.answer == GuestAnswer.accepted
+                      color: guest.answer == GuestAnswer.accepted &&
+                              guest.hasAccount
                           ? AppColors.success
                           : AppColors.textMuted,
                     ),

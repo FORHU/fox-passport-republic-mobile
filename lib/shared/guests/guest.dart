@@ -27,6 +27,7 @@ class Guest extends Equatable {
     this.invitedAt,
     this.askedToStay = false,
     this.stays,
+    this.hasAccount = true,
   });
 
   factory Guest.fromJson(Map<String, dynamic> json) {
@@ -40,6 +41,8 @@ class Guest extends Equatable {
       checkedIn: json['checkedIn'] == true,
       joinedAt: DateTime.tryParse('${json['joinedAt']}')?.toLocal(),
       invitedAt: DateTime.tryParse('${json['invitedAt']}')?.toLocal(),
+      // Only an explicit null: a list that leaves the account out says nothing.
+      hasAccount: !json.containsKey('userId') || json['userId'] != null,
       askedToStay: json['askedToStayAt'] != null,
       stays: json['staysAfterPrivate'] is bool
           ? json['staysAfterPrivate'] as bool
@@ -66,6 +69,9 @@ class Guest extends Equatable {
 
   /// Their answer: true = still going; null = no answer yet.
   final bool? stays;
+
+  /// False for a guest invited by email who hasn't signed up (api#651).
+  final bool hasAccount;
 
   bool get joined => joinedAt != null;
 
@@ -105,6 +111,7 @@ class Guest extends Equatable {
         invitedAt,
         askedToStay,
         stays,
+        hasAccount,
       ];
 }
 
