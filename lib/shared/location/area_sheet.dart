@@ -1,26 +1,62 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/location/area_pin_page.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// "Where are you?": use the device position, the profile city, or a city
-/// typed in. Nothing here asks for a permission until a row is tapped.
-Future<void> showAreaSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (_) => const _AreaSheet(),
-  );
+/// "Where are you?" (`FlowArea`): the device position, a spot on the map,
+/// saved places, recent areas, the profile city, or a city typed in.
+/// Nothing here asks for a permission until a row is tapped.
+Future<void> showAreaSheet(BuildContext context) => showFoxSheet<void>(
+      context: context,
+      title: context.l10n.areaTitle,
+      builder: (_) => const _AreaSheet(),
+    );
+
+/// The last few cities picked here, newest first.
+class RecentAreas extends Notifier<List<String>> {
+  static const _key = 'area_recent_v1';
+  static const max = 3;
+
+  StorageService? get _storage {
+    try {
+      return ref.read(storageServiceProvider);
+    } on Object {
+      return null; // Tests without storage keep recents in memory.
+    }
+  }
+
+  @override
+  List<String> build() {
+    final raw = _storage?.getString(_key);
+    if (raw == null) return const [];
+    try {
+      return [for (final c in jsonDecode(raw) as List) c.toString()];
+    } on Object {
+      return const [];
+    }
+  }
+
+  Future<void> add(String city) async {
+    final trimmed = city.trim();
+    if (trimmed.isEmpty) return;
+    state = [trimmed, ...state.where((c) => c != trimmed)].take(max).toList();
+    await _storage?.setString(_key, jsonEncode(state));
+  }
 }
+
+final recentAreasProvider = NotifierProvider<RecentAreas, List<String>>(
+  RecentAreas.new,
+);
 
 class _AreaSheet extends ConsumerStatefulWidget {
   const _AreaSheet();
@@ -62,115 +98,158 @@ class _AreaSheetState extends ConsumerState<_AreaSheet> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _useTyped() async {
-    final city = _controller.text.trim();
-    if (city.isEmpty) return;
+  Future<void> _useCity(String city) async {
+    if (city.trim().isEmpty) return;
     await ref.read(areaProvider.notifier).useCity(city);
+    await ref.read(recentAreasProvider.notifier).add(city);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _setOnMap() async {
+    final area = ref.read(areaProvider);
+    final city = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => AreaPinPage(
+          start: area.lat != null && area.lng != null
+              ? (lat: area.lat!, lng: area.lng!)
+              : null,
+        ),
+      ),
+    );
+    if (city != null) await _useCity(city);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final area = ref.watch(areaProvider);
     final profileCity = ref.watch(profileCityProvider).value;
+    final places = ref.watch(myPlacesProvider).value ?? const [];
+    final recent = ref.watch(recentAreasProvider);
+    final current = ref.watch(areaFilterProvider).label;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.areaTitle, style: AppTypography.display(size: 18)),
-              const SizedBox(height: 12),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Option(
+              icon: Icons.my_location_rounded,
+              title: l10n.areaUseDevice,
+              subtitle:
+                  area.source == AreaSource.device && area.deviceCity != null
+                      ? area.deviceCity!
+                      : l10n.areaUseDeviceHint,
+              selected: area.source == AreaSource.device,
+              busy: _locating,
+              onTap: _locating ? null : _useDevice,
+            ),
+            _Option(
+              icon: Icons.push_pin_outlined,
+              title: l10n.areaSetOnMap,
+              subtitle: l10n.areaSetOnMapHint,
+              selected: false,
+              onTap: _setOnMap,
+            ),
+            if (profileCity != null)
               _Option(
-                icon: Icons.my_location_rounded,
-                title: l10n.areaUseDevice,
-                subtitle: l10n.areaUseDeviceHint,
-                selected: area.source == AreaSource.device,
-                busy: _locating,
-                onTap: _locating ? null : _useDevice,
+                icon: Icons.home_outlined,
+                title: l10n.areaUseProfile(profileCity),
+                selected: area.source == AreaSource.profile,
+                onTap: _useProfile,
               ),
-              if (profileCity != null) ...[
-                const SizedBox(height: 8),
+            if (places.any((p) => p.city != null)) ...[
+              const SizedBox(height: 14),
+              EyebrowLabel(l10n.areaSavedPlaces),
+              for (final place in places)
+                if (place.city case final city?)
+                  _Option(
+                    icon: Icons.bookmark_border_rounded,
+                    title: place.name,
+                    subtitle: city,
+                    selected: false,
+                    onTap: () => _useCity(city),
+                  ),
+            ],
+            if (recent.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              EyebrowLabel(l10n.areaRecent),
+              for (final city in recent)
                 _Option(
-                  icon: Icons.home_outlined,
-                  title: l10n.areaUseProfile(profileCity),
-                  selected: area.source == AreaSource.profile,
-                  onTap: _useProfile,
+                  icon: Icons.history_rounded,
+                  title: city,
+                  subtitle: area.source == AreaSource.manual &&
+                          area.manualCity == city
+                      ? l10n.areaShowingHere
+                      : null,
+                  selected: area.source == AreaSource.manual &&
+                      area.manualCity == city,
+                  onTap: () => _useCity(city),
+                ),
+            ],
+            const SizedBox(height: 14),
+            EyebrowLabel(l10n.areaOtherCity),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: _useCity,
+                    cursorColor: fox.primary,
+                    style: AppTypography.body(color: fox.ink),
+                    decoration: InputDecoration(
+                      hintText: l10n.areaOtherCityHint,
+                      hintStyle: AppTypography.body(color: fox.muted),
+                      filled: true,
+                      fillColor: fox.ground,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: fox.line),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: fox.line),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: fox.ink, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FoxButton(
+                  label: l10n.areaGo,
+                  variant: FoxButtonVariant.secondary,
+                  onPressed: () => _useCity(_controller.text),
                 ),
               ],
+            ),
+            if (current != null) ...[
               const SizedBox(height: 16),
-              Text(
-                l10n.areaOtherCity.toUpperCase(),
-                style: AppTypography.label(),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _useTyped(),
-                      cursorColor: AppColors.accent,
-                      style: AppTypography.body(color: AppColors.textPrimary),
-                      decoration: InputDecoration(
-                        hintText: l10n.areaOtherCityHint,
-                        hintStyle:
-                            AppTypography.body(color: AppColors.textMuted),
-                        filled: true,
-                        fillColor: AppColors.canvas,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: AppRadius.brSm,
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: AppRadius.brSm,
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: AppRadius.brSm,
-                          borderSide: const BorderSide(color: AppColors.accent),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: _useTyped,
-                      style: ElevatedButton.styleFrom(
-                        // The app theme makes buttons full width; in a Row
-                        // that is an infinite minimum, so size it here.
-                        minimumSize: const Size(72, 48),
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: AppColors.onAccent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppRadius.brSm,
-                        ),
-                      ),
-                      child: Text(l10n.areaGo),
-                    ),
-                  ),
-                ],
+              FoxButton(
+                label: l10n.areaShowEventsIn(current),
+                expand: true,
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// One choice: a round icon, a title and an optional line under it.
 class _Option extends StatelessWidget {
   const _Option({
     required this.icon,
@@ -190,51 +269,63 @@ class _Option extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.brSm,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.canvas,
-          borderRadius: AppRadius.brSm,
-          border: Border.all(
-            color: selected ? AppColors.accent : AppColors.border,
+    final fox = context.fox;
+    final subtitle = this.subtitle;
+    return Semantics(
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.brSm,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: fox.line)),
           ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: selected ? AppColors.accent : AppColors.textMuted,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppTypography.display(size: 14)),
-                  if (subtitle != null)
-                    Text(subtitle!, style: AppTypography.body(size: 12)),
-                ],
-              ),
-            ),
-            if (busy)
-              const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.accent,
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: selected ? fox.primarySoft : fox.chip,
+                  shape: BoxShape.circle,
                 ),
-              )
-            else if (selected)
-              const Icon(
-                Icons.check_circle_rounded,
-                size: 20,
-                color: AppColors.accent,
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: selected ? fox.primaryText : fox.ink,
+                ),
               ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.display(size: 14, color: fox.ink),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: AppTypography.body(size: 12, color: fox.muted),
+                      ),
+                  ],
+                ),
+              ),
+              if (busy)
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: fox.primary,
+                  ),
+                )
+              else if (selected)
+                Icon(Icons.check_circle_rounded, size: 20, color: fox.primary),
+            ],
+          ),
         ),
       ),
     );

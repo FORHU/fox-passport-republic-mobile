@@ -26,6 +26,7 @@ import 'package:flutter_template/features/gamification/presentation/pages/how_it
 import 'package:flutter_template/features/gamification/presentation/pages/leaderboard_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
+import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
@@ -63,6 +64,7 @@ import 'package:flutter_template/features/public_events/presentation/pages/publi
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
+import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -133,15 +135,8 @@ import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
-import 'package:flutter_template/shared/widgets/achievements_row.dart';
-import 'package:flutter_template/shared/widgets/challenges_row.dart';
-import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
-import 'package:flutter_template/shared/widgets/leaderboard_row.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
-import 'package:flutter_template/shared/widgets/milestones_row.dart';
-import 'package:flutter_template/shared/widgets/passport_link_rows.dart';
-import 'package:flutter_template/shared/widgets/reward_tile.dart';
 import 'package:go_router/go_router.dart';
 
 /// The places a perk can be offered, from the person's own event packages
@@ -633,6 +628,32 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             DirectionsPage(ticket: state.extra! as Ticket),
       ),
       GoRoute(
+        path: RouteNames.homeMap,
+        builder: (context, state) => HomeMapPage(
+          unreadOf: (ref) =>
+              ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
+          onDetails: (event) =>
+              unawaited(context.push(RouteNames.eventDetail, extra: event)),
+          // A video about the event from the Republic feed Home has loaded;
+          // the event's page when there is none yet.
+          onPlay: (event) {
+            final posts = ProviderScope.containerOf(context, listen: false)
+                    .read(feedControllerProvider(null))
+                    .value
+                    ?.posts ??
+                const [];
+            final post = posts
+                .where((p) => p.videoUrl != null && p.listing?.id == event.id)
+                .firstOrNull;
+            unawaited(
+              post == null
+                  ? context.push(RouteNames.eventDetail, extra: event)
+                  : context.push(RouteNames.videosAt(post.id)),
+            );
+          },
+        ),
+      ),
+      GoRoute(
         path: RouteNames.videos,
         builder: (context, state) => VideosPage(
           initialPostId: state.uri.queryParameters['post'],
@@ -735,6 +756,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           initialDate: DateTime.tryParse(
             state.uri.queryParameters['date'] ?? '',
           ),
+          autofocus: state.uri.queryParameters.isEmpty,
         ),
       ),
       GoRoute(
@@ -854,9 +876,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: RouteNames.passport,
-                // Your Passport is your profile as others see it, with your
-                // match requests and the way to earn a role as two more
-                // tabs.
+                // Your Passport is your profile as others see it, with a
+                // locked Saved tab; your private tools are in its ☰ menu.
                 builder: (context, state) => PassportPage(
                   bodyBuilder: (context, summary) => Consumer(
                     builder: (context, ref, _) {
@@ -866,30 +887,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       return CitizenProfileView(
                         userId: me,
                         initialTab: state.uri.queryParameters['tab'] == 'badges'
-                            ? 1
+                            ? 2
                             : 0,
                         bottomPadding: FoxBottomNav.overlap,
-                        // The Wallet, then the four rewards as a 2x2 grid,
-                        // then Saved. Milestones are the tiered counts that
-                        // pay Tokens; Achievements stay for everyone, as
-                        // badges and the Foxer ones that live nowhere else.
-                        // Earning a role is the Earn tab below, so it has no
-                        // row here too.
-                        heroFooter: const Column(
-                          children: [
-                            WalletRow(),
-                            RewardGrid(
-                              children: [
-                                LeaderboardRow(),
-                                MilestonesRow(),
-                                ChallengesRow(),
-                                AchievementsRow(),
-                              ],
-                            ),
-                            SavedRow(),
-                            MyPlacesRow(),
-                          ],
-                        ),
                         activityBuilder: (context, profile) =>
                             ProfilePosts(authorId: profile.id),
                         overrides: summary == null
@@ -902,12 +902,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                               ),
                         extraTabs: [
                           CitizenExtraTab(
-                            label: l10n.passportTabMatches,
-                            builder: (_) => const PassportMatchesTab(),
-                          ),
-                          CitizenExtraTab(
-                            label: l10n.passportTabEarn,
-                            builder: (_) => const PassportEarnTab(),
+                            label: l10n.passportTabSaved,
+                            locked: true,
+                            builder: (_) => const PassportSavedTab(),
                           ),
                         ],
                       );

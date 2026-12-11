@@ -860,7 +860,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchHint => 'Search FoxPassport';
+  String get searchHint => 'What do you feel like?';
+
+  @override
+  String get searchRecent => 'Recent';
+
+  @override
+  String get searchRecommended => 'Recommended';
+
+  @override
+  String get searchSuggestRooftop => 'Rooftop sunsets';
+
+  @override
+  String get searchSuggestPopular => 'Popular near you';
+
+  @override
+  String get searchSuggestAcoustic => 'Live acoustic sets';
+
+  @override
+  String get searchSuggestTonight => 'Tonight';
+
+  @override
+  String get searchSuggestGardenVenues => 'Garden venues for groups';
+
+  @override
+  String get searchSuggestGroups => 'Room for 30 or more';
 
   @override
   String get searchEvents => 'Events';
@@ -1512,6 +1536,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get areaGo => 'Show';
+
+  @override
+  String get areaSetOnMap => 'Set it on the map';
+
+  @override
+  String get areaSetOnMapHint => 'Drag the map until the pin sits on your spot';
+
+  @override
+  String get areaSavedPlaces => 'Saved places';
+
+  @override
+  String get areaRecent => 'Recent areas';
+
+  @override
+  String get areaShowingHere => 'Showing events here now';
+
+  @override
+  String areaShowEventsIn(String area) {
+    return 'Show events in $area';
+  }
+
+  @override
+  String get areaPinLabel => 'Your spot';
+
+  @override
+  String get areaPinHint => 'Move the map to set your spot';
+
+  @override
+  String get areaPinYourSpot => 'Your spot';
+
+  @override
+  String get areaPinFinding => 'Finding this spot…';
+
+  @override
+  String get areaPinUnknown =>
+      'We can\'t name this spot. Move the map a little.';
+
+  @override
+  String get areaPinConfirm => 'Confirm this spot';
 
   @override
   String get areaLocationDenied =>
@@ -4661,6 +4724,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeGridMap => 'Map';
 
   @override
+  String homeMapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events near you',
+      one: '1 event near you',
+      zero: 'No events here yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapPager(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get homeMapList => 'List';
+
+  @override
+  String get homeMapLocate => 'Show where I am';
+
+  @override
+  String get homeMapDetails => 'Details';
+
+  @override
+  String get homeMapImIn => 'I\'m in';
+
+  @override
+  String homeMapPlay(String title) {
+    return 'Play the video about $title';
+  }
+
+  @override
   String get homeGridEmpty => 'No videos yet. Check back soon.';
 
   @override
@@ -5548,6 +5645,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get citizenTabActivity => 'Activity';
 
   @override
+  String get citizenTabPosts => 'Posts';
+
+  @override
+  String get citizenMore => 'More';
+
+  @override
   String get citizenTabOfferings => 'Offerings';
 
   @override
@@ -5764,6 +5867,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get republicFromEarlier => 'From earlier';
+
+  @override
+  String get republicVenueSpotlight => 'Venue spotlight';
 
   @override
   String get republicSortPosts => 'Sort posts';
@@ -6029,6 +6135,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passportTabSaved => 'Saved';
+
+  @override
+  String get passportShareProfile => 'Share profile';
+
+  @override
+  String get passportMenu => 'Passport menu';
+
+  @override
+  String get passportSavedPrivate => 'Only you can see what you saved';
+
+  @override
+  String get passportMenuWallet => 'Wallet';
+
+  @override
+  String get passportMenuRewards => 'Rewards';
+
+  @override
+  String get passportMenuMatches => 'Match requests';
+
+  @override
+  String get passportMenuBecomeFoxer => 'Become a Foxer';
+
+  @override
+  String get passportMenuSettings => 'Settings';
+
+  @override
+  String get passportMenuQr => 'My QR code';
 
   @override
   String get passportTabEarn => 'Earn';

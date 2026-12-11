@@ -1681,8 +1681,56 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search FoxPassport'**
+  /// **'What do you feel like?'**
   String get searchHint;
+
+  /// No description provided for @searchRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get searchRecent;
+
+  /// No description provided for @searchRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get searchRecommended;
+
+  /// No description provided for @searchSuggestRooftop.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooftop sunsets'**
+  String get searchSuggestRooftop;
+
+  /// No description provided for @searchSuggestPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular near you'**
+  String get searchSuggestPopular;
+
+  /// No description provided for @searchSuggestAcoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Live acoustic sets'**
+  String get searchSuggestAcoustic;
+
+  /// No description provided for @searchSuggestTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonight'**
+  String get searchSuggestTonight;
+
+  /// No description provided for @searchSuggestGardenVenues.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden venues for groups'**
+  String get searchSuggestGardenVenues;
+
+  /// No description provided for @searchSuggestGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Room for 30 or more'**
+  String get searchSuggestGroups;
 
   /// No description provided for @searchEvents.
   ///
@@ -2853,6 +2901,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show'**
   String get areaGo;
+
+  /// No description provided for @areaSetOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set it on the map'**
+  String get areaSetOnMap;
+
+  /// No description provided for @areaSetOnMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the map until the pin sits on your spot'**
+  String get areaSetOnMapHint;
+
+  /// No description provided for @areaSavedPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get areaSavedPlaces;
+
+  /// No description provided for @areaRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent areas'**
+  String get areaRecent;
+
+  /// No description provided for @areaShowingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing events here now'**
+  String get areaShowingHere;
+
+  /// No description provided for @areaShowEventsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events in {area}'**
+  String areaShowEventsIn(String area);
+
+  /// No description provided for @areaPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spot'**
+  String get areaPinLabel;
+
+  /// No description provided for @areaPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map to set your spot'**
+  String get areaPinHint;
+
+  /// No description provided for @areaPinYourSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spot'**
+  String get areaPinYourSpot;
+
+  /// No description provided for @areaPinFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding this spot…'**
+  String get areaPinFinding;
+
+  /// No description provided for @areaPinUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t name this spot. Move the map a little.'**
+  String get areaPinUnknown;
+
+  /// No description provided for @areaPinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this spot'**
+  String get areaPinConfirm;
 
   /// No description provided for @areaLocationDenied.
   ///
@@ -8290,6 +8410,48 @@ abstract class AppLocalizations {
   /// **'Map'**
   String get homeGridMap;
 
+  /// No description provided for @homeMapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}'**
+  String homeMapCount(int count);
+
+  /// No description provided for @homeMapPager.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String homeMapPager(int index, int total);
+
+  /// No description provided for @homeMapList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get homeMapList;
+
+  /// No description provided for @homeMapLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Show where I am'**
+  String get homeMapLocate;
+
+  /// No description provided for @homeMapDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get homeMapDetails;
+
+  /// No description provided for @homeMapImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in'**
+  String get homeMapImIn;
+
+  /// No description provided for @homeMapPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the video about {title}'**
+  String homeMapPlay(String title);
+
   /// No description provided for @homeGridEmpty.
   ///
   /// In en, this message translates to:
@@ -9838,6 +10000,18 @@ abstract class AppLocalizations {
   /// **'Activity'**
   String get citizenTabActivity;
 
+  /// No description provided for @citizenTabPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get citizenTabPosts;
+
+  /// No description provided for @citizenMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get citizenMore;
+
   /// No description provided for @citizenTabOfferings.
   ///
   /// In en, this message translates to:
@@ -10215,6 +10389,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From earlier'**
   String get republicFromEarlier;
+
+  /// No description provided for @republicVenueSpotlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue spotlight'**
+  String get republicVenueSpotlight;
 
   /// No description provided for @republicSortPosts.
   ///
@@ -10605,6 +10785,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get passportTabSaved;
+
+  /// No description provided for @passportShareProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Share profile'**
+  String get passportShareProfile;
+
+  /// No description provided for @passportMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport menu'**
+  String get passportMenu;
+
+  /// No description provided for @passportSavedPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see what you saved'**
+  String get passportSavedPrivate;
+
+  /// No description provided for @passportMenuWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get passportMenuWallet;
+
+  /// No description provided for @passportMenuRewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards'**
+  String get passportMenuRewards;
+
+  /// No description provided for @passportMenuMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Match requests'**
+  String get passportMenuMatches;
+
+  /// No description provided for @passportMenuBecomeFoxer.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a Foxer'**
+  String get passportMenuBecomeFoxer;
+
+  /// No description provided for @passportMenuSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get passportMenuSettings;
+
+  /// No description provided for @passportMenuQr.
+  ///
+  /// In en, this message translates to:
+  /// **'My QR code'**
+  String get passportMenuQr;
 
   /// No description provided for @passportTabEarn.
   ///

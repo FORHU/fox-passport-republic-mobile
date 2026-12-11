@@ -292,7 +292,15 @@
   "priceUnitYear": "year",
   "guestsCount": "{count, plural, =1{1 guest} other{{count} guests}}",
   "@guestsCount": {"placeholders": {"count": {"type": "int"}}},
-  "searchHint": "Search FoxPassport",
+  "searchHint": "What do you feel like?",
+  "searchRecent": "Recent",
+  "searchRecommended": "Recommended",
+  "searchSuggestRooftop": "Rooftop sunsets",
+  "searchSuggestPopular": "Popular near you",
+  "searchSuggestAcoustic": "Live acoustic sets",
+  "searchSuggestTonight": "Tonight",
+  "searchSuggestGardenVenues": "Garden venues for groups",
+  "searchSuggestGroups": "Room for 30 or more",
   "searchEvents": "Events",
   "searchVenues": "Venues",
   "searchFoxers": "Foxers",
@@ -507,6 +515,23 @@
   "areaOtherCity": "Another city",
   "areaOtherCityHint": "Type a city",
   "areaGo": "Show",
+  "areaSetOnMap": "Set it on the map",
+  "areaSetOnMapHint": "Drag the map until the pin sits on your spot",
+  "areaSavedPlaces": "Saved places",
+  "areaRecent": "Recent areas",
+  "areaShowingHere": "Showing events here now",
+  "areaShowEventsIn": "Show events in {area}",
+  "@areaShowEventsIn": {
+    "placeholders": {
+      "area": {"type": "String"}
+    }
+  },
+  "areaPinLabel": "Your spot",
+  "areaPinHint": "Move the map to set your spot",
+  "areaPinYourSpot": "Your spot",
+  "areaPinFinding": "Finding this spot…",
+  "areaPinUnknown": "We can't name this spot. Move the map a little.",
+  "areaPinConfirm": "Confirm this spot",
   "areaLocationDenied": "Location is off for this app. Turn it on in Settings to use it.",
   "areaLocationOff": "Turn on location services to use this.",
   "areaLocationFailed": "We couldn't find your location. Try again.",
@@ -1523,6 +1548,29 @@
   "homePlanning": "What are you planning?",
   "homeGridAll": "All",
   "homeGridMap": "Map",
+  "homeMapCount": "{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}",
+  "@homeMapCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeMapPager": "{index} of {total}",
+  "@homeMapPager": {
+    "placeholders": {
+      "index": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeMapList": "List",
+  "homeMapLocate": "Show where I am",
+  "homeMapDetails": "Details",
+  "homeMapImIn": "I'm in",
+  "homeMapPlay": "Play the video about {title}",
+  "@homeMapPlay": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "homeGridEmpty": "No videos yet. Check back soon.",
   "homeGridEmptyIn": "No {occasion} videos yet.",
   "@homeGridEmptyIn": {"placeholders":{"occasion":{"type":"String"}}},
@@ -1829,6 +1877,8 @@
   "citizenTabStamps": "Stamps",
   "citizenTabBadges": "Badges",
   "citizenTabActivity": "Activity",
+  "citizenTabPosts": "Posts",
+  "citizenMore": "More",
   "citizenTabOfferings": "Offerings",
   "foxStampLabel": "Passport stamp: {details}",
   "@foxStampLabel": {
@@ -1905,6 +1955,7 @@
   "republicVoteFailed": "Your vote didn't go through.",
   "republicPinned": "Featured in Republic",
   "republicFromEarlier": "From earlier",
+  "republicVenueSpotlight": "Venue spotlight",
   "republicSortPosts": "Sort posts",
   "republicSortForYou": "For you",
   "republicSortRecent": "Recent",
@@ -1983,6 +2034,15 @@
   "passportTabStamps": "Stamps",
   "passportTabMatches": "Matches",
   "passportTabSaved": "Saved",
+  "passportShareProfile": "Share profile",
+  "passportMenu": "Passport menu",
+  "passportSavedPrivate": "Only you can see what you saved",
+  "passportMenuWallet": "Wallet",
+  "passportMenuRewards": "Rewards",
+  "passportMenuMatches": "Match requests",
+  "passportMenuBecomeFoxer": "Become a Foxer",
+  "passportMenuSettings": "Settings",
+  "passportMenuQr": "My QR code",
   "passportTabEarn": "Earn",
   "passportSavedEmpty": "No saved posts yet.",
   "passportSavedAction": "Browse Republic",

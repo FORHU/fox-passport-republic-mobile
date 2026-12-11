@@ -104,14 +104,10 @@ void main() {
     expect(find.text('SEND IN MESSAGES'), findsOneWidget);
   });
 
-  testWidgets('a Citizen gets no post button on Reels', (tester) async {
+  testWidgets('a Citizen gets no + in the header', (tester) async {
     await open(tester, _user());
 
-    await tester.tap(find.text('Reels'));
-    await tester.pumpAndSettle();
-
-    expect(find.byTooltip('Post a reel'), findsNothing);
-    expect(find.text('Post a reel'), findsNothing);
+    expect(find.byTooltip('New post'), findsNothing);
   });
 
   testWidgets('a Foxer can compose and repost', (tester) async {

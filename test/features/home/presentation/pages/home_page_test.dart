@@ -99,6 +99,10 @@ Widget _app({
         path: RouteNames.notifications,
         builder: (context, state) => const Text('NOTIFICATIONS'),
       ),
+      GoRoute(
+        path: RouteNames.homeMap,
+        builder: (context, state) => const Text('MAP'),
+      ),
     ],
   );
 
@@ -249,7 +253,7 @@ void main() {
     expect(find.text('VIDEOS p2'), findsOneWidget);
   });
 
-  testWidgets('the Map button floats over the grid and opens Search', (
+  testWidgets('the Map button floats over the grid and opens the map', (
     tester,
   ) async {
     _phone(tester);
@@ -259,7 +263,7 @@ void main() {
     await tester.tap(find.text('Map'));
     await tester.pumpAndSettle();
 
-    expect(find.text('SEARCH'), findsOneWidget);
+    expect(find.text('MAP'), findsOneWidget);
   });
 
   testWidgets('the old Home rows are gone', (tester) async {

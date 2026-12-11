@@ -199,6 +199,9 @@ class RouteNames {
   /// The booking travels as `extra`.
   static const String directions = '/directions';
 
+  /// Home's map of events with videos, full screen over the tabs.
+  static const String homeMap = '/home-map';
+
   /// The videos, full screen over the tabs, opened at one post's video.
   static const String videos = '/videos';
   static String videosAt(String postId) =>

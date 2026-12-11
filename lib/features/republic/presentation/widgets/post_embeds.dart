@@ -8,7 +8,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// What a post carries besides its words and photos: a poll, a stamp, a
@@ -66,10 +66,10 @@ class PostEmbeds extends ConsumerWidget {
   }
 }
 
-BoxDecoration _box({Color? border}) => BoxDecoration(
-      color: AppColors.surface,
+BoxDecoration _box(FoxColors fox, {Color? border}) => BoxDecoration(
+      color: fox.ground,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: border ?? AppColors.border),
+      border: Border.all(color: border ?? fox.line),
     );
 
 class _StampChip extends StatelessWidget {
@@ -79,6 +79,7 @@ class _StampChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final where = [
       stamp.eventName,
       if (stamp.city != null) stamp.city!,
@@ -87,14 +88,14 @@ class _StampChip extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: _box(border: AppColors.accent.withValues(alpha: 0.5)),
+        decoration: _box(fox, border: fox.primarySoft),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.workspace_premium_rounded,
               size: 18,
-              color: AppColors.accent,
+              color: fox.primary,
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -119,6 +120,7 @@ class _PollView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     final total = poll.totalVotes;
     final mine = poll.pickedBy(myUserId);
@@ -137,7 +139,7 @@ class _PollView extends StatelessWidget {
           ),
         Text(
           l10n.republicVotesCount(total),
-          style: AppTypography.body(size: 12, color: AppColors.textMuted),
+          style: AppTypography.body(size: 12, color: fox.muted),
         ),
       ],
     );
@@ -159,9 +161,10 @@ class _PollBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = picked ? AppColors.accent : AppColors.border;
+    final fox = context.fox;
+    final color = picked ? fox.primary : fox.line;
     return Material(
-      color: AppColors.surface,
+      color: fox.ground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: color),
@@ -176,7 +179,7 @@ class _PollBar extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 widthFactor: share.clamp(0, 1),
                 child: ColoredBox(
-                  color: AppColors.accent.withValues(alpha: 0.14),
+                  color: fox.primarySoft,
                 ),
               ),
             ),
@@ -189,8 +192,7 @@ class _PollBar extends StatelessWidget {
                       label,
                       style: AppTypography.body(
                         weight: FontWeight.w600,
-                        color:
-                            picked ? AppColors.accent : AppColors.textPrimary,
+                        color: picked ? fox.primary : fox.ink,
                       ),
                     ),
                   ),
@@ -198,7 +200,7 @@ class _PollBar extends StatelessWidget {
                     '${(share * 100).round()}%',
                     style: AppTypography.body(
                       size: 12,
-                      color: AppColors.textMuted,
+                      color: fox.muted,
                     ),
                   ),
                 ],
@@ -218,10 +220,11 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: _box(),
+      decoration: _box(fox),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -233,7 +236,7 @@ class _ReviewCard extends StatelessWidget {
                       ? Icons.star_rounded
                       : Icons.star_border_rounded,
                   size: 20,
-                  color: AppColors.accent,
+                  color: fox.primary,
                 ),
               const Spacer(),
               Text(
@@ -241,7 +244,7 @@ class _ReviewCard extends StatelessWidget {
                 style: AppTypography.body(
                   size: 12,
                   weight: FontWeight.w700,
-                  color: AppColors.accent,
+                  color: fox.primary,
                 ),
               ),
             ],
@@ -282,6 +285,7 @@ class _ListingCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final price = catalogPriceLabel(
       l10n,
@@ -295,7 +299,7 @@ class _ListingCard extends ConsumerWidget {
     ].where((s) => s.isNotEmpty).join(' · ');
 
     return Container(
-      decoration: _box(),
+      decoration: _box(fox),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,7 +320,7 @@ class _ListingCard extends ConsumerWidget {
                     categoryLabel(item.category!),
                     style: AppTypography.body(
                       size: 12,
-                      color: AppColors.textMuted,
+                      color: fox.muted,
                     ),
                   ),
                 if (subtitle.isNotEmpty) ...[
@@ -366,19 +370,20 @@ class _PartnerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: _box(border: AppColors.accent.withValues(alpha: 0.5)),
+      decoration: _box(fox, border: fox.primarySoft),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.handshake_outlined,
                 size: 18,
-                color: AppColors.accent,
+                color: fox.primary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -386,7 +391,7 @@ class _PartnerCard extends StatelessWidget {
                   l10n.republicPartnerTitle,
                   style: AppTypography.body(
                     weight: FontWeight.w700,
-                    color: AppColors.accent,
+                    color: fox.primary,
                   ),
                 ),
               ),
@@ -395,7 +400,7 @@ class _PartnerCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             l10n.republicPartnerBody,
-            style: AppTypography.body(size: 12, color: AppColors.textMuted),
+            style: AppTypography.body(size: 12, color: fox.muted),
           ),
           if (onContact != null) ...[
             const SizedBox(height: 12),
@@ -418,10 +423,11 @@ class _QuotedPost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: _box(),
+      decoration: _box(fox),
       child: Row(
         children: [
           ClipRRect(
@@ -432,7 +438,7 @@ class _QuotedPost extends StatelessWidget {
               child: original.imageUrl != null
                   ? NetworkImageBox(url: original.imageUrl!, width: 48)
                   : ColoredBox(
-                      color: AppColors.canvas,
+                      color: fox.surface,
                       child: Center(
                         child: Text(
                           original.authorName.isEmpty
@@ -462,7 +468,7 @@ class _QuotedPost extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.body(
                     size: 13,
-                    color: AppColors.textMuted,
+                    color: fox.muted,
                   ),
                 ),
               ],
