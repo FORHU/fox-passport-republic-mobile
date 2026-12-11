@@ -6327,10 +6327,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportMenuBecomeFoxer => 'Become a Foxer';
 
   @override
-  String get passportMenuSettings => 'Settings';
+  String get passportMenuSettings => 'Settings and privacy';
 
   @override
   String get passportMenuQr => 'My QR code';
+
+  @override
+  String get passportMenuYours => 'Yours only';
+
+  @override
+  String get passportMenuGrow => 'Grow';
+
+  @override
+  String get passportMenuAccount => 'Account';
+
+  @override
+  String passportMenuHandle(String handle) {
+    return '@$handle · Citizen';
+  }
+
+  @override
+  String get passportMenuWalletSub => 'Your Tokens and history';
+
+  @override
+  String get passportMenuRewardsSub =>
+      'Milestones, challenges and what Tokens buy';
+
+  @override
+  String get passportMenuPlacesSub => 'Places you\'ve added';
+
+  @override
+  String get passportMenuMatchesSub => 'Also in Bookings';
+
+  @override
+  String get passportMenuBecomeFoxerSub => 'Host, list a venue, gear or talent';
 
   @override
   String get passportTabEarn => 'Earn';
@@ -8378,6 +8408,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardsTitle => 'Rewards';
+
+  @override
+  String get rewardsNextReward => 'Next reward';
+
+  @override
+  String rewardsNextTo(String more, String track) {
+    return '$more to $track';
+  }
+
+  @override
+  String get rewardsLeaderboardSub => 'See who leads this month';
+
+  @override
+  String rewardsMilestonesSub(int reached, int total) {
+    return '$reached of $total reached';
+  }
+
+  @override
+  String rewardsChallengesSub(int count) {
+    return '$count active';
+  }
+
+  @override
+  String rewardsAchievementsSub(int earned, int locked) {
+    return '$earned earned · $locked locked';
+  }
+
+  @override
+  String get rewardsActiveChallenges => 'Active challenges';
+
+  @override
+  String rewardsChallengeTokens(int tokens) {
+    return '+$tokens';
+  }
+
+  @override
+  String rewardsBalanceTokens(String balance) {
+    return '$balance Tokens';
+  }
+
+  @override
+  String get rewardsOpenWalletShort => 'Open wallet';
+
+  @override
+  String get rewardsSpendTitle => 'Spend your Tokens';
 
   @override
   String get rewardsFilterAll => 'All';

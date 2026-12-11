@@ -2131,8 +2131,22 @@
   "passportMenuRewards": "Rewards",
   "passportMenuMatches": "Match requests",
   "passportMenuBecomeFoxer": "Become a Foxer",
-  "passportMenuSettings": "Settings",
+  "passportMenuSettings": "Settings and privacy",
   "passportMenuQr": "My QR code",
+  "passportMenuYours": "Yours only",
+  "passportMenuGrow": "Grow",
+  "passportMenuAccount": "Account",
+  "passportMenuHandle": "@{handle} · Citizen",
+  "@passportMenuHandle": {
+    "placeholders": {
+      "handle": {"type": "String"}
+    }
+  },
+  "passportMenuWalletSub": "Your Tokens and history",
+  "passportMenuRewardsSub": "Milestones, challenges and what Tokens buy",
+  "passportMenuPlacesSub": "Places you've added",
+  "passportMenuMatchesSub": "Also in Bookings",
+  "passportMenuBecomeFoxerSub": "Host, list a venue, gear or talent",
   "passportTabEarn": "Earn",
   "passportSavedEmpty": "No saved posts yet.",
   "passportSavedAction": "Browse Republic",
@@ -2845,6 +2859,50 @@
   "rewardsEmptyBody": "Attend an event or book one and your Tokens show up here. You can spend them on discounts.",
   "rewardsFindEvent": "Find an event",
   "rewardsTitle": "Rewards",
+  "rewardsNextReward": "Next reward",
+  "rewardsNextTo": "{more} to {track}",
+  "@rewardsNextTo": {
+    "placeholders": {
+      "more": {"type": "String"},
+      "track": {"type": "String"}
+    }
+  },
+  "rewardsLeaderboardSub": "See who leads this month",
+  "rewardsMilestonesSub": "{reached} of {total} reached",
+  "@rewardsMilestonesSub": {
+    "placeholders": {
+      "reached": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "rewardsChallengesSub": "{count} active",
+  "@rewardsChallengesSub": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "rewardsAchievementsSub": "{earned} earned · {locked} locked",
+  "@rewardsAchievementsSub": {
+    "placeholders": {
+      "earned": {"type": "int"},
+      "locked": {"type": "int"}
+    }
+  },
+  "rewardsActiveChallenges": "Active challenges",
+  "rewardsChallengeTokens": "+{tokens}",
+  "@rewardsChallengeTokens": {
+    "placeholders": {
+      "tokens": {"type": "int"}
+    }
+  },
+  "rewardsBalanceTokens": "{balance} Tokens",
+  "@rewardsBalanceTokens": {
+    "placeholders": {
+      "balance": {"type": "String"}
+    }
+  },
+  "rewardsOpenWalletShort": "Open wallet",
+  "rewardsSpendTitle": "Spend your Tokens",
   "rewardsFilterAll": "All",
   "rewardsFilterDiscounts": "Discounts",
   "rewardsFilterPerks": "Perks",

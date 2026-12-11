@@ -9,6 +9,7 @@ import 'package:flutter_template/features/tickets/presentation/widgets/match_req
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/passport_link_rows.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -82,77 +83,217 @@ class PassportPage extends ConsumerWidget {
   }
 }
 
-/// The ☰ menu: your private tools. M8b restyles it as `FlowPassportMenu`.
+/// The ☰ menu (`FlowPassportMenu`): who you are, then your private tools in
+/// three groups: YOURS ONLY, GROW and ACCOUNT.
 Future<void> showPassportMenu(BuildContext context) {
-  final l10n = context.l10n;
   final router = GoRouter.of(context);
-  final items = <(IconData, String, VoidCallback)>[
-    (
-      Icons.account_balance_wallet_outlined,
-      l10n.passportMenuWallet,
-      () => router.push(RouteNames.wallet),
-    ),
-    (
-      Icons.emoji_events_outlined,
-      l10n.passportMenuRewards,
-      () => router.push(RouteNames.rewards),
-    ),
-    (
-      Icons.qr_code_2_rounded,
-      l10n.passportMenuQr,
-      () => router.push(RouteNames.myQr),
-    ),
-    // Match requests also show in Bookings.
-    (
-      Icons.handshake_outlined,
-      l10n.passportMenuMatches,
-      () => router.go('${RouteNames.tickets}?segment=requests'),
-    ),
-    (
-      Icons.workspace_premium_outlined,
-      l10n.passportMenuBecomeFoxer,
-      () => router.push(RouteNames.roles),
-    ),
-    (
-      Icons.settings_outlined,
-      l10n.passportMenuSettings,
-      () => router.push(RouteNames.settings),
-    ),
-  ];
   return showFoxSheet<void>(
     context: context,
     builder: (sheet) {
-      final fox = sheet.fox;
+      final l10n = sheet.l10n;
+      void go(VoidCallback open) {
+        Navigator.of(sheet).pop();
+        open();
+      }
+
       // Its own Material, so the rows' ink shows over the sheet's colour.
       return Material(
         type: MaterialType.transparency,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (icon, label, open) in items)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(icon, color: fox.ink),
-                  title: Text(
-                    label,
-                    style: AppTypography.body(
-                      color: fox.ink,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: Icon(Icons.chevron_right_rounded, color: fox.muted),
-                  onTap: () {
-                    Navigator.of(sheet).pop();
-                    open();
-                  },
+              _MenuIdentity(onQr: () => go(() => router.push(RouteNames.myQr))),
+              const SizedBox(height: 16),
+              EyebrowLabel(l10n.passportMenuYours),
+              _MenuRow(
+                icon: Icons.account_balance_wallet_outlined,
+                tone: _Tone.gold,
+                title: l10n.passportMenuWallet,
+                subtitle: l10n.passportMenuWalletSub,
+                // The balance, once it is known. The row opens the Wallet and
+                // closes the sheet, so the chip's own tap is passed through.
+                trailing: const IgnorePointer(child: CoinsChip()),
+                onTap: () => go(() => router.push(RouteNames.wallet)),
+              ),
+              _MenuRow(
+                icon: Icons.emoji_events_outlined,
+                tone: _Tone.primary,
+                title: l10n.passportMenuRewards,
+                subtitle: l10n.passportMenuRewardsSub,
+                onTap: () => go(() => router.push(RouteNames.rewards)),
+              ),
+              _MenuRow(
+                icon: Icons.place_outlined,
+                tone: _Tone.plain,
+                title: l10n.myPlacesTitle,
+                subtitle: l10n.passportMenuPlacesSub,
+                onTap: () => go(() => router.push(RouteNames.myPlaces)),
+              ),
+              // Match requests also show in Bookings.
+              _MenuRow(
+                icon: Icons.handshake_outlined,
+                tone: _Tone.plain,
+                title: l10n.passportMenuMatches,
+                subtitle: l10n.passportMenuMatchesSub,
+                onTap: () => go(
+                  () => router.go('${RouteNames.tickets}?segment=requests'),
                 ),
+              ),
+              const SizedBox(height: 12),
+              EyebrowLabel(l10n.passportMenuGrow),
+              _MenuRow(
+                icon: Icons.workspace_premium_outlined,
+                tone: _Tone.ink,
+                title: l10n.passportMenuBecomeFoxer,
+                subtitle: l10n.passportMenuBecomeFoxerSub,
+                onTap: () => go(() => router.push(RouteNames.roles)),
+              ),
+              const SizedBox(height: 12),
+              EyebrowLabel(l10n.passportMenuAccount),
+              _MenuRow(
+                icon: Icons.settings_outlined,
+                tone: _Tone.plain,
+                title: l10n.passportMenuSettings,
+                onTap: () => go(() => router.push(RouteNames.settings)),
+              ),
+              _MenuRow(
+                icon: Icons.help_outline_rounded,
+                tone: _Tone.plain,
+                title: l10n.settingsHelp,
+                onTap: () => go(() => router.push(RouteNames.howItWorks)),
+              ),
             ],
           ),
         ),
       );
     },
   );
+}
+
+/// Avatar 44, your name, "@handle · Citizen" and a button for your QR code.
+class _MenuIdentity extends ConsumerWidget {
+  const _MenuIdentity({required this.onQr});
+
+  final VoidCallback onQr;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final user = ref.watch(authControllerProvider).user;
+    final name = user?.name ?? '';
+    final handle = user?.username ?? '';
+    return Row(
+      children: [
+        FoxAvatar(name: name, imageUrl: user?.imageUrl),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body(
+                  size: 16,
+                  color: fox.ink,
+                  weight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                l10n.passportMenuHandle(handle),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body(size: 13, color: fox.muted),
+              ),
+            ],
+          ),
+        ),
+        FoxIconButton(
+          icon: Icons.qr_code_2_rounded,
+          tooltip: l10n.passportMenuQr,
+          onPressed: onQr,
+        ),
+      ],
+    );
+  }
+}
+
+enum _Tone { plain, primary, gold, ink }
+
+/// One tool: a 36 icon circle, a title, an optional line under it, and a
+/// chevron (or [trailing]).
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final _Tone tone;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final (bg, fg) = switch (tone) {
+      _Tone.plain => (fox.sunken, fox.ink),
+      _Tone.primary => (fox.primarySoft, fox.primaryText),
+      _Tone.gold => (fox.goldSoft, fox.socialText),
+      _Tone.ink => (fox.ink, fox.onMedia),
+    };
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+              child: Icon(icon, size: 18, color: fg),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.body(
+                      color: fox.ink,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            trailing ?? Icon(Icons.chevron_right_rounded, color: fox.muted),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The people you have asked to match with, and where each stands. A tab on
