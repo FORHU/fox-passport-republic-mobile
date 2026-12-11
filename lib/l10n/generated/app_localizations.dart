@@ -8290,6 +8290,48 @@ abstract class AppLocalizations {
   /// **'Map'**
   String get homeGridMap;
 
+  /// No description provided for @homeMapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}'**
+  String homeMapCount(int count);
+
+  /// No description provided for @homeMapPager.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String homeMapPager(int index, int total);
+
+  /// No description provided for @homeMapList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get homeMapList;
+
+  /// No description provided for @homeMapLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Show where I am'**
+  String get homeMapLocate;
+
+  /// No description provided for @homeMapDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get homeMapDetails;
+
+  /// No description provided for @homeMapImIn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m in'**
+  String get homeMapImIn;
+
+  /// No description provided for @homeMapPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the video about {title}'**
+  String homeMapPlay(String title);
+
   /// No description provided for @homeGridEmpty.
   ///
   /// In en, this message translates to:
