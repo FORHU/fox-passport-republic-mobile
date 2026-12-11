@@ -11,89 +11,111 @@ import 'package:flutter_template/features/notifications/domain/notification_rout
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// The notifications, in tabs by kind (mobile#587): All, Invitations,
-/// Bookings, Payments, Messages, Social and Account. Each tab keeps its own
+/// The notifications, filtered by kind (mobile#587): All, Invitations,
+/// Bookings, Payments, Messages, Social and Account. Each chip keeps its own
 /// unread count, so a guest looking for an invitation sees at a glance where
-/// it is.
-///
-/// Gestalt: the tabs group like with like (similarity); an unread count sits
-/// on the label it counts (proximity); the lime dot and count are the one
-/// accent saying "new" (figure/ground).
-class NotificationsPage extends ConsumerWidget {
+/// it is. Night out look (`FlowNotifs`): back + title, a chip row, then rows.
+class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  NotificationCategory _category = NotificationCategory.all;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final inbox = ref.watch(notificationInboxProvider);
     final all = inbox.value?.notifications ?? const <UserNotification>[];
 
-    return DefaultTabController(
-      length: NotificationCategory.values.length,
-      child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        appBar: AppBar(
-          title: Text(l10n.notifications),
-          actions: [
-            inbox.maybeWhen(
-              data: (value) => value.unreadCount == 0
-                  ? const SizedBox.shrink()
-                  : TextButton(
+    return Scaffold(
+      backgroundColor: fox.ground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+              child: Row(
+                children: [
+                  if (Navigator.canPop(context)) ...[
+                    FoxIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      tooltip:
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      l10n.notifications,
+                      style: AppTypography.display(size: 22, color: fox.ink),
+                    ),
+                  ),
+                  if ((inbox.value?.unreadCount ?? 0) > 0)
+                    TextButton(
                       onPressed: () => _markAllRead(context, ref),
                       child: Text(l10n.notificationsMarkAllRead),
                     ),
-              orElse: () => const SizedBox.shrink(),
+                ],
+              ),
             ),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            indicatorColor: AppColors.accent,
-            labelColor: AppColors.textPrimary,
-            unselectedLabelColor: AppColors.textMuted,
-            dividerColor: AppColors.border,
-            tabs: [
-              for (final category in NotificationCategory.values)
-                Tab(
-                  child: _TabLabel(
-                    label: _tabName(l10n, category),
-                    unread: _unreadIn(all, category),
-                  ),
+            // A Row, not a lazy list, so every chip (and its count) is built.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  for (final category in NotificationCategory.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FoxChip(
+                        label: _tabName(l10n, category),
+                        selected: _category == category,
+                        count: _unreadIn(all, category) > 0
+                            ? _unreadIn(all, category)
+                            : null,
+                        onTap: () => setState(() => _category = category),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: inbox.when(
+                loading: () => Center(
+                  child: CircularProgressIndicator(color: fox.primary),
                 ),
-            ],
-          ),
-        ),
-        body: inbox.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent),
-          ),
-          error: (_, __) => _ErrorState(
-            message: l10n.apiLoadFailed,
-            retryLabel: l10n.retry,
-            onRetry: () => ref.invalidate(notificationInboxProvider),
-          ),
-          data: (value) => TabBarView(
-            children: [
-              for (final category in NotificationCategory.values)
-                _tabList(
+                error: (_, __) => _ErrorState(
+                  message: l10n.apiLoadFailed,
+                  retryLabel: l10n.retry,
+                  onRetry: () => ref.invalidate(notificationInboxProvider),
+                ),
+                data: (value) => _tabList(
                   context,
                   ref,
-                  category,
+                  _category,
                   [
                     for (final n in value.notifications)
-                      if (category.includes(n.category)) n,
+                      if (_category.includes(n.category)) n,
                   ],
                 ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -107,8 +129,9 @@ class NotificationsPage extends ConsumerWidget {
     List<UserNotification> items,
   ) {
     final l10n = context.l10n;
+    final fox = context.fox;
     return RefreshIndicator(
-      color: AppColors.accent,
+      color: fox.primary,
       onRefresh: () => _refresh(ref),
       child: items.isEmpty
           // Scrollable even when empty, so it can still be pulled down.
@@ -124,18 +147,17 @@ class NotificationsPage extends ConsumerWidget {
                           : l10n.notificationsEmptyInTab(
                               _tabName(l10n, category).toLowerCase(),
                             ),
-                      style: AppTypography.body(color: AppColors.textMuted),
+                      style: AppTypography.body(color: fox.muted),
                     ),
                   ),
                 ),
               ],
             )
-          : ListView.separated(
+          : ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding:
-                  const EdgeInsets.fromLTRB(16, 16, 16, FoxBottomNav.overlap),
+                  const EdgeInsets.fromLTRB(16, 4, 16, FoxBottomNav.overlap),
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) => _NotificationTile(
                 notification: items[index],
                 onTap: () => _open(context, ref, items[index]),
@@ -255,39 +277,6 @@ class NotificationsPage extends ConsumerWidget {
   }
 }
 
-/// A tab's name with its unread count beside it, when there is one.
-class _TabLabel extends StatelessWidget {
-  const _TabLabel({required this.label, required this.unread});
-
-  final String label;
-  final int unread;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label),
-          if (unread > 0) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                unread > 99 ? '99+' : '$unread',
-                style: AppTypography.display(
-                  size: 11,
-                  color: AppColors.onAccent,
-                ),
-              ),
-            ),
-          ],
-        ],
-      );
-}
-
 /// What each kind of notification looks like in the list.
 IconData _categoryIcon(NotificationCategory category) => switch (category) {
       NotificationCategory.invitations => Icons.mail_outline_rounded,
@@ -307,60 +296,64 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
-    return Material(
-      color: AppColors.surface,
-      borderRadius: AppRadius.brMd,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.brMd,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                _categoryIcon(notification.category),
-                color: notification.isRead
-                    ? AppColors.textMuted
-                    : AppColors.accent,
+    final unread = !notification.isRead;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: fox.line)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: unread ? fox.primarySoft : fox.chip,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+              child: Icon(
+                _categoryIcon(notification.category),
+                size: 20,
+                color: unread ? fox.primaryText : fox.muted,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    notification.title,
+                    style: AppTypography.display(size: 14, color: fox.ink),
+                  ),
+                  if (notification.message.isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      notification.title,
-                      style: AppTypography.display(),
-                    ),
-                    if (notification.message.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        notification.message,
-                        style: AppTypography.body(),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(
-                      DateFormat.yMMMd(locale).add_jm().format(
-                            notification.createdAt,
-                          ),
-                      style: AppTypography.label(),
+                      notification.message,
+                      style: AppTypography.body(size: 13, color: fox.ink),
                     ),
                   ],
-                ),
-              ),
-              if (!notification.isRead)
-                const Padding(
-                  padding: EdgeInsets.only(left: 8, top: 6),
-                  child: CircleAvatar(
-                    radius: 4,
-                    backgroundColor: AppColors.accent,
+                  const SizedBox(height: 4),
+                  Text(
+                    DateFormat.yMMMd(locale).add_jm().format(
+                          notification.createdAt,
+                        ),
+                    style: AppTypography.body(size: 12, color: fox.muted),
                   ),
-                ),
-            ],
-          ),
+                ],
+              ),
+            ),
+            if (unread)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 6),
+                child: CircleAvatar(radius: 4, backgroundColor: fox.primary),
+              ),
+          ],
         ),
       ),
     );

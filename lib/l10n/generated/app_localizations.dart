@@ -1681,8 +1681,56 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search FoxPassport'**
+  /// **'What do you feel like?'**
   String get searchHint;
+
+  /// No description provided for @searchRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get searchRecent;
+
+  /// No description provided for @searchRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get searchRecommended;
+
+  /// No description provided for @searchSuggestRooftop.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooftop sunsets'**
+  String get searchSuggestRooftop;
+
+  /// No description provided for @searchSuggestPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular near you'**
+  String get searchSuggestPopular;
+
+  /// No description provided for @searchSuggestAcoustic.
+  ///
+  /// In en, this message translates to:
+  /// **'Live acoustic sets'**
+  String get searchSuggestAcoustic;
+
+  /// No description provided for @searchSuggestTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonight'**
+  String get searchSuggestTonight;
+
+  /// No description provided for @searchSuggestGardenVenues.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden venues for groups'**
+  String get searchSuggestGardenVenues;
+
+  /// No description provided for @searchSuggestGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Room for 30 or more'**
+  String get searchSuggestGroups;
 
   /// No description provided for @searchEvents.
   ///
@@ -2853,6 +2901,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show'**
   String get areaGo;
+
+  /// No description provided for @areaSetOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set it on the map'**
+  String get areaSetOnMap;
+
+  /// No description provided for @areaSetOnMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the map until the pin sits on your spot'**
+  String get areaSetOnMapHint;
+
+  /// No description provided for @areaSavedPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get areaSavedPlaces;
+
+  /// No description provided for @areaRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent areas'**
+  String get areaRecent;
+
+  /// No description provided for @areaShowingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing events here now'**
+  String get areaShowingHere;
+
+  /// No description provided for @areaShowEventsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events in {area}'**
+  String areaShowEventsIn(String area);
+
+  /// No description provided for @areaPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spot'**
+  String get areaPinLabel;
+
+  /// No description provided for @areaPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map to set your spot'**
+  String get areaPinHint;
+
+  /// No description provided for @areaPinYourSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spot'**
+  String get areaPinYourSpot;
+
+  /// No description provided for @areaPinFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding this spot…'**
+  String get areaPinFinding;
+
+  /// No description provided for @areaPinUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t name this spot. Move the map a little.'**
+  String get areaPinUnknown;
+
+  /// No description provided for @areaPinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this spot'**
+  String get areaPinConfirm;
 
   /// No description provided for @areaLocationDenied.
   ///

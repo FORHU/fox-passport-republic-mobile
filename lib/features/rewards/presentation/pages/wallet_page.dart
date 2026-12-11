@@ -6,9 +6,8 @@ import 'package:flutter_template/features/rewards/domain/wallet.dart';
 import 'package:flutter_template/features/rewards/presentation/widgets/wallet_entry_title.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -21,20 +20,32 @@ class WalletPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final wallet = ref.watch(walletProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: AppBar(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: fox.ground,
+        surfaceTintColor: fox.ground,
+        leading: Navigator.canPop(context)
+            ? Center(
+                child: FoxIconButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              )
+            : null,
+        leadingWidth: 64,
         title: Text(
           l10n.rewardsWalletTitle,
-          style: AppTypography.display(size: 22),
+          style: AppTypography.display(size: 22, color: fox.ink),
         ),
       ),
       body: wallet.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primary),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -43,7 +54,7 @@ class WalletPage extends ConsumerWidget {
           onAction: () => ref.invalidate(walletProvider),
         ),
         data: (summary) => RefreshIndicator(
-          color: AppColors.accent,
+          color: fox.primary,
           onRefresh: () => ref.refresh(walletProvider.future),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -56,10 +67,7 @@ class WalletPage extends ConsumerWidget {
                   onFind: () => context.push(RouteNames.search),
                 )
               else ...[
-                Text(
-                  l10n.rewardsHistory,
-                  style: AppTypography.display(size: 18),
-                ),
+                EyebrowLabel(l10n.rewardsHistory),
                 const SizedBox(height: 8),
                 for (final entry in summary.history) _HistoryRow(entry: entry),
               ],
@@ -81,25 +89,23 @@ class _BalanceCard extends StatelessWidget {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final format = NumberFormat.decimalPattern(locale);
+    final fox = context.fox;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.goldSoft,
         borderRadius: AppRadius.brLg,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: fox.goldLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.rewardsBalanceLabel.toUpperCase(),
-            style: AppTypography.label(),
-          ),
+          EyebrowLabel(l10n.rewardsBalanceLabel, color: fox.socialText),
           const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Icon(coinsIcon, size: 28),
+              Icon(coinsIcon, size: 28, color: fox.gold),
               const SizedBox(width: 8),
               // A big balance on a narrow screen shrinks rather than overflows.
               Flexible(
@@ -108,7 +114,7 @@ class _BalanceCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     format.format(summary.coins),
-                    style: AppTypography.display(size: 40),
+                    style: AppTypography.display(size: 40, color: fox.ink),
                   ),
                 ),
               ),
@@ -117,7 +123,7 @@ class _BalanceCard extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   l10n.rewardsCoins,
-                  style: AppTypography.body(),
+                  style: AppTypography.body(color: fox.ink),
                 ),
               ),
             ],
@@ -128,7 +134,7 @@ class _BalanceCard extends StatelessWidget {
               l10n.rewardsPending(format.format(summary.pendingCoins)),
               style: AppTypography.display(
                 size: 13,
-                color: AppColors.textSecondary,
+                color: fox.socialText,
               ),
             ),
             const SizedBox(height: 2),
@@ -136,12 +142,13 @@ class _BalanceCard extends StatelessWidget {
               l10n.rewardsPendingHint,
               style: AppTypography.body(
                 size: 12,
-                color: AppColors.textMuted,
+                color: fox.muted,
               ),
             ),
           ],
           const SizedBox(height: 16),
-          PrimaryButton(
+          FoxButton(
+            expand: true,
             label: l10n.rewardsRedeemRewards,
             onPressed: () => context.push(RouteNames.rewards),
           ),
@@ -159,23 +166,28 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     return Column(
       children: [
         const SizedBox(height: 24),
-        const Icon(coinsIcon, size: 44, color: AppColors.textMuted),
+        Icon(coinsIcon, size: 44, color: fox.muted),
         const SizedBox(height: 12),
         Text(
           l10n.rewardsEmptyTitle,
-          style: AppTypography.display(size: 18),
+          style: AppTypography.display(size: 18, color: fox.ink),
         ),
         const SizedBox(height: 6),
         Text(
           l10n.rewardsEmptyBody,
           textAlign: TextAlign.center,
-          style: AppTypography.body(color: AppColors.textMuted),
+          style: AppTypography.body(color: fox.muted),
         ),
         const SizedBox(height: 16),
-        SecondaryButton(label: l10n.rewardsFindEvent, onPressed: onFind),
+        FoxButton(
+          label: l10n.rewardsFindEvent,
+          variant: FoxButtonVariant.secondary,
+          onPressed: onFind,
+        ),
       ],
     );
   }
@@ -192,24 +204,28 @@ class _HistoryRow extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final earned = entry.coinsDelta > 0;
     final number = NumberFormat.decimalPattern(locale);
+    final fox = context.fox;
     final amount = entry.coinsDelta == 0
         ? ''
         : '${earned ? '+' : '−'}${number.format(entry.coinsDelta.abs())}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: fox.line)),
+      ),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: AppColors.surfaceRaised,
-              borderRadius: AppRadius.brPill,
+              color: earned ? fox.successSoft : fox.chip,
+              shape: BoxShape.circle,
             ),
             child: Icon(
               earned ? Icons.north_east_rounded : Icons.south_west_rounded,
-              size: 16,
-              color: AppColors.textSecondary,
+              size: 18,
+              color: earned ? fox.successText : fox.ink,
             ),
           ),
           const SizedBox(width: 12),
@@ -221,14 +237,14 @@ class _HistoryRow extends StatelessWidget {
                   walletEntryTitle(l10n, entry),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.display(size: 14),
+                  style: AppTypography.display(size: 14, color: fox.ink),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   DateFormat.yMMMd(locale).format(entry.createdAt),
                   style: AppTypography.body(
                     size: 12,
-                    color: AppColors.textMuted,
+                    color: fox.muted,
                   ),
                 ),
               ],
@@ -238,7 +254,7 @@ class _HistoryRow extends StatelessWidget {
             amount,
             style: AppTypography.display(
               size: 15,
-              color: earned ? AppColors.status.success : AppColors.textPrimary,
+              color: earned ? fox.successText : fox.ink,
             ),
           ),
         ],

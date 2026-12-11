@@ -860,7 +860,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchHint => 'Search FoxPassport';
+  String get searchHint => 'What do you feel like?';
+
+  @override
+  String get searchRecent => 'Recent';
+
+  @override
+  String get searchRecommended => 'Recommended';
+
+  @override
+  String get searchSuggestRooftop => 'Rooftop sunsets';
+
+  @override
+  String get searchSuggestPopular => 'Popular near you';
+
+  @override
+  String get searchSuggestAcoustic => 'Live acoustic sets';
+
+  @override
+  String get searchSuggestTonight => 'Tonight';
+
+  @override
+  String get searchSuggestGardenVenues => 'Garden venues for groups';
+
+  @override
+  String get searchSuggestGroups => 'Room for 30 or more';
 
   @override
   String get searchEvents => 'Events';
@@ -1512,6 +1536,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get areaGo => 'Show';
+
+  @override
+  String get areaSetOnMap => 'Set it on the map';
+
+  @override
+  String get areaSetOnMapHint => 'Drag the map until the pin sits on your spot';
+
+  @override
+  String get areaSavedPlaces => 'Saved places';
+
+  @override
+  String get areaRecent => 'Recent areas';
+
+  @override
+  String get areaShowingHere => 'Showing events here now';
+
+  @override
+  String areaShowEventsIn(String area) {
+    return 'Show events in $area';
+  }
+
+  @override
+  String get areaPinLabel => 'Your spot';
+
+  @override
+  String get areaPinHint => 'Move the map to set your spot';
+
+  @override
+  String get areaPinYourSpot => 'Your spot';
+
+  @override
+  String get areaPinFinding => 'Finding this spot…';
+
+  @override
+  String get areaPinUnknown =>
+      'We can\'t name this spot. Move the map a little.';
+
+  @override
+  String get areaPinConfirm => 'Confirm this spot';
 
   @override
   String get areaLocationDenied =>

@@ -735,6 +735,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           initialDate: DateTime.tryParse(
             state.uri.queryParameters['date'] ?? '',
           ),
+          autofocus: state.uri.queryParameters.isEmpty,
         ),
       ),
       GoRoute(
