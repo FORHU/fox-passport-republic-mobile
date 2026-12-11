@@ -7090,6 +7090,90 @@ abstract class AppLocalizations {
   /// **'What they offer'**
   String get foxerOffers;
 
+  /// No description provided for @foxerRoleProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider Foxer'**
+  String get foxerRoleProvider;
+
+  /// No description provided for @foxerRoleCoordinator.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinator'**
+  String get foxerRoleCoordinator;
+
+  /// No description provided for @foxerTabVenues.
+  ///
+  /// In en, this message translates to:
+  /// **'Venues'**
+  String get foxerTabVenues;
+
+  /// No description provided for @foxerTabServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get foxerTabServices;
+
+  /// No description provided for @foxerTabGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get foxerTabGear;
+
+  /// No description provided for @foxerTabPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get foxerTabPackages;
+
+  /// No description provided for @foxerTabReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get foxerTabReviews;
+
+  /// No description provided for @foxerUpToGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} guests'**
+  String foxerUpToGuests(int count);
+
+  /// No description provided for @foxerBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get foxerBook;
+
+  /// No description provided for @foxerCtaVenues.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 venue you can book} other{{count} venues you can book}}'**
+  String foxerCtaVenues(int count);
+
+  /// No description provided for @foxerCtaPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is booked through packages.'**
+  String foxerCtaPackages(String name);
+
+  /// No description provided for @foxerCtaEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan your night with {name}'**
+  String foxerCtaEvent(String name);
+
+  /// No description provided for @foxerReviewsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 review from checked-in guests} other{{count} reviews from checked-in guests}}'**
+  String foxerReviewsFrom(int count);
+
+  /// No description provided for @foxerReviewsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get foxerReviewsNone;
+
   /// No description provided for @foxerNoOffers.
   ///
   /// In en, this message translates to:

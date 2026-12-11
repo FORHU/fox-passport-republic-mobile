@@ -16,23 +16,29 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/follow/follow_button.dart';
 import 'package:flutter_template/shared/foxers/foxer_profile.dart';
+import 'package:flutter_template/shared/foxers/foxer_roles.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
-import 'package:flutter_template/shared/widgets/avatar_image.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/paws.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
-/// A Foxer: who they are, how they are rated, what they offer, and two ways
-/// in: message them, or send a Match request for their kind of event.
+/// A Foxer's Passport as a visitor sees it (`HANDOFF.md` Phase 9, also the
+/// poster profile of Phase 3): the centred header with role chips, Follow
+/// and Message, a Match me strip, then role-first tabs (Venues, Services and
+/// Gear, or Packages) and Reviews.
 class FoxerProfilePage extends ConsumerWidget {
-  const FoxerProfilePage({required this.item, super.key});
+  const FoxerProfilePage({required this.item, this.reviewsOf, super.key});
 
   /// The row that was tapped; it names the Foxer while the rest loads.
   final CatalogItem item;
+
+  /// The reviews of one listing, drawn by Reviews (passed in by the route,
+  /// so this feature does not import it). Without it, Reviews shows only the
+  /// rating.
+  final Widget Function(String listingId)? reviewsOf;
 
   Future<void> _block(
     BuildContext context,
@@ -64,14 +70,20 @@ class FoxerProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final async = ref.watch(foxerProfileProvider(item));
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: AppBar(
-        backgroundColor: AppColors.canvas,
-        foregroundColor: AppColors.textPrimary,
-        title: Text(item.title, style: AppTypography.display()),
+        backgroundColor: fox.ground,
+        surfaceTintColor: fox.ground,
+        foregroundColor: fox.ink,
+        title: Text(
+          item.title,
+          style: AppTypography.sheetTitle(color: fox.ink),
+        ),
+        centerTitle: true,
         actions: [
           // A sample row is not a real account, so there is no one to report or
           // block.
@@ -91,8 +103,8 @@ class FoxerProfilePage extends ConsumerWidget {
         ],
       ),
       body: async.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => Center(
           child: Column(
@@ -100,7 +112,7 @@ class FoxerProfilePage extends ConsumerWidget {
             children: [
               Text(
                 l10n.foxerLoadFailed,
-                style: AppTypography.body(color: AppColors.textMuted),
+                style: AppTypography.body(color: fox.muted),
               ),
               TextButton(
                 onPressed: () => ref.invalidate(foxerProfileProvider(item)),
@@ -109,17 +121,26 @@ class FoxerProfilePage extends ConsumerWidget {
             ],
           ),
         ),
-        data: (profile) => _Loaded(item: item, profile: profile),
+        data: (profile) => _Loaded(
+          item: item,
+          profile: profile,
+          reviewsOf: reviewsOf,
+        ),
       ),
     );
   }
 }
 
 class _Loaded extends ConsumerStatefulWidget {
-  const _Loaded({required this.item, required this.profile});
+  const _Loaded({
+    required this.item,
+    required this.profile,
+    required this.reviewsOf,
+  });
 
   final CatalogItem item;
   final FoxerProfile profile;
+  final Widget Function(String listingId)? reviewsOf;
 
   @override
   ConsumerState<_Loaded> createState() => _LoadedState();
@@ -127,6 +148,7 @@ class _Loaded extends ConsumerStatefulWidget {
 
 class _LoadedState extends ConsumerState<_Loaded> {
   bool _opening = false;
+  int _tab = 0;
 
   Future<void> _message() async {
     final l10n = context.l10n;
@@ -173,79 +195,109 @@ class _LoadedState extends ConsumerState<_Loaded> {
     }
   }
 
+  /// The tabs, role first: what each role offers, then Reviews.
+  List<(String, List<CatalogItem>)> _tabs(AppLocalizations l10n) {
+    final offers = widget.profile.offers;
+    List<CatalogItem> of(CatalogKind kind) => [
+          for (final o in offers)
+            if (o.kind == kind) o,
+        ];
+    final kinds = <CatalogKind>[
+      for (final role in FoxerRole.of(widget.profile.roles))
+        ...switch (role) {
+          FoxerRole.venue => [CatalogKind.venues],
+          FoxerRole.provider => [CatalogKind.services, CatalogKind.gear],
+          FoxerRole.event => [CatalogKind.events],
+          FoxerRole.coordinator => const <CatalogKind>[],
+        },
+      // Anything offered under a role the list above does not name.
+      for (final o in offers) o.kind,
+    ];
+    final seen = <CatalogKind>{};
+    return [
+      for (final kind in kinds)
+        if (kind != CatalogKind.foxers && seen.add(kind) && of(kind).isNotEmpty)
+          (_tabLabel(l10n, kind), of(kind)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final locale = Localizations.localeOf(context).toString();
-    final money = ref.watch(moneyFormatterProvider);
+    final fox = context.fox;
     final profile = widget.profile;
-    final role = foxerRoleLabel(l10n, profile.roles);
-    final initial = profile.name.isEmpty ? '?' : profile.name[0].toUpperCase();
+    final roles = FoxerRole.of(profile.roles);
+    final tabs = _tabs(l10n);
+    final tab = _tab.clamp(0, tabs.length);
+    final first = profile.name.split(' ').first;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Row(
-          children: [
-            AvatarImage(
-              url: profile.imageUrl,
-              radius: 36,
-              fallback: Text(initial, style: AppTypography.display(size: 28)),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          profile.name,
-                          style: AppTypography.display(size: 22),
-                        ),
-                      ),
-                      if (profile.verified) ...[
-                        const SizedBox(width: 6),
-                        const Icon(
-                          Icons.verified_rounded,
-                          size: 20,
-                          color: AppColors.accent,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (role != null)
-                    Text(
-                      role,
-                      style: AppTypography.body(
-                        color: AppColors.roleLabel,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  if (profile.place.isNotEmpty)
-                    Text(
-                      profile.place,
-                      style: AppTypography.body(size: 13),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        Center(
+          child: FoxAvatar(
+            name: profile.name,
+            imageUrl: profile.imageUrl,
+            size: 88,
+          ),
         ),
         const SizedBox(height: 12),
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                profile.name,
+                textAlign: TextAlign.center,
+                style: AppTypography.display(size: 20, color: fox.ink),
+              ),
+            ),
+            if (profile.verified) ...[
+              const SizedBox(width: 6),
+              const VerifiedTick(),
+            ],
+          ],
+        ),
+        if (roles.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final role in roles)
+                RoleChip(
+                  label: role.label(l10n),
+                  colors: role.colors(fox),
+                  foxer: role.isFoxer,
+                ),
+            ],
+          ),
+        ],
+        if (profile.place.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            profile.place,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(size: 13, color: fox.muted),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (profile.rating != null) ...[
               PawsRow(paws: profile.rating!, size: 18),
               const SizedBox(width: 8),
             ],
-            Text(
-              profile.rating == null
-                  ? l10n.searchNew
-                  : '${profile.rating!.toStringAsFixed(1)} · '
-                      '${l10n.foxerReviews(profile.reviewCount)}',
-              style: AppTypography.body(color: AppColors.textPrimary),
+            Flexible(
+              child: Text(
+                profile.rating == null
+                    ? l10n.searchNew
+                    : '${profile.rating!.toStringAsFixed(1)} · '
+                        '${l10n.foxerReviews(profile.reviewCount)}',
+                style: AppTypography.body(color: fox.ink),
+              ),
             ),
           ],
         ),
@@ -254,149 +306,526 @@ class _LoadedState extends ConsumerState<_Loaded> {
         if (!profile.isSample) ...[
           FoxerReputationPanel(userId: profile.id),
           const SizedBox(height: 12),
-          FollowButton(userId: profile.id),
         ],
-        if (profile.isSample) ...[
-          const SizedBox(height: 8),
-          Text(
-            l10n.foxerSampleNote.toUpperCase(),
-            style: AppTypography.label(),
-          ),
-        ],
-        FoxerSpecialties(specialties: profile.specialties),
-        const SizedBox(height: 20),
         Row(
           children: [
+            if (!profile.isSample) ...[
+              Expanded(child: FollowButton(userId: profile.id)),
+              const SizedBox(width: 8),
+            ],
             Expanded(
-              child: SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: () => context.push(
-                    RouteNames.match,
-                    extra: widget.item,
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.onAccent,
-                    shape: RoundedRectangleBorder(borderRadius: AppRadius.brSm),
-                  ),
-                  child: Text(
-                    l10n.foxerMatchMe,
-                    style: AppTypography.display(color: AppColors.onAccent),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              height: 52,
-              child: OutlinedButton.icon(
+              child: FoxButton(
+                label: l10n.foxerMessage,
+                icon: Icons.chat_bubble_outline_rounded,
+                variant: FoxButtonVariant.secondary,
+                expand: true,
                 onPressed: _opening ? null : _message,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 52),
-                  side: const BorderSide(color: AppColors.borderStrong),
-                  shape: RoundedRectangleBorder(borderRadius: AppRadius.brSm),
-                ),
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                label: Text(l10n.foxerMessage),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 28),
-        Text(l10n.foxerOffers, style: AppTypography.display(size: 18)),
-        const SizedBox(height: 12),
-        if (profile.offers.isEmpty)
+        if (profile.isSample) ...[
+          const SizedBox(height: 8),
           Text(
-            l10n.foxerNoOffers,
-            style: AppTypography.body(color: AppColors.textMuted),
+            l10n.foxerSampleNote.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: AppTypography.eyebrow(color: fox.muted),
+          ),
+        ],
+        FoxerSpecialties(specialties: profile.specialties),
+        const SizedBox(height: 16),
+        _CtaStrip(
+          line: _ctaLine(l10n, roles, first),
+          action: l10n.foxerMatchMe,
+          onAction: () => context.push(RouteNames.match, extra: widget.item),
+        ),
+        const SizedBox(height: 16),
+        UnderlineTabBar(
+          labels: [for (final (label, _) in tabs) label, l10n.foxerTabReviews],
+          selected: tab,
+          onChanged: (i) => setState(() => _tab = i),
+        ),
+        const SizedBox(height: 16),
+        if (tab < tabs.length)
+          _OfferList(
+            kind: tabs[tab].$2.first.kind,
+            offers: tabs[tab].$2,
+            onOpen: _openOffer,
           )
         else
-          for (final offer in profile.offers)
-            _OfferRow(
-              offer: offer,
-              kindLabel: _kindLabel(l10n, offer.kind),
-              price: catalogPriceLabel(
-                l10n,
-                offer,
-                locale: locale,
-                formatter: money,
-              ),
-              onTap: () => _openOffer(offer),
-            ),
+          _ReviewsTab(
+            profile: profile,
+            reviewsOf: widget.reviewsOf,
+          ),
       ],
     );
   }
 
-  static String _kindLabel(AppLocalizations l10n, CatalogKind kind) =>
+  String _ctaLine(AppLocalizations l10n, List<FoxerRole> roles, String first) {
+    final venues = [
+      for (final o in widget.profile.offers)
+        if (o.kind == CatalogKind.venues) o,
+    ];
+    if (roles.contains(FoxerRole.event)) return l10n.foxerCtaEvent(first);
+    if (roles.contains(FoxerRole.venue) && venues.isNotEmpty) {
+      return l10n.foxerCtaVenues(venues.length);
+    }
+    if (roles.contains(FoxerRole.provider)) return l10n.foxerCtaPackages(first);
+    return l10n.foxerCtaEvent(first);
+  }
+
+  static String _tabLabel(AppLocalizations l10n, CatalogKind kind) =>
       switch (kind) {
-        CatalogKind.events => l10n.searchEvents,
-        CatalogKind.venues => l10n.searchVenues,
-        CatalogKind.gear => l10n.searchGear,
-        CatalogKind.services => l10n.searchServices,
+        CatalogKind.events => l10n.foxerTabPackages,
+        CatalogKind.venues => l10n.foxerTabVenues,
+        CatalogKind.gear => l10n.foxerTabGear,
+        CatalogKind.services => l10n.foxerTabServices,
         CatalogKind.foxers => l10n.searchFoxers,
       };
 }
 
-class _OfferRow extends StatelessWidget {
-  const _OfferRow({
+/// The visitor's way in: one line for the role, and Match me.
+class _CtaStrip extends StatelessWidget {
+  const _CtaStrip({
+    required this.line,
+    required this.action,
+    required this.onAction,
+  });
+
+  final String line;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: fox.primarySoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: fox.primarySoftBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              line,
+              style: AppTypography.body(
+                size: 13,
+                color: fox.primaryText,
+                weight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: FoxButton(label: action, height: 44, onPressed: onAction),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One role tab: venue cards, service rows, gear cards or package cards.
+class _OfferList extends ConsumerWidget {
+  const _OfferList({
+    required this.kind,
+    required this.offers,
+    required this.onOpen,
+  });
+
+  final CatalogKind kind;
+  final List<CatalogItem> offers;
+  final ValueChanged<CatalogItem> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final money = ref.watch(moneyFormatterProvider);
+    String? price(CatalogItem o) =>
+        catalogPriceLabel(l10n, o, locale: locale, formatter: money);
+
+    if (kind == CatalogKind.gear) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          final width = (box.maxWidth - 12) / 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final o in offers)
+                SizedBox(
+                  width: width,
+                  child: _GearCard(
+                    offer: o,
+                    price: price(o),
+                    onTap: () => onOpen(o),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+    }
+    return Column(
+      children: [
+        for (final o in offers)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: switch (kind) {
+              CatalogKind.events =>
+                _PackageCard(offer: o, price: price(o), onTap: () => onOpen(o)),
+              CatalogKind.venues =>
+                _VenueCard(offer: o, price: price(o), onTap: () => onOpen(o)),
+              _ =>
+                _ServiceRow(offer: o, price: price(o), onTap: () => onOpen(o)),
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.onTap, required this.child, this.padding});
+
+  final VoidCallback onTap;
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Material(
+      color: fox.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: fox.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+      ),
+    );
+  }
+}
+
+/// A venue: 96 thumbnail, name, area, guests and rating, the price.
+class _VenueCard extends StatelessWidget {
+  const _VenueCard({
     required this.offer,
-    required this.kindLabel,
     required this.price,
     required this.onTap,
   });
 
   final CatalogItem offer;
-  final String kindLabel;
   final String? price;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.brMd,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.brMd,
-            border: Border.all(color: AppColors.border),
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final facts = [
+      if (offer.capacity != null) l10n.foxerUpToGuests(offer.capacity!),
+      if (offer.rating != null) '★ ${offer.rating!.toStringAsFixed(1)}',
+    ].join(' · ');
+    return _Card(
+      onTap: onTap,
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          PhotoBox(url: offer.imageUrl, width: 96, height: 96, radius: 12),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  offer.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle(color: fox.ink),
+                ),
+                if (offer.city != null)
+                  Text(
+                    offer.city!,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+                if (facts.isNotEmpty)
+                  Text(
+                    facts,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+                if (price != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    price!,
+                    style: AppTypography.body(
+                      size: 13,
+                      color: fox.ink,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              PhotoBox(url: offer.imageUrl, width: 64, height: 64),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+    );
+  }
+}
+
+/// A service: its name and price, as a row.
+class _ServiceRow extends StatelessWidget {
+  const _ServiceRow({
+    required this.offer,
+    required this.price,
+    required this.onTap,
+  });
+
+  final CatalogItem offer;
+  final String? price;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return _Card(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  offer.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle(color: fox.ink),
+                ),
+                if (offer.category != null)
+                  Text(
+                    categoryLabel(offer.category!),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+              ],
+            ),
+          ),
+          if (price != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              price!,
+              style: AppTypography.body(
+                size: 13,
+                color: fox.ink,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ],
+          Icon(Icons.chevron_right_rounded, color: fox.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gear, two to a row: image, name, price.
+class _GearCard extends StatelessWidget {
+  const _GearCard({
+    required this.offer,
+    required this.price,
+    required this.onTap,
+  });
+
+  final CatalogItem offer;
+  final String? price;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return _Card(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: PhotoBox(url: offer.imageUrl, radius: 0),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  offer.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle(color: fox.ink, size: 14),
+                ),
+                if (price != null)
+                  Text(
+                    price!,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A package: 16:9 image, title, where, the price and Book.
+class _PackageCard extends StatelessWidget {
+  const _PackageCard({
+    required this.offer,
+    required this.price,
+    required this.onTap,
+  });
+
+  final CatalogItem offer;
+  final String? price;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    return _Card(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: PhotoBox(url: offer.imageUrl, radius: 0),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  offer.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.cardTitle(color: fox.ink),
+                ),
+                if (offer.venueName != null)
+                  Text(
+                    offer.venueName!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+                const SizedBox(height: 8),
+                Row(
                   children: [
-                    Text(
-                      kindLabel.toUpperCase(),
-                      style: AppTypography.label(color: AppColors.accent),
+                    Expanded(
+                      child: Text(
+                        price ?? '',
+                        style: AppTypography.body(
+                          size: 13,
+                          color: fox.ink,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                    Text(
-                      offer.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(size: 15),
+                    FoxButton(
+                      label: l10n.foxerBook,
+                      height: 40,
+                      onPressed: onTap,
                     ),
-                    if (price != null)
-                      Text(price!, style: AppTypography.body(size: 13)),
                   ],
                 ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
+    );
+  }
+}
+
+/// Reviews: the rating over every review, then reviews of what they list.
+class _ReviewsTab extends StatelessWidget {
+  const _ReviewsTab({required this.profile, required this.reviewsOf});
+
+  final FoxerProfile profile;
+  final Widget Function(String listingId)? reviewsOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final rating = profile.rating;
+    // shortcut: reviews are per venue listing (no per-Foxer endpoint), so
+    // this reads the first three venues; switch to one call when the API
+    // has it.
+    final listings = [
+      for (final o in profile.offers)
+        if (!o.isSample && o.kind == CatalogKind.venues) o,
+    ].take(3);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: fox.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: fox.line),
+          ),
+          child: rating == null
+              ? Text(
+                  l10n.foxerReviewsNone,
+                  style: AppTypography.body(color: fox.muted),
+                )
+              : Row(
+                  children: [
+                    Text(
+                      rating.toStringAsFixed(1),
+                      style: AppTypography.bigNumber(color: fox.ink),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PawsRow(paws: rating),
+                          Text(
+                            l10n.foxerReviewsFrom(profile.reviewCount),
+                            style: AppTypography.body(
+                              size: 12,
+                              color: fox.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+        if (reviewsOf != null)
+          for (final o in listings) ...[
+            const SizedBox(height: 20),
+            Text(o.title, style: AppTypography.cardTitle(color: fox.ink)),
+            reviewsOf!(o.id),
+          ],
+      ],
     );
   }
 }

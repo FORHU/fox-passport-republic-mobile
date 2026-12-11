@@ -4005,6 +4005,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foxerOffers => 'What they offer';
 
   @override
+  String get foxerRoleProvider => 'Provider Foxer';
+
+  @override
+  String get foxerRoleCoordinator => 'Coordinator';
+
+  @override
+  String get foxerTabVenues => 'Venues';
+
+  @override
+  String get foxerTabServices => 'Services';
+
+  @override
+  String get foxerTabGear => 'Gear';
+
+  @override
+  String get foxerTabPackages => 'Packages';
+
+  @override
+  String get foxerTabReviews => 'Reviews';
+
+  @override
+  String foxerUpToGuests(int count) {
+    return 'Up to $count guests';
+  }
+
+  @override
+  String get foxerBook => 'Book';
+
+  @override
+  String foxerCtaVenues(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count venues you can book',
+      one: '1 venue you can book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foxerCtaPackages(String name) {
+    return '$name is booked through packages.';
+  }
+
+  @override
+  String foxerCtaEvent(String name) {
+    return 'Plan your night with $name';
+  }
+
+  @override
+  String foxerReviewsFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews from checked-in guests',
+      one: '1 review from checked-in guests',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foxerReviewsNone => 'No reviews yet';
+
+  @override
   String get foxerNoOffers =>
       'Nothing listed yet. Send a request and tell them what you need.';
 
