@@ -24,8 +24,10 @@ const double arrivedWithinMeters = 50;
 
 /// The route preview to a booking (HANDOFF `FlowDirections`): the map with the
 /// route, a From/To card, and a sheet with Drive and Walk times, the arrival
-/// time and Start. Start follows the person and shows the Arrived sheet
-/// (`FlowArrived`) once they are there. Turn-by-turn is a later milestone.
+/// time and Start. Start turns it into turn-by-turn (`FlowNavigating`): the
+/// map follows the person heading-up, with the next turn on top and the time
+/// left and End below, and shows the Arrived sheet (`FlowArrived`) once they
+/// are there. There is no voice guidance.
 class DirectionsPage extends ConsumerStatefulWidget {
   const DirectionsPage({required this.ticket, this.tileProvider, super.key});
 
@@ -50,6 +52,12 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
   var _loadingRoutes = false;
   StreamSubscription<LatLng>? _follow;
   var _arrived = false;
+
+  /// While navigating: the next manoeuvre, how far things are, and whether
+  /// the person is looking at the whole route instead of following.
+  var _next = 0;
+  NavProgress? _progress;
+  var _overview = false;
 
   LatLng get _venue => LatLng(widget.ticket.lat!, widget.ticket.lng!);
 
@@ -128,29 +136,100 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
     }
   }
 
+  void _rotateSafely(double degrees) {
+    try {
+      _map.rotate(degrees);
+    } on Object {
+      // The map is not laid out yet.
+    }
+  }
+
+  /// Close in on the person, turned so the next manoeuvre is straight up.
+  void _followCamera() {
+    final me = _me;
+    final route = _routes[_mode];
+    if (me == null || route == null) return;
+    final steps = _steps(route);
+    final target = steps[_next.clamp(0, steps.length - 1)].location;
+    final bearing = me == target ? 0.0 : const Distance().bearing(me, target);
+    try {
+      _map.moveAndRotate(me, 17, -bearing);
+    } on Object {
+      // The map is not laid out yet.
+    }
+  }
+
+  void _showOverview() {
+    setState(() => _overview = true);
+    _rotateSafely(0);
+    _fit();
+  }
+
+  void _recenterNav() {
+    setState(() => _overview = false);
+    _followCamera();
+  }
+
+  /// The route's manoeuvres, or leave-then-arrive when the provider gave
+  /// none.
+  List<RouteStep> _steps(TravelRoute route) => route.steps.isNotEmpty
+      ? route.steps
+      : [
+          RouteStep(
+            location: _me ?? _venue,
+            distanceMeters: route.distanceMeters,
+            type: 'depart',
+          ),
+          RouteStep(location: _venue, distanceMeters: 0, type: 'arrive'),
+        ];
+
   void _toggleFollow() {
     final follow = _follow;
     if (follow != null) {
       unawaited(follow.cancel());
-      setState(() => _follow = null);
+      setState(() {
+        _follow = null;
+        _progress = null;
+      });
+      _rotateSafely(0);
       _fit();
       return;
     }
+    final route = _routes[_mode];
     final stream = ref.read(followPositionProvider)();
     setState(() {
+      // Step 0 is leaving, so the first turn to make is step 1.
+      _next = route != null && _steps(route).length > 1 ? 1 : 0;
+      _overview = false;
       _follow = stream.listen(_onPosition, onError: (Object _) {});
     });
+    // Navigate from where they are now, before the first new fix.
+    final me = _me;
+    if (me != null) _onPosition(me);
   }
 
   void _onPosition(LatLng position) {
     if (!mounted) return;
-    setState(() => _me = position);
-    _moveSafely(position, 17);
+    final route = _routes[_mode];
+    final progress =
+        route == null ? null : navProgress(_steps(route), _next, position);
+    setState(() {
+      _me = position;
+      if (progress != null) {
+        _progress = progress;
+        _next = progress.next;
+      }
+    });
+    if (!_overview) _followCamera();
     if (!_arrived &&
         const Distance()(position, _venue) <= arrivedWithinMeters) {
       _arrived = true;
       unawaited(_follow?.cancel());
-      setState(() => _follow = null);
+      setState(() {
+        _follow = null;
+        _progress = null;
+      });
+      _rotateSafely(0);
       unawaited(_showArrived());
     }
   }
@@ -189,6 +268,9 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
     final route = _routes[_mode];
     final token = _configuredToken();
     final me = _me;
+    final progress = _progress;
+    final steps = route == null ? const <RouteStep>[] : _steps(route);
+    final navigating = _follow != null && progress != null && route != null;
     return Scaffold(
       backgroundColor: fox.mapLand,
       body: Stack(
@@ -236,7 +318,16 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
                       alignment: Alignment.topCenter,
                       child: _VenuePin(name: widget.ticket.eventName),
                     ),
-                    if (me != null)
+                    if (me != null && navigating)
+                      // Kept upright, so it points up the heading-up map.
+                      Marker(
+                        point: me,
+                        width: 48,
+                        height: 48,
+                        rotate: true,
+                        child: const _MeArrow(),
+                      )
+                    else if (me != null)
                       Marker(
                         point: me,
                         width: 22,
@@ -258,46 +349,77 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
               ],
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FoxIconButton(
-                    icon: Icons.arrow_back,
-                    tooltip:
-                        MaterialLocalizations.of(context).backButtonTooltip,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    variant: FoxIconButtonVariant.floating,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: _FromToCard(to: widget.ticket.eventName)),
-                ],
+          if (navigating)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: _InstructionCard(
+                  step: steps[progress.next],
+                  then: progress.next + 1 < steps.length
+                      ? steps[progress.next + 1]
+                      : null,
+                  toNextMeters: progress.toNextMeters,
+                  place: widget.ticket.eventName,
+                ),
+              ),
+            )
+          else
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FoxIconButton(
+                      icon: Icons.arrow_back,
+                      tooltip:
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      variant: FoxIconButtonVariant.floating,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: _FromToCard(to: widget.ticket.eventName)),
+                  ],
+                ),
               ),
             ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: _BottomPanel(
-              stage: _stage,
-              mode: _mode,
-              routes: _routes,
-              loading: _loadingRoutes,
-              following: _follow != null,
-              startsAt: widget.ticket.startAt,
-              onMode: (mode) {
-                setState(() => _mode = mode);
-                _fit();
-              },
-              onStart: _toggleFollow,
-              onRetry: _me == null ? _locate : _loadRoutes,
-              onOpenMaps: _openMaps,
-              onRecenter: _follow != null && me != null
-                  ? () => _moveSafely(me, 17)
-                  : _fit,
+          if (navigating)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: _NavPanel(
+                route: route,
+                progress: progress,
+                // The road they are on: the one the last manoeuvre turned
+                // onto.
+                street: steps[(progress.next - 1).clamp(0, steps.length - 1)]
+                    .street,
+                onOverview: _showOverview,
+                onRecenter: _recenterNav,
+                onEnd: _toggleFollow,
+              ),
+            )
+          else
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: _BottomPanel(
+                stage: _stage,
+                mode: _mode,
+                routes: _routes,
+                loading: _loadingRoutes,
+                following: _follow != null,
+                startsAt: widget.ticket.startAt,
+                onMode: (mode) {
+                  setState(() => _mode = mode);
+                  _fit();
+                },
+                onStart: _toggleFollow,
+                onRetry: _me == null ? _locate : _loadRoutes,
+                onOpenMaps: _openMaps,
+                onRecenter: _follow != null && me != null
+                    ? () => _moveSafely(me, 17)
+                    : _fit,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -653,6 +775,294 @@ class _ArrivedSheet extends StatelessWidget {
             expand: true,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What a step says: the provider's words, or Head to / Arrive at [place].
+String stepText(AppLocalizations l10n, RouteStep step, String place) {
+  if (step.instruction.isNotEmpty) return step.instruction;
+  return step.isArrival
+      ? l10n.directionsNavArrive(place)
+      : l10n.directionsNavHeadTo(place);
+}
+
+/// The arrow for a manoeuvre.
+IconData turnIcon(RouteStep step) {
+  if (step.isArrival) return Icons.flag_rounded;
+  if (step.type.startsWith('roundabout') || step.type == 'rotary') {
+    return Icons.roundabout_right;
+  }
+  return switch (step.modifier) {
+    'uturn' => Icons.u_turn_left,
+    'sharp right' => Icons.turn_sharp_right,
+    'right' => Icons.turn_right,
+    'slight right' => Icons.turn_slight_right,
+    'sharp left' => Icons.turn_sharp_left,
+    'left' => Icons.turn_left,
+    'slight left' => Icons.turn_slight_left,
+    _ => Icons.straight,
+  };
+}
+
+/// The next turn (HANDOFF `FlowNavigating`): its arrow in a 56 tile, how far
+/// it is and what to do, then a darker strip with the turn after it.
+class _InstructionCard extends StatelessWidget {
+  const _InstructionCard({
+    required this.step,
+    required this.then,
+    required this.toNextMeters,
+    required this.place,
+  });
+
+  final RouteStep step;
+  final RouteStep? then;
+  final double toNextMeters;
+  final String place;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final after = then;
+    final afterText = after == null ? null : stepText(l10n, after, place);
+    return Semantics(
+      liveRegion: true,
+      child: InkCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: fox.primaryStrong,
+                      borderRadius: AppRadius.brTile,
+                    ),
+                    child: Icon(turnIcon(step), size: 32, color: fox.onPrimary),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          formatTravelDistance(l10n, toNextMeters),
+                          style: AppTypography.bigNumber(color: fox.onMedia),
+                        ),
+                        Text(
+                          stepText(l10n, step, place),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.body(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            color: fox.onMedia,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (after != null && afterText != null)
+              Container(
+                width: double.infinity,
+                color: fox.mediaBg,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(turnIcon(after), size: 18, color: fox.inkCardMuted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.directionsNavThen(
+                          '${afterText[0].toLowerCase()}'
+                          '${afterText.substring(1)}',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(
+                          size: 13,
+                          color: fox.inkCardMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Under the map while navigating: the street chip and Re-center, then the
+/// time left, distance and arrival, Route overview and End.
+class _NavPanel extends StatelessWidget {
+  const _NavPanel({
+    required this.route,
+    required this.progress,
+    required this.street,
+    required this.onOverview,
+    required this.onRecenter,
+    required this.onEnd,
+  });
+
+  final TravelRoute route;
+  final NavProgress progress;
+  final String street;
+  final VoidCallback onOverview;
+  final VoidCallback onRecenter;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final time = DateFormat.jm(Localizations.localeOf(context).toString());
+    // The route's own pace, over what is left of it.
+    final share = route.distanceMeters <= 0
+        ? 1.0
+        : (progress.remainingMeters / route.distanceMeters).clamp(0.0, 1.0);
+    final left = route.duration * share;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: street.isEmpty
+                      ? const SizedBox.shrink()
+                      : Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: fox.surface,
+                            borderRadius: AppRadius.brPill,
+                            boxShadow: AppEffects.floatShadow,
+                          ),
+                          child: Text(
+                            street,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(
+                              size: 13,
+                              weight: FontWeight.w600,
+                              color: fox.ink,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FoxIconButton(
+                icon: Icons.my_location_rounded,
+                tooltip: l10n.directionsRecenter,
+                onPressed: onRecenter,
+                variant: FoxIconButtonVariant.floating,
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(
+            16,
+            14,
+            16,
+            14 + MediaQuery.paddingOf(context).bottom,
+          ),
+          decoration: BoxDecoration(
+            color: fox.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: AppEffects.sheetShadow,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatTravelTime(l10n, left),
+                      style: AppTypography.sectionTitle(
+                        color: fox.successText,
+                        size: 22,
+                      ),
+                    ),
+                    Text(
+                      l10n.directionsNavLeft(
+                        formatTravelDistance(l10n, progress.remainingMeters),
+                        time.format(DateTime.now().add(left)),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(size: 13, color: fox.muted),
+                    ),
+                  ],
+                ),
+              ),
+              FoxIconButton(
+                icon: Icons.alt_route_rounded,
+                tooltip: l10n.directionsNavOverview,
+                onPressed: onOverview,
+              ),
+              const SizedBox(width: 10),
+              FoxButton(
+                label: l10n.directionsEnd,
+                onPressed: onEnd,
+                variant: FoxButtonVariant.danger,
+                height: 44,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The person while navigating: an arrow in a soft `location` halo.
+class _MeArrow extends StatelessWidget {
+  const _MeArrow();
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fox.location.withValues(alpha: 0.18),
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: fox.location,
+            shape: BoxShape.circle,
+            border: Border.all(color: fox.surface, width: 3),
+            boxShadow: AppEffects.floatShadow,
+          ),
+          child: Icon(Icons.navigation_rounded, size: 16, color: fox.surface),
+        ),
       ),
     );
   }
