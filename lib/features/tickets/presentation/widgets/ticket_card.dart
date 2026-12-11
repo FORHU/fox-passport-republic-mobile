@@ -11,6 +11,8 @@ import 'package:flutter_template/features/tickets/presentation/widgets/replaceme
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
+import 'package:flutter_template/shared/event_chat/event_chat_repository.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
@@ -43,6 +45,13 @@ class TicketCard extends ConsumerWidget {
   /// A live booking that has not started keeps a guest list. Its page lets
   /// only the person who booked change it.
   bool get _hasGuestList => _canCancel;
+
+  /// A live booking that has not finished can have a group chat with its
+  /// guests; the section stays away when there is none.
+  bool get _hasChat =>
+      !ticket.isSample &&
+      (ticket.status == 'pending' || ticket.status == 'confirmed') &&
+      ticket.endAt.isAfter(DateTime.now());
 
   /// A live venue booking (not an event package) can ask for another date or
   /// head count. The API decides whether this particular booking allows it.
@@ -143,6 +152,8 @@ class TicketCard extends ConsumerWidget {
         _canRebook ||
         _canRequestChange ||
         _canCancel;
+    final chatId =
+        _hasChat ? ref.watch(eventChatProvider(ticket.id)).asData?.value : null;
 
     // The board numbers its sections 01 to 05; a section with nothing in it
     // for this booking is left out and the numbers close up.
@@ -255,6 +266,12 @@ class TicketCard extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+        if (chatId != null)
+          _Section(
+            number: next(),
+            title: l10n.eventChatTitle,
+            child: EventChatEntry(chatId: chatId),
           ),
         if (_canPerks)
           _Section(

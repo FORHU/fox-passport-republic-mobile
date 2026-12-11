@@ -6,6 +6,7 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/republic/data/reel_player.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/features/republic/presentation/pages/video_full_screen_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/videos_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/theme/app_theme.dart';
@@ -36,7 +37,10 @@ class _FakePlayer extends VideoPlayerController {
   Future<void> initialize() async {
     value = value.copyWith(
       isInitialized: true,
-      size: const Size(720, 1280),
+      // A clip with "wide" in its name is 16:9.
+      size: dataSource.contains('wide')
+          ? const Size(1280, 720)
+          : const Size(720, 1280),
       duration: const Duration(seconds: 30),
     );
   }
@@ -60,6 +64,10 @@ class _FakePlayer extends VideoPlayerController {
   Future<void> setVolume(double volume) async => this.volume = volume;
 
   @override
+  Future<void> setPlaybackSpeed(double speed) async =>
+      value = value.copyWith(playbackSpeed: speed);
+
+  @override
   // The real one tells the platform to let go of a texture there is not.
   // ignore: must_call_super
   Future<void> dispose() async => disposed = true;
@@ -71,8 +79,11 @@ Map<String, dynamic> _post(
   String? media,
   String content = '',
   int likes = 0,
+  Map<String, dynamic>? event,
 }) =>
     {
+      if (event != null) 'type': 'event_announcement',
+      if (event != null) 'event': event,
       'id': id,
       'author': {'id': 'u$id', 'name': name},
       'content': content,
@@ -98,6 +109,7 @@ void main() {
     String? nextCursor,
     String? initialPostId,
     VoidCallback? onPost,
+    VoidCallback? onBack,
   }) async {
     when(() => api.get(any(), query: any(named: 'query'))).thenAnswer(
       (_) async => {'data': posts, 'nextCursor': nextCursor},
@@ -119,7 +131,11 @@ void main() {
           theme: AppTheme.dark,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: VideosPage(initialPostId: initialPostId, onPost: onPost),
+          home: VideosPage(
+            initialPostId: initialPostId,
+            onPost: onPost,
+            onBack: onBack,
+          ),
         ),
       ),
     );
@@ -158,6 +174,82 @@ void main() {
       );
       expect(post.videoUrl, isNotNull);
       expect(post.posterUrl, isNull);
+    });
+  });
+
+  group('the Home player', () {
+    testWidgets('has back, For You, the menu, and Save in the rail', (
+      tester,
+    ) async {
+      await open(tester, feed, onBack: () {});
+
+      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(find.text('For You'), findsOneWidget);
+      expect(find.byTooltip('More'), findsOneWidget);
+      expect(find.byTooltip('Save'), findsOneWidget);
+      expect(find.text('Friends'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("a video for an event names it and offers I'm in", (
+      tester,
+    ) async {
+      await open(
+        tester,
+        [
+          _post(
+            '1',
+            'Ada',
+            media: 'https://cdn.test/a.mp4',
+            event: {
+              'id': 'e1',
+              'name': 'Bonfire night',
+              'startAt': '2099-01-01T10:00:00.000Z',
+            },
+          ),
+        ],
+        onBack: () {},
+      );
+
+      expect(find.text('Bonfire night'), findsOneWidget);
+      expect(find.text("I'm in"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("a plain video has no I'm in", (tester) async {
+      await open(tester, feed, onBack: () {});
+
+      expect(find.text("I'm in"), findsNothing);
+    });
+
+    testWidgets('a wide video shows whole and opens full screen', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        [_post('1', 'Ada', media: 'https://cdn.test/wide.mp4')],
+        onBack: () {},
+      );
+
+      expect(find.text('Full screen'), findsWidgets);
+      await tester.tap(find.text('Full screen').last);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VideoFullScreenPage), findsOneWidget);
+      expect(find.text('1x'), findsOneWidget);
+      await tester.tap(find.text('1x'));
+      await tester.pump();
+      expect(find.text('1.5x'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(VideoFullScreenPage), findsNothing);
+    });
+
+    testWidgets('an upright video has no Full screen button', (tester) async {
+      await open(tester, feed, onBack: () {});
+
+      expect(find.text('Full screen'), findsNothing);
     });
   });
 
