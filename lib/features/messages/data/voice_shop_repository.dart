@@ -1,0 +1,51 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/messages/domain/entities/voice_shop.dart';
+
+final voiceShopRepositoryProvider = Provider<VoiceShopRepository>(
+  (ref) => VoiceShopRepository(ref.watch(apiServiceProvider)),
+);
+
+/// What is on sale, what is left and what was bought, for one account.
+final FutureProvider<VoiceShop> voiceShopProvider =
+    FutureProvider.autoDispose<VoiceShop>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(voiceShopRepositoryProvider).load();
+});
+
+/// Voice packages bought with Tokens (api#659). Money is spent on the web only:
+/// the stores want their own billing for it (mobile#611).
+class VoiceShopRepository {
+  const VoiceShopRepository(this._api);
+
+  final ApiService _api;
+
+  Future<VoiceShop> load() async {
+    final answers = await Future.wait([
+      _api.get(ApiEndpoints.voiceShop),
+      _api.get(ApiEndpoints.voiceBalance),
+      _api.get(ApiEndpoints.voicePurchases),
+    ]);
+    return VoiceShop.fromJson(
+      shop: _data(answers[0]),
+      balance: _data(answers[1]),
+      purchases: _data(answers[2]),
+    );
+  }
+
+  /// [key] stays the same until this purchase goes through.
+  Future<void> buy(String packageId, String key) async {
+    await _api.postOnce(
+      ApiEndpoints.voicePackageBuy(packageId),
+      key,
+      {'method': 'tokens'},
+    );
+  }
+
+  static Object? _data(Object? body) {
+    if (body is! Map) throw const FormatException('Invalid voice response');
+    return body['data'];
+  }
+}

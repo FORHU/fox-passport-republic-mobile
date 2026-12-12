@@ -222,10 +222,14 @@ class RepublicRepository {
   }
 
   /// Publishes a post of your own that quotes [postId]; the caption may be
-  /// empty.
-  Future<void> repost(String postId, String caption) async {
-    await _api
+  /// empty. Returns the new post's id, so it can be undone, or null when the
+  /// server didn't say.
+  Future<String?> repost(String postId, String caption) async {
+    final body = await _api
         .post(ApiEndpoints.feedRepost(postId), {'caption': caption.trim()});
+    final data = body is Map ? body['data'] : null;
+    final id = data is Map ? data['id'] : null;
+    return id is String ? id : null;
   }
 
   /// Counts a share by link. The server counts each person once per post, so

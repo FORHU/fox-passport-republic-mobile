@@ -327,6 +327,8 @@ class CatalogRepository {
       roles: _strings(row['roleType']),
       verified: row['identityVerifiedAt'] != null,
       online: row['isOnline'] == true,
+      lat: _num(row['lat'])?.toDouble(),
+      lng: _num(row['lng'])?.toDouble(),
     );
   }
 

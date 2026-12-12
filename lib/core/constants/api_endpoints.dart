@@ -409,6 +409,12 @@ class ApiEndpoints {
   static String conversationDecline(String id) => '/conversations/$id/decline';
   static const String conversationsInbox = '/conversations/inbox';
   static String conversationVoice(String id) => '/conversations/$id/voice';
+  static String conversationVoicePayer(String id) =>
+      '/conversations/$id/voice-payer';
+  static const String voiceBalance = '/voice/balance';
+  static const String voiceShop = '/voice/shop';
+  static const String voicePurchases = '/voice/purchases';
+  static String voicePackageBuy(String id) => '/voice/packages/$id/buy';
   static const String socketTicket = '/auth/socket-ticket';
   static const String uploadFile = '/files/upload-direct';
 

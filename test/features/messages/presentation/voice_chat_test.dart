@@ -84,6 +84,7 @@ void main() {
     when(() => api.patch(any(), any())).thenAnswer((_) async => {});
     when(() => api.patch(any())).thenAnswer((_) async => {});
     when(() => api.post(any(), any())).thenAnswer((_) async => {});
+    when(() => api.postOnce(any(), any(), any())).thenAnswer((_) async => {});
   });
 
   Future<void> pump(
@@ -153,7 +154,11 @@ void main() {
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
     final sent = verify(
-      () => api.post(ApiEndpoints.conversationVoice('c1'), captureAny()),
+      () => api.postOnce(
+        ApiEndpoints.conversationVoice('c1'),
+        any(),
+        captureAny(),
+      ),
     ).captured.single as FormData;
     expect(sent.files.single.key, 'file');
     expect(sent.files.single.value.filename, 'voice.m4a');
@@ -210,7 +215,11 @@ void main() {
 
     expect(recorder.cancelled, 1);
     verifyNever(
-      () => api.post(ApiEndpoints.conversationVoice('c1'), any()),
+      () => api.postOnce(
+        ApiEndpoints.conversationVoice('c1'),
+        any(),
+        any(),
+      ),
     );
   });
 
@@ -223,7 +232,11 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(
-      () => api.post(ApiEndpoints.conversationVoice('c1'), any()),
+      () => api.postOnce(
+        ApiEndpoints.conversationVoice('c1'),
+        any(),
+        any(),
+      ),
     ).called(1);
   });
 

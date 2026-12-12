@@ -24,6 +24,7 @@ class Conversation {
     this.bookingId,
     this.voiceOnly = false,
     this.lastMessageIsVoice = false,
+    this.voice,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -80,6 +81,7 @@ class Conversation {
       bookingId: json['bookingId'] as String?,
       voiceOnly: json['voiceOnly'] == true,
       lastMessageIsVoice: lastMessage?['isVoice'] == true,
+      voice: VoiceState.fromJson(_asMap(json['voice'])),
     );
   }
 
@@ -118,6 +120,9 @@ class Conversation {
   final bool voiceOnly;
   final bool lastMessageIsVoice;
 
+  /// Who pays for the voice messages, while they are paid for (api#658).
+  final VoiceState? voice;
+
   /// People send recordings here instead of typing.
   bool get isVoiceOnly => voiceOnly || bookingId != null;
 
@@ -137,6 +142,48 @@ class Conversation {
     }
     return const LastMessageNone();
   }
+}
+
+/// Why nobody can send in a paid chat right now.
+enum VoiceBlock { empty, payerStopped, waitingForPayer }
+
+/// Who pays for a private chat between citizens, and whether you can send.
+class VoiceState {
+  const VoiceState({
+    required this.payerIsMe,
+    this.remaining,
+    this.stopped = false,
+    this.canSend = true,
+    this.canTakeOver = false,
+    this.block,
+  });
+
+  /// Null for a chat that isn't paid for.
+  static VoiceState? fromJson(Map<String, dynamic>? json) {
+    if (json == null || json['charged'] != true) return null;
+    return VoiceState(
+      payerIsMe: json['payerIsMe'] == true,
+      remaining: (json['remaining'] as num?)?.toInt(),
+      stopped: json['stopped'] == true,
+      canSend: json['canSend'] == true,
+      canTakeOver: json['canTakeOver'] == true,
+      block: switch (json['reason']) {
+        'VOICE_EMPTY' => VoiceBlock.empty,
+        'VOICE_PAYER_STOPPED' => VoiceBlock.payerStopped,
+        'VOICE_WAIT_FOR_PAYER' => VoiceBlock.waitingForPayer,
+        _ => null,
+      },
+    );
+  }
+
+  final bool payerIsMe;
+
+  /// Messages left, told to the person paying only.
+  final int? remaining;
+  final bool stopped;
+  final bool canSend;
+  final bool canTakeOver;
+  final VoiceBlock? block;
 }
 
 /// What a conversation's last message was, for the inbox line.

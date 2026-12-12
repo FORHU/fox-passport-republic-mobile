@@ -42,6 +42,8 @@ class CatalogItem extends Equatable {
     this.verified = false,
     this.online = false,
     this.isSample = false,
+    this.lat,
+    this.lng,
   });
 
   final String id;
@@ -84,6 +86,12 @@ class CatalogItem extends Equatable {
   /// Placeholder content shown while the API has nothing to list.
   final bool isSample;
 
+  /// Where it is, when the API says (event templates carry `lat` / `lng`).
+  final double? lat;
+  final double? lng;
+
+  bool get hasPoint => lat != null && lng != null;
+
   @override
   List<Object?> get props => [
         id,
@@ -105,6 +113,8 @@ class CatalogItem extends Equatable {
         verified,
         online,
         isSample,
+        lat,
+        lng,
       ];
 }
 

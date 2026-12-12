@@ -292,7 +292,15 @@
   "priceUnitYear": "year",
   "guestsCount": "{count, plural, =1{1 guest} other{{count} guests}}",
   "@guestsCount": {"placeholders": {"count": {"type": "int"}}},
-  "searchHint": "Search FoxPassport",
+  "searchHint": "What do you feel like?",
+  "searchRecent": "Recent",
+  "searchRecommended": "Recommended",
+  "searchSuggestRooftop": "Rooftop sunsets",
+  "searchSuggestPopular": "Popular near you",
+  "searchSuggestAcoustic": "Live acoustic sets",
+  "searchSuggestTonight": "Tonight",
+  "searchSuggestGardenVenues": "Garden venues for groups",
+  "searchSuggestGroups": "Room for 30 or more",
   "searchEvents": "Events",
   "searchVenues": "Venues",
   "searchFoxers": "Foxers",
@@ -411,6 +419,44 @@
   "ticketAddToWallet": "Add to wallet",
   "ticketDirections": "Directions",
   "ticketDirectionsAfterConfirm": "Directions appear once this booking is confirmed.",
+  "directionsTitle": "Directions",
+  "directionsFrom": "Your location",
+  "directionsDrive": "Drive",
+  "directionsWalk": "Walk",
+  "directionsArriveAt": "Arrive {time}",
+  "@directionsArriveAt": {"placeholders":{"time":{"type":"String"}}},
+  "directionsStartsAt": "Starts {time}",
+  "@directionsStartsAt": {"placeholders":{"time":{"type":"String"}}},
+  "directionsMinutes": "{minutes} min",
+  "@directionsMinutes": {"placeholders":{"minutes":{"type":"int"}}},
+  "directionsHoursMinutes": "{hours} h {minutes} min",
+  "@directionsHoursMinutes": {"placeholders":{"hours":{"type":"int"},"minutes":{"type":"int"}}},
+  "directionsKm": "{km} km",
+  "@directionsKm": {"placeholders":{"km":{"type":"String"}}},
+  "directionsMeters": "{meters} m",
+  "@directionsMeters": {"placeholders":{"meters":{"type":"int"}}},
+  "directionsStart": "Start",
+  "directionsEnd": "End",
+  "directionsFollowing": "Following your location",
+  "directionsRecenter": "Re-center",
+  "directionsLocating": "Finding where you are…",
+  "directionsNoLocation": "Turn on location to see the route from where you are.",
+  "directionsNoRoute": "No route was found from here.",
+  "directionsOpenMaps": "Open in maps app",
+  "directionsArrivedTitle": "You're here",
+  "directionsArrivedBody": "You've arrived at {event}.",
+  "@directionsArrivedBody": {"placeholders":{"event":{"type":"String"}}},
+  "directionsOpenPass": "Open pass",
+  "directionsDone": "Done",
+  "directionsNavHeadTo": "Head to {place}",
+  "@directionsNavHeadTo": {"placeholders":{"place":{"type":"String"}}},
+  "directionsNavArrive": "Arrive at {place}",
+  "@directionsNavArrive": {"placeholders":{"place":{"type":"String"}}},
+  "directionsNavThen": "Then {instruction}",
+  "@directionsNavThen": {"placeholders":{"instruction":{"type":"String"}}},
+  "directionsNavLeft": "{distance} · arrive {time}",
+  "@directionsNavLeft": {"placeholders":{"distance":{"type":"String"},"time":{"type":"String"}}},
+  "directionsNavOverview": "Route overview",
   "ticketStatusConfirmed": "Confirmed",
   "ticketStatusPending": "Pending",
   "ticketStatusCompleted": "Completed",
@@ -452,6 +498,19 @@
   "messageOwnerSample": "This is a sample venue, so there is no owner to message.",
   "messageDeletedConfirm": "Delete this message?",
   "messageTyping": "typing…",
+  "chatYesterday": "Yesterday",
+  "chatMuteHint": "Still shows in your inbox",
+  "chatPinHint": "Pinned chats stay on top",
+  "chatRequestNote": "{name} wants to message you. They won't know you've seen this until you accept.",
+  "@chatRequestNote": {"placeholders":{"name":{"type":"String"}}},
+  "chatViewProfile": "View profile",
+  "chatPhotosOf": "{count} of {max}",
+  "@chatPhotosOf": {"placeholders":{"count":{"type":"int"},"max":{"type":"int"}}},
+  "chatReactLike": "Like",
+  "chatReactLove": "Love",
+  "chatReactHaha": "Haha",
+  "chatReactCelebrate": "Celebrate",
+  "chatReactThanks": "Thanks",
   "messageUploadFailed": "We couldn't send the photo. Try again.",
   "messageNewChatTitle": "New message",
   "messageNewChatSearch": "Search Foxers",
@@ -465,6 +524,23 @@
   "areaOtherCity": "Another city",
   "areaOtherCityHint": "Type a city",
   "areaGo": "Show",
+  "areaSetOnMap": "Set it on the map",
+  "areaSetOnMapHint": "Drag the map until the pin sits on your spot",
+  "areaSavedPlaces": "Saved places",
+  "areaRecent": "Recent areas",
+  "areaShowingHere": "Showing events here now",
+  "areaShowEventsIn": "Show events in {area}",
+  "@areaShowEventsIn": {
+    "placeholders": {
+      "area": {"type": "String"}
+    }
+  },
+  "areaPinLabel": "Your spot",
+  "areaPinHint": "Move the map to set your spot",
+  "areaPinYourSpot": "Your spot",
+  "areaPinFinding": "Finding this spot…",
+  "areaPinUnknown": "We can't name this spot. Move the map a little.",
+  "areaPinConfirm": "Confirm this spot",
   "areaLocationDenied": "Location is off for this app. Turn it on in Settings to use it.",
   "areaLocationOff": "Turn on location services to use this.",
   "areaLocationFailed": "We couldn't find your location. Try again.",
@@ -1146,6 +1222,14 @@
   "eventWaitlistLeft": "You left the waitlist.",
   "eventWaitlistFailed": "That didn't work. Try again.",
   "eventNotPriced": "This event has no price yet, so it cannot be booked.",
+  "eventBookingOpensOn": "Booking opens for you on {when}.",
+  "@eventBookingOpensOn": {"placeholders": {"when": {"type": "String"}}},
+  "eventBookingOpensWithPriority": "Booking opens on {when}. Citizens with a verified ID can book from {priorityWhen}.",
+  "@eventBookingOpensWithPriority": {"placeholders": {"when": {"type": "String"}, "priorityWhen": {"type": "String"}}},
+  "eventBookingVerifiedNow": "Citizens with a verified ID can book now. Booking opens for everyone on {when}.",
+  "@eventBookingVerifiedNow": {"placeholders": {"when": {"type": "String"}}},
+  "eventBookingEarlyAccess": "Your ID is verified, so you can book now. Booking opens for everyone on {when}.",
+  "@eventBookingEarlyAccess": {"placeholders": {"when": {"type": "String"}}},
   "eventLoadFailed": "We couldn't load this event.",
   "eventRemoved": "{count, plural, =1{1 item left out} other{{count} items left out}}",
   "@eventRemoved": {"placeholders": {"count": {"type": "int"}}},
@@ -1230,6 +1314,45 @@
   "followRequestSent": "Follow request sent.",
   "followFailed": "Could not update your follow. Try again.",
   "foxerOffers": "What they offer",
+  "foxerRoleProvider": "Provider Foxer",
+  "foxerRoleCoordinator": "Coordinator",
+  "foxerTabVenues": "Venues",
+  "foxerTabServices": "Services",
+  "foxerTabGear": "Gear",
+  "foxerTabPackages": "Packages",
+  "foxerTabReviews": "Reviews",
+  "foxerUpToGuests": "Up to {count} guests",
+  "@foxerUpToGuests": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "foxerBook": "Book",
+  "foxerCtaVenues": "{count, plural, =1{1 venue you can book} other{{count} venues you can book}}",
+  "@foxerCtaVenues": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "foxerCtaPackages": "{name} is booked through packages.",
+  "@foxerCtaPackages": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "foxerCtaEvent": "Plan your night with {name}",
+  "@foxerCtaEvent": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "foxerReviewsFrom": "{count, plural, =1{1 review from checked-in guests} other{{count} reviews from checked-in guests}}",
+  "@foxerReviewsFrom": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "foxerReviewsNone": "No reviews yet",
   "foxerNoOffers": "Nothing listed yet. Send a request and tell them what you need.",
   "foxerSampleNote": "Sample Foxer",
   "foxerReviews": "{count, plural, =0{No reviews yet} =1{1 review} other{{count} reviews}}",
@@ -1481,6 +1604,29 @@
   "homePlanning": "What are you planning?",
   "homeGridAll": "All",
   "homeGridMap": "Map",
+  "homeMapCount": "{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}",
+  "@homeMapCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeMapPager": "{index} of {total}",
+  "@homeMapPager": {
+    "placeholders": {
+      "index": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeMapList": "List",
+  "homeMapLocate": "Show where I am",
+  "homeMapDetails": "Details",
+  "homeMapImIn": "I'm in",
+  "homeMapPlay": "Play the video about {title}",
+  "@homeMapPlay": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "homeGridEmpty": "No videos yet. Check back soon.",
   "homeGridEmptyIn": "No {occasion} videos yet.",
   "@homeGridEmptyIn": {"placeholders":{"occasion":{"type":"String"}}},
@@ -1787,6 +1933,8 @@
   "citizenTabStamps": "Stamps",
   "citizenTabBadges": "Badges",
   "citizenTabActivity": "Activity",
+  "citizenTabPosts": "Posts",
+  "citizenMore": "More",
   "citizenTabOfferings": "Offerings",
   "foxStampLabel": "Passport stamp: {details}",
   "@foxStampLabel": {
@@ -1837,6 +1985,35 @@
   "republicReactSad": "Sad",
   "republicReactAngry": "Angry",
   "republicReactions": "Reactions",
+  "republicHoldHint": "Slide, then let go",
+  "republicWhoAll": "All {count}",
+  "@republicWhoAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "republicSearchCount": "{count, plural, =1{1 post} other{{count} posts}}",
+  "@republicSearchCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "republicSearchTagged": "{count, plural, =1{1 post tagged {tag}} other{{count} posts tagged {tag}}}",
+  "@republicSearchTagged": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "tag": {"type": "String"}
+    }
+  },
+  "republicSearchRelated": "Related tags",
+  "republicSearchMeta": "{time} · {count, plural, =1{1 reaction} other{{count} reactions}}",
+  "@republicSearchMeta": {
+    "placeholders": {
+      "time": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "republicSearchClose": "Close search",
   "republicTabPartners": "Partners",
   "republicSearchHint": "Search the Republic",
   "republicSearchEmpty": "No posts match “{query}”.",
@@ -1863,6 +2040,7 @@
   "republicVoteFailed": "Your vote didn't go through.",
   "republicPinned": "Featured in Republic",
   "republicFromEarlier": "From earlier",
+  "republicVenueSpotlight": "Venue spotlight",
   "republicSortPosts": "Sort posts",
   "republicSortForYou": "For you",
   "republicSortRecent": "Recent",
@@ -1877,9 +2055,30 @@
   "republicPartnerBody": "Available for funding, package allocations and co-host production.",
   "republicContactPartner": "Contact partner",
   "republicSharedPost": "Shared a post",
+  "commentsCreator": "Creator",
+  "commentsAddHint": "Add a comment…",
+  "commentsMention": "Mention someone",
+  "commentsViewMore": "{count, plural, =1{View 1 more reply} other{View {count} more replies}}",
+  "@commentsViewMore": {"placeholders": {"count": {"type": "int"}}},
+  "commentsHideReplies": "Hide replies",
+  "commentsCopyText": "Copy text",
+  "commentsCopied": "Comment copied",
+  "shareTitle": "Share",
+  "shareSendInMessages": "Send in Messages",
+  "shareOnFoxPassport": "On FoxPassport",
+  "shareOutside": "Share outside FoxPassport",
+  "sharePlanLike": "Plan one like this",
+  "shareTextMessage": "Text message",
+  "shareEmail": "Email",
+  "shareNotInterested": "Not interested",
+  "shareSendTo": "{count, plural, =1{Send to 1} other{Send to {count}}}",
+  "@shareSendTo": {"placeholders": {"count": {"type": "int"}}},
+  "shareReposted": "Reposted to your profile · Your followers will see it in Following",
+  "shareUndo": "Undo",
+  "shareRepostUndone": "Repost removed",
   "republicTypeStory": "Story",
   "republicTypePoll": "Poll",
-  "republicTypeVenue": "Spotlight venue",
+  "republicTypeVenue": "Spotlight",
   "republicVisibility": "Who can see this",
   "republicVisibilityPublic": "Public",
   "republicVisibilityFollowers": "Followers",
@@ -1894,6 +2093,11 @@
   "republicAddPhotos": "Add photos",
   "republicPhotoCount": "{count} of {max} photos",
   "@republicPhotoCount": {"placeholders":{"count":{"type":"int"},"max":{"type":"int"}}},
+  "republicComposeNeedTwo": "Fill at least 2 options to post.",
+  "republicComposePhotos": "Photos {count} of {max}",
+  "@republicComposePhotos": {"placeholders":{"count":{"type":"int"},"max":{"type":"int"}}},
+  "republicComposeVideo": "Video",
+  "republicComposeTrayNote": "Videos up to 100 MB. Video posts also show up in Home.",
   "republicChooseVenue": "Choose a venue",
   "republicNoVenues": "You don't have a venue to spotlight yet.",
   "republicReply": "Reply",
@@ -1920,6 +2124,29 @@
   "passportTabStamps": "Stamps",
   "passportTabMatches": "Matches",
   "passportTabSaved": "Saved",
+  "passportShareProfile": "Share profile",
+  "passportMenu": "Passport menu",
+  "passportSavedPrivate": "Only you can see what you saved",
+  "passportMenuWallet": "Wallet",
+  "passportMenuRewards": "Rewards",
+  "passportMenuMatches": "Match requests",
+  "passportMenuBecomeFoxer": "Become a Foxer",
+  "passportMenuSettings": "Settings and privacy",
+  "passportMenuQr": "My QR code",
+  "passportMenuYours": "Yours only",
+  "passportMenuGrow": "Grow",
+  "passportMenuAccount": "Account",
+  "passportMenuHandle": "@{handle} · Citizen",
+  "@passportMenuHandle": {
+    "placeholders": {
+      "handle": {"type": "String"}
+    }
+  },
+  "passportMenuWalletSub": "Your Tokens and history",
+  "passportMenuRewardsSub": "Milestones, challenges and what Tokens buy",
+  "passportMenuPlacesSub": "Places you've added",
+  "passportMenuMatchesSub": "Also in Bookings",
+  "passportMenuBecomeFoxerSub": "Host, list a venue, gear or talent",
   "passportTabEarn": "Earn",
   "passportSavedEmpty": "No saved posts yet.",
   "passportSavedAction": "Browse Republic",
@@ -2632,6 +2859,50 @@
   "rewardsEmptyBody": "Attend an event or book one and your Tokens show up here. You can spend them on discounts.",
   "rewardsFindEvent": "Find an event",
   "rewardsTitle": "Rewards",
+  "rewardsNextReward": "Next reward",
+  "rewardsNextTo": "{more} to {track}",
+  "@rewardsNextTo": {
+    "placeholders": {
+      "more": {"type": "String"},
+      "track": {"type": "String"}
+    }
+  },
+  "rewardsLeaderboardSub": "See who leads this month",
+  "rewardsMilestonesSub": "{reached} of {total} reached",
+  "@rewardsMilestonesSub": {
+    "placeholders": {
+      "reached": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "rewardsChallengesSub": "{count} active",
+  "@rewardsChallengesSub": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "rewardsAchievementsSub": "{earned} earned · {locked} locked",
+  "@rewardsAchievementsSub": {
+    "placeholders": {
+      "earned": {"type": "int"},
+      "locked": {"type": "int"}
+    }
+  },
+  "rewardsActiveChallenges": "Active challenges",
+  "rewardsChallengeTokens": "+{tokens}",
+  "@rewardsChallengeTokens": {
+    "placeholders": {
+      "tokens": {"type": "int"}
+    }
+  },
+  "rewardsBalanceTokens": "{balance} Tokens",
+  "@rewardsBalanceTokens": {
+    "placeholders": {
+      "balance": {"type": "String"}
+    }
+  },
+  "rewardsOpenWalletShort": "Open wallet",
+  "rewardsSpendTitle": "Spend your Tokens",
   "rewardsFilterAll": "All",
   "rewardsFilterDiscounts": "Discounts",
   "rewardsFilterPerks": "Perks",
@@ -3080,6 +3351,7 @@
   "guestsCheckedIn": "Checked in",
   "guestsComing": "Coming",
   "guestsWaiting": "Waiting for an answer",
+  "guestsSaidYes": "Said yes, not signed up",
   "guestsSendAgain": "Send again",
   "guestsSendAgainLabel": "Send the invitation to {name} again",
   "@guestsSendAgainLabel": {"placeholders":{"name":{"type":"String"}}},
@@ -3343,5 +3615,34 @@
   "voiceSend": "Send",
   "voiceMicDenied": "Allow microphone access to record a voice message.",
   "voiceRecordFailed": "Couldn't record that. Try again.",
-  "voiceSendFailed": "Couldn't send your voice message. Try again."
+  "voiceSendFailed": "Couldn't send your voice message. Try again.",
+  "voiceLeft": "{count, plural, =1{1 voice message left} other{{count} voice messages left}}",
+  "@voiceLeft": {"placeholders": {"count": {"type": "int"}}},
+  "voiceStoppedByYou": "You stopped paying for this chat.",
+  "voiceWaitForPayer": "{name} is paying. You can reply after their first message.",
+  "@voiceWaitForPayer": {"placeholders": {"name": {"type": "String"}}},
+  "voicePayerStopped": "{name} stopped paying for this chat.",
+  "@voicePayerStopped": {"placeholders": {"name": {"type": "String"}}},
+  "voicePayerEmpty": "{name} has no messages left.",
+  "@voicePayerEmpty": {"placeholders": {"name": {"type": "String"}}},
+  "voicePayerPaying": "{name} is paying for this chat.",
+  "@voicePayerPaying": {"placeholders": {"name": {"type": "String"}}},
+  "voiceStopPaying": "Stop paying",
+  "voiceResumePaying": "Resume paying",
+  "voiceGetMore": "Get more",
+  "voiceGetMessages": "Get messages",
+  "voicePayInstead": "Pay instead",
+  "voiceActionFailed": "Something went wrong. Try again.",
+  "voiceShopTitle": "Voice messages",
+  "voiceShopBalance": "You have {messages} voice messages and {tokens} Tokens.",
+  "@voiceShopBalance": {"placeholders": {"messages": {"type": "int"}, "tokens": {"type": "int"}}},
+  "voiceShopPackage": "{count} messages",
+  "@voiceShopPackage": {"placeholders": {"count": {"type": "int"}}},
+  "voiceShopTokens": "{count} Tokens",
+  "@voiceShopTokens": {"placeholders": {"count": {"type": "int"}}},
+  "voiceShopNotOnSale": "This isn't on sale yet.",
+  "voiceShopLoadFailed": "Couldn't load the packages.",
+  "voiceShopBought": "{count} voice messages added.",
+  "@voiceShopBought": {"placeholders": {"count": {"type": "int"}}},
+  "voiceShopHistory": "Your purchases"
 }

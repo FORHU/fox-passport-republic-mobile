@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/routes/route_names.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
-/// "Saved", a row that opens your saved posts. For the citizen Passport, under
-/// the other rows.
+/// "Saved", the collection of your saved Republic posts.
 class SavedRow extends StatelessWidget {
   const SavedRow({super.key});
 
@@ -31,6 +28,8 @@ class MyPlacesRow extends StatelessWidget {
       );
 }
 
+/// A collection row on the locked Saved tab (`FlowSaved`): a 56 tile with
+/// the collection's icon, its name and a chevron.
 class _LinkRow extends StatelessWidget {
   const _LinkRow({
     required this.icon,
@@ -44,29 +43,39 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
+    final fox = context.fox;
+    return Material(
+      type: MaterialType.transparency,
       child: InkWell(
-        borderRadius: AppRadius.brMd,
+        borderRadius: BorderRadius.circular(12),
         onTap: () => context.push(route),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
-            borderRadius: AppRadius.brMd,
-            border: Border.all(color: AppColors.border),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: AppColors.textPrimary),
-              const SizedBox(width: 10),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: fox.sunken,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: fox.ink),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(title, style: AppTypography.display(size: 14)),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(
+                    size: 15,
+                    color: fox.ink,
+                    weight: FontWeight.w600,
+                  ),
+                ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-              ),
+              Icon(Icons.chevron_right_rounded, color: fox.muted),
             ],
           ),
         ),

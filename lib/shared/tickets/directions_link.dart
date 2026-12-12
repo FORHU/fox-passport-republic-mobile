@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Where "Directions" sends the person: their phone's own maps app, which
 /// does the turn-by-turn, traffic and voice. Pointed at the exact coordinates
@@ -51,4 +52,23 @@ Uri _searchUri(Ticket ticket) {
     'api': '1',
     'query': query,
   });
+}
+
+/// Opens directions to a booking in the phone's maps app. If it will not open
+/// the platform link, Google Maps in the browser is the fallback. False when
+/// neither opened.
+Future<bool> openExternalDirections(Ticket ticket) async {
+  for (final uri in [
+    directionsUri(ticket, platform: defaultTargetPlatform, isWeb: kIsWeb),
+    googleDirectionsUri(ticket),
+  ]) {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return true;
+      }
+    } on Object {
+      // Try the next link.
+    }
+  }
+  return false;
 }

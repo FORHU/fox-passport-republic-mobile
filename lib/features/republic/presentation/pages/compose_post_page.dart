@@ -13,8 +13,8 @@ import 'package:flutter_template/features/republic/domain/new_post.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -30,12 +30,6 @@ class ComposePostPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<ComposePostPage> createState() => _ComposePostPageState();
 }
-
-/// The words field has no outline, but rounded corners like the other fields.
-final _roundedBorder = OutlineInputBorder(
-  borderRadius: AppRadius.brMd,
-  borderSide: BorderSide.none,
-);
 
 class _ComposePostPageState extends ConsumerState<ComposePostPage> {
   static const _maxPhotos = 10;
@@ -69,6 +63,9 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
   ComposeDraftStore? _store;
   Timer? _draftTimer;
 
+  /// Shows the "Draft restored" banner until it is closed or posted.
+  bool _draftRestored = false;
+
   @override
   void initState() {
     super.initState();
@@ -91,9 +88,7 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
       _options[i].text = draft.options[i];
     }
     if (draft.poll) _type = ComposeType.poll;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showTopToast(context, context.l10n.republicDraftRestored);
-    });
+    _draftRestored = true;
   }
 
   ComposeDraft get _draft => ComposeDraft(
@@ -299,308 +294,499 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
         PostVisibility.onlyMe => l10n.republicVisibilityOnlyMe,
       };
 
+  /// The Post button's words: Post, then how far it has got, then Posted.
+  String _postLabel(AppLocalizations l10n) {
+    if (!_posting) return l10n.republicPost;
+    if (_posted) return l10n.republicPosted;
+    final progress = _postProgress;
+    return progress == null
+        ? l10n.republicPosting
+        : l10n.republicPostingPercent((progress * 100).round());
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final user = ref.watch(authControllerProvider).user;
     final types = [
       ComposeType.story,
       ComposeType.poll,
       if (user?.hasRole('venueFoxer') ?? false) ComposeType.venueSpotlight,
     ];
+    final typeIndex = types.indexOf(_type).clamp(0, types.length - 1);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.surface,
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: _posting ? null : () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded),
+        backgroundColor: fox.surface,
+        leading: Center(
+          child: FoxIconButton(
+            icon: Icons.close_rounded,
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            size: 40,
+            onPressed: _posting ? null : () => Navigator.pop(context),
+          ),
         ),
-        title: Text(l10n.republicCompose),
+        title: Text(
+          l10n.republicCompose,
+          style: AppTypography.sheetTitle(color: fox.ink),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Center(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                ),
+              child: FoxButton(
+                key: const Key('compose-post'),
+                label: _postLabel(l10n),
+                height: 36,
                 onPressed: _canPost ? _post : null,
-                child:
-                    Text(_posting ? l10n.republicPosting : l10n.republicPost),
               ),
             ),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      body: Column(
         children: [
-          if (_posting || _postFailed)
-            _PostingBar(
-              progress: _postProgress,
-              posted: _posted,
-              failed: _postFailed,
-            ),
-          Row(
-            children: [
-              AuthorAvatar(
-                author: PostAuthor(
-                  id: user?.id ?? '',
-                  name: user?.name ?? '',
-                  imageUrl: user?.imageUrl,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                if (_draftRestored && !_posting)
+                  _DraftBanner(
+                    onClose: () => setState(() => _draftRestored = false),
+                  ),
+                if (_posting || _postFailed)
+                  _PostingBar(
+                    progress: _postProgress,
+                    posted: _posted,
+                    failed: _postFailed,
+                  ),
+                if (types.length > 1) ...[
+                  SegmentedControl(
+                    labels: [for (final t in types) _typeLabel(l10n, t)],
+                    selected: typeIndex,
+                    onChanged: (i) {
+                      if (_posting) return;
+                      setState(() => _type = types[i]);
+                      _keepDraft();
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                Row(
                   children: [
-                    Text(
-                      user?.name ?? '',
-                      style: AppTypography.body(weight: FontWeight.w700),
+                    AuthorAvatar(
+                      author: PostAuthor(
+                        id: user?.id ?? '',
+                        name: user?.name ?? '',
+                        imageUrl: user?.imageUrl,
+                      ),
                     ),
-                    PopupMenuButton<PostVisibility>(
-                      tooltip: l10n.republicVisibility,
-                      initialValue: _visibility,
-                      onSelected: (v) => setState(() => _visibility = v),
-                      itemBuilder: (_) => [
-                        for (final v in PostVisibility.values)
-                          PopupMenuItem(
-                            value: v,
-                            child: Text(_visibilityLabel(l10n, v)),
-                          ),
-                      ],
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            switch (_visibility) {
-                              PostVisibility.public => Icons.public_rounded,
-                              PostVisibility.followers => Icons.group_outlined,
-                              PostVisibility.onlyMe => Icons.lock_outline,
-                            },
-                            size: 14,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(width: 4),
                           Text(
-                            _visibilityLabel(l10n, _visibility),
+                            user?.name ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTypography.body(
-                              size: 12,
-                              color: AppColors.textMuted,
+                              weight: FontWeight.w700,
+                              color: fox.ink,
                             ),
                           ),
-                          const Icon(
-                            Icons.arrow_drop_down_rounded,
-                            size: 18,
-                            color: AppColors.textMuted,
+                          const SizedBox(height: 4),
+                          _VisibilityChip(
+                            value: _visibility,
+                            label: _visibilityLabel,
+                            onChanged: _posting
+                                ? null
+                                : (v) => setState(() => _visibility = v),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
+                if (_type == ComposeType.venueSpotlight) ...[
+                  const SizedBox(height: 12),
+                  _VenuePicker(
+                    userId: user?.id,
+                    value: _venueId,
+                    onChanged: (id) => setState(() => _venueId = id),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _text,
+                  enabled: !_posting,
+                  maxLines: null,
+                  minLines: 5,
+                  maxLength: 5000,
+                  onChanged: _onChanged,
+                  style: AppTypography.body(size: 16, color: fox.ink),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    filled: false,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: _type == ComposeType.poll
+                        ? l10n.republicPollHint
+                        : l10n.republicComposeHint,
+                  ),
+                ),
+                if (_mention != null && _candidates.isNotEmpty)
+                  Material(
+                    color: fox.surface,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.brTile,
+                      side: BorderSide(color: fox.line),
+                    ),
+                    child: Column(
+                      children: [
+                        for (final c in _candidates.take(5))
+                          ListTile(
+                            dense: true,
+                            leading: AuthorAvatar(
+                              author: PostAuthor(
+                                id: c.id,
+                                name: c.name,
+                                imageUrl: c.imageUrl,
+                              ),
+                              size: 28,
+                            ),
+                            title: Text(c.name),
+                            subtitle: c.username == null
+                                ? null
+                                : Text('@${c.username}'),
+                            onTap: () => _insertMention(c),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (_type == ComposeType.poll) ...[
+                  for (var i = 0; i < _options.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _options[i],
+                              enabled: !_posting,
+                              maxLength: 120,
+                              buildCounter: (
+                                _, {
+                                required currentLength,
+                                required isFocused,
+                                maxLength,
+                              }) =>
+                                  null,
+                              onChanged: (_) {
+                                setState(() {});
+                                _keepDraft();
+                              },
+                              decoration: InputDecoration(
+                                hintText: l10n.republicPollOption(i + 1),
+                                prefixIcon: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: AppTypography.body(
+                                      weight: FontWeight.w700,
+                                      color: fox.muted,
+                                    ),
+                                  ),
+                                ),
+                                prefixIconConstraints:
+                                    const BoxConstraints(minWidth: 36),
+                              ),
+                            ),
+                          ),
+                          if (_options.length > 2)
+                            IconButton(
+                              tooltip: MaterialLocalizations.of(context)
+                                  .deleteButtonTooltip,
+                              onPressed: () => setState(() {
+                                _options.removeAt(i).dispose();
+                              }),
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: fox.muted,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (_options.length < 10)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: fox.primaryText,
+                        ),
+                        onPressed: () => setState(
+                          () => _options.add(TextEditingController()),
+                        ),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(l10n.republicAddOption),
+                      ),
+                    ),
+                  if (_pollOptions.length < 2)
+                    Text(
+                      l10n.republicComposeNeedTwo,
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                ],
+                if (_photos.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 88,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _photos.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, i) => Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.xs),
+                            child: Image.memory(
+                              _photos[i].bytes,
+                              width: 88,
+                              height: 88,
+                              fit: BoxFit.cover,
+                              cacheWidth: 264,
+                            ),
+                          ),
+                          if (!_posting)
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setState(() => _photos.removeAt(i)),
+                                child: CircleAvatar(
+                                  radius: 11,
+                                  backgroundColor: fox.scrim,
+                                  foregroundColor: fox.onMedia,
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 14,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          _ComposeTray(
+            video: _video,
+            videoProgress: _videoProgress,
+            onRemoveVideo:
+                _posting ? null : () => setState(() => _video = null),
+            photoCount: _photos.length,
+            maxPhotos: _maxPhotos,
+            onPhotos:
+                _posting || _photos.length >= _maxPhotos ? null : _addPhotos,
+            onVideo: _posting || _video != null ? null : _addVideo,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Draft restored", in the success colours, with a close button.
+class _DraftBanner extends StatelessWidget {
+  const _DraftBanner({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final colors = fox.statusLive;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: AppRadius.brTile,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_rounded, size: 18, color: colors.foreground),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              context.l10n.republicDraftRestored,
+              style: AppTypography.body(
+                size: 13,
+                weight: FontWeight.w600,
+                color: colors.foreground,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: onClose,
+            icon: Icon(Icons.close_rounded, size: 16, color: colors.foreground),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Who can see the post, as a "🌐 Public ▾" chip with a menu.
+class _VisibilityChip extends StatelessWidget {
+  const _VisibilityChip({
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final PostVisibility value;
+  final String Function(AppLocalizations, PostVisibility) label;
+  final ValueChanged<PostVisibility>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    return PopupMenuButton<PostVisibility>(
+      tooltip: l10n.republicVisibility,
+      enabled: onChanged != null,
+      initialValue: value,
+      onSelected: onChanged,
+      itemBuilder: (_) => [
+        for (final v in PostVisibility.values)
+          PopupMenuItem(value: v, child: Text(label(l10n, v))),
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+        decoration: BoxDecoration(
+          color: fox.chip,
+          borderRadius: AppRadius.brPill,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              switch (value) {
+                PostVisibility.public => Icons.public_rounded,
+                PostVisibility.followers => Icons.group_outlined,
+                PostVisibility.onlyMe => Icons.lock_outline,
+              },
+              size: 14,
+              color: fox.ink,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label(l10n, value),
+              style: AppTypography.body(
+                size: 12,
+                weight: FontWeight.w600,
+                color: fox.ink,
+              ),
+            ),
+            Icon(Icons.arrow_drop_down_rounded, size: 18, color: fox.ink),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The tray under the form: the video being added, the Photos and Video
+/// buttons, and what a video may be.
+class _ComposeTray extends StatelessWidget {
+  const _ComposeTray({
+    required this.video,
+    required this.videoProgress,
+    required this.onRemoveVideo,
+    required this.photoCount,
+    required this.maxPhotos,
+    required this.onPhotos,
+    required this.onVideo,
+  });
+
+  final PickedMedia? video;
+  final double? videoProgress;
+  final VoidCallback? onRemoveVideo;
+  final int photoCount;
+  final int maxPhotos;
+  final VoidCallback? onPhotos;
+  final VoidCallback? onVideo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final v = video;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fox.surface,
+        border: Border(top: BorderSide(color: fox.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (v != null) ...[
+                _VideoTile(
+                  video: v,
+                  progress: videoProgress,
+                  onRemove: onRemoveVideo,
+                ),
+                const SizedBox(height: 10),
+              ],
+              Row(
+                children: [
+                  Flexible(
+                    child: FoxButton(
+                      label: l10n.republicComposePhotos(photoCount, maxPhotos),
+                      icon: Icons.photo_library_outlined,
+                      variant: FoxButtonVariant.secondary,
+                      height: 40,
+                      onPressed: onPhotos,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FoxButton(
+                      label: l10n.republicComposeVideo,
+                      icon: Icons.videocam_outlined,
+                      variant: FoxButtonVariant.secondary,
+                      height: 40,
+                      onPressed: onVideo,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.republicComposeTrayNote,
+                style: AppTypography.body(size: 12, color: fox.muted),
               ),
             ],
           ),
-          if (types.length > 1) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final t in types)
-                  ChoiceChip(
-                    label: Text(_typeLabel(l10n, t)),
-                    selected: _type == t,
-                    onSelected: _posting
-                        ? null
-                        : (_) {
-                            setState(() => _type = t);
-                            _keepDraft();
-                          },
-                  ),
-              ],
-            ),
-          ],
-          if (_type == ComposeType.venueSpotlight) ...[
-            const SizedBox(height: 12),
-            _VenuePicker(
-              userId: user?.id,
-              value: _venueId,
-              onChanged: (id) => setState(() => _venueId = id),
-            ),
-          ],
-          const SizedBox(height: 8),
-          TextField(
-            controller: _text,
-            enabled: !_posting,
-            maxLines: null,
-            minLines: 5,
-            maxLength: 5000,
-            onChanged: _onChanged,
-            decoration: InputDecoration(
-              border: _roundedBorder,
-              enabledBorder: _roundedBorder,
-              focusedBorder: _roundedBorder,
-              hintText: _type == ComposeType.poll
-                  ? l10n.republicPollHint
-                  : l10n.republicComposeHint,
-            ),
-          ),
-          if (_mention != null && _candidates.isNotEmpty)
-            Material(
-              color: AppColors.surface,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  for (final c in _candidates.take(5))
-                    ListTile(
-                      dense: true,
-                      leading: AuthorAvatar(
-                        author: PostAuthor(
-                          id: c.id,
-                          name: c.name,
-                          imageUrl: c.imageUrl,
-                        ),
-                        size: 28,
-                      ),
-                      title: Text(c.name),
-                      subtitle:
-                          c.username == null ? null : Text('@${c.username}'),
-                      onTap: () => _insertMention(c),
-                    ),
-                ],
-              ),
-            ),
-          if (_type == ComposeType.poll) ...[
-            for (var i = 0; i < _options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _options[i],
-                        enabled: !_posting,
-                        maxLength: 120,
-                        buildCounter: (
-                          _, {
-                          required currentLength,
-                          required isFocused,
-                          maxLength,
-                        }) =>
-                            null,
-                        onChanged: (_) {
-                          setState(() {});
-                          _keepDraft();
-                        },
-                        decoration: InputDecoration(
-                          hintText: l10n.republicPollOption(i + 1),
-                        ),
-                      ),
-                    ),
-                    if (_options.length > 2)
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(context)
-                            .deleteButtonTooltip,
-                        onPressed: () => setState(() {
-                          _options.removeAt(i).dispose();
-                        }),
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                      ),
-                  ],
-                ),
-              ),
-            if (_options.length < 10)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => setState(
-                    () => _options.add(TextEditingController()),
-                  ),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.republicAddOption),
-                ),
-              ),
-          ],
-          if (_photos.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 88,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _photos.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, i) => Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.memory(
-                        _photos[i].bytes,
-                        width: 88,
-                        height: 88,
-                        fit: BoxFit.cover,
-                        cacheWidth: 264,
-                      ),
-                    ),
-                    if (!_posting)
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: GestureDetector(
-                          onTap: () => setState(() => _photos.removeAt(i)),
-                          child: CircleAvatar(
-                            radius: 11,
-                            backgroundColor: context.fox.scrim,
-                            foregroundColor: context.fox.onMedia,
-                            child: const Icon(Icons.close_rounded, size: 14),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          if (_video != null) ...[
-            const SizedBox(height: 8),
-            _VideoTile(
-              video: _video!,
-              progress: _videoProgress,
-              onRemove: _posting ? null : () => setState(() => _video = null),
-            ),
-          ],
-          const SizedBox(height: 12),
-          const Divider(color: AppColors.border),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _posting || _video != null ? null : _addVideo,
-              icon: const Icon(Icons.videocam_outlined),
-              label: Text(l10n.republicAddVideo),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed:
-                  _posting || _photos.length >= _maxPhotos ? null : _addPhotos,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(
-                _photos.isEmpty
-                    ? l10n.republicAddPhotos
-                    : l10n.republicPhotoCount(_photos.length, _maxPhotos),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -622,21 +808,22 @@ class _VideoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final mb = video.bytes.length / (1024 * 1024);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        color: fox.ground,
+        borderRadius: AppRadius.brTile,
+        border: Border.all(color: fox.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.play_circle_outline_rounded, size: 32),
-              const SizedBox(width: 12),
+              Icon(Icons.movie_outlined, size: 24, color: fox.primaryText),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -645,7 +832,10 @@ class _VideoTile extends StatelessWidget {
                       video.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(weight: FontWeight.w600),
+                      style: AppTypography.body(
+                        weight: FontWeight.w600,
+                        color: fox.ink,
+                      ),
                     ),
                     Text(
                       progress == null
@@ -653,10 +843,7 @@ class _VideoTile extends StatelessWidget {
                           : l10n.republicVideoUploading(
                               (progress! * 100).round(),
                             ),
-                      style: AppTypography.body(
-                        size: 12,
-                        color: AppColors.textMuted,
-                      ),
+                      style: AppTypography.body(size: 12, color: fox.muted),
                     ),
                   ],
                 ),
@@ -665,16 +852,23 @@ class _VideoTile extends StatelessWidget {
                 IconButton(
                   tooltip: l10n.republicRemoveVideo,
                   onPressed: onRemove,
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(Icons.close_rounded, color: fox.muted),
                 ),
             ],
           ),
           if (progress != null) ...[
-            const SizedBox(height: 10),
-            LinearProgressIndicator(
-              value: progress,
-              color: AppColors.accent,
-              backgroundColor: AppColors.border,
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ClipRRect(
+                borderRadius: AppRadius.brPill,
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 4,
+                  color: fox.primary,
+                  backgroundColor: fox.line,
+                ),
+              ),
             ),
           ],
         ],
@@ -683,9 +877,9 @@ class _VideoTile extends StatelessWidget {
   }
 }
 
-/// "Posting" with a bar that fills as the post's files upload, full and
-/// "Posted" once it is up, or that it failed (mobile#497). As wide as the
-/// form, on any screen.
+/// While posting, a thin bar that fills as the post's files upload (its
+/// words are on the Post button); if it failed, that it failed
+/// (mobile#497). As wide as the form, on any screen.
 class _PostingBar extends StatelessWidget {
   const _PostingBar({
     required this.progress,
@@ -701,6 +895,7 @@ class _PostingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final percent = progress == null ? null : (progress! * 100).round();
     final String label;
     if (failed) {
@@ -712,62 +907,53 @@ class _PostingBar extends StatelessWidget {
     } else {
       label = l10n.republicPosting;
     }
-    return Semantics(
-      liveRegion: true,
-      label: label,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: AppRadius.brMd,
-          border: Border.all(
-            color: failed ? AppColors.error : AppColors.border,
+    if (failed) {
+      return Semantics(
+        liveRegion: true,
+        label: label,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: fox.surface,
+            borderRadius: AppRadius.brTile,
+            border: Border.all(color: fox.danger),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  failed
-                      ? Icons.error_outline_rounded
-                      : posted
-                          ? Icons.check_circle_rounded
-                          : Icons.cloud_upload_outlined,
-                  size: 18,
-                  color: failed ? AppColors.error : AppColors.accent,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Text(
-                      label,
-                      style: AppTypography.body(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        color: failed ? AppColors.error : AppColors.textPrimary,
-                      ),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline_rounded, size: 18, color: fox.danger),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Text(
+                    label,
+                    style: AppTypography.body(
+                      size: 13,
+                      weight: FontWeight.w600,
+                      color: fox.danger,
                     ),
                   ),
                 ),
-              ],
-            ),
-            if (!failed) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: AppRadius.brPill,
-                child: LinearProgressIndicator(
-                  key: const Key('posting-progress'),
-                  value: progress,
-                  minHeight: 6,
-                  color: AppColors.accent,
-                  backgroundColor: AppColors.border,
-                ),
               ),
             ],
-          ],
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      liveRegion: true,
+      label: label,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: ClipRRect(
+          borderRadius: AppRadius.brPill,
+          child: LinearProgressIndicator(
+            key: const Key('posting-progress'),
+            value: progress,
+            minHeight: 4,
+            color: posted ? fox.success : fox.primary,
+            backgroundColor: fox.line,
+          ),
         ),
       ),
     );
@@ -798,7 +984,7 @@ class _VenuePicker extends ConsumerWidget {
       data: (list) => list.isEmpty
           ? Text(
               l10n.republicNoVenues,
-              style: AppTypography.body(color: AppColors.textMuted),
+              style: AppTypography.body(color: context.fox.muted),
             )
           : DropdownButtonFormField<String>(
               initialValue: value,

@@ -56,7 +56,8 @@ void main() {
     },
   );
 
-  testWidgets('the composer words field has rounded corners', (tester) async {
+  // The words are the page, with no box round them (HANDOFF Phase 5).
+  testWidgets('the composer words field has no outline', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authControllerProvider.overrideWith(_Session.new)],
@@ -70,13 +71,11 @@ void main() {
     );
     await tester.pump();
 
-    final border = tester
-        .widget<TextField>(find.byType(TextField).first)
-        .decoration!
-        .border! as OutlineInputBorder;
+    final decoration =
+        tester.widget<TextField>(find.byType(TextField).first).decoration!;
 
-    expect(border.borderRadius.topLeft.x, greaterThan(0));
-    expect(border.borderSide, BorderSide.none);
+    expect(decoration.border, InputBorder.none);
+    expect(decoration.focusedBorder, InputBorder.none);
   });
 
   group('an empty Saved list', () {

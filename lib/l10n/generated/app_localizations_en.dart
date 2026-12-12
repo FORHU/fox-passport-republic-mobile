@@ -860,7 +860,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchHint => 'Search FoxPassport';
+  String get searchHint => 'What do you feel like?';
+
+  @override
+  String get searchRecent => 'Recent';
+
+  @override
+  String get searchRecommended => 'Recommended';
+
+  @override
+  String get searchSuggestRooftop => 'Rooftop sunsets';
+
+  @override
+  String get searchSuggestPopular => 'Popular near you';
+
+  @override
+  String get searchSuggestAcoustic => 'Live acoustic sets';
+
+  @override
+  String get searchSuggestTonight => 'Tonight';
+
+  @override
+  String get searchSuggestGardenVenues => 'Garden venues for groups';
+
+  @override
+  String get searchSuggestGroups => 'Room for 30 or more';
 
   @override
   String get searchEvents => 'Events';
@@ -1236,6 +1260,110 @@ class AppLocalizationsEn extends AppLocalizations {
       'Directions appear once this booking is confirmed.';
 
   @override
+  String get directionsTitle => 'Directions';
+
+  @override
+  String get directionsFrom => 'Your location';
+
+  @override
+  String get directionsDrive => 'Drive';
+
+  @override
+  String get directionsWalk => 'Walk';
+
+  @override
+  String directionsArriveAt(String time) {
+    return 'Arrive $time';
+  }
+
+  @override
+  String directionsStartsAt(String time) {
+    return 'Starts $time';
+  }
+
+  @override
+  String directionsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String directionsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String directionsKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String directionsMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String get directionsStart => 'Start';
+
+  @override
+  String get directionsEnd => 'End';
+
+  @override
+  String get directionsFollowing => 'Following your location';
+
+  @override
+  String get directionsRecenter => 'Re-center';
+
+  @override
+  String get directionsLocating => 'Finding where you are…';
+
+  @override
+  String get directionsNoLocation =>
+      'Turn on location to see the route from where you are.';
+
+  @override
+  String get directionsNoRoute => 'No route was found from here.';
+
+  @override
+  String get directionsOpenMaps => 'Open in maps app';
+
+  @override
+  String get directionsArrivedTitle => 'You\'re here';
+
+  @override
+  String directionsArrivedBody(String event) {
+    return 'You\'ve arrived at $event.';
+  }
+
+  @override
+  String get directionsOpenPass => 'Open pass';
+
+  @override
+  String get directionsDone => 'Done';
+
+  @override
+  String directionsNavHeadTo(String place) {
+    return 'Head to $place';
+  }
+
+  @override
+  String directionsNavArrive(String place) {
+    return 'Arrive at $place';
+  }
+
+  @override
+  String directionsNavThen(String instruction) {
+    return 'Then $instruction';
+  }
+
+  @override
+  String directionsNavLeft(String distance, String time) {
+    return '$distance · arrive $time';
+  }
+
+  @override
+  String get directionsNavOverview => 'Route overview';
+
+  @override
   String get ticketStatusConfirmed => 'Confirmed';
 
   @override
@@ -1358,6 +1486,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageTyping => 'typing…';
 
   @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatMuteHint => 'Still shows in your inbox';
+
+  @override
+  String get chatPinHint => 'Pinned chats stay on top';
+
+  @override
+  String chatRequestNote(String name) {
+    return '$name wants to message you. They won\'t know you\'ve seen this until you accept.';
+  }
+
+  @override
+  String get chatViewProfile => 'View profile';
+
+  @override
+  String chatPhotosOf(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get chatReactLike => 'Like';
+
+  @override
+  String get chatReactLove => 'Love';
+
+  @override
+  String get chatReactHaha => 'Haha';
+
+  @override
+  String get chatReactCelebrate => 'Celebrate';
+
+  @override
+  String get chatReactThanks => 'Thanks';
+
+  @override
   String get messageUploadFailed => 'We couldn\'t send the photo. Try again.';
 
   @override
@@ -1394,6 +1559,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get areaGo => 'Show';
+
+  @override
+  String get areaSetOnMap => 'Set it on the map';
+
+  @override
+  String get areaSetOnMapHint => 'Drag the map until the pin sits on your spot';
+
+  @override
+  String get areaSavedPlaces => 'Saved places';
+
+  @override
+  String get areaRecent => 'Recent areas';
+
+  @override
+  String get areaShowingHere => 'Showing events here now';
+
+  @override
+  String areaShowEventsIn(String area) {
+    return 'Show events in $area';
+  }
+
+  @override
+  String get areaPinLabel => 'Your spot';
+
+  @override
+  String get areaPinHint => 'Move the map to set your spot';
+
+  @override
+  String get areaPinYourSpot => 'Your spot';
+
+  @override
+  String get areaPinFinding => 'Finding this spot…';
+
+  @override
+  String get areaPinUnknown =>
+      'We can\'t name this spot. Move the map a little.';
+
+  @override
+  String get areaPinConfirm => 'Confirm this spot';
 
   @override
   String get areaLocationDenied =>
@@ -3516,6 +3720,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'This event has no price yet, so it cannot be booked.';
 
   @override
+  String eventBookingOpensOn(String when) {
+    return 'Booking opens for you on $when.';
+  }
+
+  @override
+  String eventBookingOpensWithPriority(String when, String priorityWhen) {
+    return 'Booking opens on $when. Citizens with a verified ID can book from $priorityWhen.';
+  }
+
+  @override
+  String eventBookingVerifiedNow(String when) {
+    return 'Citizens with a verified ID can book now. Booking opens for everyone on $when.';
+  }
+
+  @override
+  String eventBookingEarlyAccess(String when) {
+    return 'Your ID is verified, so you can book now. Booking opens for everyone on $when.';
+  }
+
+  @override
   String get eventLoadFailed => 'We couldn\'t load this event.';
 
   @override
@@ -3779,6 +4003,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get foxerOffers => 'What they offer';
+
+  @override
+  String get foxerRoleProvider => 'Provider Foxer';
+
+  @override
+  String get foxerRoleCoordinator => 'Coordinator';
+
+  @override
+  String get foxerTabVenues => 'Venues';
+
+  @override
+  String get foxerTabServices => 'Services';
+
+  @override
+  String get foxerTabGear => 'Gear';
+
+  @override
+  String get foxerTabPackages => 'Packages';
+
+  @override
+  String get foxerTabReviews => 'Reviews';
+
+  @override
+  String foxerUpToGuests(int count) {
+    return 'Up to $count guests';
+  }
+
+  @override
+  String get foxerBook => 'Book';
+
+  @override
+  String foxerCtaVenues(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count venues you can book',
+      one: '1 venue you can book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foxerCtaPackages(String name) {
+    return '$name is booked through packages.';
+  }
+
+  @override
+  String foxerCtaEvent(String name) {
+    return 'Plan your night with $name';
+  }
+
+  @override
+  String foxerReviewsFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews from checked-in guests',
+      one: '1 review from checked-in guests',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foxerReviewsNone => 'No reviews yet';
 
   @override
   String get foxerNoOffers =>
@@ -4541,6 +4829,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeGridMap => 'Map';
+
+  @override
+  String homeMapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events near you',
+      one: '1 event near you',
+      zero: 'No events here yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapPager(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get homeMapList => 'List';
+
+  @override
+  String get homeMapLocate => 'Show where I am';
+
+  @override
+  String get homeMapDetails => 'Details';
+
+  @override
+  String get homeMapImIn => 'I\'m in';
+
+  @override
+  String homeMapPlay(String title) {
+    return 'Play the video about $title';
+  }
 
   @override
   String get homeGridEmpty => 'No videos yet. Check back soon.';
@@ -5430,6 +5752,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get citizenTabActivity => 'Activity';
 
   @override
+  String get citizenTabPosts => 'Posts';
+
+  @override
+  String get citizenMore => 'More';
+
+  @override
   String get citizenTabOfferings => 'Offerings';
 
   @override
@@ -5566,6 +5894,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicReactions => 'Reactions';
 
   @override
+  String get republicHoldHint => 'Slide, then let go';
+
+  @override
+  String republicWhoAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String republicSearchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts',
+      one: '1 post',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicSearchTagged(int count, String tag) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts tagged $tag',
+      one: '1 post tagged $tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get republicSearchRelated => 'Related tags';
+
+  @override
+  String republicSearchMeta(String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reactions',
+      one: '1 reaction',
+    );
+    return '$time · $_temp0';
+  }
+
+  @override
+  String get republicSearchClose => 'Close search';
+
+  @override
   String get republicTabPartners => 'Partners';
 
   @override
@@ -5648,6 +6023,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicFromEarlier => 'From earlier';
 
   @override
+  String get republicVenueSpotlight => 'Venue spotlight';
+
+  @override
   String get republicSortPosts => 'Sort posts';
 
   @override
@@ -5696,13 +6074,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicSharedPost => 'Shared a post';
 
   @override
+  String get commentsCreator => 'Creator';
+
+  @override
+  String get commentsAddHint => 'Add a comment…';
+
+  @override
+  String get commentsMention => 'Mention someone';
+
+  @override
+  String commentsViewMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View $count more replies',
+      one: 'View 1 more reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commentsHideReplies => 'Hide replies';
+
+  @override
+  String get commentsCopyText => 'Copy text';
+
+  @override
+  String get commentsCopied => 'Comment copied';
+
+  @override
+  String get shareTitle => 'Share';
+
+  @override
+  String get shareSendInMessages => 'Send in Messages';
+
+  @override
+  String get shareOnFoxPassport => 'On FoxPassport';
+
+  @override
+  String get shareOutside => 'Share outside FoxPassport';
+
+  @override
+  String get sharePlanLike => 'Plan one like this';
+
+  @override
+  String get shareTextMessage => 'Text message';
+
+  @override
+  String get shareEmail => 'Email';
+
+  @override
+  String get shareNotInterested => 'Not interested';
+
+  @override
+  String shareSendTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send to $count',
+      one: 'Send to 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareReposted =>
+      'Reposted to your profile · Your followers will see it in Following';
+
+  @override
+  String get shareUndo => 'Undo';
+
+  @override
+  String get shareRepostUndone => 'Repost removed';
+
+  @override
   String get republicTypeStory => 'Story';
 
   @override
   String get republicTypePoll => 'Poll';
 
   @override
-  String get republicTypeVenue => 'Spotlight venue';
+  String get republicTypeVenue => 'Spotlight';
 
   @override
   String get republicVisibility => 'Who can see this';
@@ -5742,6 +6194,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String republicPhotoCount(int count, int max) {
     return '$count of $max photos';
   }
+
+  @override
+  String get republicComposeNeedTwo => 'Fill at least 2 options to post.';
+
+  @override
+  String republicComposePhotos(int count, int max) {
+    return 'Photos $count of $max';
+  }
+
+  @override
+  String get republicComposeVideo => 'Video';
+
+  @override
+  String get republicComposeTrayNote =>
+      'Videos up to 100 MB. Video posts also show up in Home.';
 
   @override
   String get republicChooseVenue => 'Choose a venue';
@@ -5837,6 +6304,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passportTabSaved => 'Saved';
+
+  @override
+  String get passportShareProfile => 'Share profile';
+
+  @override
+  String get passportMenu => 'Passport menu';
+
+  @override
+  String get passportSavedPrivate => 'Only you can see what you saved';
+
+  @override
+  String get passportMenuWallet => 'Wallet';
+
+  @override
+  String get passportMenuRewards => 'Rewards';
+
+  @override
+  String get passportMenuMatches => 'Match requests';
+
+  @override
+  String get passportMenuBecomeFoxer => 'Become a Foxer';
+
+  @override
+  String get passportMenuSettings => 'Settings and privacy';
+
+  @override
+  String get passportMenuQr => 'My QR code';
+
+  @override
+  String get passportMenuYours => 'Yours only';
+
+  @override
+  String get passportMenuGrow => 'Grow';
+
+  @override
+  String get passportMenuAccount => 'Account';
+
+  @override
+  String passportMenuHandle(String handle) {
+    return '@$handle · Citizen';
+  }
+
+  @override
+  String get passportMenuWalletSub => 'Your Tokens and history';
+
+  @override
+  String get passportMenuRewardsSub =>
+      'Milestones, challenges and what Tokens buy';
+
+  @override
+  String get passportMenuPlacesSub => 'Places you\'ve added';
+
+  @override
+  String get passportMenuMatchesSub => 'Also in Bookings';
+
+  @override
+  String get passportMenuBecomeFoxerSub => 'Host, list a venue, gear or talent';
 
   @override
   String get passportTabEarn => 'Earn';
@@ -7886,6 +8410,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewardsTitle => 'Rewards';
 
   @override
+  String get rewardsNextReward => 'Next reward';
+
+  @override
+  String rewardsNextTo(String more, String track) {
+    return '$more to $track';
+  }
+
+  @override
+  String get rewardsLeaderboardSub => 'See who leads this month';
+
+  @override
+  String rewardsMilestonesSub(int reached, int total) {
+    return '$reached of $total reached';
+  }
+
+  @override
+  String rewardsChallengesSub(int count) {
+    return '$count active';
+  }
+
+  @override
+  String rewardsAchievementsSub(int earned, int locked) {
+    return '$earned earned · $locked locked';
+  }
+
+  @override
+  String get rewardsActiveChallenges => 'Active challenges';
+
+  @override
+  String rewardsChallengeTokens(int tokens) {
+    return '+$tokens';
+  }
+
+  @override
+  String rewardsBalanceTokens(String balance) {
+    return '$balance Tokens';
+  }
+
+  @override
+  String get rewardsOpenWalletShort => 'Open wallet';
+
+  @override
+  String get rewardsSpendTitle => 'Spend your Tokens';
+
+  @override
   String get rewardsFilterAll => 'All';
 
   @override
@@ -9299,6 +9868,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestsWaiting => 'Waiting for an answer';
 
   @override
+  String get guestsSaidYes => 'Said yes, not signed up';
+
+  @override
   String get guestsSendAgain => 'Send again';
 
   @override
@@ -10167,4 +10739,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'Couldn\'t send your voice message. Try again.';
+
+  @override
+  String voiceLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice messages left',
+      one: '1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceStoppedByYou => 'You stopped paying for this chat.';
+
+  @override
+  String voiceWaitForPayer(String name) {
+    return '$name is paying. You can reply after their first message.';
+  }
+
+  @override
+  String voicePayerStopped(String name) {
+    return '$name stopped paying for this chat.';
+  }
+
+  @override
+  String voicePayerEmpty(String name) {
+    return '$name has no messages left.';
+  }
+
+  @override
+  String voicePayerPaying(String name) {
+    return '$name is paying for this chat.';
+  }
+
+  @override
+  String get voiceStopPaying => 'Stop paying';
+
+  @override
+  String get voiceResumePaying => 'Resume paying';
+
+  @override
+  String get voiceGetMore => 'Get more';
+
+  @override
+  String get voiceGetMessages => 'Get messages';
+
+  @override
+  String get voicePayInstead => 'Pay instead';
+
+  @override
+  String get voiceActionFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get voiceShopTitle => 'Voice messages';
+
+  @override
+  String voiceShopBalance(int messages, int tokens) {
+    return 'You have $messages voice messages and $tokens Tokens.';
+  }
+
+  @override
+  String voiceShopPackage(int count) {
+    return '$count messages';
+  }
+
+  @override
+  String voiceShopTokens(int count) {
+    return '$count Tokens';
+  }
+
+  @override
+  String get voiceShopNotOnSale => 'This isn\'t on sale yet.';
+
+  @override
+  String get voiceShopLoadFailed => 'Couldn\'t load the packages.';
+
+  @override
+  String voiceShopBought(int count) {
+    return '$count voice messages added.';
+  }
+
+  @override
+  String get voiceShopHistory => 'Your purchases';
 }

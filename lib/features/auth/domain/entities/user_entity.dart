@@ -15,6 +15,7 @@ class UserEntity extends Equatable {
     this.hasPassword = true,
     this.needsCredentialSetup = false,
     this.isEventCoordinator,
+    this.isIdentityVerified = false,
   });
 
   final String id;
@@ -45,6 +46,11 @@ class UserEntity extends Equatable {
   /// /profile. Null until /profile has answered.
   final bool? isEventCoordinator;
 
+  /// An admin approved their government ID (`identityVerifiedAt`, sent by
+  /// /profile). Opens a package's priority booking window (api#675); the API
+  /// still decides every booking.
+  final bool isIdentityVerified;
+
   /// Whether they are an Event Coordinator. Before /profile answers, the
   /// legacy `organizer` role decides, which every Coordinator migrated
   /// before the change still holds.
@@ -69,6 +75,7 @@ class UserEntity extends Equatable {
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
         isEventCoordinator: isEventCoordinator,
+        isIdentityVerified: isIdentityVerified,
       );
 
   /// A Citizen holds no RoleType.
@@ -101,5 +108,6 @@ class UserEntity extends Equatable {
         hasPassword,
         needsCredentialSetup,
         isEventCoordinator,
+        isIdentityVerified,
       ];
 }

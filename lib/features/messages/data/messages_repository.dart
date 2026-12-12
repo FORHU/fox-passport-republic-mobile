@@ -4,6 +4,7 @@ import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/features/messages/data/request_key.dart';
 import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
@@ -32,6 +33,8 @@ final chatMessagesProvider =
   ref.watch(currentUserIdProvider);
   return ref.watch(messagesRepositoryProvider).getMessages(conversationId);
 });
+
+enum VoicePayerAction { stop, resume, take }
 
 class MessagesRepository {
   const MessagesRepository(this._api);
@@ -72,7 +75,23 @@ class MessagesRepository {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(clip.bytes, filename: clip.name),
     });
-    await _api.post(ApiEndpoints.conversationVoice(conversationId), form);
+    // A recording sent again after a timeout is not charged again.
+    await _api.postOnce(
+      ApiEndpoints.conversationVoice(conversationId),
+      newRequestKey(),
+      form,
+    );
+  }
+
+  /// Stop paying for a chat, resume, or take over (api#658).
+  Future<void> setVoicePayer(
+    String conversationId,
+    VoicePayerAction action,
+  ) async {
+    await _api.post(
+      ApiEndpoints.conversationVoicePayer(conversationId),
+      {'action': action.name},
+    );
   }
 
   /// Uploads a photo and returns its public URL, to send as an attachment.

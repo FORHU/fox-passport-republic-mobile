@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
@@ -6,9 +7,12 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
+import 'package:flutter_template/features/republic/presentation/widgets/share_sheets.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// What happened while the comments were open, so the post can follow: how
 /// many comments were added, and whether any was deleted.
@@ -19,30 +23,51 @@ class CommentsResult {
   final bool removed;
 }
 
-/// A post's comments: reply, like, edit and delete, with a field to add one.
+/// A post's comments, the TikTok way (HANDOFF Phase 3, `FlowComments`):
+/// rows with a like on the right, replies one level in, and a field to add
+/// one. [creatorId] is the post's author, whose comments carry a Creator
+/// badge; [link] gives the post's web address (null when there is none),
+/// for sharing a comment outside.
 Future<CommentsResult> showCommentsSheet(
   BuildContext context, {
   required String postId,
   required bool signedIn,
+  String? creatorId,
+  String? Function()? link,
 }) async {
+  final fox = context.fox;
   final result = await showModalBottomSheet<CommentsResult>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    builder: (_) => _Comments(postId: postId, signedIn: signedIn),
+    backgroundColor: fox.surface,
+    barrierColor: fox.scrim,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (_) => _Comments(
+      postId: postId,
+      signedIn: signedIn,
+      creatorId: creatorId,
+      link: link,
+    ),
   );
   return result ?? const CommentsResult();
 }
 
-enum _CommentMenu { edit, delete }
-
 class _Comments extends ConsumerStatefulWidget {
-  const _Comments({required this.postId, required this.signedIn});
+  const _Comments({
+    required this.postId,
+    required this.signedIn,
+    this.creatorId,
+    this.link,
+  });
 
   final String postId;
   final bool signedIn;
+  final String? creatorId;
+  final String? Function()? link;
 
   @override
   ConsumerState<_Comments> createState() => _CommentsState();
@@ -58,6 +83,9 @@ class _CommentsState extends ConsumerState<_Comments> {
   /// The top-level comment being replied to, or the one being edited.
   PostComment? _replyTo;
   PostComment? _editing;
+
+  /// Comments whose replies are all showing.
+  final _expanded = <String>{};
 
   /// Likes the person just tapped, shown before the list is read again:
   /// comment id to (liked, count).
@@ -130,10 +158,16 @@ class _CommentsState extends ConsumerState<_Comments> {
     }
   }
 
-  void _reply(PostComment c) {
+  /// Replies go under the top-level comment, so a reply to a reply goes to
+  /// its parent and starts with an @ to the person answered.
+  void _reply(PostComment c, PostComment parent) {
     setState(() {
       _clearMode();
-      _replyTo = c;
+      _replyTo = parent;
+      if (c.id != parent.id) {
+        _field.text = '@${c.author.name} ';
+        _field.selection = TextSelection.collapsed(offset: _field.text.length);
+      }
     });
     _focus.requestFocus();
   }
@@ -144,6 +178,17 @@ class _CommentsState extends ConsumerState<_Comments> {
       _editing = c;
       _field.text = c.content;
     });
+    _focus.requestFocus();
+  }
+
+  /// Puts an @ where the cursor is, with a space before it if needed.
+  void _mention() {
+    final text = _field.text;
+    final at = _field.selection.isValid ? _field.selection.start : text.length;
+    final insert = at > 0 && text[at - 1] != ' ' ? ' @' : '@';
+    _field
+      ..text = text.replaceRange(at, at, insert)
+      ..selection = TextSelection.collapsed(offset: at + insert.length);
     _focus.requestFocus();
   }
 
@@ -179,27 +224,86 @@ class _CommentsState extends ConsumerState<_Comments> {
     }
   }
 
+  /// The long-press menu (`FlowCommentMenu`) and what was picked in it.
+  Future<void> _menu(
+    PostComment c,
+    PostComment parent, {
+    required bool isMine,
+  }) async {
+    final l10n = context.l10n;
+    final link = widget.link?.call();
+    final picked = await showFoxSheet<_CommentPick>(
+      context: context,
+      builder: (_) => _CommentMenu(
+        comment: c,
+        postId: widget.postId,
+        isMine: isMine,
+        canReply: widget.signedIn,
+        canShareOutside: link != null,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    switch (picked) {
+      case _CommentPick.reply:
+        _reply(c, parent);
+      case _CommentPick.copyText:
+        await Clipboard.setData(ClipboardData(text: c.content));
+        if (mounted) showTopToast(context, l10n.commentsCopied);
+      case _CommentPick.edit:
+        _edit(c);
+      case _CommentPick.delete:
+        await _delete(c);
+      case _CommentPick.sent:
+        showTopToast(context, l10n.republicPostSent);
+      case _CommentPick.copyLink:
+        await Clipboard.setData(ClipboardData(text: link!));
+        if (mounted) showTopToast(context, l10n.republicLinkCopied);
+      case _CommentPick.textMessage:
+        await _open(Uri(scheme: 'sms', queryParameters: {'body': link}));
+      case _CommentPick.email:
+        await _open(Uri(scheme: 'mailto', queryParameters: {'body': link}));
+    }
+  }
+
+  Future<void> _open(Uri uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri);
+    } on Object {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      showTopToast(context, context.l10n.republicActionFailed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final comments = ref.watch(postCommentsProvider(widget.postId));
-    final me = ref.watch(authControllerProvider.select((s) => s.user?.id));
+    final me = ref.watch(authControllerProvider.select((s) => s.user));
+    final total = comments.asData?.value.fold<int>(
+      0,
+      (sum, c) => sum + 1 + c.replies.length,
+    );
 
-    Widget row(PostComment c, {required bool isReply}) => _CommentRow(
-          comment: c,
-          locale: locale,
-          isReply: isReply,
-          isMine: me != null && me == c.author.id,
-          likes: _likes[c.id] ?? (liked: c.isLikedByMe, count: c.likesCount),
-          canReply: widget.signedIn && !isReply,
-          onLike: () => _like(c),
-          onReply: () => _reply(c),
-          onMenu: (action) => switch (action) {
-            _CommentMenu.edit => _edit(c),
-            _CommentMenu.delete => _delete(c),
-          },
-        );
+    Widget row(PostComment c, PostComment parent, {required bool isReply}) {
+      final isMine = me != null && me.id == c.author.id;
+      return _CommentRow(
+        comment: c,
+        locale: locale,
+        isReply: isReply,
+        isMine: isMine,
+        isCreator: widget.creatorId != null && c.author.id == widget.creatorId,
+        likes: _likes[c.id] ?? (liked: c.isLikedByMe, count: c.likesCount),
+        canReply: widget.signedIn,
+        onLike: () => _like(c),
+        onReply: () => _reply(c, parent),
+        onMenu: () => _menu(c, parent, isMine: isMine),
+      );
+    }
 
     final banner = _editing != null
         ? l10n.republicEditingComment
@@ -222,23 +326,46 @@ class _CommentsState extends ConsumerState<_Comments> {
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
         child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.75,
+          // About 640 on a phone, never more than most of the screen.
+          height: (MediaQuery.of(context).size.height * 0.8).clamp(0, 640),
           child: Column(
             children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: fox.line,
+                  borderRadius: AppRadius.brPill,
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    l10n.republicComments,
-                    style: AppTypography.display(size: 20),
-                  ),
+                padding: const EdgeInsets.fromLTRB(16, 6, 8, 4),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 40),
+                    Expanded(
+                      child: Text(
+                        total == null
+                            ? l10n.republicComments
+                            : l10n.republicCommentsCount(total),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.display(size: 15, color: fox.ink),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip:
+                          MaterialLocalizations.of(context).closeButtonTooltip,
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: Icon(Icons.close_rounded, color: fox.ink),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
                 child: comments.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(color: AppColors.accent),
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: fox.primaryStrong),
                   ),
                   error: (_, __) => Center(
                     child: TextButton(
@@ -251,30 +378,26 @@ class _CommentsState extends ConsumerState<_Comments> {
                       ? Center(
                           child: Text(
                             l10n.republicNoComments,
-                            style:
-                                AppTypography.body(color: AppColors.textMuted),
+                            style: AppTypography.body(color: fox.muted),
                           ),
                         )
                       : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
                           children: [
                             for (final c in list) ...[
-                              row(c, isReply: false),
-                              for (final r in c.replies)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 40),
-                                  child: row(r, isReply: true),
-                                ),
+                              row(c, c, isReply: false),
+                              ..._replies(c, row),
                             ],
                           ],
                         ),
                 ),
               ),
+              Divider(height: 1, color: fox.line),
               if (widget.signedIn) ...[
                 if (banner != null)
                   Container(
-                    color: AppColors.canvas,
-                    padding: const EdgeInsets.fromLTRB(20, 4, 4, 4),
+                    color: fox.ground,
+                    padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
                     child: Row(
                       children: [
                         Expanded(
@@ -282,7 +405,7 @@ class _CommentsState extends ConsumerState<_Comments> {
                             banner,
                             style: AppTypography.body(
                               size: 12,
-                              color: AppColors.textMuted,
+                              color: fox.primaryText,
                             ),
                           ),
                         ),
@@ -291,48 +414,87 @@ class _CommentsState extends ConsumerState<_Comments> {
                           tooltip: MaterialLocalizations.of(context)
                               .closeButtonTooltip,
                           onPressed: () => setState(_clearMode),
-                          icon: const Icon(Icons.close_rounded, size: 18),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: fox.muted,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _field,
-                          focusNode: _focus,
-                          maxLength: 1000,
-                          buildCounter: (
-                            _, {
-                            required currentLength,
-                            required isFocused,
-                            maxLength,
-                          }) =>
-                              null,
-                          decoration: InputDecoration(
-                            hintText: l10n.republicCommentHint,
-                          ),
-                          onSubmitted: (_) => _send(),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                    child: Row(
+                      children: [
+                        FoxAvatar(
+                          name: me?.name,
+                          imageUrl: me?.imageUrl,
+                          size: 34,
                         ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.republicSend,
-                        onPressed: _busy ? null : _send,
-                        icon: const Icon(Icons.send_rounded),
-                        color: AppColors.accent,
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _field,
+                            focusNode: _focus,
+                            maxLength: 1000,
+                            minLines: 1,
+                            maxLines: 4,
+                            buildCounter: (
+                              _, {
+                              required currentLength,
+                              required isFocused,
+                              maxLength,
+                            }) =>
+                                null,
+                            style: AppTypography.body(color: fox.ink),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: l10n.commentsAddHint,
+                              hintStyle: AppTypography.body(color: fox.muted),
+                              filled: true,
+                              fillColor: fox.ground,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: AppRadius.brPill,
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                            onSubmitted: (_) => _send(),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.commentsMention,
+                          onPressed: _mention,
+                          icon: Icon(
+                            Icons.alternate_email_rounded,
+                            color: fox.ink,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.republicSend,
+                          onPressed: _busy ? null : _send,
+                          icon: const Icon(Icons.send_rounded),
+                          color: fox.primaryStrong,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ] else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                  child: Text(
-                    l10n.signInToContinue,
-                    style: AppTypography.body(color: AppColors.textMuted),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                    child: Text(
+                      l10n.signInToContinue,
+                      style: AppTypography.body(color: fox.muted),
+                    ),
                   ),
                 ),
             ],
@@ -340,6 +502,50 @@ class _CommentsState extends ConsumerState<_Comments> {
         ),
       ),
     );
+  }
+
+  /// A comment's replies, one level in: the first shows, and "View N more
+  /// replies" opens the rest.
+  List<Widget> _replies(
+    PostComment parent,
+    Widget Function(PostComment, PostComment, {required bool isReply}) row,
+  ) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final replies = parent.replies;
+    if (replies.isEmpty) return const [];
+    final open = _expanded.contains(parent.id) || replies.length == 1;
+    final shown = open ? replies : replies.take(1);
+    return [
+      for (final r in shown)
+        Padding(
+          padding: const EdgeInsets.only(left: 46),
+          child: row(r, parent, isReply: true),
+        ),
+      if (replies.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(left: 46, bottom: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() {
+                if (!_expanded.remove(parent.id)) _expanded.add(parent.id);
+              }),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 32),
+                foregroundColor: fox.muted,
+              ),
+              child: Text(
+                open
+                    ? l10n.commentsHideReplies
+                    : l10n.commentsViewMore(replies.length - 1),
+                style: AppTypography.label(color: fox.muted),
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 }
 
@@ -349,6 +555,7 @@ class _CommentRow extends StatelessWidget {
     required this.locale,
     required this.isReply,
     required this.isMine,
+    required this.isCreator,
     required this.likes,
     required this.canReply,
     required this.onLike,
@@ -360,142 +567,280 @@ class _CommentRow extends StatelessWidget {
   final String locale;
   final bool isReply;
   final bool isMine;
+  final bool isCreator;
   final ({bool liked, int count}) likes;
   final bool canReply;
   final VoidCallback onLike;
   final VoidCallback onReply;
-  final ValueChanged<_CommentMenu> onMenu;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final age = postAge(l10n, comment.createdAt, locale);
-    final small = AppTypography.body(size: 12, color: AppColors.textMuted);
-    final action = AppTypography.body(
-      size: 12,
-      weight: FontWeight.w700,
-      color: AppColors.textMuted,
-    );
+    final small = AppTypography.body(size: 12, color: fox.muted);
+    final action = AppTypography.label(color: fox.muted);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AuthorAvatar(author: comment.author, size: isReply ? 26 : 32),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.canvas,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            comment.author.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.body(weight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(comment.content, style: AppTypography.body()),
-                        ],
-                      ),
-                    ),
-                    if (likes.count > 0)
-                      Positioned(
-                        right: 8,
-                        bottom: -10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.favorite_rounded,
-                                size: 12,
-                                color: AppColors.accent,
-                              ),
-                              const SizedBox(width: 3),
-                              Text('${likes.count}', style: small),
-                            ],
-                          ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: onMenu,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FoxAvatar(
+              name: comment.author.name,
+              imageUrl: comment.author.imageUrl,
+              size: isReply ? 28 : 36,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          comment.author.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.label(color: fox.muted),
                         ),
                       ),
-                  ],
-                ),
-                Padding(
-                  padding: EdgeInsets.only(
-                    left: 12,
-                    top: likes.count > 0 ? 14 : 4,
+                      if (isCreator) ...[
+                        const SizedBox(width: 6),
+                        StatusChip(
+                          label: l10n.commentsCreator,
+                          colors: fox.statusLive,
+                        ),
+                      ],
+                    ],
                   ),
-                  child: Wrap(
+                  const SizedBox(height: 2),
+                  Text(
+                    comment.content,
+                    style: AppTypography.body(color: fox.ink),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
                     spacing: 14,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (age.isNotEmpty) Text(age, style: small),
                       if (comment.edited)
                         Text(l10n.republicEdited, style: small),
-                      GestureDetector(
-                        onTap: onLike,
-                        child: Text(
-                          l10n.republicLike,
-                          style: action.copyWith(
-                            color: likes.liked
-                                ? AppColors.accent
-                                : AppColors.textMuted,
-                          ),
-                        ),
-                      ),
                       if (canReply)
                         GestureDetector(
                           onTap: onReply,
                           child: Text(l10n.republicReply, style: action),
                         ),
+                      GestureDetector(
+                        onTap: onMenu,
+                        child: Text(l10n.republicShare, style: action),
+                      ),
                     ],
                   ),
+                ],
+              ),
+            ),
+            if (isMine)
+              IconButton(
+                tooltip: l10n.republicMore,
+                visualDensity: VisualDensity.compact,
+                onPressed: onMenu,
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 20,
+                  color: fox.muted,
                 ),
-              ],
+              ),
+            SizedBox(
+              width: 44,
+              child: Column(
+                children: [
+                  IconButton(
+                    tooltip: l10n.republicLike,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onLike,
+                    icon: Icon(
+                      likes.liked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 20,
+                      color: likes.liked ? fox.primaryStrong : fox.muted,
+                    ),
+                  ),
+                  if (likes.count > 0) Text('${likes.count}', style: small),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What was picked in a comment's menu.
+enum _CommentPick {
+  reply,
+  copyText,
+  edit,
+  delete,
+  sent,
+  copyLink,
+  textMessage,
+  email,
+}
+
+/// The long-press menu of one comment (`FlowCommentMenu`): the comment, then
+/// send it in Messages, share outside, and Reply, Copy text, Edit, Delete.
+// shortcut: no Report and no Pin comment; the API can't report or pin a
+// comment yet (only posts, people, venues and events).
+class _CommentMenu extends ConsumerStatefulWidget {
+  const _CommentMenu({
+    required this.comment,
+    required this.postId,
+    required this.isMine,
+    required this.canReply,
+    required this.canShareOutside,
+  });
+
+  final PostComment comment;
+  final String postId;
+  final bool isMine;
+  final bool canReply;
+  final bool canShareOutside;
+
+  @override
+  ConsumerState<_CommentMenu> createState() => _CommentMenuState();
+}
+
+class _CommentMenuState extends ConsumerState<_CommentMenu> {
+  final _selected = <String>{};
+  bool _sending = false;
+
+  Future<void> _send() async {
+    if (_selected.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    final c = widget.comment;
+    final sent = await sendToChats(
+      context,
+      ref,
+      _selected,
+      '“${c.content}” — ${c.author.name}',
+      sharedPostId: widget.postId,
+    );
+    if (!mounted) return;
+    if (sent > 0) {
+      Navigator.pop(context, _CommentPick.sent);
+    } else {
+      setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final c = widget.comment;
+    void pick(_CommentPick p) => Navigator.pop(context, p);
+    return SheetBody(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: fox.ground,
+            borderRadius: AppRadius.brTile,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FoxAvatar(
+                name: c.author.name,
+                imageUrl: c.author.imageUrl,
+                size: 32,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.author.name,
+                      style: AppTypography.label(color: fox.muted),
+                    ),
+                    Text(
+                      c.content,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(color: fox.ink),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        EyebrowLabel(l10n.shareSendInMessages),
+        const SizedBox(height: 8),
+        ChatPicker(
+          selected: _selected,
+          enabled: !_sending,
+          onToggle: (id) => setState(() {
+            if (!_selected.remove(id)) _selected.add(id);
+          }),
+        ),
+        if (_selected.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          FoxButton(
+            label: l10n.shareSendTo(_selected.length),
+            onPressed: _sending ? null : _send,
+          ),
+        ],
+        if (widget.canShareOutside) ...[
+          const SizedBox(height: 16),
+          EyebrowLabel(l10n.shareOutside),
+          const SizedBox(height: 8),
+          ShareOutsideRow(
+            onPick: (a) => pick(
+              switch (a) {
+                ShareAction.textMessage => _CommentPick.textMessage,
+                ShareAction.email => _CommentPick.email,
+                _ => _CommentPick.copyLink,
+              },
             ),
           ),
-          if (isMine)
-            PopupMenuButton<_CommentMenu>(
-              tooltip: l10n.republicMore,
-              icon: const Icon(
-                Icons.more_horiz_rounded,
-                size: 20,
-                color: AppColors.textMuted,
-              ),
-              onSelected: onMenu,
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: _CommentMenu.edit,
-                  child: Text(l10n.republicEditComment),
-                ),
-                PopupMenuItem(
-                  value: _CommentMenu.delete,
-                  child: Text(l10n.republicDeleteComment),
-                ),
-              ],
-            ),
         ],
-      ),
+        Divider(color: fox.line, height: 28),
+        if (widget.canReply)
+          SheetRow(
+            icon: Icons.reply_rounded,
+            label: l10n.republicReply,
+            onTap: () => pick(_CommentPick.reply),
+          ),
+        SheetRow(
+          icon: Icons.copy_rounded,
+          label: l10n.commentsCopyText,
+          onTap: () => pick(_CommentPick.copyText),
+        ),
+        if (widget.isMine) ...[
+          SheetRow(
+            icon: Icons.edit_outlined,
+            label: l10n.republicEditComment,
+            onTap: () => pick(_CommentPick.edit),
+          ),
+          SheetRow(
+            icon: Icons.delete_outline_rounded,
+            label: l10n.republicDeleteComment,
+            danger: true,
+            onTap: () => pick(_CommentPick.delete),
+          ),
+        ],
+      ],
     );
   }
 }

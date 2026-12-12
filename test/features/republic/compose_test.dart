@@ -13,6 +13,7 @@ import 'package:flutter_template/features/republic/data/republic_repository.dart
 import 'package:flutter_template/features/republic/domain/new_post.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -176,12 +177,17 @@ void main() {
       await tester.pump();
     }
 
-    ElevatedButton postButton(WidgetTester tester) =>
-        tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    FoxButton postButton(WidgetTester tester) =>
+        tester.widget<FoxButton>(find.byKey(const Key('compose-post')));
 
     testWidgets('Post waits for some words or a photo', (tester) async {
       await open(tester);
       expect(postButton(tester).onPressed, isNull);
+      // The tray says what a video may be.
+      expect(
+        find.text('Videos up to 100 MB. Video posts also show up in Home.'),
+        findsOneWidget,
+      );
 
       await tester.enterText(find.byType(TextField).first, 'Hello');
       await tester.pump();
@@ -207,13 +213,13 @@ void main() {
           .thenAnswer((_) async => {});
       await open(tester);
 
-      await tester.tap(find.text('Add photos'));
+      await tester.tap(find.text('Photos 0 of 10'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('1 of 10 photos'), findsOneWidget);
+      expect(find.text('Photos 1 of 10'), findsOneWidget);
       expect(postButton(tester).onPressed, isNotNull);
 
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pump();
       await tester.pump();
 
@@ -262,12 +268,12 @@ void main() {
             PickedMedia(bytes: Uint8List(100), name: 'b.jpg'),
           ]),
         );
-        await tester.tap(find.text('Add photos'));
+        await tester.tap(find.text('Photos 0 of 10'));
         await tester.pump();
         await tester.pump();
         expect(find.byKey(const Key('posting-progress')), findsNothing);
 
-        await tester.tap(find.byType(ElevatedButton));
+        await tester.tap(find.byKey(const Key('compose-post')));
         await tester.pump();
         expect(find.text('Posting… 0%'), findsOneWidget);
         expect(barValue(tester), 0);
@@ -308,7 +314,7 @@ void main() {
         await tester.enterText(find.byType(TextField).first, 'Hello');
         await tester.pump();
 
-        await tester.tap(find.byType(ElevatedButton));
+        await tester.tap(find.byKey(const Key('compose-post')));
         await tester.pump();
         expect(find.text('Posting…'), findsWidgets);
         expect(barValue(tester), isNull);
@@ -336,11 +342,11 @@ void main() {
             PickedMedia(bytes: Uint8List(100), name: 'a.jpg'),
           ]),
         );
-        await tester.tap(find.text('Add photos'));
+        await tester.tap(find.text('Photos 0 of 10'));
         await tester.pump();
         await tester.pump();
 
-        await tester.tap(find.byType(ElevatedButton));
+        await tester.tap(find.byKey(const Key('compose-post')));
         await tester.pump();
         await tester.pump();
 
@@ -361,11 +367,13 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Which?');
       await tester.pump();
       expect(postButton(tester).onPressed, isNull);
+      expect(find.text('Fill at least 2 options to post.'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).at(1), 'Pizza');
       await tester.enterText(find.byType(TextField).at(2), 'pizza');
       await tester.pump();
       expect(postButton(tester).onPressed, isNull);
+      expect(find.text('Fill at least 2 options to post.'), findsNothing);
 
       await tester.enterText(find.byType(TextField).at(2), 'Tacos');
       await tester.pump();
@@ -375,7 +383,7 @@ void main() {
     testWidgets('a citizen is not offered Spotlight venue', (tester) async {
       await open(tester);
 
-      expect(find.text('Spotlight venue'), findsNothing);
+      expect(find.text('Spotlight'), findsNothing);
     });
 
     testWidgets('a venue foxer is, and says when there is no venue', (
@@ -385,7 +393,7 @@ void main() {
           .thenAnswer((_) async => {'venues': <Object>[]});
       await open(tester, roles: ['venueFoxer']);
 
-      await tester.tap(find.text('Spotlight venue'));
+      await tester.tap(find.text('Spotlight'));
       await tester.pump();
       await tester.pump();
 

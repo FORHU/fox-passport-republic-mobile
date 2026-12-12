@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('opens on Badges when asked', (tester) async {
     tall(tester);
-    await tester.pumpWidget(_app(1));
+    await tester.pumpWidget(_app(2));
     await tester.pumpAndSettle();
 
     expect(find.text('First Night Out'), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
 
     // The Passport is already on screen when the rank-up sheet sends the
     // person to their badges.
-    await tester.pumpWidget(_app(1));
+    await tester.pumpWidget(_app(2));
     await tester.pumpAndSettle();
 
     expect(find.text('First Night Out'), findsOneWidget);

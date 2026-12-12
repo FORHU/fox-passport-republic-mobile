@@ -85,10 +85,14 @@ class FoxMenuItem {
     required this.label,
     required this.onTap,
     this.icon,
+    this.subtitle,
     this.destructive = false,
   });
 
   final String label;
+
+  /// A second, muted line, such as "Still shows in your inbox".
+  final String? subtitle;
   final VoidCallback onTap;
   final IconData? icon;
 
@@ -163,9 +167,20 @@ class _MenuRow extends StatelessWidget {
                 const SizedBox(width: 12),
               ],
               Expanded(
-                child: Text(
-                  item.label,
-                  style: AppTypography.cardTitle(color: color, size: 14.5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.label,
+                      style: AppTypography.cardTitle(color: color, size: 14.5),
+                    ),
+                    if (item.subtitle != null)
+                      Text(
+                        item.subtitle!,
+                        style: AppTypography.caption(color: fox.muted),
+                      ),
+                  ],
                 ),
               ),
             ],
