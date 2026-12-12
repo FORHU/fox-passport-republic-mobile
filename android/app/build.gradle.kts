@@ -77,3 +77,35 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// The .env files ship inside the app as Flutter assets, so anyone with the APK
+// or App Bundle can read them. Refuse to build when one holds a backend-only
+// secret. Covers local builds and the Play release (flutter build appbundle).
+// Names only, never values. iOS has no release pipeline yet; add the same
+// check there if one is created.
+val checkEnvSecrets by tasks.registering {
+    val envFiles = listOf("../../.env.dev", "../../.env.prod").map { project.file(it) }
+    inputs.files(envFiles.filter { it.exists() })
+    doLast {
+        val nameRe = Regex("(^|_)(SECRET|SECRETS|PASSWORD|PASSWD|PRIVATE_KEY|SERVICE_ROLE)(_|$)|^DATABASE_URL$|^REDIS_URL$")
+        val valueRe = Regex("(^|[\"'])(sk|rk)_(live|test)_|(^|[\"'])whsec_|-----BEGIN [A-Z ]*PRIVATE KEY")
+        val found = envFiles.filter { it.exists() }.flatMap { f ->
+            f.readLines().map { it.trimEnd('\r') }
+                .filter { it.isNotBlank() && !it.startsWith("#") && it.contains("=") }
+                .mapNotNull { line ->
+                    val key = line.substringBefore("=").removePrefix("export ").trim()
+                    val value = line.substringAfter("=")
+                    if (nameRe.containsMatchIn(key) || valueRe.containsMatchIn(value)) "${f.name}: $key" else null
+                }
+        }
+        if (found.isNotEmpty()) {
+            throw GradleException(
+                "Backend-only secrets in the app's .env files (the app bundles them): " +
+                    found.joinToString(", ") +
+                    ". Keep them in the API's environment; the app needs only STRIPE_PUBLISHABLE_KEY.",
+            )
+        }
+    }
+}
+
+tasks.named("preBuild") { dependsOn(checkEnvSecrets) }
