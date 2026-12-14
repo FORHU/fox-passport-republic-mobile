@@ -304,120 +304,6 @@ abstract class AppLocalizations {
   /// **'Continue with Facebook'**
   String get authContinueWithFacebook;
 
-  /// No description provided for @homeHeroKickerUser.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome back, {name}'**
-  String homeHeroKickerUser(String name);
-
-  /// No description provided for @homeHeroKickerGuest.
-  ///
-  /// In en, this message translates to:
-  /// **'FoxPassport · Book any event'**
-  String get homeHeroKickerGuest;
-
-  /// No description provided for @homeHeroBookThe.
-  ///
-  /// In en, this message translates to:
-  /// **'Book the'**
-  String get homeHeroBookThe;
-
-  /// No description provided for @homeHeroNight.
-  ///
-  /// In en, this message translates to:
-  /// **'night'**
-  String get homeHeroNight;
-
-  /// No description provided for @homeHeroAnywhere.
-  ///
-  /// In en, this message translates to:
-  /// **'anywhere.'**
-  String get homeHeroAnywhere;
-
-  /// No description provided for @homeHeroBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The venue, the gear and the crew for any night, in one booking.'**
-  String get homeHeroBody;
-
-  /// No description provided for @homeSearchWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'What'**
-  String get homeSearchWhat;
-
-  /// No description provided for @homeSearchWhere.
-  ///
-  /// In en, this message translates to:
-  /// **'Where'**
-  String get homeSearchWhere;
-
-  /// No description provided for @homeSearchWhen.
-  ///
-  /// In en, this message translates to:
-  /// **'When'**
-  String get homeSearchWhen;
-
-  /// No description provided for @homeSearchAnyEvent.
-  ///
-  /// In en, this message translates to:
-  /// **'Any event'**
-  String get homeSearchAnyEvent;
-
-  /// No description provided for @homeSearchAnyCity.
-  ///
-  /// In en, this message translates to:
-  /// **'Any city'**
-  String get homeSearchAnyCity;
-
-  /// No description provided for @homeSearchAnyDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Any date'**
-  String get homeSearchAnyDate;
-
-  /// No description provided for @homeSearchFind.
-  ///
-  /// In en, this message translates to:
-  /// **'Find events'**
-  String get homeSearchFind;
-
-  /// No description provided for @homeSearchCityHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Type a city'**
-  String get homeSearchCityHint;
-
-  /// No description provided for @homeEventWedding.
-  ///
-  /// In en, this message translates to:
-  /// **'Wedding'**
-  String get homeEventWedding;
-
-  /// No description provided for @homeEventBirthday.
-  ///
-  /// In en, this message translates to:
-  /// **'Birthday'**
-  String get homeEventBirthday;
-
-  /// No description provided for @homeEventCorporate.
-  ///
-  /// In en, this message translates to:
-  /// **'Corporate'**
-  String get homeEventCorporate;
-
-  /// No description provided for @homeEventSocial.
-  ///
-  /// In en, this message translates to:
-  /// **'Social'**
-  String get homeEventSocial;
-
-  /// No description provided for @homeEventOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get homeEventOther;
-
   /// No description provided for @welcomeCarouselLabel.
   ///
   /// In en, this message translates to:
@@ -14133,12 +14019,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connection. Showing the tickets saved {when}.'**
   String ticketsOfflineNote(String when);
-
-  /// No description provided for @homeOfflineNote.
-  ///
-  /// In en, this message translates to:
-  /// **'No connection. Showing what was saved {when}. Pull down to refresh.'**
-  String homeOfflineNote(String when);
 
   /// No description provided for @tourSkip.
   ///

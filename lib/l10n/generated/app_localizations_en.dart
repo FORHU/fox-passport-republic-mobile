@@ -120,66 +120,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authContinueWithFacebook => 'Continue with Facebook';
 
   @override
-  String homeHeroKickerUser(String name) {
-    return 'Welcome back, $name';
-  }
-
-  @override
-  String get homeHeroKickerGuest => 'FoxPassport · Book any event';
-
-  @override
-  String get homeHeroBookThe => 'Book the';
-
-  @override
-  String get homeHeroNight => 'night';
-
-  @override
-  String get homeHeroAnywhere => 'anywhere.';
-
-  @override
-  String get homeHeroBody =>
-      'The venue, the gear and the crew for any night, in one booking.';
-
-  @override
-  String get homeSearchWhat => 'What';
-
-  @override
-  String get homeSearchWhere => 'Where';
-
-  @override
-  String get homeSearchWhen => 'When';
-
-  @override
-  String get homeSearchAnyEvent => 'Any event';
-
-  @override
-  String get homeSearchAnyCity => 'Any city';
-
-  @override
-  String get homeSearchAnyDate => 'Any date';
-
-  @override
-  String get homeSearchFind => 'Find events';
-
-  @override
-  String get homeSearchCityHint => 'Type a city';
-
-  @override
-  String get homeEventWedding => 'Wedding';
-
-  @override
-  String get homeEventBirthday => 'Birthday';
-
-  @override
-  String get homeEventCorporate => 'Corporate';
-
-  @override
-  String get homeEventSocial => 'Social';
-
-  @override
-  String get homeEventOther => 'Other';
-
-  @override
   String get welcomeCarouselLabel => 'Welcome to FoxPassport';
 
   @override
@@ -8092,11 +8032,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ticketsOfflineNote(String when) {
     return 'No connection. Showing the tickets saved $when.';
-  }
-
-  @override
-  String homeOfflineNote(String when) {
-    return 'No connection. Showing what was saved $when. Pull down to refresh.';
   }
 
   @override
