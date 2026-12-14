@@ -12,6 +12,7 @@ import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
 import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -199,10 +200,13 @@ void main() {
     await tester.pumpWidget(app(_router()));
     await tester.pumpAndSettle();
 
-    Color? colorOf(IconData icon) =>
-        tester.widget<Icon>(find.byIcon(icon)).color;
-    expect(colorOf(Icons.home_rounded), FoxColors.light.primaryStrong);
-    expect(colorOf(Icons.person_rounded), FoxColors.light.muted);
+    Color? colorOf(FaIconData icon) => tester
+        .widget<FaIcon>(
+          find.byWidgetPredicate((w) => w is FaIcon && w.icon == icon.data),
+        )
+        .color;
+    expect(colorOf(FontAwesomeIcons.solidHouse), FoxColors.light.primaryStrong);
+    expect(colorOf(FontAwesomeIcons.solidUser), FoxColors.light.muted);
   });
 
   testWidgets('the bar fades out and lets taps through under a tab sheet', (

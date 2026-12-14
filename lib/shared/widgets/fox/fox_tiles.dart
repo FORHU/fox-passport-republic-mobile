@@ -110,7 +110,6 @@ class VideoTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.cardTitle(
                             color: fox.onMedia,
-                            size: 14,
                           ),
                         ),
                         if (subtitle != null)

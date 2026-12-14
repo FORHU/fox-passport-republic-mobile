@@ -6,6 +6,8 @@ import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/data/reel_player.dart';
+import 'package:flutter_template/features/republic/data/republic_repository.dart';
+import 'package:flutter_template/features/republic/data/viewer_place.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/pages/video_full_screen_page.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_actions.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -78,6 +81,51 @@ class _VideosPageState extends ConsumerState<VideosPage>
 
   /// How many times the page asked for more because it had no video to show.
   int _emptyLoads = 0;
+
+  /// The feed the videos come from: reels from the viewer's place outwards
+  /// once they chose "near you" (api#646), otherwise the page's own tab.
+  String? get _tab => ref.read(viewerPlaceProvider) != null
+      ? RepublicRepository.reelsTab
+      : widget.tab;
+
+  /// Turns "near you" on, asking where the phone is, or off.
+  Future<void> _toggleNearby() async {
+    final place = ref.read(viewerPlaceProvider.notifier);
+    if (ref.read(viewerPlaceProvider) != null) {
+      _startOver();
+      place.clear();
+      return;
+    }
+    final failure = await place.find();
+    if (!mounted) return;
+    if (failure != null) {
+      final l10n = context.l10n;
+      showTopToast(
+        context,
+        failure == ViewerPlaceFailure.denied
+            ? l10n.republicNearYouDenied
+            : l10n.republicNearYouUnknown,
+      );
+      return;
+    }
+    _startOver();
+  }
+
+  /// A different list is coming: begin at its first video.
+  void _startOver() {
+    for (final p in _players.values) {
+      unawaited(p.dispose());
+    }
+    setState(() {
+      _players.clear();
+      _failed.clear();
+      _index = 0;
+      _emptyLoads = 0;
+      _openedAtPost = true;
+      _pages.dispose();
+      _pages = PageController();
+    });
+  }
 
   @override
   void initState() {
@@ -188,13 +236,13 @@ class _VideosPageState extends ConsumerState<VideosPage>
       _userPaused = false;
     });
     _sync(_videos);
-    final feed = ref.read(feedControllerProvider(widget.tab)).value;
+    final feed = ref.read(feedControllerProvider(_tab)).value;
     if (feed != null &&
         feed.hasMore &&
         !feed.loadingMore &&
         index >= _videos.length - 3) {
       unawaited(
-        ref.read(feedControllerProvider(widget.tab).notifier).loadMore(),
+        ref.read(feedControllerProvider(_tab).notifier).loadMore(),
       );
     }
   }
@@ -214,7 +262,8 @@ class _VideosPageState extends ConsumerState<VideosPage>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final feed = ref.watch(feedControllerProvider(widget.tab));
+    final nearby = ref.watch(viewerPlaceProvider) != null;
+    final feed = ref.watch(feedControllerProvider(_tab));
 
     return Scaffold(
       backgroundColor: context.fox.mediaBg,
@@ -227,7 +276,7 @@ class _VideosPageState extends ConsumerState<VideosPage>
             kind: AppStateKind.error,
             title: l10n.apiLoadFailed,
             actionLabel: l10n.retry,
-            onAction: () => ref.invalidate(feedControllerProvider(widget.tab)),
+            onAction: () => ref.invalidate(feedControllerProvider(_tab)),
           ),
         ),
         data: (state) {
@@ -260,9 +309,7 @@ class _VideosPageState extends ConsumerState<VideosPage>
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
               unawaited(
-                ref
-                    .read(feedControllerProvider(widget.tab).notifier)
-                    .loadMore(),
+                ref.read(feedControllerProvider(_tab).notifier).loadMore(),
               );
             });
           }
@@ -282,8 +329,12 @@ class _VideosPageState extends ConsumerState<VideosPage>
                   : AppStateView(
                       kind: AppStateKind.empty,
                       icon: Icons.play_circle_outline_rounded,
-                      title: l10n.republicVideosEmpty,
-                      message: l10n.republicVideosEmptyHint,
+                      title: nearby
+                          ? l10n.republicNearYouEmpty
+                          : l10n.republicVideosEmpty,
+                      message: nearby
+                          ? l10n.republicNearYouEmptyHint
+                          : l10n.republicVideosEmptyHint,
                       actionLabel:
                           widget.onPost == null ? null : l10n.republicPostVideo,
                       onAction: widget.onPost,
@@ -330,6 +381,18 @@ class _VideosPageState extends ConsumerState<VideosPage>
                           const SizedBox(width: 8),
                         ],
                         FoxIconButton(
+                          icon: Icons.location_on_rounded,
+                          tooltip: nearby
+                              ? l10n.republicNearYouOff
+                              : l10n.republicNearYou,
+                          onPressed: () => unawaited(_toggleNearby()),
+                          variant: nearby
+                              ? FoxIconButtonVariant.filledPrimary
+                              : FoxIconButtonVariant.onMedia,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 8),
+                        FoxIconButton(
                           icon: _muted
                               ? Icons.volume_off_rounded
                               : Icons.volume_up_rounded,
@@ -348,8 +411,7 @@ class _VideosPageState extends ConsumerState<VideosPage>
                             icon: Icons.more_horiz_rounded,
                             tooltip: l10n.republicMore,
                             onPressed: () => unawaited(
-                              PostActions(context, ref, widget.tab)
-                                  .menu(current),
+                              PostActions(context, ref, _tab).menu(current),
                             ),
                             variant: FoxIconButtonVariant.onMedia,
                             size: 40,
@@ -378,7 +440,7 @@ class _VideosPageState extends ConsumerState<VideosPage>
         fullscreenDialog: true,
         builder: (_) => VideoFullScreenPage(
           postId: post.id,
-          tab: widget.tab,
+          tab: _tab,
           player: player,
         ),
       ),
@@ -407,11 +469,9 @@ class _VideosPageState extends ConsumerState<VideosPage>
           onFullScreen: () => unawaited(_openFullScreen(post)),
           moreInRail: widget.onBack == null,
           onSave: () => unawaited(
-            ref
-                .read(feedControllerProvider(widget.tab).notifier)
-                .toggleSave(post.id),
+            ref.read(feedControllerProvider(_tab).notifier).toggleSave(post.id),
           ),
-          actions: PostActions(context, ref, widget.tab),
+          actions: PostActions(context, ref, _tab),
         );
       },
     );
@@ -754,6 +814,24 @@ class _SocialBlock extends StatelessWidget {
             ],
           ),
         ),
+        if (post.location?.city != null) ...[
+          const SizedBox(height: 6),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.location_on_outlined, size: 14, color: fox.onMedia),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  post.location!.city!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(size: 12, color: fox.onMedia),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (category != null && category.isNotEmpty) ...[
           const SizedBox(height: 10),
           EyebrowLabel(categoryLabel(category), color: fox.onMedia),

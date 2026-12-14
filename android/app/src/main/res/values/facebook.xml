@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Facebook Login (native). The App ID and Client Token are the ones the
+         Facebook SDK ships in an app; they are not secrets. The App Secret
+         stays on the API. -->
+    <string name="facebook_app_id">1516141770554323</string>
+    <string name="fb_login_protocol_scheme">fb1516141770554323</string>
+    <string name="facebook_client_token">ff1c6d1142fdfabc59990f6184e1d171</string>
+</resources>

@@ -10,6 +10,7 @@ import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/skeleton.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
+import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// Home's video grid (HANDOFF Phase 2): the Republic's video posts and reels
 /// as 9:16 tiles, two to a row, loading more as it is scrolled. A sliver, so
@@ -95,7 +96,7 @@ class HomeVideoGrid extends ConsumerWidget {
               icon: Icons.videocam_off_outlined,
               title: occasion == null
                   ? l10n.homeGridEmpty
-                  : l10n.homeGridEmptyIn(labelFor(occasion!).toLowerCase()),
+                  : l10n.homeGridEmptyIn(labelFor(occasion!)),
             ),
           );
         }
@@ -139,11 +140,17 @@ class HomeVideoGrid extends ConsumerWidget {
               ),
             if (state.loadMoreFailed)
               SliverToBoxAdapter(
-                child: Center(
-                  child: TextButton(
-                    onPressed: () => unawaited(notifier.loadMore()),
-                    child: Text(l10n.retry),
-                  ),
+                child: Column(
+                  children: [
+                    Text(
+                      l10n.apiLoadFailed,
+                      style: AppTypography.body(color: context.fox.muted),
+                    ),
+                    TextButton(
+                      onPressed: () => unawaited(notifier.loadMore()),
+                      child: Text(l10n.retry),
+                    ),
+                  ],
                 ),
               ),
           ],

@@ -646,7 +646,7 @@ class _SearchRow extends StatelessWidget {
                       post.author.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle(color: fox.ink, size: 14),
+                      style: AppTypography.cardTitle(color: fox.ink),
                     ),
                     Text(
                       post.content,

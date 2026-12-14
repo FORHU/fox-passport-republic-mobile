@@ -13,6 +13,7 @@ import 'package:flutter_template/shared/reward_moment/reward_moments.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
 import 'package:flutter_template/shared/widgets/animated_bottom_navigation.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 /// App shell: hosts the tabs (one navigator each) and the bottom navigation.
@@ -93,24 +94,27 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       _Destination(
         item: NavBarItem(
           label: context.l10n.home,
-          icon: Icons.home_outlined,
-          activeIcon: Icons.home_rounded,
+          icon: FontAwesomeIcons.solidHouse.data,
+          activeIcon: FontAwesomeIcons.solidHouse.data,
+          faIcon: FontAwesomeIcons.solidHouse,
         ),
         route: RouteNames.home,
       ),
       _Destination(
         item: NavBarItem(
           label: context.l10n.republicTitle,
-          icon: Icons.forum_outlined,
-          activeIcon: Icons.forum_rounded,
+          icon: FontAwesomeIcons.solidComments.data,
+          activeIcon: FontAwesomeIcons.solidComments.data,
+          faIcon: FontAwesomeIcons.solidComments,
         ),
         route: RouteNames.republic,
       ),
       _Destination(
         item: NavBarItem(
           label: context.l10n.bookings,
-          icon: Icons.calendar_month_outlined,
-          activeIcon: Icons.calendar_month_rounded,
+          icon: FontAwesomeIcons.solidCalendar.data,
+          activeIcon: FontAwesomeIcons.solidCalendar.data,
+          faIcon: FontAwesomeIcons.solidCalendar,
           badgeLabel: _countLabel(ref.watch(needsYouCountProvider)),
         ),
         route: RouteNames.tickets,
@@ -118,8 +122,9 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       _Destination(
         item: NavBarItem(
           label: context.l10n.messages,
-          icon: Icons.chat_bubble_outline_rounded,
-          activeIcon: Icons.chat_bubble_rounded,
+          icon: FontAwesomeIcons.solidComment.data,
+          activeIcon: FontAwesomeIcons.solidComment.data,
+          faIcon: FontAwesomeIcons.solidComment,
           badgeLabel: _unreadLabel(ref),
         ),
         route: RouteNames.messages,
@@ -127,8 +132,9 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       _Destination(
         item: NavBarItem(
           label: context.l10n.passport,
-          icon: Icons.person_outline_rounded,
-          activeIcon: Icons.person_rounded,
+          icon: FontAwesomeIcons.solidUser.data,
+          activeIcon: FontAwesomeIcons.solidUser.data,
+          faIcon: FontAwesomeIcons.solidUser,
         ),
         route: RouteNames.passport,
       ),

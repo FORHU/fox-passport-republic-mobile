@@ -105,7 +105,7 @@ void main() {
     expect(where(), RouteNames.home);
     expect(find.text('Requests'), findsNothing);
     // And has no switcher: nothing to switch to.
-    expect(find.text('WORKING AS'), findsNothing);
+    expect(find.text('Switch space'), findsNothing);
     await finish(tester);
   });
 
@@ -129,7 +129,8 @@ void main() {
 
     expect(where(), RouteNames.spaceVenue);
     for (final tab in ['Dashboard', 'Venues', 'Calendar', 'Earnings', 'More']) {
-      expect(find.text(tab), findsWidgets, reason: tab);
+      // The bar is icons only; each destination keeps its label as a tooltip.
+      expect(find.byTooltip(tab), findsOneWidget, reason: tab);
     }
     // The Citizen bar is not there.
     expect(find.text('Bookings'), findsNothing);
@@ -149,7 +150,7 @@ void main() {
       ('More', RouteNames.spaceVenueMore),
       ('Dashboard', RouteNames.spaceVenue),
     ]) {
-      await tester.tap(find.text(label).last);
+      await tester.tap(find.byTooltip(label));
       await settle(tester);
       expect(where(), path, reason: label);
     }
@@ -198,7 +199,7 @@ void main() {
 
     expect(where(), RouteNames.spaceVenueHub('v1'));
     // Still inside the Venue space, with its bottom bar.
-    expect(find.text('Earnings'), findsWidgets);
+    expect(find.byTooltip('Earnings'), findsOneWidget);
     await finish(tester);
   });
 
@@ -245,16 +246,16 @@ void main() {
     await settle(tester);
 
     for (final tab in ['Dashboard', 'Events', 'Calendar', 'Earnings', 'More']) {
-      expect(find.text(tab), findsWidgets, reason: tab);
+      // The bar is icons only; each destination keeps its label as a tooltip.
+      expect(find.byTooltip(tab), findsOneWidget, reason: tab);
     }
 
-    // The dashboard has a Calendar button too; the bar's is the last.
-    await tester.tap(find.text('Calendar').last);
+    await tester.tap(find.byTooltip('Calendar'));
     await settle(tester);
     expect(where(), RouteNames.spaceEventCalendar);
     expect(find.byType(EventCalendarPage), findsOneWidget);
 
-    await tester.tap(find.text('Earnings'));
+    await tester.tap(find.byTooltip('Earnings'));
     await settle(tester);
     expect(where(), RouteNames.spaceEventEarnings);
     await finish(tester);
@@ -278,11 +279,12 @@ void main() {
       'Messages',
       'More',
     ]) {
-      expect(find.text(tab), findsWidgets, reason: tab);
+      // The bar is icons only; each destination keeps its label as a tooltip.
+      expect(find.byTooltip(tab), findsOneWidget, reason: tab);
     }
     expect(find.byType(OrganizerOverviewPage), findsOneWidget);
 
-    await tester.tap(find.text('More').last);
+    await tester.tap(find.byTooltip('More'));
     await settle(tester);
     expect(where(), RouteNames.spaceOrganizerMore);
     expect(find.byType(OrganizerMorePage), findsOneWidget);
@@ -314,7 +316,7 @@ void main() {
     expect(prefs.getBool('spaceTourSeen.u1.event.0'), isTrue);
 
     // Away and back: it has been seen, so it stays away.
-    await tester.tap(find.text('Calendar').last);
+    await tester.tap(find.byTooltip('Calendar'));
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 700));
@@ -330,7 +332,7 @@ void main() {
     router.go(RouteNames.spaceEvent);
     await settle(tester);
 
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byTooltip('More'));
     await settle(tester);
     expect(where(), RouteNames.spaceEventMore);
     expect(find.text('Messages'), findsWidgets);
@@ -504,7 +506,7 @@ void main() {
     router.go(RouteNames.spaceEvent);
     await settle(tester);
 
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byTooltip('More'));
     await settle(tester);
     await tester.tap(find.text('Venue partners'));
     await settle(tester);
@@ -555,7 +557,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('Switch space'));
     await settle(tester);
-    expect(find.text('WORKING AS'), findsOneWidget);
+    expect(
+      find.text('Your profile, tabs and tools change with the space.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Citizen'));
     await settle(tester);
 
@@ -583,7 +588,8 @@ void main() {
     // The switch fades through and says where they are now.
     expect(find.text('Now in the Event space'), findsOneWidget);
     for (final tab in ['Dashboard', 'Events', 'Earnings', 'More']) {
-      expect(find.text(tab), findsWidgets, reason: tab);
+      // The bar is icons only; each destination keeps its label as a tooltip.
+      expect(find.byTooltip(tab), findsOneWidget, reason: tab);
     }
     await finish(tester);
   });
