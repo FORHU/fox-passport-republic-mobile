@@ -9,7 +9,7 @@ import 'package:flutter_template/features/spaces/data/new_foxer.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour_content.dart';
 import 'package:flutter_template/shared/widgets/animated_bottom_navigation.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -259,9 +259,11 @@ class _SpaceLayoutState extends ConsumerState<SpaceLayout> {
     final items = widget.items;
     final currentIndex = navigationShell.currentIndex;
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: context.fox.ground,
+      // The bar sits under the screens rather than over them, so a space's
+      // many pages need no bottom padding of their own.
       body: navigationShell,
-      bottomNavigationBar: AnimatedBottomNavigation(
+      bottomNavigationBar: FoxBottomNav(
         items: items,
         currentIndex: currentIndex,
         // Only a space with a tour marks its tabs; keys are per space.

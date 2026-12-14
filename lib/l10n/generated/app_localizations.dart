@@ -3208,6 +3208,36 @@ abstract class AppLocalizations {
   /// **'Switch space'**
   String get spaceSwitchTitle;
 
+  /// No description provided for @spaceSwitchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, tabs and tools change with the space.'**
+  String get spaceSwitchLine;
+
+  /// No description provided for @spacePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get spacePending;
+
+  /// No description provided for @spacePendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for admin approval'**
+  String get spacePendingHint;
+
+  /// No description provided for @spaceNotASpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a space'**
+  String get spaceNotASpace;
+
+  /// No description provided for @spaceApplyForRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for another role'**
+  String get spaceApplyForRole;
+
   /// No description provided for @spaceSwitchHint.
   ///
   /// In en, this message translates to:
@@ -18462,8 +18492,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

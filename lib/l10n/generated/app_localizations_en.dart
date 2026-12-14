@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1705,6 +1706,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceSwitchTitle => 'Switch space';
+
+  @override
+  String get spaceSwitchLine =>
+      'Your profile, tabs and tools change with the space.';
+
+  @override
+  String get spacePending => 'Pending';
+
+  @override
+  String get spacePendingHint => 'Waiting for admin approval';
+
+  @override
+  String get spaceNotASpace => 'Not a space';
+
+  @override
+  String get spaceApplyForRole => 'Apply for another role';
 
   @override
   String get spaceSwitchHint =>
