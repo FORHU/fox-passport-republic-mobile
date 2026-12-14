@@ -1,6 +1,5 @@
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
-import 'package:flutter_template/features/auth/data/datasources/social_credential_source.dart';
 import 'package:flutter_template/features/auth/data/models/user_model.dart';
 
 /// Talks to the remote API. Knows nothing about storage or UI.
@@ -16,7 +15,7 @@ abstract class AuthRemoteDataSource {
   });
   Future<void> logout();
   Future<UserModel> checkAuth(String token);
-  Future<UserModel> loginWithSocialToken(SocialProvider provider, String token);
+  Future<UserModel> loginWithSocialCode(String code);
   Future<void> verifyEmail(String email, String otpCode);
   Future<void> resendVerificationOtp(String email);
   Future<void> forgotPassword(String email);
@@ -84,23 +83,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return UserModel.fromJson((data as Map).cast<String, dynamic>());
   }
 
-  /// Native flow: a Google ID token / Facebook access token from the SDK,
-  /// signed in through Better Auth. Response is `{ token, user }`, which
+  /// Browser flow (api#766): the one-time code the API gave the browser,
+  /// swapped for the session. Response is `{ token, user }`, which
   /// [UserModel.fromJson] already reads.
   @override
-  Future<UserModel> loginWithSocialToken(
-    SocialProvider provider,
-    String token,
-  ) async {
-    final data = await _api.post(ApiEndpoints.socialSignIn, {
-      'provider': provider.name,
-      // Facebook's is an access token, which Better Auth checks with
-      // Facebook's debug_token; it reads it from `accessToken`.
-      'idToken': {
-        'token': token,
-        if (provider == SocialProvider.facebook) 'accessToken': token,
-      },
-    });
+  Future<UserModel> loginWithSocialCode(String code) async {
+    final data = await _api.post(ApiEndpoints.socialExchange, {'code': code});
     return UserModel.fromJson((data as Map).cast<String, dynamic>());
   }
 

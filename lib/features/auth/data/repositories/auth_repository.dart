@@ -91,8 +91,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final UserModel user;
       try {
         user = switch (credential) {
-          SocialToken(:final value) =>
-            await _remote.loginWithSocialToken(provider, value),
+          SocialCode(:final value) => await _remote.loginWithSocialCode(value),
         };
       } on Object {
         // The API refused this account (or couldn't be reached). Forget it on

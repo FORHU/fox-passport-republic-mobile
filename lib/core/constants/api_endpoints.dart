@@ -17,7 +17,7 @@ class ApiEndpoints {
   static const String resetPassword = '/auth/email-otp/reset-password';
 
   // Social sign-in: a provider token minted on-device, verified by Better Auth.
-  static const String socialSignIn = '/auth/sign-in/social';
+  static const String socialExchange = '/auth/mobile-social/exchange';
 
   // ── Profile / users ─────────────────────────────────────────────────────
   static const String me = '/profile';

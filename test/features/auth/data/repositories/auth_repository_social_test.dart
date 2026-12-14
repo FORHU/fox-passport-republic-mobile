@@ -56,15 +56,11 @@ void main() {
   });
 
   group('AuthRepositoryImpl.loginWithSocial', () {
-    test('posts a native token and persists the session', () async {
+    test('swaps the browser code and persists the session', () async {
       when(() => social.obtain(SocialProvider.google))
-          .thenAnswer((_) async => const SocialToken('google-id-token'));
-      when(
-        () => remote.loginWithSocialToken(
-          SocialProvider.google,
-          'google-id-token',
-        ),
-      ).thenAnswer((_) async => tUser);
+          .thenAnswer((_) async => const SocialCode('google-id-token'));
+      when(() => remote.loginWithSocialCode('google-id-token'))
+          .thenAnswer((_) async => tUser);
 
       final result = await repository.loginWithSocial(SocialProvider.google);
 
@@ -87,8 +83,8 @@ void main() {
 
     test('maps a rejected token (401) to UnauthorizedFailure', () async {
       when(() => social.obtain(any()))
-          .thenAnswer((_) async => const SocialToken('bad'));
-      when(() => remote.loginWithSocialToken(any(), any()))
+          .thenAnswer((_) async => const SocialCode('bad'));
+      when(() => remote.loginWithSocialCode(any()))
           .thenThrow(const UnauthorizedException('Google sign-in failed'));
 
       final result = await repository.loginWithSocial(SocialProvider.google);
@@ -102,8 +98,8 @@ void main() {
     test('an unverified account with that email is SocialAccountNotLinked',
         () async {
       when(() => social.obtain(any()))
-          .thenAnswer((_) async => const SocialToken('google-id-token'));
-      when(() => remote.loginWithSocialToken(any(), any())).thenThrow(
+          .thenAnswer((_) async => const SocialCode('google-id-token'));
+      when(() => remote.loginWithSocialCode(any())).thenThrow(
         const UnauthorizedException('account not linked', statusCode: 401),
       );
 
@@ -119,8 +115,8 @@ void main() {
 
     test('an unreachable API also forgets the account', () async {
       when(() => social.obtain(any()))
-          .thenAnswer((_) async => const SocialToken('google-id-token'));
-      when(() => remote.loginWithSocialToken(any(), any()))
+          .thenAnswer((_) async => const SocialCode('google-id-token'));
+      when(() => remote.loginWithSocialCode(any()))
           .thenThrow(const NetworkException());
 
       final result = await repository.loginWithSocial(SocialProvider.google);
@@ -159,8 +155,8 @@ void main() {
     test('reads /profile, so a Google account without a password sets up',
         () async {
       when(() => social.obtain(any()))
-          .thenAnswer((_) async => const SocialToken('google-id-token'));
-      when(() => remote.loginWithSocialToken(any(), any()))
+          .thenAnswer((_) async => const SocialCode('google-id-token'));
+      when(() => remote.loginWithSocialCode(any()))
           .thenAnswer((_) async => tUser);
       when(() => remote.checkAuth('access')).thenAnswer(
         (_) async => const UserModel(
@@ -189,8 +185,8 @@ void main() {
 
     test('keeps the sign-in when the /profile read fails', () async {
       when(() => social.obtain(any()))
-          .thenAnswer((_) async => const SocialToken('google-id-token'));
-      when(() => remote.loginWithSocialToken(any(), any()))
+          .thenAnswer((_) async => const SocialCode('google-id-token'));
+      when(() => remote.loginWithSocialCode(any()))
           .thenAnswer((_) async => tUser);
       when(() => remote.checkAuth(any())).thenThrow(const NetworkException());
 
