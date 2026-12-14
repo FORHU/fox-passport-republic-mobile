@@ -150,6 +150,14 @@ void main() {
       handle.dispose();
     });
 
+    test('the spotlight ring follows a pill-shaped target', () {
+      // The floating bottom bar: wide and thin, so a pill.
+      expect(spotlightRadius(const Rect.fromLTWH(0, 0, 340, 74)), 37);
+      // A card keeps the card radius, however wide.
+      expect(spotlightRadius(const Rect.fromLTWH(0, 0, 340, 160)), 16);
+      expect(spotlightRadius(const Rect.fromLTWH(0, 0, 90, 60)), 16);
+    });
+
     testWidgets('can be skipped', (tester) async {
       await open(tester, NewFoxerSpace.venue, 0);
       await tester.tap(find.text('Skip'));
