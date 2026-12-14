@@ -23,12 +23,14 @@ Future<void> _startStripe(String key) async {
 }
 
 /// The bundled families, each with its OFL text under
-/// `assets/google_fonts/licenses/`.
+/// `assets/google_fonts/licenses/`. Cormorant Garamond is only for the
+/// invitation script in the welcome reel.
 const _fontLicenses = {
   'Space Grotesk': 'SpaceGrotesk',
   'Plus Jakarta Sans': 'PlusJakartaSans',
   'Space Mono': 'SpaceMono',
   'Archivo': 'Archivo',
+  'Cormorant Garamond': 'CormorantGaramond',
 };
 
 /// Fonts ship in the app, so none are fetched at runtime, and each family's

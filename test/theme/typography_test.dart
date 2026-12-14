@@ -85,6 +85,7 @@ void main() {
     AppTypography.body();
     AppTypography.body(weight: FontWeight.w600);
     AppTypography.body(weight: FontWeight.w700);
+    AppTypography.script();
     AppTypography.avatarInitial(color: Colors.black, avatarSize: 40);
     await TestWidgetsFlutterBinding.instance.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
