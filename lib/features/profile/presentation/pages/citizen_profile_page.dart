@@ -435,7 +435,10 @@ class _StampsTab extends StatelessWidget {
                         s.place ?? s.eventName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(weight: FontWeight.w700),
+                        style: AppTypography.body(
+                          weight: FontWeight.w700,
+                          color: context.fox.ink,
+                        ),
                       ),
                       Text(
                         [
@@ -517,7 +520,10 @@ class _BadgesTab extends StatelessWidget {
                         children: [
                           Text(
                             b.name,
-                            style: AppTypography.body(weight: FontWeight.w700),
+                            style: AppTypography.body(
+                              weight: FontWeight.w700,
+                              color: context.fox.ink,
+                            ),
                           ),
                           CitizenChip(
                             label: b.rarity.toUpperCase(),
@@ -744,7 +750,10 @@ class _OfferingsTab extends StatelessWidget {
                           i.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.body(weight: FontWeight.w700),
+                          style: AppTypography.body(
+                            weight: FontWeight.w700,
+                            color: context.fox.ink,
+                          ),
                         ),
                         if (i.detail != null)
                           Text(

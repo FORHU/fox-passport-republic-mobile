@@ -313,7 +313,10 @@ class _ListingCard extends ConsumerWidget {
               children: [
                 Text(
                   item.title,
-                  style: AppTypography.body(weight: FontWeight.w700),
+                  style: AppTypography.body(
+                    weight: FontWeight.w700,
+                    color: context.fox.ink,
+                  ),
                 ),
                 if (item.category != null && item.category!.isNotEmpty)
                   Text(
@@ -458,7 +461,10 @@ class _QuotedPost extends StatelessWidget {
               children: [
                 Text(
                   original.authorName,
-                  style: AppTypography.body(weight: FontWeight.w700),
+                  style: AppTypography.body(
+                    weight: FontWeight.w700,
+                    color: context.fox.ink,
+                  ),
                 ),
                 Text(
                   original.content.isEmpty
