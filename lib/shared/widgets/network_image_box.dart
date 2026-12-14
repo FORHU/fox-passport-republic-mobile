@@ -5,6 +5,7 @@ import 'package:cached_network_image_platform_interface/cached_network_image_pla
     show ImageRenderMethodForWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/asset_url.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/widgets/brand_logo.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 
@@ -194,7 +195,7 @@ class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
               Icons.refresh_rounded,
               size: side,
               color: AppColors.textMuted,
-              semanticLabel: 'Retry',
+              semanticLabel: context.l10n.retry,
             ),
     );
 
