@@ -62,7 +62,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -85,11 +85,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
@@ -18412,6 +18412,36 @@ abstract class AppLocalizations {
   /// **'{count} Tokens'**
   String voiceShopTokens(int count);
 
+  /// No description provided for @voiceWalletLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have 1 voice message left} other{You have {count} voice messages left}}'**
+  String voiceWalletLeft(int count);
+
+  /// No description provided for @voiceWalletLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low. Get a package to keep talking.'**
+  String get voiceWalletLow;
+
+  /// No description provided for @voiceWalletEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re out of voice messages. Get a package to keep talking.'**
+  String get voiceWalletEmpty;
+
+  /// No description provided for @voiceWalletTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {tokens} Tokens.'**
+  String voiceWalletTokens(int tokens);
+
+  /// No description provided for @voiceWalletNeedTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Tokens for a package yet. Earn more by completing challenges.'**
+  String get voiceWalletNeedTokens;
+
   /// No description provided for @voiceShopNotOnSale.
   ///
   /// In en, this message translates to:
@@ -18462,8 +18492,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

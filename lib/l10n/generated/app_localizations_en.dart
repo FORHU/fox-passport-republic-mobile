@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -10010,8 +10011,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'Only $room places are free. Lower the open spots, or book for more guests.',
-      one:
-          'Only 1 place is free. Lower the open spots, or book for more guests.',
+      one: 'Only 1 place is free. Lower the open spots, or book for more guests.',
     );
     return '$_temp0';
   }
@@ -10167,8 +10167,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'We\'ll tell the $count people who joined and ask if they still want to come. Their spots are held until they answer.',
-      one:
-          'We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.',
+      one: 'We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.',
       zero: 'Nobody has joined yet.',
     );
     return '$_temp0';
@@ -10809,6 +10808,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String voiceShopTokens(int count) {
     return '$count Tokens';
   }
+
+  @override
+  String voiceWalletLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count voice messages left',
+      one: 'You have 1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceWalletLow => 'Running low. Get a package to keep talking.';
+
+  @override
+  String get voiceWalletEmpty =>
+      'You\'re out of voice messages. Get a package to keep talking.';
+
+  @override
+  String voiceWalletTokens(int tokens) {
+    return 'You have $tokens Tokens.';
+  }
+
+  @override
+  String get voiceWalletNeedTokens =>
+      'Not enough Tokens for a package yet. Earn more by completing challenges.';
 
   @override
   String get voiceShopNotOnSale => 'This isn\'t on sale yet.';
