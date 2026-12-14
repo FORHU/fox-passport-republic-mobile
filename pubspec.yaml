@@ -105,6 +105,9 @@ flutter:
     - .env.prod
     - assets/images/foxonlylogo.png
     - assets/badges/
+    # Bundled fonts: google_fonts finds them here, so nothing is fetched at runtime.
+    - assets/google_fonts/
+    - assets/google_fonts/licenses/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

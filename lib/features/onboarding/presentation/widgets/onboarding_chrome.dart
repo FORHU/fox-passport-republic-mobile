@@ -203,7 +203,7 @@ class AccentButton extends StatelessWidget {
                     label,
                     style: OnboardingPalette.body(
                       size: 15,
-                      weight: FontWeight.w800,
+                      weight: FontWeight.w700,
                       color: AppColors.onAccent,
                     ),
                   ),
@@ -244,7 +244,7 @@ class OutlineActionButton extends StatelessWidget {
       child: Text(
         label,
         style: OnboardingPalette.body(
-          weight: FontWeight.w800,
+          weight: FontWeight.w700,
           color: OnboardingPalette.white(0.7),
         ),
       ),
@@ -278,7 +278,7 @@ class BackAction extends StatelessWidget {
       label: Text(
         label ?? context.l10n.onboardingBack,
         style: OnboardingPalette.body(
-          weight: FontWeight.w800,
+          weight: FontWeight.w700,
           color: OnboardingPalette.white(0.4),
         ),
       ),
@@ -376,7 +376,7 @@ class _Pill extends StatelessWidget {
                 '${index + 1}',
                 style: OnboardingPalette.body(
                   size: 11,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w700,
                   color: fg,
                 ),
               ),
@@ -387,7 +387,7 @@ class _Pill extends StatelessWidget {
                 label.toUpperCase(),
                 style: OnboardingPalette.body(
                   size: 11,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w700,
                   color: fg,
                   letterSpacing: 0.8,
                 ),
@@ -515,7 +515,7 @@ class RoleCard extends StatelessWidget {
                             badge.label,
                             style: OnboardingPalette.body(
                               size: 10,
-                              weight: FontWeight.w800,
+                              weight: FontWeight.w700,
                               color: badge.color,
                               letterSpacing: 0.6,
                             ),
@@ -576,7 +576,7 @@ class RoleCard extends StatelessWidget {
                       context.l10n.onboardingLearnApply,
                       style: OnboardingPalette.body(
                         size: 11,
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w700,
                         color: role.color,
                       ),
                     ),

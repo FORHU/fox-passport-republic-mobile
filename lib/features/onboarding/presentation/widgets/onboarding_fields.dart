@@ -21,7 +21,7 @@ class FieldLabel extends StatelessWidget {
         TextSpan(
           style: OnboardingPalette.body(
             size: 12,
-            weight: FontWeight.w800,
+            weight: FontWeight.w700,
             color: OnboardingPalette.white(0.6),
             letterSpacing: 1,
           ),

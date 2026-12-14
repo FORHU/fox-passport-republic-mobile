@@ -70,7 +70,6 @@ class UnderlineTabBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.button(
                         color: i == selected ? fox.ink : fox.muted,
-                        size: 14,
                       ),
                     ),
                   ),

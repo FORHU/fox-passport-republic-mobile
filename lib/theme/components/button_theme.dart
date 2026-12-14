@@ -37,7 +37,7 @@ class AppButtonTheme {
           minimumSize: const Size.fromHeight(height),
           shape: _shape,
           side: BorderSide(color: c.line),
-          textStyle: AppTypography.button(color: c.ink, size: 14),
+          textStyle: AppTypography.button(color: c.ink),
         ),
       );
 
