@@ -22,15 +22,21 @@ class MockStorageService extends Mock implements StorageService {}
 
 /// A Republic feed that already has its posts, or fails.
 class _FakeFeed extends FeedController {
-  _FakeFeed(super.tab, this._posts, {this.fails = false});
+  _FakeFeed(
+    super.tab,
+    this._posts, {
+    this.fails = false,
+    this.loadMoreFailed = false,
+  });
 
   final List<Post> _posts;
   final bool fails;
+  final bool loadMoreFailed;
 
   @override
   Future<FeedState> build() async {
     if (fails) throw Exception('offline');
-    return FeedState(posts: _posts);
+    return FeedState(posts: _posts, loadMoreFailed: loadMoreFailed);
   }
 }
 
@@ -66,6 +72,7 @@ final List<Post> _posts = [
 Widget _app({
   List<Post>? posts,
   bool feedFails = false,
+  bool loadMoreFailed = false,
   int unread = 0,
   String? city,
 }) {
@@ -120,7 +127,12 @@ Widget _app({
         areaFilterProvider
             .overrideWithValue(AreaFilter(city: city, label: city)),
       feedControllerProvider.overrideWith2(
-        (tab) => _FakeFeed(tab, posts ?? _posts, fails: feedFails),
+        (tab) => _FakeFeed(
+          tab,
+          posts ?? _posts,
+          fails: feedFails,
+          loadMoreFailed: loadMoreFailed,
+        ),
       ),
     ],
     child: MaterialApp.router(
@@ -162,6 +174,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('home-unread-dot')), findsOneWidget);
+  });
+
+  testWidgets('the bell says how many are unread', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(unread: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Notifications, 3 unread'), findsOneWidget);
+    expect(find.byTooltip('Notifications'), findsNothing);
+  });
+
+  testWidgets('a failed next page says what failed and offers retry', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(loadMoreFailed: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text("We couldn't load this right now."), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('All, then the five occasions, with All chosen', (tester) async {
@@ -222,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(VideoTile), findsNothing);
-    expect(find.text('No corporate videos yet.'), findsOneWidget);
+    expect(find.text('No videos for Corporate yet.'), findsOneWidget);
   });
 
   testWidgets('no videos at all', (tester) async {

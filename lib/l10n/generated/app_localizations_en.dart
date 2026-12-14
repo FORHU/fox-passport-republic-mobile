@@ -54,6 +54,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications => 'Notifications';
 
   @override
+  String homeNotificationsUnread(int count) {
+    return 'Notifications, $count unread';
+  }
+
+  @override
   String get notificationsEmpty => 'You\'re all caught up.';
 
   @override
@@ -4869,7 +4874,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeGridEmptyIn(String occasion) {
-    return 'No $occasion videos yet.';
+    return 'No videos for $occasion yet.';
   }
 
   @override

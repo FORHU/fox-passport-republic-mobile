@@ -184,6 +184,12 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notifications;
 
+  /// No description provided for @homeNotificationsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} unread'**
+  String homeNotificationsUnread(int count);
+
   /// No description provided for @notificationsEmpty.
   ///
   /// In en, this message translates to:
@@ -8599,7 +8605,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeGridEmptyIn.
   ///
   /// In en, this message translates to:
-  /// **'No {occasion} videos yet.'**
+  /// **'No videos for {occasion} yet.'**
   String homeGridEmptyIn(String occasion);
 
   /// No description provided for @homeGreeting.

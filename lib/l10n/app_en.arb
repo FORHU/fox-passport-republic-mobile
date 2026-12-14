@@ -15,6 +15,8 @@
   "passport": "Passport",
   "verified": "Verified",
   "notifications": "Notifications",
+  "homeNotificationsUnread": "Notifications, {count} unread",
+  "@homeNotificationsUnread": {"placeholders":{"count":{"type":"int"}}},
   "notificationsEmpty": "You're all caught up.",
   "notificationsMarkAllRead": "Mark all as read",
   "notificationsTabAll": "All",
@@ -1628,7 +1630,7 @@
     }
   },
   "homeGridEmpty": "No videos yet. Check back soon.",
-  "homeGridEmptyIn": "No {occasion} videos yet.",
+  "homeGridEmptyIn": "No videos for {occasion} yet.",
   "@homeGridEmptyIn": {"placeholders":{"occasion":{"type":"String"}}},
   "homeGreeting": "Hi, {name}",
   "@homeGreeting": {"placeholders":{"name":{"type":"String"}}},
