@@ -55,17 +55,6 @@ String listingsLabel(
 }) =>
     kind.isGear ? l10n.providerGear : l10n.providerServices;
 
-/// The colour a space is known by: the role's own for the spaces that have
-/// one, and a neutral white for Citizen.
-Color spaceColor(AppSpace space) => switch (space) {
-      AppSpace.citizen => AppColors.textPrimary,
-      AppSpace.venue => AppColors.roleVenue,
-      AppSpace.event => AppColors.roleEvent,
-      AppSpace.gear => AppColors.roleGear,
-      AppSpace.services => AppColors.roleTalent,
-      AppSpace.organizer => AppColors.roleOrganizer,
-    };
-
 /// The colours a space is shown in: its role's pair from `FoxColors`, and
 /// the Citizen pair for Citizen. Both Provider spaces share the Provider pair.
 FoxPair spacePair(FoxColors fox, AppSpace space) => switch (space) {
@@ -97,25 +86,28 @@ class _SpaceSheet extends ConsumerWidget {
     final spaces = ref.watch(availableSpacesProvider);
     final roles = ref.watch(heldRolesProvider);
     final active = ref.watch(activeSpaceProvider);
-    final waiting = [
+    // Pending rows join once the requests load; until then the sheet shows
+    // only the roles already held.
+    final waiting = FoxerRole.of([
       for (final request in ref.watch(myRoleRequestsProvider).asData?.value ??
           const <RoleRequestSummary>[])
         if (request.isOpen && !roles.contains(request.roleType))
-          ...FoxerRole.of([request.roleType]).where((r) => r.isFoxer),
-    ];
+          request.roleType,
+    ]);
 
     Future<void> choose(AppSpace space) async {
       final router = GoRouter.of(context);
       final navigator = Navigator.of(context);
       final overlay = Overlay.of(context, rootOverlay: true);
       final calm = MediaQuery.disableAnimationsOf(context);
+      final selector = ref.read(activeSpaceProvider.notifier);
       final switched =
           l10n.spaceSwitched(spaceLabel(l10n, space, roles: roles));
       navigator.pop();
       if (space == active) return;
 
       Future<void> change() async {
-        await ref.read(activeSpaceProvider.notifier).select(space);
+        await selector.select(space);
         router.go(space.root);
       }
 

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7682,12 +7681,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get esPackageItems => 'What is included';
-
-  @override
-  String get spaceWorkingAs => 'Working as';
-
-  @override
-  String get spaceCurrent => 'Current';
 
   @override
   String spaceSwitched(String space) {

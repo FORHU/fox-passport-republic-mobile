@@ -146,14 +146,18 @@ void main() {
       roles: const ['venueFoxer'],
       requests: const [
         RoleRequestSummary(id: 'r1', roleType: 'eventFoxer', status: 'pending'),
+        RoleRequestSummary(id: 'r2', roleType: 'eventFoxer', status: 'pending'),
+        RoleRequestSummary(id: 'r3', roleType: 'organizer', status: 'pending'),
       ],
     );
     await openSheet(tester);
 
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Waiting for admin approval'), findsOneWidget);
+    // One row per role: the duplicate Event request folds into one, and a
+    // waiting Coordinator request is listed too.
+    expect(find.text('Pending'), findsNWidgets(2));
+    expect(find.text('Waiting for admin approval'), findsNWidgets(2));
 
-    await tester.tap(find.text('Waiting for admin approval'));
+    await tester.tap(find.text('Waiting for admin approval').first);
     await tester.pumpAndSettle();
 
     expect(container.read(activeSpaceProvider), AppSpace.citizen);

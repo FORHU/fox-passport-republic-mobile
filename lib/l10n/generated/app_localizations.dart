@@ -13390,18 +13390,6 @@ abstract class AppLocalizations {
   /// **'What is included'**
   String get esPackageItems;
 
-  /// No description provided for @spaceWorkingAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Working as'**
-  String get spaceWorkingAs;
-
-  /// No description provided for @spaceCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Current'**
-  String get spaceCurrent;
-
   /// No description provided for @spaceSwitched.
   ///
   /// In en, this message translates to:
@@ -18492,9 +18480,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }
