@@ -27,7 +27,8 @@ class SocialSignInCancelled implements Exception {
 /// The only seam to the browser, so repositories and controllers stay
 /// testable without a device. It never talks to the Fox Passport API itself.
 abstract class SocialCredentialSource {
-  /// False where the browser flow can't return to the app (Flutter web).
+  /// Always true now: the phone's browser returns through the app's URL
+  /// scheme, Flutter web through its own `auth.html` page.
   bool get isSupported;
 
   /// Throws [SocialSignInCancelled] on cancel, [UnauthorizedException] when
@@ -41,10 +42,18 @@ abstract class SocialCredentialSource {
 
 /// Where the browser sign-in starts, for [provider]: the API's
 /// `mobile-social/start`, asking to come back to this app's redirect origin.
-Uri socialStartUrl(AppConfig config, SocialProvider provider) {
+Uri socialStartUrl(
+  AppConfig config,
+  SocialProvider provider, {
+  String? redirectOrigin,
+}) {
   return Uri.parse(
     '${config.baseUrl}/auth/mobile-social/start/${provider.name}',
-  ).replace(queryParameters: {'redirect': config.socialRedirectOrigin});
+  ).replace(
+    queryParameters: {
+      'redirect': redirectOrigin ?? config.socialRedirectOrigin,
+    },
+  );
 }
 
 /// The code in the callback the browser came back with, or the error it
@@ -71,15 +80,23 @@ class PlatformSocialCredentialSource implements SocialCredentialSource {
   final AppConfig _config;
 
   @override
-  bool get isSupported => !kIsWeb;
+  bool get isSupported => true;
 
   @override
   Future<SocialCredential> obtain(SocialProvider provider) async {
     final String callback;
     try {
+      // On the web the browser comes back to this site's own `auth.html`,
+      // which passes the address to the window that opened it.
+      final origin = kIsWeb ? Uri.base.origin : null;
       callback = await FlutterWebAuth2.authenticate(
-        url: socialStartUrl(_config, provider).toString(),
-        callbackUrlScheme: _config.socialRedirectScheme,
+        url: socialStartUrl(
+          _config,
+          provider,
+          redirectOrigin: origin,
+        ).toString(),
+        callbackUrlScheme:
+            kIsWeb ? Uri.base.scheme : _config.socialRedirectScheme,
       );
     } on PlatformException catch (e) {
       if (e.code == 'CANCELED') throw const SocialSignInCancelled();
