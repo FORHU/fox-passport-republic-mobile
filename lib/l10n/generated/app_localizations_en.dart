@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -10011,7 +10010,8 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'Only $room places are free. Lower the open spots, or book for more guests.',
-      one: 'Only 1 place is free. Lower the open spots, or book for more guests.',
+      one:
+          'Only 1 place is free. Lower the open spots, or book for more guests.',
     );
     return '$_temp0';
   }
@@ -10167,7 +10167,8 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'We\'ll tell the $count people who joined and ask if they still want to come. Their spots are held until they answer.',
-      one: 'We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.',
+      one:
+          'We\'ll tell the 1 person who joined and ask if they still want to come. Their spot is held until they answer.',
       zero: 'Nobody has joined yet.',
     );
     return '$_temp0';
@@ -10831,6 +10832,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String voiceWalletTokens(int tokens) {
     return 'You have $tokens Tokens.';
   }
+
+  @override
+  String voiceWalletPesos(num price) {
+    final intl.NumberFormat priceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String priceString = priceNumberFormat.format(price);
+
+    return '₱$priceString';
+  }
+
+  @override
+  String get voiceWalletTopUp => 'Or top up Tokens with money';
+
+  @override
+  String get voiceWalletPayOpened =>
+      'Finish paying on the page that opened. Your balance updates when you come back.';
+
+  @override
+  String get voiceWalletPayFailed => 'Couldn\'t start the payment. Try again.';
 
   @override
   String get voiceWalletNeedTokens =>

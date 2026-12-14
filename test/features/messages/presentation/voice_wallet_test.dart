@@ -19,15 +19,19 @@ Future<_MockApi> _pump(
   WidgetTester tester, {
   required int remaining,
   int earned = 300,
+  bool money = true,
 }) async {
   final api = _MockApi();
   when(() => api.get(ApiEndpoints.voiceShop)).thenAnswer(
     (_) async => {
       'data': {
-        'money': true,
+        'money': money,
         'packages': [
-          {'id': 'p25', 'messages': 25, 'priceTokens': 250},
-          {'id': 'p60', 'messages': 60, 'priceTokens': 500},
+          {'id': 'p25', 'messages': 25, 'priceTokens': 250, 'pricePhp': 50},
+          {'id': 'p60', 'messages': 60, 'priceTokens': 500, 'pricePhp': 100},
+        ],
+        'tokenPacks': [
+          {'id': 't250', 'tokens': 250, 'pricePhp': 50},
         ],
       },
     },
@@ -42,7 +46,11 @@ Future<_MockApi> _pump(
   );
   when(() => api.get(ApiEndpoints.voicePurchases))
       .thenAnswer((_) async => {'data': <Object>[]});
-  when(() => api.postOnce(any(), any(), any())).thenAnswer((_) async => {});
+  when(() => api.postOnce(any(), any(), any())).thenAnswer(
+    (_) async => {
+      'data': {'checkoutUrl': 'https://checkout.example/pay'},
+    },
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -106,6 +114,33 @@ void main() {
     ).called(1);
     // The balance is read again after buying.
     verify(() => api.get(ApiEndpoints.voiceBalance)).called(2);
+  });
+
+  testWidgets('offers to pay with money, and to top up Tokens', (tester) async {
+    final api = await _pump(tester, remaining: 0, earned: 0);
+
+    // Packages in pesos, and a Token top-up, next to the Token prices.
+    expect(find.text('₱50'), findsOneWidget);
+    expect(find.text('₱100'), findsOneWidget);
+    expect(find.textContaining('top up Tokens'), findsOneWidget);
+    expect(find.text('250 Tokens · ₱50'), findsOneWidget);
+
+    await tester.tap(find.text('₱50').first);
+    await tester.pump();
+    verify(
+      () => api.postOnce(
+        ApiEndpoints.voicePackageBuy('p25'),
+        any(),
+        {'method': 'card'},
+      ),
+    ).called(1);
+  });
+
+  testWidgets('sells nothing for money until money is on', (tester) async {
+    await _pump(tester, remaining: 0, money: false);
+
+    expect(find.textContaining('₱'), findsNothing);
+    expect(find.textContaining('top up Tokens'), findsNothing);
   });
 
   testWidgets('cannot buy without enough Tokens, and says why', (tester) async {

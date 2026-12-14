@@ -10,6 +10,7 @@ import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Voice messages left at or below this count read as running low.
 const voiceLowThreshold = 5;
@@ -27,11 +28,62 @@ class VoiceWallet extends ConsumerStatefulWidget {
   ConsumerState<VoiceWallet> createState() => _VoiceWalletState();
 }
 
-class _VoiceWalletState extends ConsumerState<VoiceWallet> {
+class _VoiceWalletState extends ConsumerState<VoiceWallet>
+    with WidgetsBindingObserver {
   /// A package's key until its purchase goes through, so a retry never buys
   /// twice.
   final _keys = <String, String>{};
   bool _buying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from the payment page: read the balance again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref
+        ..invalidate(voiceShopProvider)
+        ..invalidate(conversationsProvider);
+    }
+  }
+
+  /// Pays with money on the payment page, which opens outside the app.
+  Future<void> _pay(String id, {bool tokenPack = false}) async {
+    final l10n = context.l10n;
+    setState(() => _buying = true);
+    try {
+      final url = await ref.read(voiceShopRepositoryProvider).payWithMoney(
+            id,
+            _keys['money:$id'] ??= newRequestKey(),
+            tokenPack: tokenPack,
+          );
+      final opened =
+          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      if (opened) {
+        _keys.remove('money:$id');
+        showTopToast(context, l10n.voiceWalletPayOpened);
+      } else {
+        showTopToast(context, l10n.voiceWalletPayFailed);
+      }
+    } on AppException catch (error) {
+      if (mounted) showTopToast(context, error.message);
+    } on Object {
+      if (mounted) showTopToast(context, l10n.voiceWalletPayFailed);
+    } finally {
+      if (mounted) setState(() => _buying = false);
+    }
+  }
 
   Future<void> _buy(VoicePackage package) async {
     setState(() => _buying = true);
@@ -97,34 +149,64 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet> {
             ),
           if (shop.packages.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final package in shop.packages)
-                  OutlinedButton(
-                    onPressed: _buying || shop.tokens < package.priceTokens
-                        ? null
-                        : () => _buy(package),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(l10n.voiceShopPackage(package.messages)),
-                        Text(
-                          l10n.voiceShopTokens(package.priceTokens),
-                          style: AppTypography.body(size: 11),
-                        ),
-                      ],
+            for (final package in shop.packages)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.voiceShopPackage(package.messages),
+                        style: AppTypography.cardTitle(color: fox.ink),
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                    OutlinedButton(
+                      onPressed: _buying || shop.tokens < package.priceTokens
+                          ? null
+                          : () => _buy(package),
+                      child: Text(l10n.voiceShopTokens(package.priceTokens)),
+                    ),
+                    if (shop.money) ...[
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: _buying ? null : () => _pay(package.id),
+                        child: Text(l10n.voiceWalletPesos(package.pricePhp)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             const SizedBox(height: 6),
             Text(
               shop.packages.every((p) => shop.tokens < p.priceTokens)
                   ? l10n.voiceWalletNeedTokens
                   : l10n.voiceWalletTokens(shop.tokens),
               style: AppTypography.body(size: 11, color: fox.muted),
+            ),
+          ],
+          if (shop.money && shop.tokenPacks.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              l10n.voiceWalletTopUp,
+              style: AppTypography.body(size: 12, color: fox.muted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final pack in shop.tokenPacks)
+                  OutlinedButton(
+                    onPressed:
+                        _buying ? null : () => _pay(pack.id, tokenPack: true),
+                    child: Text(
+                      [
+                        l10n.voiceShopTokens(pack.tokens),
+                        l10n.voiceWalletPesos(pack.pricePhp),
+                      ].join(' · '),
+                    ),
+                  ),
+              ],
             ),
           ],
         ],
