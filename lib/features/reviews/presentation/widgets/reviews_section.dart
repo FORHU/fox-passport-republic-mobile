@@ -236,7 +236,10 @@ class ReviewTile extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      style: AppTypography.body(weight: FontWeight.w600),
+                      style: AppTypography.body(
+                        weight: FontWeight.w600,
+                        color: context.fox.ink,
+                      ),
                     ),
                     if (when != null)
                       Text(

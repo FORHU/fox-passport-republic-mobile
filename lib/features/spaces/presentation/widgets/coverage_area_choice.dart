@@ -90,7 +90,10 @@ class _Option extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTypography.body(weight: FontWeight.w600),
+                        style: AppTypography.body(
+                          weight: FontWeight.w600,
+                          color: context.fox.ink,
+                        ),
                       ),
                       Text(
                         hint,

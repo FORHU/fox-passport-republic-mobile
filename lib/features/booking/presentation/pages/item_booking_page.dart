@@ -749,8 +749,10 @@ class ItemBookedView extends StatelessWidget {
                 receipt.shownReference,
                 key: const Key('booking-reference'),
                 textAlign: TextAlign.center,
-                style: AppTypography.body(weight: FontWeight.w600)
-                    .copyWith(letterSpacing: 1),
+                style: AppTypography.body(
+                  weight: FontWeight.w600,
+                  color: context.fox.ink,
+                ).copyWith(letterSpacing: 1),
               ),
               const SizedBox(height: 8),
               Text(

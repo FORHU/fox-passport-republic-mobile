@@ -1027,7 +1027,10 @@ class _AvailabilityStepState extends State<_AvailabilityStep> {
               child: Text(
                 material.formatMonthYear(_month),
                 textAlign: TextAlign.center,
-                style: AppTypography.body(weight: FontWeight.w600),
+                style: AppTypography.body(
+                  weight: FontWeight.w600,
+                  color: context.fox.ink,
+                ),
               ),
             ),
             IconButton(
@@ -1418,7 +1421,10 @@ class _PolicyOption extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTypography.body(weight: FontWeight.w600),
+                        style: AppTypography.body(
+                          weight: FontWeight.w600,
+                          color: context.fox.ink,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
