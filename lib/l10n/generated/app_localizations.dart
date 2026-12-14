@@ -871,7 +871,7 @@ abstract class AppLocalizations {
   /// No description provided for @authSocialAccountNotLinked.
   ///
   /// In en, this message translates to:
-  /// **'This email already has a Fox Passport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.'**
+  /// **'This email already has a FoxPassport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.'**
   String get authSocialAccountNotLinked;
 
   /// No description provided for @authUsername.
@@ -3031,7 +3031,7 @@ abstract class AppLocalizations {
   /// No description provided for @locGateBody.
   ///
   /// In en, this message translates to:
-  /// **'Share your location and Fox Passport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.'**
+  /// **'Share your location and FoxPassport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.'**
   String get locGateBody;
 
   /// No description provided for @locGateAllow.
@@ -6115,7 +6115,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.'**
+  /// **'Scan the QR in a guest\'s FoxPassport app. They find it under My QR.'**
   String get checkInIntro;
 
   /// No description provided for @checkInScan.
@@ -6133,7 +6133,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Point the camera at the QR in their Fox Passport app.'**
+  /// **'Point the camera at the QR in their FoxPassport app.'**
   String get checkInScanHint;
 
   /// No description provided for @checkInTorch.
@@ -6205,7 +6205,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInNotPersonal.
   ///
   /// In en, this message translates to:
-  /// **'That isn\'t a Fox Passport QR. Ask them to open My QR.'**
+  /// **'That isn\'t a FoxPassport QR. Ask them to open My QR.'**
   String get checkInNotPersonal;
 
   /// No description provided for @checkInDoneNamed.
