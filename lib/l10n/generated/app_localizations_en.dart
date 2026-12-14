@@ -1652,6 +1652,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceSwitchTitle => 'Switch space';
 
   @override
+  String get spaceSwitchLine =>
+      'Your profile, tabs and tools change with the space.';
+
+  @override
+  String get spacePending => 'Pending';
+
+  @override
+  String get spacePendingHint => 'Waiting for admin approval';
+
+  @override
+  String get spaceNotASpace => 'Not a space';
+
+  @override
+  String get spaceApplyForRole => 'Apply for another role';
+
+  @override
   String get spaceSwitchHint =>
       'You hold more than one role. Choose where to work.';
 
@@ -7637,12 +7653,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get esPackageItems => 'What is included';
-
-  @override
-  String get spaceWorkingAs => 'Working as';
-
-  @override
-  String get spaceCurrent => 'Current';
 
   @override
   String spaceSwitched(String space) {

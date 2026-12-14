@@ -3100,6 +3100,36 @@ abstract class AppLocalizations {
   /// **'Switch space'**
   String get spaceSwitchTitle;
 
+  /// No description provided for @spaceSwitchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, tabs and tools change with the space.'**
+  String get spaceSwitchLine;
+
+  /// No description provided for @spacePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get spacePending;
+
+  /// No description provided for @spacePendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for admin approval'**
+  String get spacePendingHint;
+
+  /// No description provided for @spaceNotASpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a space'**
+  String get spaceNotASpace;
+
+  /// No description provided for @spaceApplyForRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for another role'**
+  String get spaceApplyForRole;
+
   /// No description provided for @spaceSwitchHint.
   ///
   /// In en, this message translates to:
@@ -13299,18 +13329,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What is included'**
   String get esPackageItems;
-
-  /// No description provided for @spaceWorkingAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Working as'**
-  String get spaceWorkingAs;
-
-  /// No description provided for @spaceCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Current'**
-  String get spaceCurrent;
 
   /// No description provided for @spaceSwitched.
   ///
