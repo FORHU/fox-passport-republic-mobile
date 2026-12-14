@@ -10811,6 +10811,52 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String voiceWalletLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count voice messages left',
+      one: 'You have 1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceWalletLow => 'Running low. Get a package to keep talking.';
+
+  @override
+  String get voiceWalletEmpty =>
+      'You\'re out of voice messages. Get a package to keep talking.';
+
+  @override
+  String voiceWalletTokens(int tokens) {
+    return 'You have $tokens Tokens.';
+  }
+
+  @override
+  String voiceWalletPesos(num price) {
+    final intl.NumberFormat priceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String priceString = priceNumberFormat.format(price);
+
+    return '₱$priceString';
+  }
+
+  @override
+  String get voiceWalletTopUp => 'Or top up Tokens with money';
+
+  @override
+  String get voiceWalletPayOpened =>
+      'Finish paying on the page that opened. Your balance updates when you come back.';
+
+  @override
+  String get voiceWalletPayFailed => 'Couldn\'t start the payment. Try again.';
+
+  @override
+  String get voiceWalletNeedTokens =>
+      'Not enough Tokens for a package yet. Earn more by completing challenges.';
+
+  @override
   String get voiceShopNotOnSale => 'This isn\'t on sale yet.';
 
   @override

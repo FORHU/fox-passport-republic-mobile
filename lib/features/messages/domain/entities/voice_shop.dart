@@ -4,11 +4,28 @@ class VoicePackage {
     required this.id,
     required this.messages,
     required this.priceTokens,
+    this.pricePhp = 0,
   });
 
   final String id;
   final int messages;
   final int priceTokens;
+
+  /// What it costs in pesos, for paying with money on the payment page.
+  final num pricePhp;
+}
+
+/// Tokens bought with money. Bought Tokens buy voice messages only.
+class VoiceTokenPack {
+  const VoiceTokenPack({
+    required this.id,
+    required this.tokens,
+    required this.pricePhp,
+  });
+
+  final String id;
+  final int tokens;
+  final num pricePhp;
 }
 
 /// Something bought before.
@@ -31,6 +48,8 @@ class VoiceShop {
     required this.remaining,
     required this.tokens,
     required this.purchases,
+    this.money = false,
+    this.tokenPacks = const [],
   });
 
   factory VoiceShop.fromJson({
@@ -51,6 +70,17 @@ class VoiceShop {
               id: p['id'] as String,
               messages: number(p['messages']),
               priceTokens: number(p['priceTokens']),
+              pricePhp: (p['pricePhp'] as num?) ?? 0,
+            ),
+      ],
+      money: shop['money'] == true,
+      tokenPacks: [
+        for (final p in shop['tokenPacks'] as List? ?? const [])
+          if (p is Map && p['id'] is String)
+            VoiceTokenPack(
+              id: p['id'] as String,
+              tokens: number(p['tokens']),
+              pricePhp: (p['pricePhp'] as num?) ?? 0,
             ),
       ],
       remaining: number(balance['remaining']),
@@ -70,6 +100,10 @@ class VoiceShop {
   }
 
   final List<VoicePackage> packages;
+
+  /// Whether anything is sold for money yet.
+  final bool money;
+  final List<VoiceTokenPack> tokenPacks;
 
   /// Voice messages left.
   final int remaining;

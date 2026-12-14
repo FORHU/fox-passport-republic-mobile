@@ -18412,6 +18412,60 @@ abstract class AppLocalizations {
   /// **'{count} Tokens'**
   String voiceShopTokens(int count);
 
+  /// No description provided for @voiceWalletLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have 1 voice message left} other{You have {count} voice messages left}}'**
+  String voiceWalletLeft(int count);
+
+  /// No description provided for @voiceWalletLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low. Get a package to keep talking.'**
+  String get voiceWalletLow;
+
+  /// No description provided for @voiceWalletEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re out of voice messages. Get a package to keep talking.'**
+  String get voiceWalletEmpty;
+
+  /// No description provided for @voiceWalletTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {tokens} Tokens.'**
+  String voiceWalletTokens(int tokens);
+
+  /// No description provided for @voiceWalletPesos.
+  ///
+  /// In en, this message translates to:
+  /// **'₱{price}'**
+  String voiceWalletPesos(num price);
+
+  /// No description provided for @voiceWalletTopUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Or top up Tokens with money'**
+  String get voiceWalletTopUp;
+
+  /// No description provided for @voiceWalletPayOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish paying on the page that opened. Your balance updates when you come back.'**
+  String get voiceWalletPayOpened;
+
+  /// No description provided for @voiceWalletPayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the payment. Try again.'**
+  String get voiceWalletPayFailed;
+
+  /// No description provided for @voiceWalletNeedTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Tokens for a package yet. Earn more by completing challenges.'**
+  String get voiceWalletNeedTokens;
+
   /// No description provided for @voiceShopNotOnSale.
   ///
   /// In en, this message translates to:
