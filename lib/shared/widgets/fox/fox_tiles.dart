@@ -56,7 +56,11 @@ class VideoTile extends StatelessWidget {
                   // Contain is the fit rule: 9:16 media fills the tile, and
                   // wider media shows whole on mediaBg instead of cropped.
                   if (url != null && url.isNotEmpty)
-                    NetworkImageBox(url: url, fit: BoxFit.contain),
+                    NetworkImageBox(
+                      url: url,
+                      fit: BoxFit.contain,
+                      onMedia: true,
+                    ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

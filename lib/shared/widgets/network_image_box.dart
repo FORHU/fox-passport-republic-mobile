@@ -20,6 +20,7 @@ class NetworkImageBox extends StatefulWidget {
     this.height,
     this.borderRadius,
     this.fit = BoxFit.cover,
+    this.onMedia = false,
     super.key,
   });
 
@@ -28,6 +29,10 @@ class NetworkImageBox extends StatefulWidget {
   final double? height;
   final BorderRadius? borderRadius;
   final BoxFit fit;
+
+  /// Draws the stand-in on the dark media colour, for photos and videos that
+  /// sit under a media scrim, such as the Home video tiles.
+  final bool onMedia;
 
   @override
   State<NetworkImageBox> createState() => _NetworkImageBoxState();
@@ -118,6 +123,7 @@ class _NetworkImageBoxState extends State<NetworkImageBox> {
         placeholder: (context, url) => _Tile(
           width: widget.width,
           height: widget.height,
+          onMedia: widget.onMedia,
           pulse: true,
         ),
         errorWidget: (context, url, error) {
@@ -125,6 +131,7 @@ class _NetworkImageBoxState extends State<NetworkImageBox> {
           return _Tile(
             width: widget.width,
             height: widget.height,
+            onMedia: widget.onMedia,
             onRetry: () => _retry(resolved),
           );
         },
@@ -133,13 +140,21 @@ class _NetworkImageBoxState extends State<NetworkImageBox> {
   }
 }
 
-/// The branded stand-in: the mark on a dark tile. [pulse] breathes while
-/// loading; [onRetry] turns it into a "tap to retry" tile.
+/// The branded stand-in: the mark on a surface tile, or on the media colour
+/// when [onMedia]. [pulse] breathes while loading; [onRetry] turns it into a
+/// "tap to retry" tile.
 class _Tile extends StatefulWidget {
-  const _Tile({this.width, this.height, this.pulse = false, this.onRetry});
+  const _Tile({
+    this.width,
+    this.height,
+    this.onMedia = false,
+    this.pulse = false,
+    this.onRetry,
+  });
 
   final double? width;
   final double? height;
+  final bool onMedia;
   final bool pulse;
   final VoidCallback? onRetry;
 
@@ -175,6 +190,7 @@ class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
         ? 32.0
         : (shortest.reduce((a, b) => a < b ? a : b) * 0.35).clamp(18.0, 44.0);
 
+    final fox = context.fox;
     final retry = widget.onRetry;
     final tile = AnimatedBuilder(
       animation: _controller,
@@ -182,19 +198,27 @@ class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
         width: widget.width,
         height: widget.height,
         color: Color.lerp(
-          AppColors.surface,
-          AppColors.surfaceRaised,
+          widget.onMedia ? fox.mediaBg : AppColors.surface,
+          widget.onMedia
+              ? Color.lerp(fox.mediaBg, fox.onMedia, 0.08)
+              : AppColors.surfaceRaised,
           widget.pulse ? _controller.value : 0.5,
         ),
         alignment: Alignment.center,
         child: child,
       ),
       child: retry == null
-          ? Opacity(opacity: 0.35, child: FoxLogo(size: side))
+          ? Opacity(
+              opacity: 0.35,
+              child: FoxLogo(
+                size: side,
+                color: widget.onMedia ? fox.onMedia : null,
+              ),
+            )
           : Icon(
               Icons.refresh_rounded,
               size: side,
-              color: AppColors.textMuted,
+              color: widget.onMedia ? fox.onMedia : AppColors.textMuted,
               semanticLabel: context.l10n.retry,
             ),
     );
