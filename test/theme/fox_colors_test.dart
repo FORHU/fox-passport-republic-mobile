@@ -150,4 +150,11 @@ void main() {
     expect(theme.colorScheme.primary, FoxColors.light.primaryStrong);
     expect(theme.extension<FoxColors>(), FoxColors.light);
   });
+
+  test('tooltips are the ink chip, not Material grey', () {
+    final theme = AppTheme.light;
+    final decoration = theme.tooltipTheme.decoration! as BoxDecoration;
+    expect(decoration.color, FoxColors.light.ink);
+    expect(theme.tooltipTheme.textStyle?.color, FoxColors.light.surface);
+  });
 }
