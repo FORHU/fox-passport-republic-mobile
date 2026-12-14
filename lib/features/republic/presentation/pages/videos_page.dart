@@ -427,7 +427,10 @@ class _FeedTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
+    // heightFactor: 1 keeps the bar as tall as its buttons. A bare Center
+    // fills the screen, and the Row then centres the buttons mid-screen.
     return Center(
+      heightFactor: 1,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
