@@ -7,6 +7,7 @@ import 'package:flutter_template/app.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/logger.dart';
+import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,6 +56,8 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         publicEventsEnabledProvider
             .overrideWithValue(AppConfig.instance.publicEventsEnabled),
+        voiceCardInAppProvider
+            .overrideWithValue(AppConfig.instance.voiceCardInApp),
       ],
       child: const MyApp(),
     ),

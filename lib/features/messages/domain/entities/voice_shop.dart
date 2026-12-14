@@ -1,14 +1,31 @@
-/// A bundle of voice messages, with its price in Tokens.
+/// A bundle of voice messages, with its price in Tokens and in pesos.
 class VoicePackage {
   const VoicePackage({
     required this.id,
     required this.messages,
     required this.priceTokens,
+    this.pricePhp = 0,
   });
 
   final String id;
   final int messages;
   final int priceTokens;
+
+  /// What it costs by card; 0 when the server did not say.
+  final num pricePhp;
+}
+
+/// A bundle of Tokens that can be bought with money.
+class TokenPack {
+  const TokenPack({
+    required this.id,
+    required this.tokens,
+    required this.pricePhp,
+  });
+
+  final String id;
+  final int tokens;
+  final num pricePhp;
 }
 
 /// Something bought before.
@@ -31,6 +48,8 @@ class VoiceShop {
     required this.remaining,
     required this.tokens,
     required this.purchases,
+    this.tokenPacks = const [],
+    this.money = false,
   });
 
   factory VoiceShop.fromJson({
@@ -51,8 +70,19 @@ class VoiceShop {
               id: p['id'] as String,
               messages: number(p['messages']),
               priceTokens: number(p['priceTokens']),
+              pricePhp: (p['pricePhp'] as num?) ?? 0,
             ),
       ],
+      tokenPacks: [
+        for (final p in shop['tokenPacks'] as List? ?? const [])
+          if (p is Map && p['id'] is String)
+            TokenPack(
+              id: p['id'] as String,
+              tokens: number(p['tokens']),
+              pricePhp: (p['pricePhp'] as num?) ?? 0,
+            ),
+      ],
+      money: shop['money'] == true,
       remaining: number(balance['remaining']),
       tokens: tokens is Map
           ? number(tokens['earned']) + number(tokens['bought'])
@@ -70,6 +100,12 @@ class VoiceShop {
   }
 
   final List<VoicePackage> packages;
+
+  /// Token top-ups, which the server lists only while it sells for money.
+  final List<TokenPack> tokenPacks;
+
+  /// Whether the server is selling for money.
+  final bool money;
 
   /// Voice messages left.
   final int remaining;

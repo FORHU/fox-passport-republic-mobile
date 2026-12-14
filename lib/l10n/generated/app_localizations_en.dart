@@ -10823,4 +10823,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceShopHistory => 'Your purchases';
+
+  @override
+  String get voiceShopTopUp => 'Top up Tokens';
+
+  @override
+  String get voiceShopCardNote =>
+      'Test build: pay with a Stripe test card. No real money moves.';
+
+  @override
+  String get voiceShopPaid =>
+      'Payment received. Your balance updates in a moment.';
 }
