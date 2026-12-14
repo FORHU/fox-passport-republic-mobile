@@ -12,6 +12,8 @@ import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/places/places_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +35,16 @@ class _Picker implements MediaPicker {
     if (tooLarge) throw const MediaTooLarge();
     return video;
   }
+}
+
+class _Locator implements DeviceLocator {
+  @override
+  Future<LocateResult> locate({bool prompt = true}) async =>
+      const LocateResult(LocateOutcome.ok, lat: 10.3, lng: 123.9);
+
+  @override
+  Future<DevicePlace> placeAt(double lat, double lng) async =>
+      const DevicePlace(city: 'Cebu City', province: 'Cebu', countryCode: 'PH');
 }
 
 class _Session extends AuthController {
@@ -107,13 +119,35 @@ void main() {
 
   group('the composer', () {
     Future<void> open(WidgetTester tester) async {
+      // The province and city lists a Place uses.
+      when(() => api.get(ApiEndpoints.locationStates('PH'))).thenAnswer(
+        (_) async => {
+          'data': [
+            {'code': 'CEB', 'name': 'Cebu'},
+            {'code': 'BOH', 'name': 'Bohol'},
+          ],
+        },
+      );
+      when(
+        () => api.get(
+          ApiEndpoints.locationCities('PH'),
+          query: any(named: 'query'),
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'data': ['Cebu City', 'Mandaue'],
+        },
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             republicRepositoryProvider
                 .overrideWithValue(RepublicRepository(api)),
+            placesRepositoryProvider.overrideWithValue(PlacesRepository(api)),
             authControllerProvider.overrideWith(_Session.new),
             mediaPickerProvider.overrideWithValue(picker),
+            // A video needs a place (api#646); the phone already knows it.
+            deviceLocatorProvider.overrideWithValue(_Locator()),
           ],
           child: MaterialApp(
             theme: AppTheme.dark,
@@ -136,7 +170,7 @@ void main() {
       await open(tester);
 
       await tester.tap(find.text('Video'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('party.mp4'), findsOneWidget);
       expect(find.text('3.0 MB'), findsOneWidget);
@@ -154,7 +188,7 @@ void main() {
       expect(postButton(tester).onPressed, isNull);
 
       await tester.tap(find.text('Video'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(postButton(tester).onPressed, isNotNull);
       final add = tester.widget<FoxButton>(
@@ -190,7 +224,7 @@ void main() {
       await open(tester);
 
       await tester.tap(find.text('Video'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
@@ -214,7 +248,7 @@ void main() {
       await open(tester);
 
       await tester.tap(find.text('Video'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pump(const Duration(milliseconds: 100));
 

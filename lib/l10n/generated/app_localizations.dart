@@ -9634,6 +9634,54 @@ abstract class AppLocalizations {
   /// **'Reels people post in the Republic show up here.'**
   String get republicVideosEmptyHint;
 
+  /// No description provided for @republicNearYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Reels near you'**
+  String get republicNearYou;
+
+  /// No description provided for @republicNearYouOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all reels'**
+  String get republicNearYouOff;
+
+  /// No description provided for @republicNearYouDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access to see reels near you.'**
+  String get republicNearYouDenied;
+
+  /// No description provided for @republicNearYouUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t work out where you are.'**
+  String get republicNearYouUnknown;
+
+  /// No description provided for @republicNearYouEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reels near you yet'**
+  String get republicNearYouEmpty;
+
+  /// No description provided for @republicNearYouEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reels will show here as Foxers post them.'**
+  String get republicNearYouEmptyHint;
+
+  /// No description provided for @republicComposeWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where was this reel taken?'**
+  String get republicComposeWhere;
+
+  /// No description provided for @republicComposeWhereRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the province and city where this reel was taken.'**
+  String get republicComposeWhereRequired;
+
   /// No description provided for @republicVideoFailed.
   ///
   /// In en, this message translates to:
