@@ -5424,6 +5424,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reels people post in the Republic show up here.';
 
   @override
+  String get republicNearYou => 'Reels near you';
+
+  @override
+  String get republicNearYouOff => 'Show all reels';
+
+  @override
+  String get republicNearYouDenied =>
+      'Allow location access to see reels near you.';
+
+  @override
+  String get republicNearYouUnknown => 'Couldn\'t work out where you are.';
+
+  @override
+  String get republicNearYouEmpty => 'No reels near you yet';
+
+  @override
+  String get republicNearYouEmptyHint =>
+      'Reels will show here as Foxers post them.';
+
+  @override
+  String get republicComposeWhere => 'Where was this reel taken?';
+
+  @override
+  String get republicComposeWhereRequired =>
+      'Pick the province and city where this reel was taken.';
+
+  @override
   String get republicVideoFailed => 'This reel could not play.';
 
   @override
