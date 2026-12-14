@@ -1,7 +1,7 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/painting.dart';
 
 void main() {
   test('semibold and bolder body text defaults to ink', () {
