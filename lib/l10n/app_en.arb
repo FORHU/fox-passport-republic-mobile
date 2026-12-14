@@ -3647,5 +3647,8 @@
   "voiceShopLoadFailed": "Couldn't load the packages.",
   "voiceShopBought": "{count} voice messages added.",
   "@voiceShopBought": {"placeholders": {"count": {"type": "int"}}},
-  "voiceShopHistory": "Your purchases"
+  "voiceShopHistory": "Your purchases",
+  "voiceShopTopUp": "Top up Tokens",
+  "voiceShopCardNote": "Test build: pay with a Stripe test card. No real money moves.",
+  "voiceShopPaid": "Payment received. Your balance updates in a moment."
 }

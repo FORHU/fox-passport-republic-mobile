@@ -18441,6 +18441,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your purchases'**
   String get voiceShopHistory;
+
+  /// No description provided for @voiceShopTopUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up Tokens'**
+  String get voiceShopTopUp;
+
+  /// No description provided for @voiceShopCardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Test build: pay with a Stripe test card. No real money moves.'**
+  String get voiceShopCardNote;
+
+  /// No description provided for @voiceShopPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Your balance updates in a moment.'**
+  String get voiceShopPaid;
 }
 
 class _AppLocalizationsDelegate
