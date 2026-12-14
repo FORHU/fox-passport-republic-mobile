@@ -416,6 +416,8 @@ class ApiEndpoints {
   static const String voiceShop = '/voice/shop';
   static const String voicePurchases = '/voice/purchases';
   static String voicePackageBuy(String id) => '/voice/packages/$id/buy';
+  static String voicePackagePay(String id) => '/voice/packages/$id/pay';
+  static String voiceTokenPackPay(String id) => '/voice/token-packs/$id/pay';
   static String voiceTokenPackBuy(String id) => '/voice/token-packs/$id/buy';
   static const String socketTicket = '/auth/socket-ticket';
   static const String uploadFile = '/files/upload-direct';

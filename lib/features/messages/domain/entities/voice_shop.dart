@@ -1,4 +1,4 @@
-/// A bundle of voice messages, with its price in Tokens.
+/// A bundle of voice messages, with its price in Tokens and in pesos.
 class VoicePackage {
   const VoicePackage({
     required this.id,
@@ -11,7 +11,7 @@ class VoicePackage {
   final int messages;
   final int priceTokens;
 
-  /// What it costs in pesos, for paying with money on the payment page.
+  /// What the package costs in pesos; 0 when the server did not say.
   final num pricePhp;
 }
 
@@ -103,6 +103,8 @@ class VoiceShop {
 
   /// Whether anything is sold for money yet.
   final bool money;
+
+  /// Token top-ups, which the server lists only while it sells for money.
   final List<VoiceTokenPack> tokenPacks;
 
   /// Voice messages left.
