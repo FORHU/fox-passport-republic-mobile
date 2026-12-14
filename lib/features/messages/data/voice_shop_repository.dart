@@ -72,6 +72,28 @@ class VoiceShopRepository {
     return secret;
   }
 
+  /// Starts a payment with money for a package ([tokenPack] false) or a Token
+  /// top-up (true) and returns the page to pay on. The messages or Tokens are
+  /// added once the payment goes through, not by this call.
+  Future<String> payWithMoney(
+    String id,
+    String key, {
+    bool tokenPack = false,
+  }) async {
+    final answer = await _api.postOnce(
+      tokenPack
+          ? ApiEndpoints.voiceTokenPackBuy(id)
+          : ApiEndpoints.voicePackageBuy(id),
+      key,
+      tokenPack ? <String, Object>{} : {'method': 'card'},
+    );
+    final url = (_data(answer) as Map?)?['checkoutUrl'];
+    if (url is! String || url.isEmpty) {
+      throw const FormatException('No payment page');
+    }
+    return url;
+  }
+
   static Object? _data(Object? body) {
     if (body is! Map) throw const FormatException('Invalid voice response');
     return body['data'];

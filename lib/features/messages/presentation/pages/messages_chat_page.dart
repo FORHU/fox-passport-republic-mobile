@@ -18,6 +18,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/voice_bu
 import 'package:flutter_template/features/messages/presentation/widgets/voice_composer.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_pay_bar.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -245,6 +246,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (conversation.voice != null) const VoiceWallet(),
                           if (conversation.voice case final voice?)
                             VoicePayBar(
                               voice: voice,

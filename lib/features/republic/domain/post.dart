@@ -31,6 +31,30 @@ class PostAuthor extends Equatable {
 }
 
 /// One post in the Republic feed.
+/// Where a post was taken, never more precise than the city (api#646).
+class PostLocation extends Equatable {
+  const PostLocation({this.city, this.province, this.country});
+
+  static PostLocation? tryParse(Object? json) {
+    if (json is! Map) return null;
+    String? text(Object? v) =>
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
+    final place = PostLocation(
+      city: text(json['city']),
+      province: text(json['province']),
+      country: text(json['country']),
+    );
+    return place.city == null ? null : place;
+  }
+
+  final String? city;
+  final String? province;
+  final String? country;
+
+  @override
+  List<Object?> get props => [city, province, country];
+}
+
 class Post extends Equatable {
   const Post({
     required this.id,
@@ -58,6 +82,7 @@ class Post extends Equatable {
     this.review,
     this.stamp,
     this.original,
+    this.location,
   });
 
   factory Post.fromJson(Map<String, dynamic> json) => Post(
@@ -92,6 +117,7 @@ class Post extends Equatable {
         review: PostReview.tryParse(json['review']),
         stamp: PostStamp.tryParse(json['stamp']),
         original: OriginalPost.tryParse(json['originalPost']),
+        location: PostLocation.tryParse(json['location']),
       );
 
   final String id;
@@ -172,6 +198,9 @@ class Post extends Equatable {
   /// The post this one reposts.
   final OriginalPost? original;
 
+  /// Where a video was taken (api#646); null for other posts.
+  final PostLocation? location;
+
   Post copyWith({
     String? content,
     int? likesCount,
@@ -213,6 +242,7 @@ class Post extends Equatable {
         review: review,
         stamp: stamp,
         original: original,
+        location: location,
       );
 
   @override
@@ -242,6 +272,7 @@ class Post extends Equatable {
         review,
         stamp,
         original,
+        location,
       ];
 }
 

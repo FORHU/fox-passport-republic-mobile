@@ -46,7 +46,11 @@ class SpaceTopActions extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(active.icon, size: 18, color: spaceColor(active)),
+                  Icon(
+                    active.icon,
+                    size: 18,
+                    color: spacePair(context.fox, active).foreground,
+                  ),
                   const SizedBox(width: 6),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 96),

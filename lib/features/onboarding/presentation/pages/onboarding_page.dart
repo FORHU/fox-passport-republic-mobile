@@ -279,7 +279,7 @@ class _TopBar extends StatelessWidget {
                 Text(
                   context.l10n.home,
                   style: OnboardingPalette.body(
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w700,
                     color: OnboardingPalette.white(0.4),
                   ),
                 ),
@@ -372,7 +372,7 @@ class _ProfileStep extends ConsumerWidget {
                         text: l10n.onboardingYourAddress.toUpperCase(),
                         style: OnboardingPalette.body(
                           size: 13,
-                          weight: FontWeight.w800,
+                          weight: FontWeight.w700,
                           color: OnboardingPalette.white(0.8),
                           letterSpacing: 1,
                         ),

@@ -11,13 +11,13 @@ class VoicePackage {
   final int messages;
   final int priceTokens;
 
-  /// What it costs by card; 0 when the server did not say.
+  /// What the package costs in pesos; 0 when the server did not say.
   final num pricePhp;
 }
 
-/// A bundle of Tokens that can be bought with money.
-class TokenPack {
-  const TokenPack({
+/// Tokens bought with money. Bought Tokens buy voice messages only.
+class VoiceTokenPack {
+  const VoiceTokenPack({
     required this.id,
     required this.tokens,
     required this.pricePhp,
@@ -48,8 +48,8 @@ class VoiceShop {
     required this.remaining,
     required this.tokens,
     required this.purchases,
-    this.tokenPacks = const [],
     this.money = false,
+    this.tokenPacks = const [],
   });
 
   factory VoiceShop.fromJson({
@@ -73,16 +73,16 @@ class VoiceShop {
               pricePhp: (p['pricePhp'] as num?) ?? 0,
             ),
       ],
+      money: shop['money'] == true,
       tokenPacks: [
         for (final p in shop['tokenPacks'] as List? ?? const [])
           if (p is Map && p['id'] is String)
-            TokenPack(
+            VoiceTokenPack(
               id: p['id'] as String,
               tokens: number(p['tokens']),
               pricePhp: (p['pricePhp'] as num?) ?? 0,
             ),
       ],
-      money: shop['money'] == true,
       remaining: number(balance['remaining']),
       tokens: tokens is Map
           ? number(tokens['earned']) + number(tokens['bought'])
@@ -101,11 +101,11 @@ class VoiceShop {
 
   final List<VoicePackage> packages;
 
-  /// Token top-ups, which the server lists only while it sells for money.
-  final List<TokenPack> tokenPacks;
-
-  /// Whether the server is selling for money.
+  /// Whether anything is sold for money yet.
   final bool money;
+
+  /// Token top-ups, which the server lists only while it sells for money.
+  final List<VoiceTokenPack> tokenPacks;
 
   /// Voice messages left.
   final int remaining;

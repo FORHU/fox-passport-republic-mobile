@@ -13,6 +13,8 @@ import 'package:flutter_template/features/republic/domain/new_post.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/places/places_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -46,6 +48,10 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
   double? _videoProgress;
   String? _venueId;
   bool _posting = false;
+
+  /// Where the video was taken, for one no venue says the place of
+  /// (api#646); null until the province and city are picked.
+  NewPostPlace? _place;
 
   /// The Posting bar (mobile#497): how far, 0 to 1, or null while there is
   /// nothing to measure; then a moment of "Posted", or that it failed.
@@ -135,11 +141,17 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
         {for (final o in options) o.toLowerCase()}.length == options.length;
   }
 
+  /// A video needs a place unless the venue it spotlights gives one.
+  bool get _needsPlace =>
+      _video != null &&
+      !(_type == ComposeType.venueSpotlight && _venueId != null);
+
   bool get _canPost =>
       !_posting &&
       (_text.text.trim().isNotEmpty || _photos.isNotEmpty || _video != null) &&
       _pollValid &&
-      (_type != ComposeType.venueSpotlight || _venueId != null);
+      (_type != ComposeType.venueSpotlight || _venueId != null) &&
+      (!_needsPlace || _place != null);
 
   void _onChanged(String value) {
     _keepDraft();
@@ -253,6 +265,7 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
           visibility: _visibility,
           venueId: _type == ComposeType.venueSpotlight ? _venueId : null,
           pollOptions: _pollOptions,
+          location: _needsPlace ? _place : null,
         ),
       );
       await _store?.clear();
@@ -416,6 +429,13 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
                     userId: user?.id,
                     value: _venueId,
                     onChanged: (id) => setState(() => _venueId = id),
+                  ),
+                ],
+                if (_needsPlace) ...[
+                  const SizedBox(height: 12),
+                  _VideoPlaceFields(
+                    enabled: !_posting,
+                    onChanged: (place) => setState(() => _place = place),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -605,6 +625,215 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
       ),
     );
   }
+}
+
+/// Where a video was taken: the province, then a city of it, picked from the
+/// same lists as a Place (the Philippines, for now). Starts from the phone's
+/// position when that is already allowed, never opening a permission prompt.
+class _VideoPlaceFields extends ConsumerStatefulWidget {
+  const _VideoPlaceFields({required this.enabled, required this.onChanged});
+
+  final bool enabled;
+
+  /// The place once a province and a city are picked, null before or after
+  /// either is cleared.
+  final ValueChanged<NewPostPlace?> onChanged;
+
+  @override
+  ConsumerState<_VideoPlaceFields> createState() => _VideoPlaceFieldsState();
+}
+
+class _VideoPlaceFieldsState extends ConsumerState<_VideoPlaceFields> {
+  Province? _province;
+  String _city = '';
+  List<String> _cities = const [];
+  bool _loadingCities = false;
+  bool _citiesFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_guess());
+  }
+
+  /// The place once a province and a city are picked.
+  NewPostPlace? get _place => _province == null || _city.isEmpty
+      ? null
+      : NewPostPlace(
+          city: _city,
+          province: _province!.name,
+          country: placeCountryCode,
+        );
+
+  void _report() => widget.onChanged(_place);
+
+  /// Loads the cities of [p]; [city] is picked at once when it is among them.
+  Future<void> _pickProvince(Province p, {String? city}) async {
+    setState(() {
+      _province = p;
+      _city = '';
+      _cities = const [];
+      _loadingCities = true;
+      _citiesFailed = false;
+    });
+    _report();
+    List<String>? cities;
+    try {
+      cities = await ref.read(placesRepositoryProvider).cities(p.code);
+    } on Object {
+      // Shown with a retry, never as an empty list of cities.
+      cities = null;
+    }
+    if (!mounted || _province != p) return;
+    final match = city == null
+        ? null
+        : cities?.where((c) => c.toLowerCase() == city.toLowerCase());
+    setState(() {
+      _cities = cities ?? const [];
+      _citiesFailed = cities == null;
+      _loadingCities = false;
+      _city = match?.firstOrNull ?? '';
+    });
+    _report();
+  }
+
+  /// Guesses the place from the phone, for a person in the Philippines.
+  Future<void> _guess() async {
+    final locator = ref.read(deviceLocatorProvider);
+    final found = await locator.locate(prompt: false);
+    if (!found.isOk || !mounted) return;
+    final place = await locator.placeAt(found.lat!, found.lng!);
+    final name = place.province?.toLowerCase();
+    if (!mounted ||
+        _province != null ||
+        name == null ||
+        place.countryCode != placeCountryCode) {
+      return;
+    }
+    final List<Province> provinces;
+    try {
+      provinces = await ref.read(provincesProvider.future);
+    } on Object {
+      return;
+    }
+    final match = provinces.where((p) => p.name.toLowerCase() == name);
+    if (!mounted || _province != null || match.isEmpty) return;
+    await _pickProvince(match.first, city: place.city);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final provinces = ref.watch(provincesProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.republicComposeWhere,
+          style: AppTypography.body(weight: FontWeight.w700, color: fox.ink),
+        ),
+        const SizedBox(height: 8),
+        provinces.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (_, __) => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.placeProvincesFailed,
+                  style: AppTypography.body(size: 13),
+                ),
+              ),
+              TextButton(
+                onPressed: () => ref.invalidate(provincesProvider),
+                child: Text(l10n.retry),
+              ),
+            ],
+          ),
+          data: (list) => _PlaceMenu(
+            label: l10n.placeProvince,
+            value: _province?.name ?? '',
+            options: [for (final p in list) p.name],
+            enabled: widget.enabled,
+            onPicked: (name) => unawaited(
+              _pickProvince(list.firstWhere((p) => p.name == name)),
+            ),
+          ),
+        ),
+        if (_loadingCities)
+          const LinearProgressIndicator()
+        else if (_citiesFailed && _province != null)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.placeCitiesFailed,
+                  style: AppTypography.body(size: 13),
+                ),
+              ),
+              TextButton(
+                onPressed: () => unawaited(_pickProvince(_province!)),
+                child: Text(l10n.retry),
+              ),
+            ],
+          )
+        else if (_province != null)
+          _PlaceMenu(
+            label: l10n.placeCity,
+            value: _city,
+            options: _cities,
+            enabled: widget.enabled,
+            onPicked: (c) {
+              setState(() => _city = c);
+              _report();
+            },
+          ),
+        if (_place == null)
+          Text(
+            l10n.republicComposeWhereRequired,
+            style: AppTypography.body(size: 12, color: fox.muted),
+          ),
+      ],
+    );
+  }
+}
+
+/// A dropdown you can type into to narrow a long list.
+class _PlaceMenu extends StatelessWidget {
+  const _PlaceMenu({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.enabled,
+    required this.onPicked,
+  });
+
+  final String label;
+  final String value;
+  final List<String> options;
+  final bool enabled;
+  final ValueChanged<String> onPicked;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: DropdownMenu<String>(
+          key: ValueKey('$label|$value|${options.length}'),
+          label: Text(label),
+          enabled: enabled,
+          initialSelection: options.contains(value) ? value : null,
+          expandedInsets: EdgeInsets.zero,
+          enableFilter: true,
+          requestFocusOnTap: true,
+          menuHeight: 280,
+          dropdownMenuEntries: [
+            for (final o in options) DropdownMenuEntry(value: o, label: o),
+          ],
+          onSelected: (v) {
+            if (v != null) onPicked(v);
+          },
+        ),
+      );
 }
 
 /// "Draft restored", in the success colours, with a close button.
