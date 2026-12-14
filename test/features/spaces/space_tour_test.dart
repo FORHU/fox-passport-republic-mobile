@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/spaces/data/new_foxer.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
@@ -132,6 +133,21 @@ void main() {
 
       // Welcome, shortcuts, needs you and getting started.
       expect(find.text('1 of 4'), findsOneWidget);
+    });
+
+    testWidgets('offers screen readers no unlabelled button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, NewFoxerSpace.venue, 0);
+
+      expect(
+        find.semantics.byPredicate(
+          (node) =>
+              node.getSemanticsData().hasAction(SemanticsAction.tap) &&
+              node.label.isEmpty,
+        ),
+        findsNothing,
+      );
+      handle.dispose();
     });
 
     testWidgets('can be skipped', (tester) async {

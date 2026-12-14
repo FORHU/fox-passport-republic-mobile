@@ -138,6 +138,8 @@ class _TourCardState extends State<_TourCard> {
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // Only blocks taps behind the tour; not a button to read out.
+            excludeFromSemantics: true,
             onTap: () {},
             child: CustomPaint(painter: _SpotlightPainter(hole)),
           ),
