@@ -97,7 +97,12 @@ class AppTypography {
       GoogleFonts.plusJakartaSans(
         fontSize: size,
         fontWeight: weight,
-        color: color ?? AppColors.textSecondary,
+        // Semibold and bolder is a name or a title, so it defaults to ink;
+        // regular body text stays the quieter secondary colour.
+        color: color ??
+            (weight.value >= FontWeight.w600.value
+                ? AppColors.textPrimary
+                : AppColors.textSecondary),
       );
 
   // ── Night out scale (`HANDOFF.md` §0.5) ─────────────────────────────────

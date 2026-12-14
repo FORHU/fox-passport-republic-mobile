@@ -420,38 +420,45 @@ class _ConversationTile extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      if (conversation.isPinned) ...[
-                        Icon(
-                          Icons.push_pin_rounded,
-                          size: 13,
-                          color: fox.muted,
-                        ),
-                        const SizedBox(width: 3),
-                      ],
-                      Flexible(
-                        child: Text(
-                          conversation.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              AppTypography.display(size: 15, color: fox.ink),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (conversation.isPinned) ...[
+                              Icon(
+                                Icons.push_pin_rounded,
+                                size: 13,
+                                color: fox.muted,
+                              ),
+                              const SizedBox(width: 3),
+                            ],
+                            Flexible(
+                              child: Text(
+                                conversation.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.display(
+                                  size: 15,
+                                  color: fox.ink,
+                                ),
+                              ),
+                            ),
+                            if (conversation.otherUserVerified) ...[
+                              const SizedBox(width: 4),
+                              const VerifiedTick(size: 14),
+                            ],
+                            if (inboxTag != null) ...[
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: StatusChip(
+                                  label: inboxTag,
+                                  colors: fox.statusDraft,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (conversation.otherUserVerified) ...[
-                        const SizedBox(width: 4),
-                        const VerifiedTick(size: 14),
-                      ],
-                      if (inboxTag != null) ...[
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: StatusChip(
-                            label: inboxTag,
-                            colors: fox.statusDraft,
-                          ),
-                        ),
-                      ],
                       const SizedBox(width: 8),
-                      const Spacer(),
                       if (conversation.lastMessageAt != null)
                         Text(
                           _compactTime(context, conversation.lastMessageAt!),

@@ -102,6 +102,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('every row ends its time at the same edge', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
+          currentUserIdProvider.overrideWithValue(null),
+          conversationsProvider.overrideWith(
+            (ref) async => [
+              _conversation(title: 'Al'),
+              _conversation(id: 'conversation-2', title: 'Rico Rival Junior'),
+            ],
+          ),
+        ],
+        child: _app(const MessagesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final times = find.text('2m');
+    expect(times, findsNWidgets(2));
+    expect(
+      tester.getTopRight(times.first).dx,
+      tester.getTopRight(times.last).dx,
+    );
+  });
+
   testWidgets('a pending request with no preview says who wants to message', (
     tester,
   ) async {

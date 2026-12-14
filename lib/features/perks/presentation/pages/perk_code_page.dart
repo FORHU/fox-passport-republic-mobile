@@ -84,6 +84,7 @@ class _PerkCodePageState extends ConsumerState<PerkCodePage> {
       appBar: AppBar(
         backgroundColor: AppColors.canvas,
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           icon: const Icon(Icons.close_rounded),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(RouteNames.rewards),

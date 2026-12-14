@@ -85,6 +85,14 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.brMd),
       ),
+      // Same ink chip as the snackbar and toasts, not Material's grey.
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: c.ink,
+          borderRadius: AppRadius.brMd,
+        ),
+        textStyle: textTheme.bodySmall?.copyWith(color: c.surface),
+      ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: c.primaryStrong,
         linearTrackColor: c.chip,

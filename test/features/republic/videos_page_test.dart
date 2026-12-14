@@ -191,6 +191,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('keeps its top bar at the top of the screen', (tester) async {
+      await open(tester, feed, onBack: () {});
+
+      final screen = tester.getSize(find.byType(VideosPage));
+      for (final label in ['Back', 'More']) {
+        expect(
+          tester.getTopLeft(find.byTooltip(label)).dy,
+          lessThan(screen.height * 0.15),
+          reason: label,
+        );
+      }
+      expect(
+        tester.getTopLeft(find.text('For You')).dy,
+        lessThan(screen.height * 0.15),
+      );
+    });
+
     testWidgets("a video for an event names it and offers I'm in", (
       tester,
     ) async {

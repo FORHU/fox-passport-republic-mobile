@@ -136,6 +136,8 @@ class _PressableButtonState extends State<_PressableButton> {
       enabled: _enabled,
       label: widget.label,
       excludeSemantics: true,
+      // The tap below is excluded with the rest, so screen readers get it here.
+      onTap: _enabled ? widget.onPressed : null,
       child: GestureDetector(
         onTapDown: _enabled ? (_) => _setDown(value: true) : null,
         onTapUp: _enabled ? (_) => _setDown(value: false) : null,

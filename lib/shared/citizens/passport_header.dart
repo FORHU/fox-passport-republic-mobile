@@ -187,7 +187,7 @@ class PassportHeader extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const CoinsChip(),
+              const CoinsChip(holdSpaceWhileLoading: true),
             ],
           )
         else

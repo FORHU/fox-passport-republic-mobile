@@ -1,7 +1,32 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/pump_fox.dart';
+
 void main() {
+  testWidgets('on media, the loading stand-in is the dark media colour', (
+    tester,
+  ) async {
+    await pumpFox(
+      tester,
+      const NetworkImageBox(
+        url: 'https://example.com/poster.jpg',
+        width: 90,
+        height: 160,
+        onMedia: true,
+      ),
+    );
+    final tile = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(NetworkImageBox),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(tile.color, FoxColors.light.mediaBg);
+  });
+
   group('decodeWidthFor', () {
     test('a thumbnail decodes far smaller than a full photo', () {
       final px = decodeWidthFor(width: 52, height: 52, pixelRatio: 2.75);
