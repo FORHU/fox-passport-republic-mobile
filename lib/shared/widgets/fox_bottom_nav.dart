@@ -5,6 +5,7 @@ import 'package:flutter_template/shared/widgets/animated_bottom_navigation.dart'
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 /// The Night out bottom bar (`HANDOFF.md` Phase 1): a floating pill of
 /// icon-only destinations. Each label stays as semantics and tooltip text.
@@ -48,22 +49,27 @@ class FoxBottomNav extends StatelessWidget {
             border: Border.all(color: fox.line),
             boxShadow: AppEffects.navShadow,
           ),
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: KeyedSubtree(
-                    key: itemKeys != null && i < itemKeys!.length
-                        ? itemKeys![i]
-                        : null,
-                    child: _Cell(
-                      item: items[i],
-                      selected: i == currentIndex,
-                      onTap: () => onTap(i),
+          // Ink needs a Material above it but below the pill's fill, or the
+          // press highlight is painted over.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: KeyedSubtree(
+                      key: itemKeys != null && i < itemKeys!.length
+                          ? itemKeys![i]
+                          : null,
+                      child: _Cell(
+                        item: items[i],
+                        selected: i == currentIndex,
+                        onTap: () => onTap(i),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -147,11 +153,14 @@ class _Cell extends StatelessWidget {
       child: Tooltip(
         message: item.label,
         excludeFromSemantics: true,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 28,
-          child: SizedBox(
-            height: 64,
+        // Pressed: a soft pill behind the icon, no ripple.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const StadiumBorder(),
+            splashColor: Colors.transparent,
+            highlightColor: fox.ground,
             child: Center(
               child: Stack(
                 clipBehavior: Clip.none,
@@ -161,13 +170,16 @@ class _Cell extends StatelessWidget {
                       end: selected ? fox.primaryStrong : fox.muted,
                     ),
                     duration: const Duration(milliseconds: 150),
-                    builder: (context, color, _) =>
-                        Icon(item.activeIcon, size: 24, color: color),
+                    builder: (context, color, _) => item.faIcon != null
+                        ? FaIcon(item.faIcon, size: 24, color: color)
+                        : Icon(item.activeIcon, size: 24, color: color),
                   ),
                   if (badge != null || item.showBadge)
+                    // A count's centre sits on the icon's top-right corner;
+                    // a wider count grows away from the icon.
                     Positioned(
-                      right: badge == null ? -3 : -11,
-                      top: badge == null ? -2 : -8,
+                      left: badge == null ? 18 : 15,
+                      top: badge == null ? -2 : -9,
                       child: _Badge(label: badge),
                     ),
                 ],
@@ -193,10 +205,10 @@ class _Badge extends StatelessWidget {
     final dot = label == null;
     return Container(
       constraints: BoxConstraints(
-        minWidth: dot ? 12 : 22,
-        minHeight: dot ? 12 : 22,
+        minWidth: dot ? 12 : 18,
+        minHeight: dot ? 12 : 18,
       ),
-      padding: dot ? null : const EdgeInsets.symmetric(horizontal: 4),
+      padding: dot ? null : const EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fox.primaryStrong,
