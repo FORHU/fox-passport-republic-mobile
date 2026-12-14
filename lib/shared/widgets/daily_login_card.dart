@@ -204,6 +204,7 @@ class _ClaimButton extends StatelessWidget {
       button: true,
       label: semanticLabel,
       excludeSemantics: true,
+      onTap: busy ? null : onPressed,
       child: ElevatedButton(
         onPressed: busy ? null : onPressed,
         style: ElevatedButton.styleFrom(
