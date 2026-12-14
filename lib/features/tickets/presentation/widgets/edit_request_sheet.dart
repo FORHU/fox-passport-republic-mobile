@@ -188,11 +188,13 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
               ),
             ),
             IconButton(
+              tooltip: l10n.a11yDecrease(l10n.editRequestGuests),
               onPressed: _guests > 1 ? () => setState(() => _guests--) : null,
               icon: const Icon(Icons.remove_circle_outline_rounded),
             ),
             Text('$_guests', style: AppTypography.display(size: 18)),
             IconButton(
+              tooltip: l10n.a11yIncrease(l10n.editRequestGuests),
               onPressed: () => setState(() => _guests++),
               icon: const Icon(Icons.add_circle_outline_rounded),
             ),

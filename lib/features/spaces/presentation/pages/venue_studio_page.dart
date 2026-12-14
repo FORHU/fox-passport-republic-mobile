@@ -869,6 +869,7 @@ class _GroupState extends State<_Group> {
             decoration: InputDecoration(
               hintText: l10n.studioAddCustom,
               suffixIcon: IconButton(
+                tooltip: l10n.studioAddCustom,
                 onPressed: _addCustom,
                 icon: const Icon(Icons.add_rounded),
               ),
