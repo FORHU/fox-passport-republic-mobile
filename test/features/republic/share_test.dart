@@ -71,6 +71,16 @@ void main() {
       );
 
   group('requests', () {
+    test('a repost gives back the new post, so it can be undone', () async {
+      when(() => api.post(any(), any())).thenAnswer(
+        (_) async => {
+          'data': {'id': 'new1'},
+        },
+      );
+
+      expect(await RepublicRepository(api).repost('p1', ''), 'new1');
+    });
+
     test('a repost sends the caption, trimmed, even when empty', () async {
       when(() => api.post(any(), any())).thenAnswer((_) async => {});
       final repo = RepublicRepository(api);
@@ -141,49 +151,11 @@ void main() {
   group('the share sheet', () {
     Future<void> open(
       WidgetTester tester, {
-      required bool canRepost,
-      required bool canCopyLink,
+      bool canRepost = true,
+      bool canCopyLink = true,
+      bool isOwner = false,
+      void Function(ShareResult)? onResult,
     }) async {
-      await pump(
-        tester,
-        Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => showShareSheet(
-                context,
-                canRepost: canRepost,
-                canCopyLink: canCopyLink,
-              ),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('offers repost, send and the link', (tester) async {
-      await open(tester, canRepost: true, canCopyLink: true);
-
-      expect(find.text('Repost'), findsOneWidget);
-      expect(find.text('Send in message'), findsOneWidget);
-      expect(find.text('Copy link'), findsOneWidget);
-    });
-
-    testWidgets(
-        'a repost cannot be reposted, and no link without a web '
-        'address', (tester) async {
-      await open(tester, canRepost: false, canCopyLink: false);
-
-      expect(find.text('Repost'), findsNothing);
-      expect(find.text('Copy link'), findsNothing);
-      expect(find.text('Send in message'), findsOneWidget);
-    });
-  });
-
-  group('send in a message', () {
-    Future<void> open(WidgetTester tester) async {
       when(() => api.get(ApiEndpoints.conversations)).thenAnswer(
         (_) async => {
           'data': [
@@ -194,12 +166,25 @@ void main() {
           ],
         },
       );
+      tester.view
+        ..physicalSize = const Size(800, 2000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await pump(
         tester,
         Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => showSendPostSheet(context, _post),
+              onPressed: () async {
+                final r = await showShareSheet(
+                  context,
+                  post: _post,
+                  canRepost: canRepost,
+                  canCopyLink: canCopyLink,
+                  isOwner: isOwner,
+                );
+                onResult?.call(r);
+              },
               child: const Text('open'),
             ),
           ),
@@ -208,6 +193,53 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('has its four sections', (tester) async {
+      await open(tester);
+
+      expect(find.text('SEND IN MESSAGES'), findsOneWidget);
+      expect(find.text('ON FOXPASSPORT'), findsOneWidget);
+      expect(find.text('SHARE OUTSIDE FOXPASSPORT'), findsOneWidget);
+      expect(find.text('Repost'), findsOneWidget);
+      expect(find.text('Save post'), findsOneWidget);
+      expect(find.text('Copy link'), findsOneWidget);
+      expect(find.text('Text message'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Not interested'), findsOneWidget);
+      expect(find.text('Report post'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'a repost cannot be reposted, and no link without a web '
+        'address', (tester) async {
+      await open(tester, canRepost: false, canCopyLink: false);
+
+      expect(find.text('Repost'), findsNothing);
+      expect(find.text('Copy link'), findsNothing);
+      expect(find.text('SEND IN MESSAGES'), findsOneWidget);
+    });
+
+    testWidgets('your own post has no Not interested or Report', (
+      tester,
+    ) async {
+      await open(tester, isOwner: true);
+
+      expect(find.text('Not interested'), findsNothing);
+      expect(find.text('Report post'), findsNothing);
+    });
+
+    testWidgets('a button closes the sheet with what was picked', (
+      tester,
+    ) async {
+      ShareResult? result;
+      await open(tester, onResult: (r) => result = r);
+
+      await tester.tap(find.text('Repost'));
+      await tester.pumpAndSettle();
+
+      expect(result?.action, ShareAction.repost);
+    });
 
     testWidgets('lists accepted people chats only, and filters by name', (
       tester,
@@ -225,24 +257,23 @@ void main() {
       expect(find.text('Jon'), findsNothing);
     });
 
-    testWidgets('Send waits for someone, then sends the post to each', (
+    testWidgets('picking chats shows Send to N, which sends the post to each', (
       tester,
     ) async {
       when(() => api.post(any(), any())).thenAnswer((_) async => {});
-      await open(tester);
+      ShareResult? result;
+      await open(tester, onResult: (r) => result = r);
 
-      expect(
-        tester
-            .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Send'))
-            .onPressed,
-        isNull,
-      );
+      expect(find.textContaining('Send to'), findsNothing);
 
       await tester.tap(find.text('Maria'));
+      await tester.pump();
       await tester.tap(find.text('Jon'));
       await tester.pump();
+      expect(find.text('Send to 2'), findsOneWidget);
+
       await tester.enterText(find.byType(TextField).last, 'look!');
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Send'));
+      await tester.tap(find.text('Send to 2'));
       await tester.pumpAndSettle();
 
       for (final id in ['c1', 'c4']) {
@@ -253,6 +284,7 @@ void main() {
           ),
         ).called(1);
       }
+      expect(result?.sent, 2);
     });
   });
 

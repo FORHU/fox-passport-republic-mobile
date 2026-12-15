@@ -18,6 +18,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/studio_fie
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/places/place_chooser.dart';
 import 'package:flutter_template/shared/widgets/app_button.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -629,10 +630,30 @@ class _PackageStep extends ConsumerWidget {
         StudioCard(
           title: l10n.esVenueSlot,
           child: venue == null
-              ? OutlinedButton.icon(
-                  onPressed: () => showPackagePicker(context, studioId: id),
-                  icon: const Icon(Icons.apartment_rounded, size: 18),
-                  label: Text(l10n.esChooseVenue),
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => showPackagePicker(context, studioId: id),
+                      icon: const Icon(Icons.apartment_rounded, size: 18),
+                      label: Text(l10n.esChooseVenue),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.esOrPlace,
+                      style: AppTypography.body(
+                        size: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Tapping the chosen Place again goes back to a venue.
+                    PlaceChooser(
+                      selected: d.placeId,
+                      onPick: (p) =>
+                          studio.selectPlace(p.id == d.placeId ? null : p.id),
+                    ),
+                  ],
                 )
               : _ItemTile(
                   item: venue,

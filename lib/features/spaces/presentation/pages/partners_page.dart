@@ -196,6 +196,8 @@ class PartnersPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       floatingActionButton: FloatingActionButton.extended(
+        // Spaces keep their tabs alive side by side (mobile#581).
+        heroTag: 'fab-partners',
         onPressed: () => side == PartnerSide.eventFoxer
             ? _apply(context, ref)
             : _invite(context, ref),

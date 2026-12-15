@@ -60,11 +60,14 @@ class EventPackage extends Equatable {
     this.lng,
     this.imageUrl,
     this.hostName,
+    this.placeName,
     this.maxAttendees,
     this.currentAttendees = 0,
     this.items = const [],
     this.currency = kBaseCurrency,
     this.isSample = false,
+    this.priorityOpenAt,
+    this.publicOpenAt,
   });
 
   /// Reads `GET /event-templates/browse/:id`.
@@ -99,6 +102,12 @@ class EventPackage extends Equatable {
     // A missing pin stays null; `n` would turn it into 0, 0.
     double? coordinate(Object? v) => v is num ? v.toDouble() : null;
 
+    // Booking windows (api#675), ISO dates in UTC; null when not set.
+    DateTime? date(String key) {
+      final v = json[key];
+      return v is String ? DateTime.tryParse(v)?.toUtc() : null;
+    }
+
     final images = json['images'];
     String? image;
     if (images is List && images.isNotEmpty) {
@@ -106,14 +115,22 @@ class EventPackage extends Equatable {
       image = first is Map ? first['url']?.toString() : first?.toString();
     }
     final owner = json['owner'];
+    // An event held at the host's own Place has no venue line; only the
+    // Place's name and city are public.
+    final place = json['place'] is Map ? json['place'] as Map : null;
+    String? placeText(String key) {
+      final v = place?[key];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
 
     return EventPackage(
       id: '${json['id']}',
       name: text('name') ?? '',
       description: text('description'),
       category: text('category'),
-      city: text('targetCity'),
-      state: text('targetState'),
+      city: text('targetCity') ?? placeText('city'),
+      state: text('targetState') ?? placeText('state'),
+      placeName: placeText('name'),
       lat: coordinate(json['lat']),
       lng: coordinate(json['lng']),
       imageUrl: image,
@@ -122,6 +139,8 @@ class EventPackage extends Equatable {
       currentAttendees: (json['currentAttendees'] as num?)?.toInt() ?? 0,
       estimatedTotal: n(json['estimatedTotal']),
       platformFeeAmount: n(json['platformFeeAmount']),
+      priorityOpenAt: date('priorityOpenAt'),
+      publicOpenAt: date('publicOpenAt'),
       items: [
         ...read('templateVenues', 'venue', PackageItemKind.venue),
         ...read('templateAssets', 'asset', PackageItemKind.gear),
@@ -174,6 +193,9 @@ class EventPackage extends Equatable {
   final String? city;
   final String? state;
 
+  /// The host's own Place the event is held at, instead of a venue.
+  final String? placeName;
+
   /// The event's pin, when the EventFoxer has set one.
   final double? lat;
   final double? lng;
@@ -188,6 +210,37 @@ class EventPackage extends Equatable {
   final List<PackageItem> items;
   final String currency;
   final bool isSample;
+
+  /// Booking windows (api#675), in UTC: Citizens with a verified identity
+  /// book from [priorityOpenAt], everyone from [publicOpenAt]. Neither set:
+  /// open to all. See [bookingOpening].
+  final DateTime? priorityOpenAt;
+  final DateTime? publicOpenAt;
+
+  /// Whether this viewer can book now, and if not, from when. Mirrors the
+  /// API's rule (`booking-window.ts`) for display only: the API decides every
+  /// booking and refuses one that isn't open with its own message.
+  BookingOpening bookingOpening({
+    required bool identityVerified,
+    required DateTime now,
+  }) {
+    final publicAt = publicOpenAt;
+    final at = now.toUtc();
+    // No public opening date, or it has passed: open to everyone.
+    if (publicAt == null || !at.isBefore(publicAt)) {
+      return const BookingOpening.open();
+    }
+    final priorityAt = priorityOpenAt;
+    if (priorityAt != null && identityVerified) {
+      return at.isBefore(priorityAt)
+          ? BookingOpening.closed(opensAt: priorityAt)
+          : const BookingOpening.open(earlyAccess: true);
+    }
+    return BookingOpening.closed(
+      opensAt: publicAt,
+      verifiedCanBookNow: priorityAt != null && !at.isBefore(priorityAt),
+    );
+  }
 
   List<PackageItem> get optionalItems =>
       items.where((i) => i.isOptional).toList(growable: false);
@@ -238,6 +291,7 @@ class EventPackage extends Equatable {
         category,
         city,
         state,
+        placeName,
         lat,
         lng,
         imageUrl,
@@ -249,7 +303,35 @@ class EventPackage extends Equatable {
         items,
         currency,
         isSample,
+        priorityOpenAt,
+        publicOpenAt,
       ];
+}
+
+/// Whether a package can be booked now by one viewer (api#675).
+class BookingOpening extends Equatable {
+  /// Bookable now. [earlyAccess]: only because the viewer's identity is
+  /// verified and the priority window is open.
+  const BookingOpening.open({this.earlyAccess = false})
+      : isOpen = true,
+        opensAt = null,
+        verifiedCanBookNow = false;
+
+  /// Not bookable yet by this viewer: it opens for them at [opensAt]. With
+  /// [verifiedCanBookNow], Citizens with a verified ID can already book.
+  const BookingOpening.closed({
+    required DateTime this.opensAt,
+    this.verifiedCanBookNow = false,
+  })  : isOpen = false,
+        earlyAccess = false;
+
+  final bool isOpen;
+  final bool earlyAccess;
+  final DateTime? opensAt;
+  final bool verifiedCanBookNow;
+
+  @override
+  List<Object?> get props => [isOpen, earlyAccess, opensAt, verifiedCanBookNow];
 }
 
 /// What the event screen hands to the booking flow.

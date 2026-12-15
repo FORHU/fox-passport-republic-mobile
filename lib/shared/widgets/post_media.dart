@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/asset_url.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -72,22 +72,28 @@ class PostMedia extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (isVideoUrl(url))
-            const ColoredBox(color: AppColors.surface)
+            ColoredBox(color: context.fox.mediaBg)
           else
             NetworkImageBox(url: url),
           if (isVideoUrl(url))
-            const Center(
+            Center(
               child: Icon(
                 Icons.play_circle_fill_rounded,
                 size: 52,
-                color: AppColors.textPrimary,
+                color: context.fox.onMedia,
               ),
             ),
           if (more > 0)
             ColoredBox(
-              color: AppColors.scrim,
+              color: context.fox.scrim,
               child: Center(
-                child: Text('+$more', style: AppTypography.display(size: 30)),
+                child: Text(
+                  '+$more',
+                  style: AppTypography.display(
+                    size: 30,
+                    color: context.fox.onMedia,
+                  ),
+                ),
               ),
             ),
         ],

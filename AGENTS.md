@@ -118,7 +118,7 @@ The repository enforces Clean Architecture per feature under `lib/features/<name
 ---
 
 ## 6. Design System & UI/UX Standards
-- **Source of Truth for Styling**: Follow `docs/mobile-design.md` (dark canvas `#0A0A0A`, lime accent `#CEFF00`, high-contrast typography). Note: `THEMING.md` is superseded.
+- **Source of Truth for Styling**: Follow `HANDOFF.md` (the light "Night out" redesign, from 2026-12-10). Colours come from `FoxColors` (`lib/theme/tokens/fox_colors.dart`) via `context.fox`; `AppColors` is legacy, re-pointed to the light values, and gets no new call sites. `docs/mobile-design.md` still holds layout and copy notes, but its dark / lime colours, "no shadows" rule and bottom bar are superseded. `THEMING.md` is superseded.
 - **Theme Tokens**: Consume styles exclusively from `lib/theme/tokens/` (`AppColors`, `AppSpacing`, `AppRadius`, `AppTypography`). Never hard-code hex colors or ad-hoc margins.
 - **Reusable Components**: Prefer components in `lib/shared/widgets/` (`AppButton`, `AppInput`, `AppCard`) over building one-off primitives.
 - **State Feedback**: Every asynchronous screen must provide explicit UI treatments for loading (skeletons/spinners), error (actionable retry), and empty states.

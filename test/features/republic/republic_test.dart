@@ -16,7 +16,12 @@ class _MockApi extends Mock implements ApiService {}
 class _Session extends AuthController {
   @override
   AuthState build() => const AuthState(
-        user: UserEntity(id: 'u1', email: 'a@b.co', name: 'Ada'),
+        user: UserEntity(
+          id: 'u1',
+          email: 'a@b.co',
+          name: 'Ada',
+          roleType: ['venueFoxer'],
+        ),
       );
 }
 
@@ -145,7 +150,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Posts'), findsOneWidget);
+    expect(find.text('Republic'), findsOneWidget);
     expect(find.text("What's on your mind?"), findsOneWidget);
     expect(find.text('Post 1'), findsOneWidget);
     expect(find.text('Post 2'), findsOneWidget);

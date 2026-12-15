@@ -8,6 +8,9 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 class ReelPalette {
   ReelPalette._();
 
+  /// The white highlight painted on glossy props. Stays white in any theme.
+  static const sheen = Color(0xFFFFFFFF);
+
   static const occasionGlow = Color(0xFF1B1430);
   static const occasionMid = Color(0xFF0E0A1E);
   static const occasionDeep = Color(0xFF06050F);

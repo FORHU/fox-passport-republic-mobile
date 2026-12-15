@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// `surface` fill, 1px `inputBorder` (3:1 or better against the fill), radius
-/// 16, focused border lime 2px, error border `error`, a disabled field on the
-/// quiet `border`, placeholder in `textMuted`.
+/// `surface` fill, 1px `inputBorder` (3:1 or better against the field and the
+/// page), radius 16, focused border `ink` 1.5px, error border `danger`, a
+/// disabled field on the quiet `line`, placeholder in `faint`.
 class AppInputTheme {
   AppInputTheme._();
 
@@ -15,22 +15,26 @@ class AppInputTheme {
         borderSide: BorderSide(color: color, width: width),
       );
 
-  static InputDecorationTheme get inputDecoration => InputDecorationTheme(
-        fillColor: AppColors.surface,
+  static InputDecorationTheme inputDecorationFor(FoxColors c) =>
+      InputDecorationTheme(
+        fillColor: c.surface,
         filled: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
-        border: _border(AppColors.inputBorder),
-        enabledBorder: _border(AppColors.inputBorder),
-        disabledBorder: _border(AppColors.border),
-        focusedBorder: _border(AppColors.accent, 2),
-        errorBorder: _border(AppColors.error),
-        focusedErrorBorder: _border(AppColors.error, 2),
-        hintStyle: AppTypography.body(size: 15, color: AppColors.textMuted),
-        errorStyle: AppTypography.body(size: 12, color: AppColors.error),
-        prefixIconColor: AppColors.textMuted,
-        suffixIconColor: AppColors.textMuted,
+        border: _border(c.inputBorder),
+        enabledBorder: _border(c.inputBorder),
+        disabledBorder: _border(c.line),
+        focusedBorder: _border(c.ink, 1.5),
+        errorBorder: _border(c.danger),
+        focusedErrorBorder: _border(c.danger, 2),
+        hintStyle: AppTypography.body(size: 15, color: c.faint),
+        errorStyle: AppTypography.body(size: 12, color: c.danger),
+        prefixIconColor: c.muted,
+        suffixIconColor: c.muted,
       );
+
+  static InputDecorationTheme get inputDecoration =>
+      inputDecorationFor(FoxColors.light);
 }

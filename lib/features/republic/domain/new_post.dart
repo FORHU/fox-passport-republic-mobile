@@ -22,6 +22,29 @@ enum PostVisibility {
   final String api;
 }
 
+/// Where a video was taken, sent with the post (api#646). [country] is the
+/// ISO code, such as `PH`.
+class NewPostPlace extends Equatable {
+  const NewPostPlace({
+    required this.city,
+    required this.country,
+    this.province,
+  });
+
+  final String city;
+  final String? province;
+  final String country;
+
+  Map<String, Object?> toJson() => {
+        'city': city,
+        if (province != null) 'province': province,
+        'country': country,
+      };
+
+  @override
+  List<Object?> get props => [city, province, country];
+}
+
 /// A post being sent.
 class NewPost extends Equatable {
   const NewPost({
@@ -31,6 +54,7 @@ class NewPost extends Equatable {
     this.visibility = PostVisibility.public,
     this.venueId,
     this.pollOptions = const [],
+    this.location,
   });
 
   final ComposeType type;
@@ -40,6 +64,9 @@ class NewPost extends Equatable {
   final String? venueId;
   final List<String> pollOptions;
 
+  /// For a video that no venue or event says the place of.
+  final NewPostPlace? location;
+
   Map<String, Object?> toJson() => {
         'type': type.api,
         'content': content.trim(),
@@ -47,11 +74,12 @@ class NewPost extends Equatable {
         'visibility': visibility.api,
         if (venueId != null) 'venueId': venueId,
         if (type == ComposeType.poll) 'pollOptions': pollOptions,
+        if (location != null) 'location': location!.toJson(),
       };
 
   @override
   List<Object?> get props =>
-      [type, content, mediaUrls, visibility, venueId, pollOptions];
+      [type, content, mediaUrls, visibility, venueId, pollOptions, location];
 }
 
 /// Someone who can be @mentioned.

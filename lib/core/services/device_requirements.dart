@@ -23,12 +23,16 @@ class DeviceSpecs {
 
 /// The requirements the phone does not meet, in plain words. Empty when it
 /// meets all of them.
-List<String> unmetRequirements(DeviceSpecs specs) => [
-      if (specs.totalRamMb < minTotalRamMb)
-        'At least 3 GB of memory (this phone has ${(specs.totalRamMb / 1024).toStringAsFixed(1)} GB).',
-      if (specs.freeStorageMb < minFreeStorageMb)
-        'At least 1 GB of free storage (this phone has ${(specs.freeStorageMb / 1024).toStringAsFixed(1)} GB free).',
-    ];
+List<String> unmetRequirements(DeviceSpecs specs) {
+  final ram = (specs.totalRamMb / 1024).toStringAsFixed(1);
+  final free = (specs.freeStorageMb / 1024).toStringAsFixed(1);
+  return [
+    if (specs.totalRamMb < minTotalRamMb)
+      'At least 3 GB of memory (this phone has $ram GB).',
+    if (specs.freeStorageMb < minFreeStorageMb)
+      'At least 1 GB of free storage (this phone has $free GB free).',
+  ];
+}
 
 const _channel = MethodChannel('com.forhu.foxpassport/device');
 

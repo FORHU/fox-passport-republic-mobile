@@ -42,57 +42,58 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('a booking this month sits under This month with its date', (
+  testWidgets('the next booking is Next up, the rest are under Later', (
     tester,
   ) async {
     phone(tester);
     final now = DateTime.now();
-    // Late in the month, and still to come, whichever day the test runs.
-    final start = DateTime(now.year, now.month, now.day).add(
-      const Duration(hours: 30),
-    );
-    final thisMonth = start.month == now.month
-        ? 'THIS MONTH'
-        : DateFormat.yMMMM().format(start).toUpperCase();
-
-    await tester.pumpWidget(_app(upcoming: [_ticket('1', 'Sky Hall', start)]));
-    await tester.pumpAndSettle();
-
-    expect(find.text(thisMonth), findsOneWidget);
-    expect(
-      find.text(DateFormat.MMM().format(start).toUpperCase()),
-      findsOneWidget,
-    );
-    expect(find.text('${start.day}'), findsOneWidget);
-    expect(find.text('Sky Hall'), findsOneWidget);
-  });
-
-  testWidgets(
-      'upcoming bookings in later months get a header each, with the '
-      'year', (tester) async {
-    phone(tester);
-    final now = DateTime.now();
+    final soon = now.add(const Duration(days: 2, hours: 1));
     final later = DateTime(now.year + 1, 3, 12, 18);
-    final latest = DateTime(now.year + 1, 5, 2, 18);
 
     await tester.pumpWidget(
       _app(
         upcoming: [
-          _ticket('1', 'March party', later),
-          _ticket('2', 'May gala', latest),
+          _ticket('1', 'Sky Hall', soon),
+          _ticket('2', 'March party', later),
         ],
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('NEXT UP'), findsOneWidget);
+    expect(find.text('Starts in 2 days'), findsOneWidget);
+    expect(find.text('Sky Hall'), findsOneWidget);
+    expect(find.text('Show pass'), findsOneWidget);
+    expect(find.text('LATER'), findsOneWidget);
+    expect(find.text('March party'), findsOneWidget);
+    // The later one shows its date block: weekday, day and month.
+    expect(find.text('${later.day}'), findsOneWidget);
     expect(
-      find.text(DateFormat.yMMMM().format(later).toUpperCase()),
+      find.text(DateFormat.MMM().format(later).toUpperCase()),
       findsOneWidget,
     );
-    expect(
-      find.text(DateFormat.yMMMM().format(latest).toUpperCase()),
-      findsOneWidget,
+  });
+
+  testWidgets('a row opens the booking, with its pass', (tester) async {
+    phone(tester);
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      _app(
+        upcoming: [
+          _ticket('1', 'Sky Hall', now.add(const Duration(days: 2))),
+          _ticket('2', 'March party', DateTime(now.year + 1, 3, 12, 18)),
+        ],
+      ),
     );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('March party'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your booking'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
+    expect(find.text('Your pass'), findsOneWidget);
+    expect(find.text('FXP-2'), findsOneWidget);
   });
 
   testWidgets('the same month of two years is two groups', (tester) async {
@@ -106,7 +107,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Past'));
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
 
     expect(find.text('NOVEMBER 2025'), findsOneWidget);
@@ -122,8 +123,7 @@ void main() {
     await tester.pumpWidget(_app(upcoming: [_ticket('1', 'Sky Hall', start)]));
     await tester.pumpAndSettle();
 
-    expect(find.text('FXP-1'), findsOneWidget);
-    expect(find.text('${start.day}'), findsWidgets);
+    expect(find.text('Sky Hall'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

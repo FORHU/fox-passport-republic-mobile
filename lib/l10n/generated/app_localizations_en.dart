@@ -54,10 +54,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications => 'Notifications';
 
   @override
+  String homeNotificationsUnread(int count) {
+    return 'Notifications, $count unread';
+  }
+
+  @override
   String get notificationsEmpty => 'You\'re all caught up.';
 
   @override
   String get notificationsMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notificationsTabAll => 'All';
+
+  @override
+  String get notificationsTabInvitations => 'Invitations';
+
+  @override
+  String get notificationsTabBookings => 'Bookings';
+
+  @override
+  String get notificationsTabPayments => 'Payments';
+
+  @override
+  String get notificationsTabMessages => 'Messages';
+
+  @override
+  String get notificationsTabSocial => 'Social';
+
+  @override
+  String get notificationsTabAccount => 'Account';
+
+  @override
+  String notificationsEmptyInTab(String tab) {
+    return 'Nothing in $tab yet.';
+  }
 
   @override
   String get notificationsUpdateFailed =>
@@ -87,66 +118,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authContinueWithFacebook => 'Continue with Facebook';
-
-  @override
-  String homeHeroKickerUser(String name) {
-    return 'Welcome back, $name';
-  }
-
-  @override
-  String get homeHeroKickerGuest => 'FoxPassport · Book any event';
-
-  @override
-  String get homeHeroBookThe => 'Book the';
-
-  @override
-  String get homeHeroNight => 'night';
-
-  @override
-  String get homeHeroAnywhere => 'anywhere.';
-
-  @override
-  String get homeHeroBody =>
-      'The venue, the gear and the crew for any night, in one booking.';
-
-  @override
-  String get homeSearchWhat => 'What';
-
-  @override
-  String get homeSearchWhere => 'Where';
-
-  @override
-  String get homeSearchWhen => 'When';
-
-  @override
-  String get homeSearchAnyEvent => 'Any event';
-
-  @override
-  String get homeSearchAnyCity => 'Any city';
-
-  @override
-  String get homeSearchAnyDate => 'Any date';
-
-  @override
-  String get homeSearchFind => 'Find events';
-
-  @override
-  String get homeSearchCityHint => 'Type a city';
-
-  @override
-  String get homeEventWedding => 'Wedding';
-
-  @override
-  String get homeEventBirthday => 'Birthday';
-
-  @override
-  String get homeEventCorporate => 'Corporate';
-
-  @override
-  String get homeEventSocial => 'Social';
-
-  @override
-  String get homeEventOther => 'Other';
 
   @override
   String get welcomeCarouselLabel => 'Welcome to FoxPassport';
@@ -384,7 +355,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSocialAccountNotLinked =>
-      'This email already has a Fox Passport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.';
+      'This email already has a FoxPassport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.';
 
   @override
   String get authUsername => 'Username';
@@ -834,7 +805,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchHint => 'Search FoxPassport';
+  String get searchHint => 'What do you feel like?';
+
+  @override
+  String get searchRecent => 'Recent';
+
+  @override
+  String get searchRecommended => 'Recommended';
+
+  @override
+  String get searchSuggestRooftop => 'Rooftop sunsets';
+
+  @override
+  String get searchSuggestPopular => 'Popular near you';
+
+  @override
+  String get searchSuggestAcoustic => 'Live acoustic sets';
+
+  @override
+  String get searchSuggestTonight => 'Tonight';
+
+  @override
+  String get searchSuggestGardenVenues => 'Garden venues for groups';
+
+  @override
+  String get searchSuggestGroups => 'Room for 30 or more';
 
   @override
   String get searchEvents => 'Events';
@@ -951,6 +946,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesEmpty => 'Your conversations will show up here.';
 
   @override
+  String get inboxPinned => 'Pinned';
+
+  @override
+  String get inboxAllChats => 'All chats';
+
+  @override
+  String get inboxNoResults => 'No conversations match.';
+
+  @override
+  String get inboxRequestsNote =>
+      'People you don\'t know yet. They won\'t know you\'ve seen their message until you reply.';
+
+  @override
+  String inboxRequestsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count message requests',
+      one: '1 message request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxAnd => ', ';
+
+  @override
   String get messagesLoadFailed => 'Couldn\'t load messages.';
 
   @override
@@ -1052,6 +1074,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ticketsUpcoming => 'Upcoming';
 
   @override
+  String get bookingsHistory => 'History';
+
+  @override
+  String get bookingsNextUp => 'Next up';
+
+  @override
+  String get bookingsHappeningNow => 'Happening now';
+
+  @override
+  String bookingsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get bookingsLater => 'Later';
+
+  @override
+  String bookingsStartsIn(String time) {
+    return 'Starts in $time';
+  }
+
+  @override
+  String get bookingsShowPass => 'Show pass';
+
+  @override
+  String get bookingsYourBooking => 'Your booking';
+
+  @override
+  String get bookingsYourPass => 'Your pass';
+
+  @override
+  String bookingsShowAtDoor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Admits $count. Show this at the door.',
+      one: 'Admits 1. Show this at the door.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookingsGettingThere => 'Getting there';
+
+  @override
+  String get bookingsYourGroup => 'Your group';
+
+  @override
+  String get bookingsPerks => 'Perks included';
+
+  @override
+  String get bookingsManage => 'Manage booking';
+
+  @override
   String get ticketsPast => 'Past';
 
   @override
@@ -1116,6 +1203,110 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ticketDirectionsAfterConfirm =>
       'Directions appear once this booking is confirmed.';
+
+  @override
+  String get directionsTitle => 'Directions';
+
+  @override
+  String get directionsFrom => 'Your location';
+
+  @override
+  String get directionsDrive => 'Drive';
+
+  @override
+  String get directionsWalk => 'Walk';
+
+  @override
+  String directionsArriveAt(String time) {
+    return 'Arrive $time';
+  }
+
+  @override
+  String directionsStartsAt(String time) {
+    return 'Starts $time';
+  }
+
+  @override
+  String directionsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String directionsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String directionsKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String directionsMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String get directionsStart => 'Start';
+
+  @override
+  String get directionsEnd => 'End';
+
+  @override
+  String get directionsFollowing => 'Following your location';
+
+  @override
+  String get directionsRecenter => 'Re-center';
+
+  @override
+  String get directionsLocating => 'Finding where you are…';
+
+  @override
+  String get directionsNoLocation =>
+      'Turn on location to see the route from where you are.';
+
+  @override
+  String get directionsNoRoute => 'No route was found from here.';
+
+  @override
+  String get directionsOpenMaps => 'Open in maps app';
+
+  @override
+  String get directionsArrivedTitle => 'You\'re here';
+
+  @override
+  String directionsArrivedBody(String event) {
+    return 'You\'ve arrived at $event.';
+  }
+
+  @override
+  String get directionsOpenPass => 'Open pass';
+
+  @override
+  String get directionsDone => 'Done';
+
+  @override
+  String directionsNavHeadTo(String place) {
+    return 'Head to $place';
+  }
+
+  @override
+  String directionsNavArrive(String place) {
+    return 'Arrive at $place';
+  }
+
+  @override
+  String directionsNavThen(String instruction) {
+    return 'Then $instruction';
+  }
+
+  @override
+  String directionsNavLeft(String distance, String time) {
+    return '$distance · arrive $time';
+  }
+
+  @override
+  String get directionsNavOverview => 'Route overview';
 
   @override
   String get ticketStatusConfirmed => 'Confirmed';
@@ -1240,6 +1431,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageTyping => 'typing…';
 
   @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatMuteHint => 'Still shows in your inbox';
+
+  @override
+  String get chatPinHint => 'Pinned chats stay on top';
+
+  @override
+  String chatRequestNote(String name) {
+    return '$name wants to message you. They won\'t know you\'ve seen this until you accept.';
+  }
+
+  @override
+  String get chatViewProfile => 'View profile';
+
+  @override
+  String chatPhotosOf(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get chatReactLike => 'Like';
+
+  @override
+  String get chatReactLove => 'Love';
+
+  @override
+  String get chatReactHaha => 'Haha';
+
+  @override
+  String get chatReactCelebrate => 'Celebrate';
+
+  @override
+  String get chatReactThanks => 'Thanks';
+
+  @override
   String get messageUploadFailed => 'We couldn\'t send the photo. Try again.';
 
   @override
@@ -1278,6 +1506,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get areaGo => 'Show';
 
   @override
+  String get areaSetOnMap => 'Set it on the map';
+
+  @override
+  String get areaSetOnMapHint => 'Drag the map until the pin sits on your spot';
+
+  @override
+  String get areaSavedPlaces => 'Saved places';
+
+  @override
+  String get areaRecent => 'Recent areas';
+
+  @override
+  String get areaShowingHere => 'Showing events here now';
+
+  @override
+  String areaShowEventsIn(String area) {
+    return 'Show events in $area';
+  }
+
+  @override
+  String get areaPinLabel => 'Your spot';
+
+  @override
+  String get areaPinHint => 'Move the map to set your spot';
+
+  @override
+  String get areaPinYourSpot => 'Your spot';
+
+  @override
+  String get areaPinFinding => 'Finding this spot…';
+
+  @override
+  String get areaPinUnknown =>
+      'We can\'t name this spot. Move the map a little.';
+
+  @override
+  String get areaPinConfirm => 'Confirm this spot';
+
+  @override
   String get areaLocationDenied =>
       'Location is off for this app. Turn it on in Settings to use it.';
 
@@ -1293,7 +1560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locGateBody =>
-      'Share your location and Fox Passport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.';
+      'Share your location and FoxPassport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.';
 
   @override
   String get locGateAllow => 'Use my location';
@@ -1383,6 +1650,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceSwitchTitle => 'Switch space';
+
+  @override
+  String get spaceSwitchLine =>
+      'Your profile, tabs and tools change with the space.';
+
+  @override
+  String get spacePending => 'Pending';
+
+  @override
+  String get spacePendingHint => 'Waiting for admin approval';
+
+  @override
+  String get spaceNotASpace => 'Not a space';
+
+  @override
+  String get spaceApplyForRole => 'Apply for another role';
 
   @override
   String get spaceSwitchHint =>
@@ -1545,7 +1828,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esPackageHint => 'The venue and everything your event includes.';
 
   @override
-  String get esVenueSlot => 'Venue';
+  String get esVenueSlot => 'Venue or place';
+
+  @override
+  String get esOrPlace => 'Or hold it at one of your own places.';
 
   @override
   String get esNoVenue => 'No venue yet';
@@ -1837,7 +2123,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esReadyOther => 'Say what kind of event it is';
 
   @override
-  String get esReadyVenue => 'Venue chosen';
+  String get esReadyVenue => 'Venue or place chosen';
 
   @override
   String get esReadyGallery => '5 photos';
@@ -3083,58 +3369,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingStatusArchived => 'Archived';
 
   @override
+  String get myQrTitle => 'My QR';
+
+  @override
+  String get myQrHint =>
+      'Show this at the door to be checked in. Anyone who scans it with their camera sees only your name and photo.';
+
+  @override
+  String get myQrReplace => 'Replace my QR';
+
+  @override
+  String get myQrReplaceTitle => 'Replace your QR?';
+
+  @override
+  String get myQrReplaceBody =>
+      'Your current QR stops working at once, and anyone who saved it can no longer use it.';
+
+  @override
+  String get myQrKeep => 'Keep it';
+
+  @override
+  String get myQrReplaceConfirm => 'Replace';
+
+  @override
+  String get myQrReplaced => 'Your QR was replaced.';
+
+  @override
+  String get myQrReplaceFailed =>
+      'We couldn\'t replace your QR. Your current one still works.';
+
+  @override
   String get checkInTitle => 'Check-in';
 
   @override
   String get checkInIntro =>
-      'Scan the QR on a guest\'s ticket, or type the code printed under it.';
+      'Scan the QR in a guest\'s FoxPassport app. They find it under My QR.';
 
   @override
-  String get checkInScan => 'Scan ticket';
+  String get checkInScan => 'Scan a guest';
 
   @override
-  String get checkInScanTitle => 'Scan a ticket';
+  String get checkInScanTitle => 'Scan a guest\'s QR';
 
   @override
-  String get checkInScanHint => 'Point the camera at the QR on the ticket.';
+  String get checkInScanHint =>
+      'Point the camera at the QR in their FoxPassport app.';
 
   @override
   String get checkInTorch => 'Light';
 
   @override
   String get checkInCameraDenied =>
-      'Camera access is off. Allow it in your phone\'s settings, or type the code instead.';
+      'Camera access is off. Allow it in your phone\'s settings.';
 
   @override
-  String get checkInCameraFailed =>
-      'The camera isn\'t available. Type the code instead.';
+  String get checkInCameraFailed => 'The camera isn\'t available right now.';
 
   @override
-  String get checkInTypeInstead => 'Type the code';
+  String get checkInFailed => 'We couldn\'t check that person in. Try again.';
 
   @override
-  String get checkInCodeLabel => 'Ticket code';
+  String get checkInClose => 'Close';
 
   @override
-  String get checkInAction => 'Check in guest';
+  String get doorTeamTitle => 'Who runs the door';
 
   @override
-  String get checkInDone => 'Guest checked in.';
+  String get doorTeamHint => 'Only these people check guests in.';
 
   @override
-  String get checkInFailed =>
-      'We couldn\'t check that guest in. Check the code and try again.';
+  String get doorRoleOwner => 'Host';
 
   @override
-  String get doorGuestScan => 'Scan a guest\'s ticket';
+  String get doorRoleOrganizer => 'Organizer';
 
   @override
-  String get doorGuestCodeLabel => 'Guest\'s ticket code';
+  String get doorRoleHelper => 'Door helper';
 
   @override
-  String doorGuestCheckedIn(String name) {
+  String get doorRoleVenue => 'Venue staff';
+
+  @override
+  String get checkInNotPersonal =>
+      'That isn\'t a FoxPassport QR. Ask them to open My QR.';
+
+  @override
+  String checkInDoneNamed(String name) {
     return '$name is checked in.';
   }
+
+  @override
+  String checkInDoneAt(String name, String event) {
+    return '$name is checked in at $event.';
+  }
+
+  @override
+  String get checkInChooseTitle => 'Which event?';
+
+  @override
+  String checkInChooseBody(String name) {
+    return '$name is on more than one event right now.';
+  }
+
+  @override
+  String checkInDeclinedTitle(String name) {
+    return '$name said no to this invitation';
+  }
+
+  @override
+  String get checkInDeclinedBody =>
+      'Ask if they have changed their mind. If they say yes, the invitation is accepted and they are checked in.';
+
+  @override
+  String get checkInDeclinedNotNow => 'Not now';
+
+  @override
+  String get checkInDeclinedYes => 'Yes, check them in';
 
   @override
   String get blockedTitle => 'Blocked users';
@@ -3236,6 +3586,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventBook => 'Choose a date';
 
   @override
+  String get joinFactWhen => 'When';
+
+  @override
+  String get joinFactPrice => 'Price';
+
+  @override
+  String get joinFactWhere => 'Where';
+
+  @override
+  String get joinFactSpots => 'Spots';
+
+  @override
+  String get joinWhenYouPick => 'You pick the date';
+
+  @override
+  String get joinFull => 'Full';
+
+  @override
+  String joinImIn(String price) {
+    return 'I\'m in · $price';
+  }
+
+  @override
+  String joinGetTicket(String price) {
+    return 'Get my ticket · $price';
+  }
+
+  @override
+  String get joinYoureGoing => 'You\'re going';
+
+  @override
+  String get joinShowAtDoor => 'Show your ticket at the door.';
+
+  @override
   String get eventIncluded => 'What\'s included';
 
   @override
@@ -3295,6 +3679,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eventNotPriced =>
       'This event has no price yet, so it cannot be booked.';
+
+  @override
+  String eventBookingOpensOn(String when) {
+    return 'Booking opens for you on $when.';
+  }
+
+  @override
+  String eventBookingOpensWithPriority(String when, String priorityWhen) {
+    return 'Booking opens on $when. Citizens with a verified ID can book from $priorityWhen.';
+  }
+
+  @override
+  String eventBookingVerifiedNow(String when) {
+    return 'Citizens with a verified ID can book now. Booking opens for everyone on $when.';
+  }
+
+  @override
+  String eventBookingEarlyAccess(String when) {
+    return 'Your ID is verified, so you can book now. Booking opens for everyone on $when.';
+  }
 
   @override
   String get eventLoadFailed => 'We couldn\'t load this event.';
@@ -3560,6 +3964,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get foxerOffers => 'What they offer';
+
+  @override
+  String get foxerRoleProvider => 'Provider Foxer';
+
+  @override
+  String get foxerRoleCoordinator => 'Coordinator';
+
+  @override
+  String get foxerTabVenues => 'Venues';
+
+  @override
+  String get foxerTabServices => 'Services';
+
+  @override
+  String get foxerTabGear => 'Gear';
+
+  @override
+  String get foxerTabPackages => 'Packages';
+
+  @override
+  String get foxerTabReviews => 'Reviews';
+
+  @override
+  String foxerUpToGuests(int count) {
+    return 'Up to $count guests';
+  }
+
+  @override
+  String get foxerBook => 'Book';
+
+  @override
+  String foxerCtaVenues(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count venues you can book',
+      one: '1 venue you can book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foxerCtaPackages(String name) {
+    return '$name is booked through packages.';
+  }
+
+  @override
+  String foxerCtaEvent(String name) {
+    return 'Plan your night with $name';
+  }
+
+  @override
+  String foxerReviewsFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews from checked-in guests',
+      one: '1 review from checked-in guests',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foxerReviewsNone => 'No reviews yet';
 
   @override
   String get foxerNoOffers =>
@@ -3855,11 +4323,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrNoPlaces =>
-      'You have no saved places yet. Add one on FoxPassport, then come back.';
+      'You have no saved places yet. Add one: only its name and city are shown.';
 
   @override
-  String get mrPlacesFailed =>
-      'We couldn\'t load your places. Pull to try again.';
+  String get mrPlacesFailed => 'We couldn\'t load your places.';
+
+  @override
+  String get placeAdd => 'Add a place';
+
+  @override
+  String get placeAddressPrivate =>
+      'A home, a garden or a hall you can use. Others see only its name and city.';
+
+  @override
+  String get placeName => 'Place name';
+
+  @override
+  String get placeAddress => 'Street address';
+
+  @override
+  String get placeProvince => 'Province';
+
+  @override
+  String get placeCity => 'City or town';
+
+  @override
+  String get placeNotes => 'Notes (optional)';
+
+  @override
+  String get placeUseMyLocation => 'Pin it where I am now';
+
+  @override
+  String get placePinFromDevice => 'Pinned where you are';
+
+  @override
+  String get placeLocateFailed =>
+      'We couldn\'t use your location. We\'ll find the address on the map instead.';
+
+  @override
+  String get placeProvincesFailed => 'We couldn\'t load the provinces.';
+
+  @override
+  String get placeCitiesFailed => 'We couldn\'t load the cities.';
+
+  @override
+  String get placeRequired =>
+      'Fill in the name, street address, province and city.';
+
+  @override
+  String get placeNoPin =>
+      'We couldn\'t find this address on the map. Check it, or pin it where you are.';
+
+  @override
+  String get placeSave => 'Save place';
+
+  @override
+  String get placeSaveFailed => 'We couldn\'t save this place. Try again.';
+
+  @override
+  String get myPlacesTitle => 'My places';
+
+  @override
+  String get myPlacesEmpty => 'You have no places yet';
+
+  @override
+  String get placeDelete => 'Delete';
+
+  @override
+  String placeDeleteLabel(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String placeDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get placeDeleteBody =>
+      'If nothing uses this place, it is deleted with its address. If an event, package or stamp uses it, it only leaves your list.';
+
+  @override
+  String get placeDeleteKeep => 'Keep it';
+
+  @override
+  String placeDeleted(String name) {
+    return '$name was deleted, with its address.';
+  }
+
+  @override
+  String placeArchived(String name) {
+    return '$name was removed from your list. Its address is kept because an event, package or stamp uses it.';
+  }
+
+  @override
+  String get placeDeleteFailed => 'We couldn\'t delete this place. Try again.';
 
   @override
   String mrNotEventFoxer(String name) {
@@ -4226,6 +4784,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePlanning => 'What are you planning?';
+
+  @override
+  String get homeGridAll => 'All';
+
+  @override
+  String get homeGridMap => 'Map';
+
+  @override
+  String homeMapCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events near you',
+      one: '1 event near you',
+      zero: 'No events here yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapPager(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get homeMapList => 'List';
+
+  @override
+  String get homeMapLocate => 'Show where I am';
+
+  @override
+  String get homeMapDetails => 'Details';
+
+  @override
+  String get homeMapImIn => 'I\'m in';
+
+  @override
+  String homeMapPlay(String title) {
+    return 'Play the video about $title';
+  }
+
+  @override
+  String get homeGridEmpty => 'No videos yet. Check back soon.';
+
+  @override
+  String homeGridEmptyIn(String occasion) {
+    return 'No videos for $occasion yet.';
+  }
 
   @override
   String homeGreeting(String name) {
@@ -4834,7 +5440,60 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reels people post in the Republic show up here.';
 
   @override
+  String get republicNearYou => 'Reels near you';
+
+  @override
+  String get republicNearYouOff => 'Show all reels';
+
+  @override
+  String get republicNearYouDenied =>
+      'Allow location access to see reels near you.';
+
+  @override
+  String get republicNearYouUnknown => 'Couldn\'t work out where you are.';
+
+  @override
+  String get republicNearYouEmpty => 'No reels near you yet';
+
+  @override
+  String get republicNearYouEmptyHint =>
+      'Reels will show here as Foxers post them.';
+
+  @override
+  String get republicComposeWhere => 'Where was this reel taken?';
+
+  @override
+  String get republicComposeWhereRequired =>
+      'Pick the province and city where this reel was taken.';
+
+  @override
   String get republicVideoFailed => 'This reel could not play.';
+
+  @override
+  String get playerForYou => 'For You';
+
+  @override
+  String get playerImIn => 'I\'m in';
+
+  @override
+  String get playerSave => 'Save';
+
+  @override
+  String get playerUnsave => 'Remove from saved';
+
+  @override
+  String get playerFullScreen => 'Full screen';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String playerSpeed(String speed) {
+    return '${speed}x';
+  }
 
   @override
   String get republicVideoSoundOn => 'Turn sound on';
@@ -5081,6 +5740,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get citizenTabActivity => 'Activity';
 
   @override
+  String get citizenTabPosts => 'Posts';
+
+  @override
+  String get citizenMore => 'More';
+
+  @override
   String get citizenTabOfferings => 'Offerings';
 
   @override
@@ -5217,6 +5882,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicReactions => 'Reactions';
 
   @override
+  String get republicHoldHint => 'Slide, then let go';
+
+  @override
+  String republicWhoAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String republicSearchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts',
+      one: '1 post',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String republicSearchTagged(int count, String tag) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts tagged $tag',
+      one: '1 post tagged $tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get republicSearchRelated => 'Related tags';
+
+  @override
+  String republicSearchMeta(String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reactions',
+      one: '1 reaction',
+    );
+    return '$time · $_temp0';
+  }
+
+  @override
+  String get republicSearchClose => 'Close search';
+
+  @override
   String get republicTabPartners => 'Partners';
 
   @override
@@ -5299,6 +6011,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicFromEarlier => 'From earlier';
 
   @override
+  String get republicVenueSpotlight => 'Venue spotlight';
+
+  @override
   String get republicSortPosts => 'Sort posts';
 
   @override
@@ -5347,13 +6062,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicSharedPost => 'Shared a post';
 
   @override
+  String get commentsCreator => 'Creator';
+
+  @override
+  String get commentsAddHint => 'Add a comment…';
+
+  @override
+  String get commentsMention => 'Mention someone';
+
+  @override
+  String commentsViewMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'View $count more replies',
+      one: 'View 1 more reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commentsHideReplies => 'Hide replies';
+
+  @override
+  String get commentsCopyText => 'Copy text';
+
+  @override
+  String get commentsCopied => 'Comment copied';
+
+  @override
+  String get shareTitle => 'Share';
+
+  @override
+  String get shareSendInMessages => 'Send in Messages';
+
+  @override
+  String get shareOnFoxPassport => 'On FoxPassport';
+
+  @override
+  String get shareOutside => 'Share outside FoxPassport';
+
+  @override
+  String get sharePlanLike => 'Plan one like this';
+
+  @override
+  String get shareTextMessage => 'Text message';
+
+  @override
+  String get shareEmail => 'Email';
+
+  @override
+  String get shareNotInterested => 'Not interested';
+
+  @override
+  String shareSendTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send to $count',
+      one: 'Send to 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareReposted =>
+      'Reposted to your profile · Your followers will see it in Following';
+
+  @override
+  String get shareUndo => 'Undo';
+
+  @override
+  String get shareRepostUndone => 'Repost removed';
+
+  @override
   String get republicTypeStory => 'Story';
 
   @override
   String get republicTypePoll => 'Poll';
 
   @override
-  String get republicTypeVenue => 'Spotlight venue';
+  String get republicTypeVenue => 'Spotlight';
 
   @override
   String get republicVisibility => 'Who can see this';
@@ -5393,6 +6182,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String republicPhotoCount(int count, int max) {
     return '$count of $max photos';
   }
+
+  @override
+  String get republicComposeNeedTwo => 'Fill at least 2 options to post.';
+
+  @override
+  String republicComposePhotos(int count, int max) {
+    return 'Photos $count of $max';
+  }
+
+  @override
+  String get republicComposeVideo => 'Video';
+
+  @override
+  String get republicComposeTrayNote =>
+      'Videos up to 100 MB. Video posts also show up in Home.';
 
   @override
   String get republicChooseVenue => 'Choose a venue';
@@ -5488,6 +6292,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passportTabSaved => 'Saved';
+
+  @override
+  String get passportShareProfile => 'Share profile';
+
+  @override
+  String get passportMenu => 'Passport menu';
+
+  @override
+  String get passportSavedPrivate => 'Only you can see what you saved';
+
+  @override
+  String get passportMenuWallet => 'Wallet';
+
+  @override
+  String get passportMenuRewards => 'Rewards';
+
+  @override
+  String get passportMenuMatches => 'Match requests';
+
+  @override
+  String get passportMenuBecomeFoxer => 'Become a Foxer';
+
+  @override
+  String get passportMenuSettings => 'Settings and privacy';
+
+  @override
+  String get passportMenuQr => 'My QR code';
+
+  @override
+  String get passportMenuYours => 'Yours only';
+
+  @override
+  String get passportMenuGrow => 'Grow';
+
+  @override
+  String get passportMenuAccount => 'Account';
+
+  @override
+  String passportMenuHandle(String handle) {
+    return '@$handle · Citizen';
+  }
+
+  @override
+  String get passportMenuWalletSub => 'Your Tokens and history';
+
+  @override
+  String get passportMenuRewardsSub =>
+      'Milestones, challenges and what Tokens buy';
+
+  @override
+  String get passportMenuPlacesSub => 'Places you\'ve added';
+
+  @override
+  String get passportMenuMatchesSub => 'Also in Bookings';
+
+  @override
+  String get passportMenuBecomeFoxerSub => 'Host, list a venue, gear or talent';
 
   @override
   String get passportTabEarn => 'Earn';
@@ -6794,12 +7655,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esPackageItems => 'What is included';
 
   @override
-  String get spaceWorkingAs => 'Working as';
-
-  @override
-  String get spaceCurrent => 'Current';
-
-  @override
   String spaceSwitched(String space) {
     return 'Now in the $space space';
   }
@@ -7217,11 +8072,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeOfflineNote(String when) {
-    return 'No connection. Showing what was saved $when. Pull down to refresh.';
-  }
-
-  @override
   String get tourSkip => 'Skip';
 
   @override
@@ -7535,6 +8385,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardsTitle => 'Rewards';
+
+  @override
+  String get rewardsNextReward => 'Next reward';
+
+  @override
+  String rewardsNextTo(String more, String track) {
+    return '$more to $track';
+  }
+
+  @override
+  String get rewardsLeaderboardSub => 'See who leads this month';
+
+  @override
+  String rewardsMilestonesSub(int reached, int total) {
+    return '$reached of $total reached';
+  }
+
+  @override
+  String rewardsChallengesSub(int count) {
+    return '$count active';
+  }
+
+  @override
+  String rewardsAchievementsSub(int earned, int locked) {
+    return '$earned earned · $locked locked';
+  }
+
+  @override
+  String get rewardsActiveChallenges => 'Active challenges';
+
+  @override
+  String rewardsChallengeTokens(int tokens) {
+    return '+$tokens';
+  }
+
+  @override
+  String rewardsBalanceTokens(String balance) {
+    return '$balance Tokens';
+  }
+
+  @override
+  String get rewardsOpenWalletShort => 'Open wallet';
+
+  @override
+  String get rewardsSpendTitle => 'Spend your Tokens';
 
   @override
   String get rewardsFilterAll => 'All';
@@ -8947,6 +9842,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestsComing => 'Coming';
 
   @override
+  String get guestsWaiting => 'Waiting for an answer';
+
+  @override
+  String get guestsSaidYes => 'Said yes, not signed up';
+
+  @override
+  String get guestsSendAgain => 'Send again';
+
+  @override
+  String guestsSendAgainLabel(String name) {
+    return 'Send the invitation to $name again';
+  }
+
+  @override
+  String guestsSentAgain(String name) {
+    return 'Invitation sent again to $name';
+  }
+
+  @override
+  String get guestsSendAgainFailed => 'Couldn\'t send it again. Try again.';
+
+  @override
   String get guestsNotComing => 'Not coming';
 
   @override
@@ -9649,4 +10566,295 @@ class AppLocalizationsEn extends AppLocalizations {
   String agreementDecideBy(String when) {
     return 'Book it as private or ask again by $when, or the booking is cancelled.';
   }
+
+  @override
+  String invitationInvitedBy(String host) {
+    return '$host invited you';
+  }
+
+  @override
+  String get invitationTagGoing => 'Going · FoxPassport';
+
+  @override
+  String get invitationTagAdmit => 'Admit one · FoxPassport';
+
+  @override
+  String get invitationInvitedYou => 'You\'re invited';
+
+  @override
+  String get invitationGoing => 'I\'m going';
+
+  @override
+  String get invitationDecline => 'Can\'t make it';
+
+  @override
+  String get invitationAddressAfterYes => 'Exact address once you say yes';
+
+  @override
+  String get invitationDate => 'Date';
+
+  @override
+  String get invitationTime => 'Time';
+
+  @override
+  String get invitationWhere => 'Where';
+
+  @override
+  String get invitationOpenMaps => 'Open in Maps';
+
+  @override
+  String get invitationYoureGoing => 'You\'re going';
+
+  @override
+  String invitationYoureGoingBody(String host) {
+    return 'We\'ll let $host know you\'re coming.';
+  }
+
+  @override
+  String invitationNotGoing(String host) {
+    return 'We let $host know';
+  }
+
+  @override
+  String get invitationNotGoingTheHost => 'We let the host know';
+
+  @override
+  String get invitationChangedMind => 'Changed your mind?';
+
+  @override
+  String get invitationChangeToGoing => 'I\'m going after all';
+
+  @override
+  String get invitationChangeToNotGoing => 'I can\'t make it after all';
+
+  @override
+  String get invitationStampGoing => 'Going';
+
+  @override
+  String get invitationStampNotGoing => 'Not going';
+
+  @override
+  String get invitationStampEntry => 'Entry';
+
+  @override
+  String get invitationStampDeclined => 'Declined';
+
+  @override
+  String get invitationNotFound =>
+      'This invitation link doesn\'t work any more. Ask the host to send it again.';
+
+  @override
+  String get invitationStarted => 'This event has already started.';
+
+  @override
+  String get invitationCancelled => 'This event was cancelled.';
+
+  @override
+  String get invitationSendFailed => 'Couldn\'t send your answer. Try again.';
+
+  @override
+  String invitationSignUp(String email) {
+    return 'Sign up with $email to get your pass';
+  }
+
+  @override
+  String get invitationSignUpButton => 'Create your free account';
+
+  @override
+  String get invitationPassReady => 'Your pass is in FoxPassport';
+
+  @override
+  String get eventChatTitle => 'Group chat';
+
+  @override
+  String get eventChatBody =>
+      'Talk with everyone who is going. Voice messages only.';
+
+  @override
+  String get eventChatOpen => 'Open group chat';
+
+  @override
+  String get eventChatVoiceOnly => 'Voice only';
+
+  @override
+  String get eventChatCloses => 'This chat closes when the event ends.';
+
+  @override
+  String get voiceMessage => 'Voice message';
+
+  @override
+  String get republicSendNoteLeftOut =>
+      'Your note wasn\'t sent: chats between citizens are voice only.';
+
+  @override
+  String get voicePlay => 'Play voice message';
+
+  @override
+  String get voicePause => 'Pause voice message';
+
+  @override
+  String get voicePlayFailed => 'Couldn\'t play that voice message.';
+
+  @override
+  String get voiceRecord => 'Record a voice message';
+
+  @override
+  String get voiceTapToRecord => 'Tap to record';
+
+  @override
+  String get voiceRecording => 'Recording';
+
+  @override
+  String get voiceSend => 'Send';
+
+  @override
+  String get voiceMicDenied =>
+      'Allow microphone access to record a voice message.';
+
+  @override
+  String get voiceRecordFailed => 'Couldn\'t record that. Try again.';
+
+  @override
+  String get voiceSendFailed => 'Couldn\'t send your voice message. Try again.';
+
+  @override
+  String voiceLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice messages left',
+      one: '1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceStoppedByYou => 'You stopped paying for this chat.';
+
+  @override
+  String voiceWaitForPayer(String name) {
+    return '$name is paying. You can reply after their first message.';
+  }
+
+  @override
+  String voicePayerStopped(String name) {
+    return '$name stopped paying for this chat.';
+  }
+
+  @override
+  String voicePayerEmpty(String name) {
+    return '$name has no messages left.';
+  }
+
+  @override
+  String voicePayerPaying(String name) {
+    return '$name is paying for this chat.';
+  }
+
+  @override
+  String get voiceStopPaying => 'Stop paying';
+
+  @override
+  String get voiceResumePaying => 'Resume paying';
+
+  @override
+  String get voiceGetMore => 'Get more';
+
+  @override
+  String get voiceGetMessages => 'Get messages';
+
+  @override
+  String get voicePayInstead => 'Pay instead';
+
+  @override
+  String get voiceActionFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get voiceShopTitle => 'Voice messages';
+
+  @override
+  String voiceShopBalance(int messages, int tokens) {
+    return 'You have $messages voice messages and $tokens Tokens.';
+  }
+
+  @override
+  String voiceShopPackage(int count) {
+    return '$count messages';
+  }
+
+  @override
+  String voiceShopTokens(int count) {
+    return '$count Tokens';
+  }
+
+  @override
+  String voiceWalletLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count voice messages left',
+      one: 'You have 1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceWalletLow => 'Running low. Get a package to keep talking.';
+
+  @override
+  String get voiceWalletEmpty =>
+      'You\'re out of voice messages. Get a package to keep talking.';
+
+  @override
+  String voiceWalletTokens(int tokens) {
+    return 'You have $tokens Tokens.';
+  }
+
+  @override
+  String voiceWalletPesos(num price) {
+    final intl.NumberFormat priceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String priceString = priceNumberFormat.format(price);
+
+    return '₱$priceString';
+  }
+
+  @override
+  String get voiceWalletTopUp => 'Or top up Tokens with money';
+
+  @override
+  String get voiceWalletPayOpened =>
+      'Finish paying on the page that opened. Your balance updates when you come back.';
+
+  @override
+  String get voiceWalletPayFailed => 'Couldn\'t start the payment. Try again.';
+
+  @override
+  String get voiceWalletNeedTokens =>
+      'Not enough Tokens for a package yet. Earn more by completing challenges.';
+
+  @override
+  String get voiceShopNotOnSale => 'This isn\'t on sale yet.';
+
+  @override
+  String get voiceShopLoadFailed => 'Couldn\'t load the packages.';
+
+  @override
+  String voiceShopBought(int count) {
+    return '$count voice messages added.';
+  }
+
+  @override
+  String get voiceShopHistory => 'Your purchases';
+
+  @override
+  String get voiceShopTopUp => 'Top up Tokens';
+
+  @override
+  String get voiceShopCardNote =>
+      'Test build: pay with a Stripe test card. No real money moves.';
+
+  @override
+  String get voiceShopPaid =>
+      'Payment received. Your balance updates in a moment.';
 }

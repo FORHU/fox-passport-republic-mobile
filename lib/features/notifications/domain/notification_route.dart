@@ -17,6 +17,7 @@ import 'package:flutter_template/routes/route_names.dart';
 /// | `/free-events/<id>` (app only) | that free event |
 /// | `/public-requests` (app only) | requests to go public to answer |
 /// | `/public-agreement/<bookingId>` (app only) | where that agreement stands |
+/// | `/invitation/<guestId>` (app only) | that invitation |
 /// | `/event/<templateId>` | that event |
 /// | `/user/<id>` | that person's profile |
 /// | `/kyc` | the ID check |
@@ -55,6 +56,10 @@ String? notificationRoute(String? link) {
         'settings' => RouteNames.settings,
         final id => RouteNames.citizen(id),
       };
+    case 'invitation':
+      return segments.length == 2
+          ? RouteNames.invitationByGuest(segments[1])
+          : null;
     case 'event':
       return segments.length == 2 ? RouteNames.eventById(segments[1]) : null;
     case 'match-requests':

@@ -239,7 +239,7 @@ void main() {
 
       expect(find.textContaining('This event is full.'), findsOneWidget);
       expect(find.text('Join waitlist'), findsOneWidget);
-      expect(find.text('Choose a date'), findsNothing);
+      expect(find.textContaining("I'm in"), findsNothing);
     });
 
     testWidgets('joining puts you on it and says where you stand', (
@@ -317,14 +317,14 @@ void main() {
       );
 
       expect(find.textContaining('A spot opened up'), findsOneWidget);
-      expect(find.text('Choose a date'), findsOneWidget);
+      expect(find.textContaining("I'm in"), findsOneWidget);
       expect(find.text('Join waitlist'), findsNothing);
     });
 
     testWidgets('an event with room has no waitlist at all', (tester) async {
       final fake = await open(tester, attendees: 4);
 
-      expect(find.text('Choose a date'), findsOneWidget);
+      expect(find.textContaining("I'm in"), findsOneWidget);
       expect(find.text('Join waitlist'), findsNothing);
       expect(find.textContaining('A spot opened up'), findsNothing);
       expect(fake.calls, isNotEmpty);

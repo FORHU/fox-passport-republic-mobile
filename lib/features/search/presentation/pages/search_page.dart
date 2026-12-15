@@ -8,6 +8,8 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/favorites/data/favorites_repository.dart';
 import 'package:flutter_template/features/map/presentation/widgets/places_globe.dart';
+import 'package:flutter_template/features/search/data/search_suggestions.dart';
+import 'package:flutter_template/features/search/presentation/widgets/search_suggestions.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -17,6 +19,7 @@ import 'package:flutter_template/shared/catalog/specialty_chips.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -32,8 +35,13 @@ class SearchPage extends ConsumerStatefulWidget {
     this.initialCity,
     this.initialMinCapacity,
     this.initialDate,
+    this.autofocus = false,
     super.key,
   });
+
+  /// Opens with the keyboard up and Recent / Recommended showing: set when
+  /// Search is opened plainly, not from a deep link.
+  final bool autofocus;
 
   /// What the switch starts on; Home's tiles deep-link here.
   final CatalogKind initialKind;
@@ -51,6 +59,8 @@ class SearchPage extends ConsumerStatefulWidget {
 
 class _SearchPageState extends ConsumerState<SearchPage> {
   final _controller = TextEditingController();
+  final _focus = FocusNode();
+  bool _focused = false;
   late CatalogKind _kind = widget.initialKind;
   late String? _city = widget.initialCity;
   String _query = '';
@@ -95,11 +105,39 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() => _focused = _focus.hasFocus));
+  }
+
+  /// Recent and Recommended replace the results while the box is focused
+  /// and empty.
+  bool get _suggesting => _focused && _controller.text.trim().isEmpty;
+
+  void _remember() => ref
+      .read(recentSearchesProvider.notifier)
+      .add(SearchSuggestion(query: _controller.text, kind: _kind));
+
+  void _pick(SearchSuggestion s) {
+    _debounce?.cancel();
+    _controller.text = s.query;
+    _focus.unfocus();
+    setState(() {
+      _kind = s.kind;
+      _query = s.query;
+      _sortBy = '';
+    });
+    _remember();
   }
 
   void _onQuery(String value) {
     _debounce?.cancel();
+    setState(() {}); // Recent / Recommended give way as soon as you type.
     _debounce = Timer(const Duration(milliseconds: 350), () {
       if (mounted) setState(() => _query = value.trim());
     });
@@ -208,12 +246,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final favorites = ref.watch(favoriteIdsProvider);
     final formatter = ref.watch(moneyFormatterProvider);
     final results = ref.watch(catalogProvider(_catalogQuery));
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       body: SafeArea(
         bottom: false,
         child: Stack(
@@ -221,55 +260,61 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    Navigator.canPop(context) ? 4 : 16,
-                    12,
-                    16,
-                    0,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   // Search is opened from Home, so it can go back there.
                   child: Row(
                     children: [
-                      if (Navigator.canPop(context))
-                        IconButton(
+                      if (Navigator.canPop(context)) ...[
+                        FoxIconButton(
+                          icon: Icons.chevron_left_rounded,
                           tooltip: MaterialLocalizations.of(context)
                               .backButtonTooltip,
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.arrow_back_rounded),
                         ),
-                      Expanded(
-                        child: _SearchField(
-                          controller: _controller,
-                          hint: l10n.searchHint,
-                          onChanged: _onQuery,
-                          onFilters: _openFilters,
-                          filtersLabel: l10n.searchFilters,
-                          showFilters: _kind == CatalogKind.events ||
-                              _kind == CatalogKind.venues,
-                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Text(
+                        l10n.search,
+                        style: AppTypography.display(size: 22, color: fox.ink),
                       ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: SegmentedPills<CatalogKind>(
-                    value: _group(_kind),
-                    onChanged: (k) => setState(() {
-                      // Back to Foxers lands on whichever of its three kinds
-                      // was last open.
-                      _kind = k == CatalogKind.foxers && _isPeopleGroup(_kind)
-                          ? _kind
-                          : k;
-                      _sortBy = '';
-                    }),
-                    options: [
-                      for (final k in _topKinds)
-                        SegmentOption(k, _kindLabel(l10n, k)),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: _SearchField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    autofocus: widget.autofocus,
+                    hint: l10n.searchHint,
+                    onChanged: _onQuery,
+                    onSubmitted: (_) => _remember(),
+                    onFilters: _openFilters,
+                    filtersLabel: l10n.searchFilters,
+                    showFilters: _kind == CatalogKind.events ||
+                        _kind == CatalogKind.venues,
                   ),
                 ),
-                if (_city != null)
+                if (!_suggesting)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: SegmentedPills<CatalogKind>(
+                      value: _group(_kind),
+                      onChanged: (k) => setState(() {
+                        // Back to Foxers lands on whichever of its three kinds
+                        // was last open.
+                        _kind = k == CatalogKind.foxers && _isPeopleGroup(_kind)
+                            ? _kind
+                            : k;
+                        _sortBy = '';
+                      }),
+                      options: [
+                        for (final k in _topKinds)
+                          SegmentOption(k, _kindLabel(l10n, k)),
+                      ],
+                    ),
+                  ),
+                if (_city != null && !_suggesting)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                     child: Align(
@@ -285,12 +330,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       ),
                     ),
                   ),
-                if (_kind == CatalogKind.foxers)
+                if (_kind == CatalogKind.foxers && !_suggesting)
                   SpecialtyChips(
                     value: _specialty,
                     onChanged: (v) => setState(() => _specialty = v),
                   ),
-                if (_isPeopleGroup(_kind))
+                if (_isPeopleGroup(_kind) && !_suggesting)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                     child: Wrap(
@@ -306,90 +351,103 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       ],
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          results.asData == null
-                              ? ''
-                              : '${results.asData!.value.total} '
-                                  '${_kindLabel(l10n, _kind).toUpperCase()}',
-                          style: AppTypography.label(),
-                        ),
-                      ),
-                      _ViewSwitch(
-                        value: _view,
-                        listLabel: l10n.searchList,
-                        mapLabel: l10n.searchMap,
-                        onChanged: (v) => setState(() => _view = v),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _view == _View.map
-                      ? PlacesGlobe(
-                          onViewCity: (city) => setState(() {
-                            _kind = CatalogKind.events;
-                            _city = city;
-                            _view = _View.list;
-                          }),
-                        )
-                      : RefreshIndicator(
-                          color: AppColors.accent,
-                          backgroundColor: AppColors.surface,
-                          onRefresh: _refresh,
-                          child: results.when(
-                            loading: () => const Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.accent,
-                              ),
-                            ),
-                            error: (_, __) => AppStateView(
-                              kind: AppStateKind.error,
-                              title: l10n.apiLoadFailed,
-                              actionLabel: l10n.retry,
-                              onAction: () => ref
-                                  .invalidate(catalogProvider(_catalogQuery)),
-                            ),
-                            data: (page) => _Results(
-                              formatter: formatter,
-                              page: page,
-                              kindLabel: _kindLabel(l10n, _kind),
-                              query: _query,
-                              locale:
-                                  Localizations.localeOf(context).toString(),
-                              saved: AppConfig.instance.useMock
-                                  ? _saved
-                                  : favorites.asData?.value ?? const {},
-                              favoritesFailed: favorites.hasError &&
-                                  !AppConfig.instance.useMock,
-                              favoritesLoading: favorites.isLoading &&
-                                  !AppConfig.instance.useMock,
-                              onToggleSaved: _toggleFavorite,
-                              onClear: _hasFilters ? _clearFilters : null,
-                              onOpen: (item) => switch (item.kind) {
-                                CatalogKind.venues => context
-                                    .push(RouteNames.venueDetail, extra: item),
-                                CatalogKind.events => context.push(
-                                    RouteNames.eventDetail,
-                                    extra: item,
-                                  ),
-                                CatalogKind.foxers =>
-                                  context.push(RouteNames.foxer, extra: item),
-                                CatalogKind.gear ||
-                                CatalogKind.services =>
-                                  context.push(
-                                    RouteNames.itemBooking,
-                                    extra: item,
-                                  ),
-                              },
-                            ),
+                if (!_suggesting)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            results.asData == null
+                                ? ''
+                                : '${results.asData!.value.total} '
+                                    '${_kindLabel(l10n, _kind).toUpperCase()}',
+                            style: AppTypography.label(),
                           ),
                         ),
-                ),
+                        _ViewSwitch(
+                          value: _view,
+                          listLabel: l10n.searchList,
+                          mapLabel: l10n.searchMap,
+                          onChanged: (v) => setState(() => _view = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_suggesting)
+                  Expanded(
+                    child: SearchSuggestions(
+                      recent: ref.watch(recentSearchesProvider),
+                      recommended: searchRecommendations(l10n),
+                      kindLabel: (s) => _kindLabel(l10n, s.kind),
+                      onPick: _pick,
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: _view == _View.map
+                        ? PlacesGlobe(
+                            onViewCity: (city) => setState(() {
+                              _kind = CatalogKind.events;
+                              _city = city;
+                              _view = _View.list;
+                            }),
+                          )
+                        : RefreshIndicator(
+                            color: AppColors.accent,
+                            backgroundColor: AppColors.surface,
+                            onRefresh: _refresh,
+                            child: results.when(
+                              loading: () => const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                              error: (_, __) => AppStateView(
+                                kind: AppStateKind.error,
+                                title: l10n.apiLoadFailed,
+                                actionLabel: l10n.retry,
+                                onAction: () => ref
+                                    .invalidate(catalogProvider(_catalogQuery)),
+                              ),
+                              data: (page) => _Results(
+                                formatter: formatter,
+                                page: page,
+                                kindLabel: _kindLabel(l10n, _kind),
+                                query: _query,
+                                locale:
+                                    Localizations.localeOf(context).toString(),
+                                saved: AppConfig.instance.useMock
+                                    ? _saved
+                                    : favorites.asData?.value ?? const {},
+                                favoritesFailed: favorites.hasError &&
+                                    !AppConfig.instance.useMock,
+                                favoritesLoading: favorites.isLoading &&
+                                    !AppConfig.instance.useMock,
+                                onToggleSaved: _toggleFavorite,
+                                onClear: _hasFilters ? _clearFilters : null,
+                                onOpen: (item) => switch (item.kind) {
+                                  CatalogKind.venues => context.push(
+                                      RouteNames.venueDetail,
+                                      extra: item,
+                                    ),
+                                  CatalogKind.events => context.push(
+                                      RouteNames.eventDetail,
+                                      extra: item,
+                                    ),
+                                  CatalogKind.foxers =>
+                                    context.push(RouteNames.foxer, extra: item),
+                                  CatalogKind.gear ||
+                                  CatalogKind.services =>
+                                    context.push(
+                                      RouteNames.itemBooking,
+                                      extra: item,
+                                    ),
+                                },
+                              ),
+                            ),
+                          ),
+                  ),
               ],
             ),
           ],
@@ -668,73 +726,75 @@ class _FilterSheetState extends State<_FilterSheet> {
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,
+    required this.focusNode,
+    required this.autofocus,
     required this.hint,
     required this.onChanged,
+    required this.onSubmitted,
     required this.onFilters,
     required this.filtersLabel,
     required this.showFilters,
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool autofocus;
   final String hint;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
   final VoidCallback onFilters;
   final String filtersLabel;
   final bool showFilters;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.brPill,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 16),
-          const Icon(
-            Icons.search_rounded,
-            size: 20,
-            color: AppColors.textMuted,
+    final fox = context.fox;
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, _) => Container(
+        height: 52,
+        decoration: BoxDecoration(
+          color: focusNode.hasFocus ? fox.surface : fox.ground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: focusNode.hasFocus ? fox.ink : fox.line,
+            width: focusNode.hasFocus ? 1.5 : 1,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              textInputAction: TextInputAction.search,
-              cursorColor: AppColors.accent,
-              style: AppTypography.body(
-                color: AppColors.textPrimary,
-                size: 15,
-              ),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: AppTypography.body(
-                  color: AppColors.textMuted,
-                  size: 15,
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            Icon(Icons.search_rounded, size: 18, color: fox.muted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                autofocus: autofocus,
+                onChanged: onChanged,
+                onSubmitted: onSubmitted,
+                textInputAction: TextInputAction.search,
+                cursorColor: fox.primary,
+                style: AppTypography.body(color: fox.ink, size: 15),
+                decoration: InputDecoration(
+                  hintText: hint,
+                  hintStyle: AppTypography.body(color: fox.muted, size: 15),
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  isDense: true,
                 ),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                isDense: true,
               ),
             ),
-          ),
-          if (showFilters)
-            IconButton(
-              tooltip: filtersLabel,
-              onPressed: onFilters,
-              icon: const Icon(
-                Icons.tune_rounded,
-                size: 20,
-                color: AppColors.textSecondary,
+            if (showFilters)
+              IconButton(
+                tooltip: filtersLabel,
+                onPressed: onFilters,
+                icon: Icon(Icons.tune_rounded, size: 20, color: fox.muted),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -24,7 +24,7 @@ List<List<TourStep>> spaceTourSteps(
         icon: icon,
         title: title,
         body: body,
-        target: 'tab-$index',
+        target: spaceTourId(space, 'tab-$index'),
       );
 
   final dashboard = [
@@ -37,26 +37,26 @@ List<List<TourStep>> spaceTourSteps(
       icon: Icons.bolt_outlined,
       title: l10n.tourActionsTitle,
       body: l10n.tourActionsBody,
-      target: 'dash-actions',
+      target: spaceTourId(space, 'dash-actions'),
     ),
     TourStep(
       icon: Icons.inbox_outlined,
       title: l10n.tourNeedsTitle,
       body: l10n.tourNeedsBody,
-      target: 'dash-needs',
+      target: spaceTourId(space, 'dash-needs'),
     ),
     TourStep(
       icon: Icons.checklist_rounded,
       title: l10n.tourFirstStepsTitle,
       body: l10n.tourFirstStepsBody,
-      target: 'dash-steps',
+      target: spaceTourId(space, 'dash-steps'),
       optional: true,
     ),
     TourStep(
       icon: Icons.account_balance_wallet_outlined,
       title: l10n.tourEarningsCardTitle,
       body: l10n.tourEarningsCardBody,
-      target: 'dash-earnings',
+      target: spaceTourId(space, 'dash-earnings'),
       optional: true,
     ),
   ];

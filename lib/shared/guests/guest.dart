@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_template/shared/door_team/door_team.dart';
 
 /// What a guest answered to their invitation.
 enum GuestAnswer {
@@ -23,8 +24,10 @@ class Guest extends Equatable {
     this.answer = GuestAnswer.pending,
     this.checkedIn = false,
     this.joinedAt,
+    this.invitedAt,
     this.askedToStay = false,
     this.stays,
+    this.hasAccount = true,
   });
 
   factory Guest.fromJson(Map<String, dynamic> json) {
@@ -37,6 +40,9 @@ class Guest extends Equatable {
       answer: GuestAnswer.parse(json['inviteStatus']),
       checkedIn: json['checkedIn'] == true,
       joinedAt: DateTime.tryParse('${json['joinedAt']}')?.toLocal(),
+      invitedAt: DateTime.tryParse('${json['invitedAt']}')?.toLocal(),
+      // Only an explicit null: a list that leaves the account out says nothing.
+      hasAccount: !json.containsKey('userId') || json['userId'] != null,
       askedToStay: json['askedToStayAt'] != null,
       stays: json['staysAfterPrivate'] is bool
           ? json['staysAfterPrivate'] as bool
@@ -55,13 +61,23 @@ class Guest extends Equatable {
   /// citizen who booked added.
   final DateTime? joinedAt;
 
+  /// When their invitation was sent (api#569); null until the list is closed.
+  final DateTime? invitedAt;
+
   /// Asked whether they still go after the event turned private (api#577).
   final bool askedToStay;
 
   /// Their answer: true = still going; null = no answer yet.
   final bool? stays;
 
+  /// False for a guest invited by email who hasn't signed up (api#651).
+  final bool hasAccount;
+
   bool get joined => joinedAt != null;
+
+  /// Their invitation went out and they haven't answered: the booker can send
+  /// it again (mobile#569).
+  bool get awaitsAnswer => invitedAt != null && answer == GuestAnswer.pending;
 
   String get name => '$firstName $lastName'.trim();
 
@@ -92,8 +108,10 @@ class Guest extends Equatable {
         answer,
         checkedIn,
         joinedAt,
+        invitedAt,
         askedToStay,
         stays,
+        hasAccount,
       ];
 }
 
@@ -106,6 +124,7 @@ class BookingGuests extends Equatable {
     this.isMine = false,
     this.open = true,
     this.total,
+    this.doorTeam = const [],
   });
 
   factory BookingGuests.fromJson(Map<String, dynamic> json, String? userId) {
@@ -125,6 +144,7 @@ class BookingGuests extends Equatable {
       capacity: (json['guestCount'] as num?)?.toInt() ?? 0,
       locked: json['isGuestListLocked'] == true,
       isMine: userId != null && json['userId'] == userId,
+      doorTeam: parseDoorTeam(json['doorTeam']),
     );
   }
 
@@ -142,6 +162,9 @@ class BookingGuests extends Equatable {
   /// The booking is live and hasn't started.
   final bool open;
 
+  /// Who runs the door, for the one who booked; empty for anyone else.
+  final List<DoorTeamMember> doorTeam;
+
   /// What the server counts on the list; null from an older one.
   final int? total;
 
@@ -154,7 +177,8 @@ class BookingGuests extends Equatable {
   bool get canLock => isMine && open;
 
   @override
-  List<Object?> get props => [guests, capacity, locked, isMine, open, total];
+  List<Object?> get props =>
+      [guests, capacity, locked, isMine, open, total, doorTeam];
 }
 
 /// Of [wanted], the guests [saved] doesn't have yet. Two guests with the same

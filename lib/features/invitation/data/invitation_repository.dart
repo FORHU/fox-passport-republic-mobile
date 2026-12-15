@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/invitation/domain/invitation.dart';
+
+/// Reads and answers a guest's invitation (api#569).
+///
+/// Always asks the server: what the guest answered by email, on the web or
+/// here is the one record, and nothing kept on the phone is authoritative.
+class InvitationRepository {
+  InvitationRepository(this._api);
+
+  final ApiService _api;
+
+  /// The invitation as it stands now.
+  Future<Invitation> load(InvitationSource source) async {
+    final body = await _api.get(_readPath(source));
+    return _parse(body);
+  }
+
+  /// Sends the answer and returns the invitation as it stands after it.
+  /// Answering again with the same answer changes nothing.
+  Future<Invitation> answer(
+    InvitationSource source, {
+    required bool accept,
+  }) async {
+    final status = accept ? 'accepted' : 'declined';
+    final token = source.token;
+    if (token != null) {
+      // The link's answer comes back as the whole invitation.
+      final body = await _api.patch(
+        ApiEndpoints.invitationByTokenRespond(token),
+        {'status': status},
+      );
+      return _parse(body);
+    }
+    // By guest id the answer comes back short, so read what it now says.
+    await _api.patch(
+      ApiEndpoints.invitationByGuestRespond(source.attendeeId!),
+      {'status': status},
+    );
+    return load(source);
+  }
+
+  String _readPath(InvitationSource source) => source.token != null
+      ? ApiEndpoints.invitationByToken(source.token!)
+      : ApiEndpoints.invitationByGuest(source.attendeeId!);
+
+  Invitation _parse(Object? body) {
+    final invitation = Invitation.tryParse(body is Map ? body['data'] : null);
+    if (invitation == null) {
+      throw const FormatException('Invitation response is not an invitation');
+    }
+    return invitation;
+  }
+}
+
+final invitationRepositoryProvider = Provider<InvitationRepository>(
+  (ref) => InvitationRepository(ref.watch(apiServiceProvider)),
+);
+
+/// The invitation, loaded fresh each time the screen opens (and again when
+/// the app comes back to the foreground; see `InvitationPage`).
+// The family type is not exported by flutter_riverpod, so it is inferred.
+// ignore: specify_nonobvious_property_types
+final invitationProvider =
+    FutureProvider.autoDispose.family<Invitation, InvitationSource>(
+  (ref, source) => ref.watch(invitationRepositoryProvider).load(source),
+);

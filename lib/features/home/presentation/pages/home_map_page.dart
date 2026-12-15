@@ -1,0 +1,565 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/catalog/catalog_labels.dart';
+import 'package:flutter_template/shared/catalog/catalog_repository.dart';
+import 'package:flutter_template/shared/categories/category_summary.dart';
+import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/photo_box.dart';
+import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/tokens/effects.dart';
+import 'package:flutter_template/theme/tokens/radius.dart';
+import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:latlong2/latlong.dart' hide Path;
+
+/// The Home map (HANDOFF Phase 2, `FlowMap`, `FlowMapPin`): events near the
+/// area as round photo pins. Tapping one selects it and shows its card;
+/// the cards page side to side with the pins.
+class HomeMapPage extends ConsumerStatefulWidget {
+  const HomeMapPage({
+    required this.onDetails,
+    required this.onPlay,
+    required this.unreadOf,
+    this.tileProvider,
+    super.key,
+  });
+
+  /// Opens the event's page (Details, and I'm in, which books from there).
+  final ValueChanged<CatalogItem> onDetails;
+
+  /// Plays a video about the event when there is one; the routes know the
+  /// Republic's videos, Home doesn't.
+  final ValueChanged<CatalogItem> onPlay;
+
+  /// Unread notifications for the header's bell; the routes know the inbox.
+  final int Function(WidgetRef ref) unreadOf;
+
+  /// Tests swap in a provider that never touches the network.
+  final TileProvider? tileProvider;
+
+  /// How many events the map asks for at once.
+  static const limit = 50;
+
+  @override
+  ConsumerState<HomeMapPage> createState() => _HomeMapPageState();
+}
+
+class _HomeMapPageState extends ConsumerState<HomeMapPage> {
+  static const _manila = LatLng(14.5995, 120.9842);
+
+  final _map = MapController();
+  var _pages = PageController(viewportFraction: 0.92);
+  Occasion? _occasion;
+  String? _selectedId;
+  bool _locating = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  static String _token() {
+    try {
+      return AppConfig.instance.mapboxToken.trim();
+    } on Object {
+      return '';
+    }
+  }
+
+  void _select(List<CatalogItem> events, int index, {bool fromPin = false}) {
+    final event = events[index];
+    setState(() => _selectedId = event.id);
+    _map.move(LatLng(event.lat!, event.lng!), _map.camera.zoom);
+    if (!fromPin) return;
+    if (!_pages.hasClients) {
+      // The cards aren't showing yet: open them on this pin's card.
+      _pages.dispose();
+      _pages = PageController(viewportFraction: 0.92, initialPage: index);
+    } else {
+      _pages.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  Future<void> _locate() async {
+    final l10n = context.l10n;
+    setState(() => _locating = true);
+    final found = await ref.read(deviceLocatorProvider).locate();
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (!found.isOk) {
+      showTopToast(context, l10n.areaLocationFailed);
+      return;
+    }
+    _map.move(LatLng(found.lat!, found.lng!), 14);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final area = ref.watch(areaFilterProvider);
+    final source = ref.watch(areaProvider.select((a) => a.source));
+    final unread = widget.unreadOf(ref);
+    final query = CatalogQuery(
+      CatalogKind.events,
+      city: area.city,
+      limit: HomeMapPage.limit,
+    );
+    final results = ref.watch(catalogProvider(query));
+    final events = [
+      for (final e in results.value?.items ?? const <CatalogItem>[])
+        if (e.hasPoint &&
+            (_occasion == null || Occasion.fromName(e.category) == _occasion))
+          e,
+    ];
+    final selected = events.indexWhere((e) => e.id == _selectedId);
+    final token = _token();
+    final start = events.isNotEmpty
+        ? LatLng(events.first.lat!, events.first.lng!)
+        : area.hasPoint
+            ? LatLng(area.lat!, area.lng!)
+            : _manila;
+
+    return Scaffold(
+      backgroundColor: fox.mapLand,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: FlutterMap(
+              mapController: _map,
+              options: MapOptions(
+                initialCenter: start,
+                initialZoom: 12,
+                onTap: (_, __) => setState(() => _selectedId = null),
+              ),
+              children: [
+                if (token.isNotEmpty)
+                  TileLayer(
+                    urlTemplate:
+                        'https://api.mapbox.com/styles/v1/mapbox/light-v11/'
+                        'tiles/256/{z}/{x}/{y}{r}?access_token=$token',
+                    userAgentPackageName: 'com.example.flutter_template',
+                    retinaMode: RetinaMode.isHighDensity(context),
+                    tileProvider: widget.tileProvider,
+                  ),
+                MarkerLayer(
+                  markers: [
+                    for (final (i, e) in events.indexed)
+                      Marker(
+                        point: LatLng(e.lat!, e.lng!),
+                        width: 64,
+                        height: 72,
+                        alignment: Alignment.topCenter,
+                        child: _Pin(
+                          event: e,
+                          selected: i == selected,
+                          onTap: () => _select(events, i, fromPin: true),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: ColoredBox(
+              color: fox.ground.withValues(alpha: 0.94),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    child: HomeHeader(
+                      area: homeAreaLabel(l10n, area, source),
+                      unread: unread,
+                    ),
+                  ),
+                  HomeOccasionChips(
+                    selected: _occasion,
+                    onSelect: (o) => setState(() {
+                      _occasion = o;
+                      _selectedId = null;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (results.hasValue)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 124),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: _CountChip(
+                    label: l10n.homeMapCount(events.length),
+                  ),
+                ),
+              ),
+            ),
+          if (results.isLoading && !results.hasValue)
+            Center(child: CircularProgressIndicator(color: fox.primary)),
+          if (results.hasError && !results.isLoading)
+            Center(
+              child: AppStateView(
+                kind: AppStateKind.error,
+                title: l10n.apiLoadFailed,
+                actionLabel: l10n.retry,
+                onAction: () => ref.invalidate(catalogProvider(query)),
+              ),
+            ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          const Spacer(),
+                          _ListPill(onTap: () => Navigator.of(context).pop()),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: _locating
+                                  ? SizedBox(
+                                      width: 44,
+                                      height: 44,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: fox.primary,
+                                        ),
+                                      ),
+                                    )
+                                  : FoxIconButton(
+                                      icon: Icons.my_location_rounded,
+                                      tooltip: l10n.homeMapLocate,
+                                      variant: FoxIconButtonVariant.floating,
+                                      onPressed: _locate,
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (selected >= 0) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 196,
+                        child: PageView.builder(
+                          controller: _pages,
+                          itemCount: events.length,
+                          onPageChanged: (i) => _select(events, i),
+                          itemBuilder: (context, i) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: _EventCard(
+                              event: events[i],
+                              position: l10n.homeMapPager(i + 1, events.length),
+                              onDetails: () => widget.onDetails(events[i]),
+                              onPlay: () => widget.onPlay(events[i]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A round photo with a white ring and a small tail; bigger, with a
+/// `primary` ring, when selected.
+class _Pin extends StatelessWidget {
+  const _Pin({
+    required this.event,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CatalogItem event;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final size = selected ? 60.0 : 48.0;
+    final ring = selected ? fox.primary : fox.surface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: event.title,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: ring,
+                shape: BoxShape.circle,
+                boxShadow: AppEffects.floatShadow,
+              ),
+              child: ClipOval(
+                child: PhotoBox(url: event.imageUrl, radius: size),
+              ),
+            ),
+            CustomPaint(
+              size: const Size(12, 7),
+              painter: _TailPainter(ring),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TailPainter extends CustomPainter {
+  const _TailPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TailPainter old) => old.color != color;
+}
+
+class _CountChip extends StatelessWidget {
+  const _CountChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: AppRadius.brPill,
+        boxShadow: AppEffects.floatShadow,
+      ),
+      child: Text(
+        label,
+        style: AppTypography.body(
+          size: 13,
+          color: fox.ink,
+          weight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// "List": back to the grid. The same ink pill as Home's Map button.
+class _ListPill extends StatelessWidget {
+  const _ListPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.brPill,
+        boxShadow: AppEffects.floatShadow,
+      ),
+      child: Material(
+        color: fox.ink,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.view_list_rounded, size: 18, color: fox.onMedia),
+                const SizedBox(width: 8),
+                Text(
+                  context.l10n.homeMapList,
+                  style: AppTypography.display(size: 14, color: fox.onMedia),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The selected event: "3 of 10", photo, category, title, where and when,
+/// price, then Details and I'm in.
+class _EventCard extends ConsumerWidget {
+  const _EventCard({
+    required this.event,
+    required this.position,
+    required this.onDetails,
+    required this.onPlay,
+  });
+
+  final CatalogItem event;
+  final String position;
+  final VoidCallback onDetails;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final locale = Localizations.localeOf(context).toString();
+    final occasion = Occasion.fromName(event.category);
+    final price = catalogPriceLabel(
+      l10n,
+      event,
+      locale: locale,
+      formatter: ref.watch(moneyFormatterProvider),
+    );
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: AppEffects.sheetShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          EyebrowLabel(position),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                button: true,
+                label: l10n.homeMapPlay(event.title),
+                child: GestureDetector(
+                  onTap: onPlay,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PhotoBox(
+                        url: event.imageUrl,
+                        width: 72,
+                        height: 96,
+                        radius: 12,
+                      ),
+                      Icon(
+                        Icons.play_arrow_rounded,
+                        size: 32,
+                        color: fox.onMedia,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (occasion != null)
+                      Text(
+                        occasionLabel(l10n, occasion),
+                        style: AppTypography.body(
+                          size: 12,
+                          color: fox.primaryText,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.display(color: fox.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      catalogSubtitle(l10n, event, locale: locale),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                    if (price != null)
+                      Text(
+                        price,
+                        style: AppTypography.display(size: 14, color: fox.ink),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Expanded(
+                child: FoxButton(
+                  label: l10n.homeMapDetails,
+                  variant: FoxButtonVariant.secondary,
+                  height: 40,
+                  expand: true,
+                  onPressed: onDetails,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FoxButton(
+                  label: l10n.homeMapImIn,
+                  height: 40,
+                  expand: true,
+                  onPressed: onDetails,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

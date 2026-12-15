@@ -27,6 +27,11 @@ class GuestsRepository {
     await _api.delete(ApiEndpoints.bookingAttendee(guestId));
   }
 
+  /// Sends a guest a new invitation link; the old one stops working.
+  Future<void> resend(String guestId) async {
+    await _api.post(ApiEndpoints.bookingGuestResend(guestId));
+  }
+
   /// Closes the list, so the host sees who is coming, or opens it again.
   Future<void> setLocked(String bookingId, {required bool locked}) async {
     await _api.post(
@@ -34,18 +39,6 @@ class GuestsRepository {
           ? ApiEndpoints.bookingCloseGuests(bookingId)
           : ApiEndpoints.bookingReopenGuests(bookingId),
     );
-  }
-
-  /// Checks a guest in at the door by the code on their own ticket, and
-  /// returns their name when the server gives it.
-  Future<String?> checkIn(String ticketCode) async {
-    final body = await _api.patch(ApiEndpoints.bookingAttendeeCheckIn, {
-      'ticketCode': ticketCode.trim(),
-    });
-    final data = body is Map ? body['data'] : null;
-    if (data is! Map) return null;
-    final name = Guest.fromJson(data.cast<String, dynamic>()).name;
-    return name.isEmpty ? null : name;
   }
 
   /// Adds [guests] to a booking. A [retry] first reads what is already there
@@ -98,19 +91,16 @@ class BookingGuestsController extends AsyncNotifier<BookingGuests> {
     return _change((repo) => repo.remove(id));
   }
 
+  /// Sends the guest's invitation again. Gives the error to say ('' for a
+  /// general message), or null when it went.
+  Future<String?> resend(Guest guest) async {
+    final id = guest.id;
+    if (id == null) return '';
+    return _change((repo) => repo.resend(id));
+  }
+
   Future<String?> setLocked({required bool locked}) =>
       _change((repo) => repo.setLocked(bookingId, locked: locked));
-
-  /// Checks a guest in by their own code, then reads the list again. Gives
-  /// the guest's name when it worked, else the error: what to say ('' for a
-  /// general message).
-  Future<({String? name, String? error})> checkIn(String ticketCode) async {
-    String? name;
-    final error = await _change(
-      (repo) async => name = await repo.checkIn(ticketCode),
-    );
-    return (name: error == null ? name : null, error: error);
-  }
 
   Future<String?> _change(
     Future<void> Function(GuestsRepository repo) change,

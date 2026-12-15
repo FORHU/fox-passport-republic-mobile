@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/event/data/event_repository.dart';
@@ -17,6 +20,15 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+/// A signed-in Citizen: the page reads who is looking for the booking window
+/// (api#675).
+class _Session extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+        user: UserEntity(id: 'me', email: 'a@b.co', name: 'Ada'),
+      );
+}
 
 const _item = CatalogItem(
   id: 'ev1',
@@ -122,6 +134,23 @@ void main() {
       expect(old.quote({'tv9'}).package, 10000);
     });
 
+    test("an event at the host's own Place names it (mobile#533)", () {
+      final atPlace = EventPackage.fromJson(const {
+        'id': 'x',
+        'name': 'Garden party',
+        'estimatedTotal': 0,
+        'platformFeeAmount': 0,
+        'place': {
+          'name': "Lola's garden",
+          'city': 'Tagaytay',
+          'state': 'Cavite',
+        },
+      });
+      expect(atPlace.placeName, "Lola's garden");
+      expect(atPlace.city, 'Tagaytay');
+      expect(atPlace.state, 'Cavite');
+    });
+
     test('an event with no price is not bookable', () {
       final empty = EventPackage.fromJson(const {
         'id': 'x',
@@ -199,6 +228,7 @@ void main() {
             eventPackageProvider.overrideWith(
               (ref, item) async => EventPackage.fromJson(_json),
             ),
+            authControllerProvider.overrideWith(_Session.new),
             displayCurrencyProvider.overrideWithValue('PHP'),
             fxRatesProvider.overrideWith((ref) async => null),
             profileLocationProvider
@@ -220,15 +250,16 @@ void main() {
       await open(tester);
 
       expect(find.text('Garden Birthday'), findsOneWidget);
-      expect(find.text('BIRTHDAY'), findsOneWidget);
+      expect(find.textContaining('BIRTHDAY'), findsOneWidget);
       expect(find.text('Hosted by Ivan Dela Cruz'), findsOneWidget);
       expect(find.text('40 spots left'), findsOneWidget);
-      expect(find.text('Garden Hall'), findsOneWidget);
+      // In the Where fact and as the venue in the package.
+      expect(find.text('Garden Hall'), findsNWidgets(2));
       expect(find.text('INCLUDED'), findsOneWidget);
       expect(find.text('Sound system'), findsOneWidget);
       expect(find.text('₱5,000'), findsOneWidget);
       expect(find.text('₱21,000'), findsOneWidget);
-      expect(find.text('Choose a date'), findsOneWidget);
+      expect(find.text("I'm in · ₱21,000"), findsOneWidget);
     });
 
     testWidgets('switching an optional item off lowers the price', (
@@ -250,7 +281,7 @@ void main() {
 
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose a date'));
+      await tester.tap(find.textContaining("I'm in"));
       await tester.pumpAndSettle();
 
       expect(find.text('BOOK ta1'), findsOneWidget);
@@ -389,6 +420,27 @@ void main() {
       );
 
       expect(receipt.awaitingSuppliers, 2);
+    });
+
+    test(
+        "a booking the API refuses for its window keeps the API's message "
+        '(stale page, api#675)', () async {
+      const refusal = 'Bookings for you open on Jun 1, 2027, 10:00 AM UTC.';
+      when(() => api.post(ApiEndpoints.bookingFromTemplate, any()))
+          .thenThrow(const ServerException(refusal));
+      final selection = BookingSelection(
+        venue: _item,
+        package: package,
+        guests: 4,
+        date: DateTime(2026, 10, 20),
+      );
+
+      await expectLater(
+        repository.create(selection, await repository.price(selection)),
+        throwsA(
+          isA<AppException>().having((e) => e.message, 'message', refusal),
+        ),
+      );
     });
   });
 

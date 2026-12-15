@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/services/storage_service.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// One search the person ran, or one we suggest.
+@immutable
+class SearchSuggestion {
+  const SearchSuggestion({
+    required this.query,
+    required this.kind,
+    this.reason,
+  });
+
+  final String query;
+  final CatalogKind kind;
+
+  /// Why we suggest it ("Popular near you"); null on a recent search.
+  final String? reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchSuggestion && other.query == query && other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(query, kind);
+}
+
+/// The last searches on this phone, newest first.
+class RecentSearches extends Notifier<List<SearchSuggestion>> {
+  static const _key = 'search_recent_v1';
+  static const max = 6;
+
+  SharedPreferences? get _prefs {
+    try {
+      return ref.read(sharedPreferencesProvider);
+    } on Object {
+      // Widget tests that don't set up storage keep recents in memory.
+      return null;
+    }
+  }
+
+  @override
+  List<SearchSuggestion> build() => [
+        for (final entry in _prefs?.getStringList(_key) ?? const <String>[])
+          if (entry.indexOf('|') case final i when i > 0)
+            SearchSuggestion(
+              kind: CatalogKind.fromParam(entry.substring(0, i)),
+              query: entry.substring(i + 1),
+            ),
+      ];
+
+  void add(SearchSuggestion search) {
+    if (search.query.trim().isEmpty) return;
+    final next = [
+      SearchSuggestion(query: search.query.trim(), kind: search.kind),
+      ...state.where((s) => s != search),
+    ].take(max).toList();
+    state = next;
+    if (_prefs case final prefs?) {
+      unawaited(
+        prefs.setStringList(_key, [
+          for (final s in next) '${s.kind.name}|${s.query}',
+        ]),
+      );
+    }
+  }
+}
+
+final recentSearchesProvider =
+    NotifierProvider<RecentSearches, List<SearchSuggestion>>(
+  RecentSearches.new,
+);
+
+/// What we suggest under Recent.
+// TODO(api): replace with a search-suggestions endpoint
+// (GET /api/v1/search/suggestions?area=); none exists yet, so the list is
+// static and localised.
+List<SearchSuggestion> searchRecommendations(AppLocalizations l10n) => [
+      SearchSuggestion(
+        query: l10n.searchSuggestRooftop,
+        reason: l10n.searchSuggestPopular,
+        kind: CatalogKind.events,
+      ),
+      SearchSuggestion(
+        query: l10n.searchSuggestAcoustic,
+        reason: l10n.searchSuggestTonight,
+        kind: CatalogKind.events,
+      ),
+      SearchSuggestion(
+        query: l10n.searchSuggestGardenVenues,
+        reason: l10n.searchSuggestGroups,
+        kind: CatalogKind.venues,
+      ),
+    ];

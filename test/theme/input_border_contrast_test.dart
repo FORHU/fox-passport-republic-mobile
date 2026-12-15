@@ -35,7 +35,7 @@ void main() {
 
   test('the focused and error borders also stand out from the field', () {
     expect(
-      _contrast(AppColors.accent, AppColors.surface),
+      _contrast(AppColors.textPrimary, AppColors.surface),
       greaterThanOrEqualTo(minimum),
     );
     expect(
@@ -51,7 +51,8 @@ void main() {
 
     expect(colorOf(theme.border), AppColors.inputBorder);
     expect(colorOf(theme.enabledBorder), AppColors.inputBorder);
-    expect(colorOf(theme.focusedBorder), AppColors.accent);
+    // Night out: the focused field gets an ink edge (HANDOFF Phase 2 search).
+    expect(colorOf(theme.focusedBorder), AppColors.textPrimary);
     expect(colorOf(theme.errorBorder), AppColors.error);
     expect(colorOf(theme.focusedErrorBorder), AppColors.error);
     // A disabled field stays quiet, so it reads as not available.

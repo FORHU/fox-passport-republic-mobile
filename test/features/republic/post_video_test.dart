@@ -12,6 +12,9 @@ import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/places/places_repository.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -32,6 +35,16 @@ class _Picker implements MediaPicker {
     if (tooLarge) throw const MediaTooLarge();
     return video;
   }
+}
+
+class _Locator implements DeviceLocator {
+  @override
+  Future<LocateResult> locate({bool prompt = true}) async =>
+      const LocateResult(LocateOutcome.ok, lat: 10.3, lng: 123.9);
+
+  @override
+  Future<DevicePlace> placeAt(double lat, double lng) async =>
+      const DevicePlace(city: 'Cebu City', province: 'Cebu', countryCode: 'PH');
 }
 
 class _Session extends AuthController {
@@ -106,13 +119,35 @@ void main() {
 
   group('the composer', () {
     Future<void> open(WidgetTester tester) async {
+      // The province and city lists a Place uses.
+      when(() => api.get(ApiEndpoints.locationStates('PH'))).thenAnswer(
+        (_) async => {
+          'data': [
+            {'code': 'CEB', 'name': 'Cebu'},
+            {'code': 'BOH', 'name': 'Bohol'},
+          ],
+        },
+      );
+      when(
+        () => api.get(
+          ApiEndpoints.locationCities('PH'),
+          query: any(named: 'query'),
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'data': ['Cebu City', 'Mandaue'],
+        },
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             republicRepositoryProvider
                 .overrideWithValue(RepublicRepository(api)),
+            placesRepositoryProvider.overrideWithValue(PlacesRepository(api)),
             authControllerProvider.overrideWith(_Session.new),
             mediaPickerProvider.overrideWithValue(picker),
+            // A video needs a place (api#646); the phone already knows it.
+            deviceLocatorProvider.overrideWithValue(_Locator()),
           ],
           child: MaterialApp(
             theme: AppTheme.dark,
@@ -125,8 +160,8 @@ void main() {
       await tester.pump();
     }
 
-    ElevatedButton postButton(WidgetTester tester) =>
-        tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    FoxButton postButton(WidgetTester tester) =>
+        tester.widget<FoxButton>(find.byKey(const Key('compose-post')));
 
     testWidgets('a chosen video shows its name and size, and can go', (
       tester,
@@ -134,8 +169,8 @@ void main() {
       picker.video = _clip();
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
-      await tester.pump();
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
 
       expect(find.text('party.mp4'), findsOneWidget);
       expect(find.text('3.0 MB'), findsOneWidget);
@@ -152,12 +187,12 @@ void main() {
       await open(tester);
       expect(postButton(tester).onPressed, isNull);
 
-      await tester.tap(find.text('Add a video'));
-      await tester.pump();
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
 
       expect(postButton(tester).onPressed, isNotNull);
-      final add = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Add a video'),
+      final add = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Video'),
       );
       expect(add.onPressed, isNull);
     });
@@ -166,7 +201,7 @@ void main() {
       picker.tooLarge = true;
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
+      await tester.tap(find.text('Video'));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.textContaining('over 100 MB'), findsOneWidget);
@@ -188,9 +223,9 @@ void main() {
       );
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
-      await tester.pump();
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       final sent = verify(() => api.post(ApiEndpoints.feed, captureAny()))
@@ -212,9 +247,9 @@ void main() {
       );
       await open(tester);
 
-      await tester.tap(find.text('Add a video'));
-      await tester.pump();
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('compose-post')));
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(

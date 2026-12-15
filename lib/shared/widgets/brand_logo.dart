@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
 
 /// The FoxPassport mark: the white fox head with the keyhole, same file the web
-/// app's `BrandLogo` uses (`foxonlylogo.png`). It is white on transparent, so
-/// it belongs on the dark canvas / surfaces; give it a [color] to tint it, for
-/// example dark on a white disc.
+/// app's `BrandLogo` uses (`foxonlylogo.png`). The file is white on
+/// transparent; it paints in `fox.ink` unless given a [color].
 class FoxLogo extends StatelessWidget {
   const FoxLogo({this.size = 28, this.color, super.key});
 
@@ -11,7 +11,7 @@ class FoxLogo extends StatelessWidget {
 
   final double size;
 
-  /// Paints the whole mark in one colour; null leaves it white.
+  /// Paints the whole mark in one colour; null uses `fox.ink`.
   final Color? color;
 
   @override
@@ -21,8 +21,8 @@ class FoxLogo extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.contain,
-      color: color,
-      colorBlendMode: color == null ? null : BlendMode.srcIn,
+      color: color ?? context.fox.ink,
+      colorBlendMode: BlendMode.srcIn,
       semanticLabel: 'FoxPassport logo',
     );
   }

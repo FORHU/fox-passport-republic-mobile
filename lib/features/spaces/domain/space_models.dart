@@ -547,44 +547,120 @@ class SpaceListing extends Equatable {
   List<Object?> get props => [id, name, status, city, imageUrl, package];
 }
 
-/// What checking a guest in came back with.
-class CheckInResult extends Equatable {
-  const CheckInResult({
-    this.message,
-    this.payoutTriggered = false,
-    this.bookingId,
-    this.guestCount = 0,
-  });
+/// What scanning a citizen's personal QR at the door came back with
+/// (api#605).
+sealed class DoorScanResult extends Equatable {
+  const DoorScanResult();
 
-  factory CheckInResult.fromJson(Object? json) {
-    final data =
-        json is Map && json['data'] is Map ? json['data'] as Map : json;
-    if (data is! Map) return const CheckInResult();
-    final message = data['message'];
-    final id = data['id'];
-    final guests = data['attendees'];
-    return CheckInResult(
-      message: message is String && message.trim().isNotEmpty
-          ? message.trim()
-          : null,
-      payoutTriggered: data['payoutTriggered'] == true,
-      bookingId: id is String && id.isNotEmpty ? id : null,
-      guestCount: (data['attendeeCount'] as num?)?.toInt() ??
-          (guests is List ? guests.length : 0),
-    );
+  factory DoorScanResult.fromJson(Object? json) {
+    final data = json is Map ? _map(json['data']) : null;
+    if (data == null) throw const FormatException('Check-in reply is empty');
+    final person = _map(data['person']) ?? const <String, Object?>{};
+    final name = _text(person['name']) ?? '';
+    final photo = _text(person['photo']);
+    final event = _map(data['event']) ?? const <String, Object?>{};
+    final eventName = _text(event['name']);
+    switch (data['status']) {
+      case 'checked_in':
+        return DoorCheckedIn(
+          name: name,
+          photo: photo,
+          eventName: eventName,
+          bookingId: _text(data['bookingId']),
+          isBooker: data['role'] == 'booker',
+        );
+      case 'declined':
+        return DoorDeclined(
+          name: name,
+          photo: photo,
+          eventId: _text(event['id']),
+          eventName: eventName,
+        );
+      case 'choose':
+        final choices = data['choices'];
+        return DoorChoose(
+          name: name,
+          choices: [
+            if (choices is List)
+              for (final c in choices)
+                if (c is Map && _text(c['eventId']) != null)
+                  DoorEventChoice(
+                    eventId: _text(c['eventId'])!,
+                    eventName: _text(c['eventName']),
+                  ),
+          ],
+        );
+    }
+    throw const FormatException('Check-in reply is not understood');
   }
 
-  final String? message;
-  final bool payoutTriggered;
+  static Map<String, Object?>? _map(Object? v) =>
+      v is Map ? v.cast<String, Object?>() : null;
 
-  /// The booking that was checked in, when the server says which.
+  static String? _text(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
+}
+
+/// The person is in.
+class DoorCheckedIn extends DoorScanResult {
+  const DoorCheckedIn({
+    required this.name,
+    this.photo,
+    this.eventName,
+    this.bookingId,
+    this.isBooker = false,
+  });
+
+  final String name;
+  final String? photo;
+  final String? eventName;
   final String? bookingId;
 
-  /// How many guests are on its list, including any the door can't see yet.
-  final int guestCount;
+  /// The one who booked, as opposed to a guest on the booking.
+  final bool isBooker;
 
   @override
-  List<Object?> get props => [message, payoutTriggered, bookingId, guestCount];
+  List<Object?> get props => [name, photo, eventName, bookingId, isBooker];
+}
+
+/// A guest who said no to the invitation. Nobody is checked in until they say
+/// yes at the entrance; the scan is then sent again with their answer.
+class DoorDeclined extends DoorScanResult {
+  const DoorDeclined({
+    required this.name,
+    this.photo,
+    this.eventId,
+    this.eventName,
+  });
+
+  final String name;
+  final String? photo;
+  final String? eventId;
+  final String? eventName;
+
+  @override
+  List<Object?> get props => [name, photo, eventId, eventName];
+}
+
+/// The person has a place on more than one event now: pick which one.
+class DoorChoose extends DoorScanResult {
+  const DoorChoose({required this.name, required this.choices});
+
+  final String name;
+  final List<DoorEventChoice> choices;
+
+  @override
+  List<Object?> get props => [name, choices];
+}
+
+class DoorEventChoice extends Equatable {
+  const DoorEventChoice({required this.eventId, this.eventName});
+
+  final String eventId;
+  final String? eventName;
+
+  @override
+  List<Object?> get props => [eventId, eventName];
 }
 
 /// What a supplier has been paid and is still owed, from `GET /payouts/me`.

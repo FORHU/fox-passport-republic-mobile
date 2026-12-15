@@ -51,11 +51,13 @@ void main() {
     List<String> venues = const [],
     List<String> assets = const [],
     List<String> services = const [],
+    String? placeId,
   }) {
     when(() => api.get('/event-templates/t1')).thenAnswer(
       (_) async => {
         'template': {
           'id': 't1',
+          'placeId': placeId,
           'templateVenues': [
             for (final id in venues) {'venueId': id},
           ],
@@ -296,6 +298,54 @@ void main() {
 
       expect(problems.single.name, 'Sound');
       expect(problems.single.message, isEmpty);
+    });
+  });
+
+  group("holding it at one of the host's Places (mobile#533)", () {
+    test('puts the Place on after the venue comes off', () async {
+      holds(venues: ['v1']);
+
+      final problems =
+          await repo.syncEventPackage('t1', const [], placeId: 'p1');
+
+      expect(problems, isEmpty);
+      verifyInOrder([
+        () => api.delete('/event-templates/t1/venues/v1'),
+        () => api.put('/event-templates/t1/place', {'placeId': 'p1'}),
+      ]);
+    });
+
+    test('takes the Place off before a venue goes on', () async {
+      holds(placeId: 'p1');
+
+      await repo.syncEventPackage('t1', [_venue]);
+
+      verifyInOrder([
+        () => api.delete('/event-templates/t1/place'),
+        () => api.post('/event-templates/t1/venues', any()),
+      ]);
+      verifyNever(() => api.put(any(), any()));
+    });
+
+    test('leaves the same Place alone', () async {
+      holds(placeId: 'p1');
+
+      await repo.syncEventPackage('t1', const [], placeId: 'p1');
+
+      verifyNever(() => api.put(any(), any()));
+      verifyNever(() => api.delete(any()));
+    });
+
+    test('reports a Place the API refuses', () async {
+      holds();
+      when(() => api.put('/event-templates/t1/place', any())).thenThrow(
+        const ServerException('That place is archived', statusCode: 409),
+      );
+
+      final problems =
+          await repo.syncEventPackage('t1', const [], placeId: 'p1');
+
+      expect(problems.single.name, 'That place is archived');
     });
   });
 

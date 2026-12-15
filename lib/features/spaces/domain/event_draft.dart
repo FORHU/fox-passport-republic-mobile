@@ -245,6 +245,7 @@ class EventDraft {
     this.photos = const [],
     this.items = const [],
     this.marginPct = 20,
+    this.placeId,
   });
 
   final String title;
@@ -269,11 +270,16 @@ class EventDraft {
   /// only; it is not saved.
   final int marginPct;
 
+  /// One of the host's own Places, held there instead of at a venue. An event
+  /// has one or the other, never both.
+  final String? placeId;
+
   PackageItem? get venue => items.where((i) => i.isVenue).firstOrNull;
 
-  /// The host may submit only with a venue chosen. Any venue can be chosen:
-  /// its Mayor is asked to join, as any Provider is (api#459).
-  bool get hasVenue => venue != null;
+  /// The host may submit only with a venue or one of their Places chosen. Any
+  /// venue can be chosen: its Mayor is asked to join, as any Provider is
+  /// (api#459).
+  bool get hasVenue => venue != null || placeId != null;
 
   int get words => countWords(description);
 
@@ -341,6 +347,8 @@ class EventDraft {
     List<VenuePhoto>? photos,
     List<PackageItem>? items,
     int? marginPct,
+    String? placeId,
+    bool clearPlace = false,
   }) =>
       EventDraft(
         title: title ?? this.title,
@@ -357,6 +365,7 @@ class EventDraft {
         photos: photos ?? this.photos,
         items: items ?? this.items,
         marginPct: marginPct ?? this.marginPct,
+        placeId: clearPlace ? null : placeId ?? this.placeId,
       );
 
   /// The body for create and update, as the web sends it. Events are never

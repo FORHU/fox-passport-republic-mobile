@@ -107,6 +107,7 @@ void main() {
         any(),
         any(),
         before: any(named: 'before'),
+        placeId: any(named: 'placeId'),
       ),
     ).thenAnswer((_) async => const <PackageProblem>[]);
   });
@@ -288,6 +289,40 @@ void main() {
       expect(studio(c).addItem(_sound), AddResult.added);
     });
 
+    test("one of the host's Places takes the venue's slot (mobile#533)",
+        () async {
+      final c = open();
+      await settle();
+      final s = studio(c)
+        ..addItem(_venue)
+        ..addItem(_sound)
+        ..selectPlace('p1');
+
+      var d = read(c).draft;
+      expect(d.placeId, 'p1');
+      expect(d.venue, isNull, reason: 'never both');
+      expect(d.items.single.id, _sound.id);
+      expect(d.hasVenue, isTrue);
+
+      // Choosing a venue again puts the Place aside.
+      expect(s.addItem(_venue), AddResult.added);
+      d = read(c).draft;
+      expect(d.placeId, isNull);
+      expect(d.venue?.id, 'v1');
+    });
+
+    test('tapping the chosen Place again clears it', () async {
+      final c = open();
+      await settle();
+
+      studio(c)
+        ..selectPlace('p1')
+        ..selectPlace(null);
+
+      expect(read(c).draft.placeId, isNull);
+      expect(read(c).draft.hasVenue, isFalse);
+    });
+
     test('the first venue fills in an empty place', () async {
       final c = open();
       await settle();
@@ -445,7 +480,12 @@ void main() {
 
       verify(() => repo.createEvent(any())).called(1);
       verify(
-        () => repo.syncEventPackage('t1', any(), before: any(named: 'before')),
+        () => repo.syncEventPackage(
+          't1',
+          any(),
+          before: any(named: 'before'),
+          placeId: any(named: 'placeId'),
+        ),
       ).called(1);
       verifyNever(() => repo.submitEvent(any()));
       expect(read(c).eventId, 't1');
@@ -473,7 +513,12 @@ void main() {
 
       verifyInOrder([
         () => repo.createEvent(any()),
-        () => repo.syncEventPackage('t1', any(), before: any(named: 'before')),
+        () => repo.syncEventPackage(
+              't1',
+              any(),
+              before: any(named: 'before'),
+              placeId: any(named: 'placeId'),
+            ),
         () => repo.submitEvent('t1'),
       ]);
       expect(read(c).status, 'pending');
@@ -531,7 +576,12 @@ void main() {
 
     test('a refused item is reported and stops the submit', () async {
       when(
-        () => repo.syncEventPackage(any(), any(), before: any(named: 'before')),
+        () => repo.syncEventPackage(
+          any(),
+          any(),
+          before: any(named: 'before'),
+          placeId: any(named: 'placeId'),
+        ),
       ).thenAnswer(
         (_) async => const [
           PackageProblem('Sky Hall', 'you need an approved affiliation'),

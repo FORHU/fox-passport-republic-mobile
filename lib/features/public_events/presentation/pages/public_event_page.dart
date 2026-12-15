@@ -7,6 +7,8 @@ import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
+import 'package:flutter_template/shared/event_chat/event_chat_repository.dart';
 import 'package:flutter_template/shared/public_events/public_event.dart';
 import 'package:flutter_template/shared/public_events/public_events_repository.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
@@ -61,6 +63,8 @@ class _PublicEventPageState extends ConsumerState<PublicEventPage> {
     final result =
         await ref.read(publicEventActionsProvider).join(widget.eventId);
     if (!mounted) return;
+    // Joining puts this person in the chat; leaving takes them out.
+    ref.invalidate(eventChatProvider(widget.eventId));
     setState(() => _busy = false);
     final error = result.error;
     if (error != null) {
@@ -284,6 +288,7 @@ class _Details extends StatelessWidget {
                 const SizedBox(height: 16),
                 _Ticket(code: event.ticketCode!),
               ],
+              if (event.joined) EventChatCard(bookingId: event.id),
               if (event.houseRules != null) ...[
                 const SizedBox(height: 16),
                 Text(

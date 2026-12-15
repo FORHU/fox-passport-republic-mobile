@@ -64,7 +64,9 @@ class ApiEndpoints {
   static String matchRequestPay(String id) => '/match-requests/$id/pay';
 
   /// The signed-in person's Places (api#518).
+  static const String places = '/places';
   static const String placesMine = '/places/mine';
+  static String place(String id) => '/places/${Uri.encodeComponent(id)}';
   static String publicProfile(String idOrUsername) =>
       '/users/profile/$idOrUsername';
 
@@ -138,6 +140,7 @@ class ApiEndpoints {
   static const String services = '/service';
   static String eventSubmit(String id) => '/event-templates/$id/submit';
   static String eventVenues(String id) => '/event-templates/$id/venues';
+  static String eventPlace(String id) => '/event-templates/$id/place';
   static String eventVenue(String id, String venueId) =>
       '/event-templates/$id/venues/$venueId';
   static String eventAssets(String id) => '/event-templates/$id/assets';
@@ -180,6 +183,18 @@ class ApiEndpoints {
   static const String organizerEvents = '/events';
   static const String organizerSearch = '/appointments/organizers';
 
+  /// A guest's invitation to an event (mobile#569): by the link's token in
+  /// the email (no session needed), or by the guest's id from the in-app
+  /// notice (the guest signed in).
+  static String invitationByToken(String token) =>
+      '/invitations/${Uri.encodeComponent(token)}';
+  static String invitationByTokenRespond(String token) =>
+      '/invitations/${Uri.encodeComponent(token)}/respond';
+  static String invitationByGuest(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/invitation';
+  static String invitationByGuestRespond(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/respond';
+
   /// The invitations and teams of the signed-in person, and answering one.
   static const String appointmentsMine = '/appointments/mine';
   static String appointmentAnswer(String id, {required bool accept}) =>
@@ -218,11 +233,14 @@ class ApiEndpoints {
   /// Stripe's hosted payout setup link; creates the account the first time.
   static const String stripeOnboard = '/stripe-connect/onboard';
 
-  /// Checks a guest in by the code on their ticket.
-  static const String bookingCheckIn = '/bookings/check-in';
+  /// The signed-in citizen's own personal code and the link their QR holds.
+  static const String personalCodeMe = '/personal-code/me';
 
-  /// Checks one guest on a booking's list in by the code on their own ticket.
-  static const String bookingAttendeeCheckIn = '/bookings/attendees/check-in';
+  /// Makes a new personal code; the old one stops working at once.
+  static const String personalCodeReplace = '/personal-code/me/replace';
+
+  /// Checks a citizen in by their personal code (api#605).
+  static const String bookingCheckInPerson = '/bookings/check-in/person';
   static const String venues = '/venues';
   static const String venuesNear = '/venues/near';
   static const String venuesCatalog = '/venues/catalog';
@@ -253,6 +271,7 @@ class ApiEndpoints {
   static String bookingVisibility(String id) => '/bookings/$id/visibility';
 
   /// Free public events (api#566): the list, one event, and joining it.
+  static String bookingChat(String id) => '/bookings/$id/chat';
   static const String publicEvents = '/bookings/public';
   static String publicEvent(String id) =>
       '/bookings/public/${Uri.encodeComponent(id)}';
@@ -268,6 +287,10 @@ class ApiEndpoints {
   static String publicAgreementAccept(String bookingId) =>
       '${publicAgreementOfBooking(bookingId)}/accept';
   static String bookingAttendee(String id) => '/bookings/attendees/$id';
+
+  /// Sends one guest a new invitation link, the booker only (api#569).
+  static String bookingGuestResend(String id) =>
+      '/bookings/attendees/${Uri.encodeComponent(id)}/invitation/resend';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';
@@ -305,6 +328,7 @@ class ApiEndpoints {
   static String feedPollVote(String id) => '/feed/$id/poll/vote';
   static String feedHide(String id) => '/feed/$id/hide';
   static const String feedSaved = '/feed/saved';
+  static const String feedReels = '/feed/reels';
   static const String feedNewCount = '/feed/new-count';
   static const String feedMentionSearch = '/feed/mentions/search';
   static const String reports = '/reports';
@@ -385,6 +409,16 @@ class ApiEndpoints {
   static String conversationAccept(String id) => '/conversations/$id/accept';
   static String conversationDecline(String id) => '/conversations/$id/decline';
   static const String conversationsInbox = '/conversations/inbox';
+  static String conversationVoice(String id) => '/conversations/$id/voice';
+  static String conversationVoicePayer(String id) =>
+      '/conversations/$id/voice-payer';
+  static const String voiceBalance = '/voice/balance';
+  static const String voiceShop = '/voice/shop';
+  static const String voicePurchases = '/voice/purchases';
+  static String voicePackageBuy(String id) => '/voice/packages/$id/buy';
+  static String voicePackagePay(String id) => '/voice/packages/$id/pay';
+  static String voiceTokenPackPay(String id) => '/voice/token-packs/$id/pay';
+  static String voiceTokenPackBuy(String id) => '/voice/token-packs/$id/buy';
   static const String socketTicket = '/auth/socket-ticket';
   static const String uploadFile = '/files/upload-direct';
 

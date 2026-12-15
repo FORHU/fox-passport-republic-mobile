@@ -15,6 +15,7 @@ class UserEntity extends Equatable {
     this.hasPassword = true,
     this.needsCredentialSetup = false,
     this.isEventCoordinator,
+    this.isIdentityVerified = false,
   });
 
   final String id;
@@ -45,6 +46,11 @@ class UserEntity extends Equatable {
   /// /profile. Null until /profile has answered.
   final bool? isEventCoordinator;
 
+  /// An admin approved their government ID (`identityVerifiedAt`, sent by
+  /// /profile). Opens a package's priority booking window (api#675); the API
+  /// still decides every booking.
+  final bool isIdentityVerified;
+
   /// Whether they are an Event Coordinator. Before /profile answers, the
   /// legacy `organizer` role decides, which every Coordinator migrated
   /// before the change still holds.
@@ -69,12 +75,25 @@ class UserEntity extends Equatable {
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
         isEventCoordinator: isEventCoordinator,
+        isIdentityVerified: isIdentityVerified,
       );
 
   /// A Citizen holds no RoleType.
   bool get isCitizen => roleType.isEmpty;
   bool get isAdmin => systemRole == 'admin' || systemRole == 'admin_secretary';
   bool hasRole(String role) => roleType.contains(role);
+
+  /// Whether they may post and repost on Republic (api#644): venue, provider
+  /// and event Foxers, Partners, and admins. The API refuses anyone else.
+  bool get canPostOnRepublic =>
+      systemRole == 'admin' || roleType.any(_postingRoles.contains);
+
+  static const _postingRoles = {
+    'venueFoxer',
+    'providerFoxer',
+    'eventFoxer',
+    'investor',
+  };
 
   @override
   List<Object?> get props => [
@@ -89,5 +108,6 @@ class UserEntity extends Equatable {
         hasPassword,
         needsCredentialSetup,
         isEventCoordinator,
+        isIdentityVerified,
       ];
 }

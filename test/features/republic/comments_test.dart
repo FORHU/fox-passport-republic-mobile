@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -95,7 +96,7 @@ void main() {
   group('the sheet', () {
     late List<Map<String, dynamic>> comments;
 
-    Future<void> open(WidgetTester tester) async {
+    Future<void> open(WidgetTester tester, {String? creatorId}) async {
       when(() => api.get(ApiEndpoints.feedComments('p'))).thenAnswer(
         (_) async => {'data': comments},
       );
@@ -113,8 +114,12 @@ void main() {
             home: Builder(
               builder: (context) => Scaffold(
                 body: TextButton(
-                  onPressed: () =>
-                      showCommentsSheet(context, postId: 'p', signedIn: true),
+                  onPressed: () => showCommentsSheet(
+                    context,
+                    postId: 'p',
+                    signedIn: true,
+                    creatorId: creatorId,
+                  ),
                   child: const Text('open'),
                 ),
               ),
@@ -134,14 +139,76 @@ void main() {
     });
 
     testWidgets(
-        'only your own comments have a menu; only top ones take a '
-        'reply', (tester) async {
+        'only your own comments have a ⋯; every one takes a reply and '
+        'a like', (tester) async {
       await open(tester);
 
       // Two of the three are Ada's (the reply and comment 3).
       expect(find.byIcon(Icons.more_horiz_rounded), findsNWidgets(2));
-      expect(find.text('Reply'), findsNWidgets(2));
-      expect(find.text('Like'), findsNWidgets(3));
+      expect(find.text('Reply'), findsNWidgets(3));
+      expect(find.byTooltip('Like'), findsNWidgets(3));
+      expect(find.text('3 comments'), findsOneWidget);
+    });
+
+    testWidgets("the post's author is marked Creator", (tester) async {
+      comments = [
+        _comment('1', by: 'host', name: 'Hana'),
+        _comment('2'),
+      ];
+      await open(tester, creatorId: 'host');
+
+      expect(find.text('Creator'), findsOneWidget);
+    });
+
+    testWidgets('shows one reply, and the rest on asking', (tester) async {
+      comments = [
+        _comment(
+          '1',
+          replies: [_comment('2'), _comment('3'), _comment('4')],
+        ),
+      ];
+      await open(tester);
+
+      expect(find.text('Comment 2'), findsOneWidget);
+      expect(find.text('Comment 3'), findsNothing);
+      await tester.tap(find.text('View 2 more replies'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comment 3'), findsOneWidget);
+      expect(find.text('Comment 4'), findsOneWidget);
+      expect(find.text('Hide replies'), findsOneWidget);
+    });
+
+    testWidgets('a long press opens the menu, which copies the text', (
+      tester,
+    ) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await open(tester);
+
+      await tester.longPress(find.text('Comment 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('SEND IN MESSAGES'), findsOneWidget);
+      // Not your comment: no Edit or Delete.
+      expect(find.text('Delete comment'), findsNothing);
+
+      await tester.ensureVisible(find.text('Copy text'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy text'));
+      await tester.pumpAndSettle();
+      expect(copied, 'Comment 1');
+      expect(find.text('Comment copied'), findsOneWidget);
     });
 
     testWidgets('liking shows at once and uses the count the server gives', (
@@ -154,7 +221,7 @@ void main() {
       );
       await open(tester);
 
-      await tester.tap(find.text('Like').first);
+      await tester.tap(find.byTooltip('Like').first);
       await tester.pumpAndSettle();
 
       expect(find.text('7'), findsOneWidget);
@@ -167,7 +234,7 @@ void main() {
       when(() => api.post(any(), any())).thenThrow(Exception('no'));
       await open(tester);
 
-      await tester.tap(find.text('Like').first);
+      await tester.tap(find.byTooltip('Like').first);
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.favorite_rounded), findsNothing);
@@ -204,7 +271,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.more_horiz_rounded).last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text('Edit').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Editing your comment'), findsOneWidget);
@@ -231,11 +298,13 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.more_horiz_rounded).last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Delete comment'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete comment'));
       await tester.pumpAndSettle();
       verifyNever(() => api.delete(any(), any()));
 
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
 
       verify(() => api.delete(ApiEndpoints.feedComment('p', '3'))).called(1);

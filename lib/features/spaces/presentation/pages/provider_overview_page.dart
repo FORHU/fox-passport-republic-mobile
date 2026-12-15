@@ -34,6 +34,10 @@ class ProviderOverviewPage extends ConsumerWidget {
   /// Gear or services: what this space is for.
   final ProviderKind kind;
 
+  /// The space this is, for its tour targets (mobile#581).
+  NewFoxerSpace get _space =>
+      kind.isGear ? NewFoxerSpace.gear : NewFoxerSpace.services;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -117,8 +121,10 @@ class ProviderOverviewPage extends ConsumerWidget {
       // A floating "Add gear" / "Add service", as the Venue dashboard's "Add
       // venue". The calendar is a tab in the bar below, so it has no button.
       floatingActionButton: tourTarget(
-        'dash-actions',
+        spaceTourId(_space, 'dash-actions'),
         FloatingActionButton.extended(
+          // Spaces keep their tabs alive side by side (mobile#581).
+          heroTag: 'fab-${_space.name}-overview',
           onPressed: () => unawaited(context.push(kind.studio)),
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.onAccent,
@@ -137,7 +143,7 @@ class ProviderOverviewPage extends ConsumerWidget {
           children: [
             const OverviewGreeting(),
             tourTarget(
-              'dash-needs',
+              spaceTourId(_space, 'dash-needs'),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -174,7 +180,7 @@ class ProviderOverviewPage extends ConsumerWidget {
             if (stepsLoaded) ...[
               const SizedBox(height: 10),
               tourTarget(
-                'dash-steps',
+                spaceTourId(_space, 'dash-steps'),
                 FirstStepsCard(steps: firstSteps, collapseWhenStarted: true),
               ),
               const SizedBox(height: 10),
@@ -206,7 +212,7 @@ class ProviderOverviewPage extends ConsumerWidget {
               loading: () => const SizedBox.shrink(),
               error: (_, __) => const SizedBox.shrink(),
               data: (p) => tourTarget(
-                'dash-earnings',
+                spaceTourId(_space, 'dash-earnings'),
                 EarningsCard(
                   paid: money.format(
                     p.totals.paid,

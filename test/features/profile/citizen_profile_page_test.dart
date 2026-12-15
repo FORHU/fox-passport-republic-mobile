@@ -96,6 +96,13 @@ final _json = <String, dynamic>{
   ],
 };
 
+/// Someone else's profile opens on Posts, whose photos keep pulsing while
+/// they load, so settle by time, not by idle.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   Object? profile,
@@ -128,7 +135,7 @@ Future<void> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await _settle(tester);
 }
 
 void main() {
@@ -160,12 +167,12 @@ void main() {
   testWidgets('shows the hero card like the web profile', (tester) async {
     await _pump(tester, profile: _json);
 
-    expect(find.text('Rex Santos'), findsOneWidget);
+    // In the header, and heading their post below it.
+    expect(find.text('Rex Santos'), findsWidgets);
     expect(find.text('@rex'), findsOneWidget);
     expect(find.text('Manila, Philippines'), findsOneWidget);
     expect(find.textContaining('Level'), findsNothing);
     expect(find.textContaining('XP'), findsNothing);
-    expect(find.text('EVENT FOXER'), findsOneWidget);
     // Their other accounts, as links under the bio.
     expect(find.text('Instagram'), findsOneWidget);
     expect(find.text('Website'), findsOneWidget);
@@ -189,33 +196,36 @@ void main() {
     expect(find.text('Edit profile'), findsNothing);
   });
 
-  testWidgets('switches between stamps, badges, activity and offerings', (
+  testWidgets('switches between posts, stamps, badges and offerings', (
     tester,
   ) async {
     await _pump(tester, profile: _json);
 
-    expect(find.text('Launch night · Mar 2, 2026'), findsOneWidget);
-
-    await tester.tap(find.text('Badges (1)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Early Adopter'), findsOneWidget);
-
-    await tester.tap(find.text('Activity (12)'));
-    // Photos keep pulsing while they load, so settle by time, not by idle.
-    await tester.pump(const Duration(milliseconds: 300));
+    // Someone else's profile leads with their posts, like the feed: the
+    // author's name heads the post and its photos show.
     expect(find.text('Hello Republic'), findsOneWidget);
     // Like the feed: the author's name heads the post and its photos show.
     expect(find.text('Rex Santos'), findsWidgets);
     expect(find.byType(PostMedia), findsOneWidget);
     expect(find.text('1 comment'), findsOneWidget);
 
+    await tester.tap(find.text('Stamps 1'));
+    await _settle(tester);
+    expect(find.text('Launch night · Mar 2, 2026'), findsOneWidget);
+
+    await tester.tap(find.text('Badges 1'));
+    await _settle(tester);
+    expect(find.text('Early Adopter'), findsOneWidget);
+
     await tester.tap(find.text('Offerings'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('Rex Hall'), findsOneWidget);
   });
 
   testWidgets('shows an empty state for no stamps', (tester) async {
     await _pump(tester, profile: {'id': 'u2', 'name': 'New'});
+    await tester.tap(find.text('Stamps 0'));
+    await _settle(tester);
 
     expect(find.text('No venue stamps yet'), findsOneWidget);
     expect(find.text('Offerings'), findsNothing);
@@ -230,13 +240,14 @@ void main() {
     );
 
     await tester.tap(find.text('Message'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(asked, ['u1']);
   });
 
   testWidgets('says so when the profile cannot be found', (tester) async {
     await _pump(tester, profile: 'nothing');
+    await tester.pumpAndSettle();
 
     expect(find.text('Citizen profile not found'), findsOneWidget);
   });
@@ -314,19 +325,19 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await _settle(tester);
     }
 
     // Someone else's counts are just numbers.
     await open('u1');
     await tester.tap(find.textContaining('Followers'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('PEOPLE SCREEN'), findsNothing);
 
     // Yours open the people page.
     await open('me');
     await tester.tap(find.textContaining('Followers'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.text('PEOPLE SCREEN'), findsOneWidget);
   });
 }

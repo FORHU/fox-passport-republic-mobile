@@ -478,7 +478,9 @@ class EventStudioController extends Notifier<EventStudioState> {
       );
     }
 
-    var next = d.copyWith(items: [...d.items, toAdd]);
+    // A venue takes the place of one of the host's own Places.
+    var next =
+        d.copyWith(items: [...d.items, toAdd], clearPlace: toAdd.isVenue);
     // The first venue fills in an empty place, as it does on the web.
     final placeEmpty = d.city.trim().isEmpty && d.state.trim().isEmpty;
     if (toAdd.isVenue && placeEmpty) {
@@ -495,6 +497,22 @@ class EventStudioController extends Notifier<EventStudioState> {
       unawaited(_matchSavedPlace());
     }
     return AddResult.added;
+  }
+
+  /// Holds the event at one of the host's own Places instead of a venue: the
+  /// venue leaves the package. Null goes back to choosing a venue.
+  void selectPlace(String? placeId) {
+    edit(
+      (d) => placeId == null
+          ? d.copyWith(clearPlace: true)
+          : d.copyWith(
+              placeId: placeId,
+              items: [
+                for (final i in d.items)
+                  if (!i.isVenue) i,
+              ],
+            ),
+    );
   }
 
   void removeItem(String id) {
@@ -584,6 +602,7 @@ class EventStudioController extends Notifier<EventStudioState> {
         id,
         draft.items,
         before: state.baseline,
+        placeId: draft.placeId,
       );
       if (!ref.mounted) return SaveOutcome.failed;
       // What the API took is now what is saved.

@@ -147,7 +147,7 @@ class _CameraProblem extends StatelessWidget {
               const SizedBox(height: 16),
               OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.checkInTypeInstead),
+                child: Text(l10n.checkInClose),
               ),
             ],
           ),

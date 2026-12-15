@@ -273,6 +273,7 @@ class EventDetail {
         cancellationPolicyId: _text(raw['cancellationPolicyId']),
         photos: photos,
         items: items,
+        placeId: _text(raw['placeId']),
       ),
       invites: invites,
     );

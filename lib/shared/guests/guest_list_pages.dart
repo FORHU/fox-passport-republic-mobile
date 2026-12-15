@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/guests/add_guest_sheet.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/guests/public_people_section.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
-import 'package:flutter_template/shared/widgets/app_input.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -74,6 +73,9 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
   /// Guests being removed, so a second tap doesn't ask twice.
   final _removing = <String>{};
 
+  /// Guests whose invitation is being sent again.
+  final _resending = <String>{};
+
   bool _locking = false;
 
   /// Closes the list, or opens it again, once the person confirms.
@@ -124,6 +126,27 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
         failed.isEmpty ? context.l10n.guestsRemoveFailed : failed,
       );
     }
+  }
+
+  /// Sends a guest their invitation again (mobile#569).
+  Future<void> _resend(Guest guest) async {
+    final id = guest.id;
+    if (id == null || !_resending.add(id)) return;
+    setState(() {});
+    final failed = await ref
+        .read(bookingGuestsProvider(widget.bookingId).notifier)
+        .resend(guest);
+    if (!mounted) return;
+    setState(() => _resending.remove(id));
+    final l10n = context.l10n;
+    showTopToast(
+      context,
+      failed == null
+          ? l10n.guestsSentAgain(guest.firstName)
+          : failed.isEmpty
+              ? l10n.guestsSendAgainFailed
+              : failed,
+    );
   }
 
   @override
@@ -177,9 +200,12 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                                 unawaited(_setLocked(locked: !list.locked)),
                           ),
                     busy: {..._removing},
+                    resending: {..._resending},
+                    onResend: (i) => unawaited(_resend(invited[i])),
                     notice: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        DoorTeamSection(team: list.doorTeam),
                         PublicPeopleSection(
                           bookingId: widget.bookingId,
                           joined: joined,
@@ -221,135 +247,6 @@ class _OwnGuestList extends StatelessWidget {
       );
 }
 
-/// Opens the camera and gives back the code it read, or null.
-typedef GuestCodeScanner = Future<String?> Function(BuildContext context);
-
-/// A booking's guest list at the door (mobile#565): who is on it once it is
-/// closed, and checking each guest in by the code on their own ticket. The
-/// server decides who may see it and check guests in.
-class DoorGuestListPage extends ConsumerStatefulWidget {
-  const DoorGuestListPage({
-    required this.bookingId,
-    required this.scan,
-    super.key,
-  });
-
-  final String bookingId;
-  final GuestCodeScanner scan;
-
-  @override
-  ConsumerState<DoorGuestListPage> createState() => _DoorGuestListPageState();
-}
-
-class _DoorGuestListPageState extends ConsumerState<DoorGuestListPage> {
-  final _form = GlobalKey<FormState>();
-  final _code = TextEditingController();
-  bool _checking = false;
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _checkIn() async {
-    if (_checking || !(_form.currentState?.validate() ?? false)) return;
-    final l10n = context.l10n;
-    setState(() => _checking = true);
-    final result = await ref
-        .read(bookingGuestsProvider(widget.bookingId).notifier)
-        .checkIn(_code.text);
-    if (!mounted) return;
-    setState(() => _checking = false);
-    final message = switch (result) {
-      (:final String error, name: _) =>
-        error.isEmpty ? l10n.checkInFailed : error,
-      (error: null, :final String name) => l10n.doorGuestCheckedIn(name),
-      _ => l10n.checkInDone,
-    };
-    if (result.error == null) _code.clear();
-    showTopToast(context, message);
-  }
-
-  /// Opens the camera; a code it reads is checked in straight away.
-  Future<void> _scan() async {
-    if (_checking) return;
-    final code = await widget.scan(context);
-    if (code == null || !mounted) return;
-    _code.text = code;
-    await _checkIn();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final provider = bookingGuestsProvider(widget.bookingId);
-    final async = ref.watch(provider);
-    final list = async.value;
-
-    return _GuestListScaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: list != null
-                ? _HostGuestList(list: list)
-                : async.hasError
-                    ? AppStateView(
-                        kind: AppStateKind.error,
-                        title: l10n.guestsLoadFailed,
-                        message: switch (async.error) {
-                          final AppException e => e.message,
-                          _ => null,
-                        },
-                        actionLabel: l10n.retry,
-                        onAction: () => ref.invalidate(provider),
-                      )
-                    : const Center(
-                        child:
-                            CircularProgressIndicator(color: AppColors.accent),
-                      ),
-          ),
-          Form(
-            key: _form,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SecondaryButton(
-                    label: l10n.doorGuestScan,
-                    icon: Icons.qr_code_scanner_rounded,
-                    onPressed: _checking ? null : _scan,
-                  ),
-                  const SizedBox(height: 12),
-                  AppInput(
-                    label: l10n.doorGuestCodeLabel,
-                    controller: _code,
-                    prefixIcon: Icons.confirmation_number_outlined,
-                    validator: (v) => (v ?? '').trim().isEmpty
-                        ? l10n.doorGuestCodeLabel
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  PrimaryButton(
-                    label: l10n.checkInAction,
-                    icon: Icons.check_circle_outline_rounded,
-                    isLoading: _checking,
-                    onPressed: _checking ? null : _checkIn,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _GuestListScaffold extends StatelessWidget {
   const _GuestListScaffold({required this.body});
 
@@ -378,6 +275,8 @@ class _GuestList extends StatelessWidget {
     required this.capacity,
     required this.onAdd,
     required this.onRemove,
+    this.onResend,
+    this.resending = const {},
     this.canEdit = true,
     this.note,
     this.notice,
@@ -389,6 +288,13 @@ class _GuestList extends StatelessWidget {
   final int capacity;
   final Future<String?> Function(Guest guest) onAdd;
   final ValueChanged<int> onRemove;
+
+  /// Sends the invitation of the guest at this index again; null when the
+  /// booker can't.
+  final ValueChanged<int>? onResend;
+
+  /// The ids of guests whose invitation is going out again.
+  final Set<String> resending;
   final bool canEdit;
   final String? note;
   final Widget? notice;
@@ -495,6 +401,11 @@ class _GuestList extends StatelessWidget {
                     guest: guest,
                     busy: busy.contains(guest.id),
                     onRemove: canEdit ? () => onRemove(i) : null,
+                    onResend: onResend != null && guest.awaitsAnswer
+                        ? () => onResend!(i)
+                        : null,
+                    resending: resending.contains(guest.id),
+                    showStatus: onResend != null,
                   ),
                 ],
               ],
@@ -635,6 +546,9 @@ class _GuestRow extends StatelessWidget {
     required this.guest,
     required this.busy,
     required this.onRemove,
+    this.onResend,
+    this.resending = false,
+    this.showStatus = false,
     this.forHost = false,
   });
 
@@ -643,6 +557,14 @@ class _GuestRow extends StatelessWidget {
 
   /// Null when this person can't change the list.
   final VoidCallback? onRemove;
+
+  /// Sends their invitation again; null unless they were invited and haven't
+  /// answered (mobile#569).
+  final VoidCallback? onResend;
+  final bool resending;
+
+  /// The booker's list says where each invited guest's answer stands.
+  final bool showStatus;
 
   /// For the event's host: their answer, and no email.
   final bool forHost;
@@ -686,6 +608,46 @@ class _GuestRow extends StatelessWidget {
                 Text(guest.name, style: AppTypography.display(size: 15)),
                 if (line != null)
                   Text(line, style: AppTypography.body(size: 12)),
+                if (showStatus && guest.invitedAt != null)
+                  Text(
+                    switch (guest.answer) {
+                      GuestAnswer.accepted => guest.hasAccount
+                          ? l10n.guestsComing
+                          : l10n.guestsSaidYes,
+                      GuestAnswer.declined => l10n.guestsNotComing,
+                      GuestAnswer.pending => l10n.guestsWaiting,
+                    },
+                    style: AppTypography.body(
+                      size: 12,
+                      color: guest.answer == GuestAnswer.accepted &&
+                              guest.hasAccount
+                          ? AppColors.success
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                if (onResend != null)
+                  Semantics(
+                    label: l10n.guestsSendAgainLabel(guest.name),
+                    button: true,
+                    child: TextButton(
+                      onPressed: resending ? null : onResend,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        alignment: Alignment.centerLeft,
+                      ),
+                      child: Text(
+                        l10n.guestsSendAgain,
+                        style: AppTypography.display(
+                          size: 13,
+                          color: resending
+                              ? AppColors.textMuted
+                              : AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

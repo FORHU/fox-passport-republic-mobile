@@ -4,6 +4,7 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/spacing.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:gap/gap.dart';
 
 /// A single destination in [AnimatedBottomNavigation].
@@ -12,6 +13,7 @@ class NavBarItem {
     required this.label,
     required this.icon,
     required this.activeIcon,
+    this.faIcon,
     this.showBadge = false,
     this.badgeLabel,
     this.avatarInitial,
@@ -21,6 +23,10 @@ class NavBarItem {
   final String label;
   final IconData icon;
   final IconData activeIcon;
+
+  /// A Font Awesome glyph drawn in place of [activeIcon], with [FaIcon] so
+  /// it is centred: the package asks for it over a plain [Icon].
+  final FaIconData? faIcon;
 
   /// Shows a small notification dot on the icon.
   final bool showBadge;
@@ -71,7 +77,7 @@ class AnimatedBottomNavigation extends StatelessWidget {
             color: AppColors.ui.surface,
             borderRadius: AppRadius.brPill,
             border: Border.all(color: AppColors.ui.borderHairline),
-            boxShadow: AppEffects.surfaceShadow,
+            boxShadow: AppEffects.navShadow,
           ),
           child: Row(
             children: [

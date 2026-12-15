@@ -21,15 +21,28 @@ String _coins(BuildContext context, int n) =>
 /// when nobody is signed in, the screen around it is left as it was. Foxer
 /// spaces do not show it: a Foxer earns Tokens only as a citizen.
 class CoinsChip extends ConsumerWidget {
-  const CoinsChip({this.trailingGap = 0, super.key});
+  const CoinsChip({
+    this.trailingGap = 0,
+    this.holdSpaceWhileLoading = false,
+    super.key,
+  });
 
   /// Space after the chip, taken only while the chip shows.
   final double trailingGap;
 
+  /// Keeps the chip's room empty until the balance arrives, so a row it sits
+  /// in does not change width when it appears.
+  final bool holdSpaceWhileLoading;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wallet = ref.watch(walletProvider).value;
-    if (wallet == null) return const SizedBox.shrink();
+    final state = ref.watch(walletProvider);
+    final wallet = state.value;
+    if (wallet == null) {
+      return holdSpaceWhileLoading && state.isLoading
+          ? const SizedBox(width: 64, height: 36)
+          : const SizedBox.shrink();
+    }
     final chip = Semantics(
       button: true,
       label: context.l10n.rewardsOpenWallet,
@@ -40,14 +53,13 @@ class CoinsChip extends ConsumerWidget {
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.fox.goldSoft,
             borderRadius: AppRadius.brPill,
-            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(coinsIcon, size: 16, color: AppColors.textPrimary),
+              Icon(coinsIcon, size: 16, color: context.fox.socialText),
               const SizedBox(width: 6),
               // A big balance shrinks to the room the chip is given.
               Flexible(
@@ -55,7 +67,10 @@ class CoinsChip extends ConsumerWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _coins(context, wallet.coins),
-                    style: AppTypography.display(size: 14),
+                    style: AppTypography.display(
+                      size: 14,
+                      color: context.fox.socialText,
+                    ),
                   ),
                 ),
               ),

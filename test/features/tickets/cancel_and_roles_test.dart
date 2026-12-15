@@ -12,6 +12,7 @@ import 'package:flutter_template/shared/roles/role_request.dart';
 import 'package:flutter_template/shared/tickets/cancel_quote.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -191,8 +192,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Too close to the event to cancel.'), findsOneWidget);
-      final confirm = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Cancel booking'),
+      // The sheet's button, over the booking's own "Cancel booking".
+      final confirm = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Cancel booking').last,
       );
       expect(confirm.onPressed, isNull);
       verifyNever(() => api.post(ApiEndpoints.bookingCancel('b1')));

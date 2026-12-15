@@ -280,6 +280,10 @@ void main() {
       expect(find.textContaining('9:30'), findsOneWidget);
       expect(find.textContaining(' j'), findsNothing);
       expect(find.text('Event a'), findsOneWidget);
+
+      // The pass, with its code, is one tap away on the Next up card.
+      await tester.tap(find.text('Show pass'));
+      await tester.pumpAndSettle();
       expect(find.text('FXP-1'), findsOneWidget);
     });
 

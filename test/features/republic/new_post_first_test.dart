@@ -21,7 +21,12 @@ class _MockApi extends Mock implements ApiService {}
 class _Session extends AuthController {
   @override
   AuthState build() => const AuthState(
-        user: UserEntity(id: 'me', email: 'a@b.co', name: 'Ada'),
+        user: UserEntity(
+          id: 'me',
+          email: 'a@b.co',
+          name: 'Ada',
+          roleType: ['venueFoxer'],
+        ),
       );
 }
 
@@ -161,8 +166,6 @@ void main() {
       await tester.pumpAndSettle();
 
       if (startTab != null) {
-        await tester.tap(find.byTooltip('Filter by section'));
-        await tester.pumpAndSettle();
         await tester.tap(find.text(startTab));
         await tester.pumpAndSettle();
       }

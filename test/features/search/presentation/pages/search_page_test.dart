@@ -55,7 +55,7 @@ const _gear = [
   ),
 ];
 
-Widget _app({CatalogKind kind = CatalogKind.venues}) {
+Widget _app({CatalogKind kind = CatalogKind.venues, bool autofocus = false}) {
   return ProviderScope(
     overrides: [
       catalogProvider.overrideWith((ref, q) async {
@@ -71,7 +71,7 @@ Widget _app({CatalogKind kind = CatalogKind.venues}) {
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: SearchPage(initialKind: kind),
+      home: SearchPage(initialKind: kind, autofocus: autofocus),
     ),
   );
 }
@@ -302,5 +302,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sky Hall'), findsOneWidget);
+  });
+
+  testWidgets('opened plainly, it shows Recommended until you pick one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(autofocus: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('What do you feel like?'), findsOneWidget);
+    expect(find.text('RECOMMENDED'), findsOneWidget);
+    expect(find.text('Popular near you'), findsOneWidget);
+    expect(find.text('Sky Hall'), findsNothing, reason: 'no results yet');
+
+    await tester.tap(find.text('Rooftop sunsets'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('RECOMMENDED'), findsNothing);
+    expect(find.text('1 EVENTS'), findsOneWidget, reason: 'its kind is used');
+
+    // The pick is remembered under Recent next time the box is empty.
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    expect(find.text('RECENT'), findsOneWidget);
   });
 }

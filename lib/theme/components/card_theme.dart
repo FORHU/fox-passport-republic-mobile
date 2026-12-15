@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 
-/// `surface` fill, 1px `border`, radius 16–20, no elevation.
+/// `surface` fill, 1px `line`, radius 20, no elevation.
 class AppCardTheme {
   AppCardTheme._();
 
-  static CardThemeData get cardTheme => CardThemeData(
-        color: AppColors.surface,
+  static CardThemeData cardThemeFor(FoxColors c) => CardThemeData(
+        color: c.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.brCard,
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: c.line),
         ),
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
       );
+
+  static CardThemeData get cardTheme => cardThemeFor(FoxColors.light);
 }
