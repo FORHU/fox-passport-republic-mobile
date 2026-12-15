@@ -10920,4 +10920,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String commentsFilterText(int count) {
     return 'Text $count';
   }
+
+  @override
+  String get voiceAdultVerified => '18+ verified';
+
+  @override
+  String get voicePassportLink => 'Passport';
+
+  @override
+  String get voiceIntro => 'Voice intro';
+
+  @override
+  String get voiceNoIntro => 'No voice intro yet';
+
+  @override
+  String voiceBothGoing(String event) {
+    return 'You’re both going to $event';
+  }
+
+  @override
+  String voiceFriendsInCommon(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count friends in common',
+      one: '1 friend in common',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceAnd(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String voicePrivateButton(int price) {
+    return 'Private voice · $price';
+  }
+
+  @override
+  String voiceCardFootnote(String name) {
+    return '$name allows voice requests from adults with a verified age, and chooses whether to accept.';
+  }
+
+  @override
+  String get voiceNeedVerifiedMe =>
+      'Private voice is for adults with a verified age. Verify your ID in Profile to send a request.';
+
+  @override
+  String voiceNeedVerifiedThem(String name) {
+    return '$name hasn’t verified their age yet, so they can’t take private voice requests.';
+  }
+
+  @override
+  String voiceCitizensOnly(String name) {
+    return 'Private voice is between Citizens. Message $name in their inbox instead.';
+  }
+
+  @override
+  String voiceNotTakingRequests(String name) {
+    return '$name isn’t taking voice requests from you right now.';
+  }
+
+  @override
+  String voiceBlockName(String name) {
+    return 'Block $name';
+  }
+
+  @override
+  String voiceReportName(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get voiceReport => 'Report';
+
+  @override
+  String voiceOpenCard(String name) {
+    return 'Open $name’s voice card';
+  }
 }

@@ -39,6 +39,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
 import 'package:flutter_template/features/my_qr/presentation/pages/my_qr_page.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/presentation/pages/notifications_page.dart';
@@ -130,6 +131,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/venue_appl
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/features/venue/presentation/pages/venue_detail_page.dart';
 import 'package:flutter_template/features/welcome/presentation/pages/welcome_page.dart';
+import 'package:flutter_template/routes/fox_sheet_page.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
@@ -495,6 +497,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 .startWithUser(userId);
             if (context.mounted) await context.push<void>(RouteNames.chat(id));
           },
+        ),
+      ),
+      // Private voice (Comment → private voice). The card is a sheet over
+      // the comments; the rest are full screen, outside the shell.
+      GoRoute(
+        path: RouteNames.voiceCardPattern,
+        pageBuilder: (context, state) => FoxSheetPage<void>(
+          key: state.pageKey,
+          child: VoiceCardSheet(
+            userId: state.pathParameters['userId']!,
+            postId: state.uri.queryParameters['post'],
+          ),
         ),
       ),
       // A chat is full screen, outside the shell, so the bottom navigation is

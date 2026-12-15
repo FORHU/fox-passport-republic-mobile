@@ -412,6 +412,19 @@ class ApiEndpoints {
   static String conversationDecline(String id) => '/conversations/$id/decline';
   static const String conversationsInbox = '/conversations/inbox';
   static String conversationVoice(String id) => '/conversations/$id/voice';
+
+  // Private voice requests (not in the API yet; the mock backend answers).
+  static String userVoiceCard(String id) => '/users/$id/voice-card';
+  static const String voiceRequests = '/voice-requests';
+  static String voiceRequest(String id) => '/voice-requests/$id';
+  static String voiceRequestAccept(String id) => '/voice-requests/$id/accept';
+  static String voiceRequestDecline(String id) => '/voice-requests/$id/decline';
+  static const String voiceRequestSettings = '/users/me/voice-request-settings';
+  static String privateVoice(String id) => '/conversations/$id/private-voice';
+  static String privateVoiceExtend(String id) =>
+      '/conversations/$id/voice-window/extend';
+  static String privateVoiceHeard(String id, String noteId) =>
+      '/conversations/$id/notes/$noteId/heard';
   static String conversationVoicePayer(String id) =>
       '/conversations/$id/voice-payer';
   static const String voiceBalance = '/voice/balance';

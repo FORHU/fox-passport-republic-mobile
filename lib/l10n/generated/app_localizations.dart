@@ -18555,6 +18555,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Text {count}'**
   String commentsFilterText(int count);
+
+  /// No description provided for @voiceAdultVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ verified'**
+  String get voiceAdultVerified;
+
+  /// No description provided for @voicePassportLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport'**
+  String get voicePassportLink;
+
+  /// No description provided for @voiceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice intro'**
+  String get voiceIntro;
+
+  /// No description provided for @voiceNoIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'No voice intro yet'**
+  String get voiceNoIntro;
+
+  /// No description provided for @voiceBothGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re both going to {event}'**
+  String voiceBothGoing(String event);
+
+  /// No description provided for @voiceFriendsInCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 friend in common} other{{count} friends in common}}'**
+  String voiceFriendsInCommon(int count);
+
+  /// No description provided for @voiceAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String voiceAnd(String first, String last);
+
+  /// No description provided for @voicePrivateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice · {price}'**
+  String voicePrivateButton(int price);
+
+  /// No description provided for @voiceCardFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} allows voice requests from adults with a verified age, and chooses whether to accept.'**
+  String voiceCardFootnote(String name);
+
+  /// No description provided for @voiceNeedVerifiedMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice is for adults with a verified age. Verify your ID in Profile to send a request.'**
+  String get voiceNeedVerifiedMe;
+
+  /// No description provided for @voiceNeedVerifiedThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn’t verified their age yet, so they can’t take private voice requests.'**
+  String voiceNeedVerifiedThem(String name);
+
+  /// No description provided for @voiceCitizensOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice is between Citizens. Message {name} in their inbox instead.'**
+  String voiceCitizensOnly(String name);
+
+  /// No description provided for @voiceNotTakingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn’t taking voice requests from you right now.'**
+  String voiceNotTakingRequests(String name);
+
+  /// No description provided for @voiceBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String voiceBlockName(String name);
+
+  /// No description provided for @voiceReportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String voiceReportName(String name);
+
+  /// No description provided for @voiceReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get voiceReport;
+
+  /// No description provided for @voiceOpenCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}’s voice card'**
+  String voiceOpenCard(String name);
 }
 
 class _AppLocalizationsDelegate

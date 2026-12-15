@@ -8,6 +8,7 @@ import 'package:flutter_template/features/republic/data/republic_repository.dart
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/share_sheets.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/voice/data/voice_config.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/voice/widgets/hold_to_record.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// What happened while the comments were open, so the post can follow: how
@@ -338,6 +340,12 @@ class _CommentsState extends ConsumerState<_Comments> {
         isMine: isMine,
         isCreator: widget.creatorId != null && c.author.id == widget.creatorId,
         isPinnedRow: c.pinned && !isReply,
+        // Their Voice card, over the comments.
+        onAuthor: voiceOn && widget.signedIn
+            ? () => context.push<void>(
+                  RouteNames.voiceCard(c.author.id, widget.postId),
+                )
+            : null,
         likes: _likes[c.id] ?? (liked: c.isLikedByMe, count: c.likesCount),
         canReply: widget.signedIn,
         onLike: () => _like(c),
@@ -635,6 +643,7 @@ class _CommentRow extends StatelessWidget {
     required this.onReply,
     required this.onMenu,
     this.isPinnedRow = false,
+    this.onAuthor,
   });
 
   final PostComment comment;
@@ -646,6 +655,9 @@ class _CommentRow extends StatelessWidget {
 
   /// The creator's pinned comment: tinted, under a "Pinned by creator" line.
   final bool isPinnedRow;
+
+  /// Opens the author's Voice card; null where there is none.
+  final VoidCallback? onAuthor;
   final bool canReply;
   final VoidCallback onLike;
   final VoidCallback onReply;
@@ -679,10 +691,23 @@ class _CommentRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FoxAvatar(
-              name: comment.author.name,
-              imageUrl: comment.author.imageUrl,
-              size: isReply ? 28 : 36,
+            Semantics(
+              button: onAuthor != null,
+              label: onAuthor == null
+                  ? null
+                  : l10n.voiceOpenCard(comment.author.name),
+              child: InkWell(
+                onTap: onAuthor,
+                customBorder: const CircleBorder(),
+                child: ExcludeSemantics(
+                  excluding: onAuthor != null,
+                  child: FoxAvatar(
+                    name: comment.author.name,
+                    imageUrl: comment.author.imageUrl,
+                    size: isReply ? 28 : 36,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
