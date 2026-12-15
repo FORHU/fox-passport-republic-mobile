@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -108,6 +110,12 @@ class _Tile extends StatelessWidget {
                   Image.network(
                     resolveAssetUrl(poster),
                     fit: BoxFit.cover,
+                    // A 104 dp tile holds a 104 dp poster, not a full photo.
+                    cacheWidth: decodeWidthFor(
+                      width: VideosShelf._tileWidth,
+                      height: null,
+                      pixelRatio: MediaQuery.devicePixelRatioOf(context),
+                    ),
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 DecoratedBox(

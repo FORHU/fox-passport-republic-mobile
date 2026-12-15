@@ -10,6 +10,8 @@ import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_actions.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/avatar_image.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:video_player/video_player.dart';
@@ -398,6 +400,12 @@ class _ReelPage extends StatelessWidget {
           Image.network(
             resolveAssetUrl(post.posterUrl!),
             fit: BoxFit.cover,
+            // Full screen wide, not the poster's own (maybe 4K) size.
+            cacheWidth: decodeWidthFor(
+              width: MediaQuery.sizeOf(context).width,
+              height: null,
+              pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            ),
             errorBuilder: (_, __, ___) => const SizedBox.shrink(),
           ),
         if (controller != null)

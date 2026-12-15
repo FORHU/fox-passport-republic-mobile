@@ -8,6 +8,8 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_video_focus.dart';
 import 'package:flutter_template/features/republic/data/reel_player.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:video_player/video_player.dart';
 
@@ -164,6 +166,12 @@ class _FeedVideoState extends ConsumerState<FeedVideo> {
             Image.network(
               resolveAssetUrl(poster),
               fit: BoxFit.cover,
+              // At most screen wide, not the poster's own size.
+              cacheWidth: decodeWidthFor(
+                width: MediaQuery.sizeOf(context).width,
+                height: null,
+                pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              ),
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           if (player != null)
