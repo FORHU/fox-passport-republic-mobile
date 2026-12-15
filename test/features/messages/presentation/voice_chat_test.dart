@@ -208,6 +208,26 @@ void main() {
     expect(find.text('Reply'), findsNothing);
   });
 
+  testWidgets('a chat with a Foxer keeps text', (tester) async {
+    final chat = Conversation.fromJson(const {
+      'id': 'c1',
+      'isGroup': false,
+      'isInbox': true,
+      'inbox': {'type': 'venue', 'id': 'v1', 'name': 'Capitol Rooftop'},
+      'createdAt': '2026-12-01T00:00:00Z',
+    });
+    expect(chat.isVoiceOnly, isFalse);
+
+    await pump(
+      tester,
+      MessagesChatPage(conversationId: 'c1', conversation: chat),
+      chat: chat,
+      text: 'Can we bring a cake?',
+      attachments: const [],
+    );
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
   testWidgets('a cancelled recording is not sent', (tester) async {
     await openChat(tester);
 

@@ -95,10 +95,14 @@ void main() {
 
   group('the sheet', () {
     late List<Map<String, dynamic>> comments;
+    Map<String, int>? counts;
 
     Future<void> open(WidgetTester tester, {String? creatorId}) async {
       when(() => api.get(ApiEndpoints.feedComments('p'))).thenAnswer(
-        (_) async => {'data': comments},
+        (_) async => {
+          'data': comments,
+          if (counts != null) 'counts': counts,
+        },
       );
       await tester.pumpWidget(
         ProviderScope(
@@ -132,6 +136,7 @@ void main() {
     }
 
     setUp(() {
+      counts = null;
       comments = [
         _comment('1', replies: [_comment('2', by: 'me', name: 'Ada')]),
         _comment('3', by: 'me', name: 'Ada'),
@@ -148,6 +153,45 @@ void main() {
       expect(find.text('Reply'), findsNWidgets(3));
       expect(find.byTooltip('Like'), findsNWidgets(3));
       expect(find.text('3 comments'), findsOneWidget);
+    });
+
+    testWidgets('All, Voice and Text filter the comments', (tester) async {
+      comments = [
+        {
+          ..._comment('v', name: 'Bianca'),
+          'content': '',
+          'voice': {
+            'url': 'https://x.test/v.m4a',
+            'durationMs': 9000,
+            'waveform': [0.2, 0.8, 0.5],
+            'transcript': 'Who wants to split a table?',
+          },
+        },
+        _comment('t', name: 'Kai'),
+      ];
+      counts = {'all': 86, 'voice': 31, 'text': 55};
+      await open(tester);
+
+      expect(find.text('All 86'), findsOneWidget);
+      expect(find.text('Voice 31'), findsOneWidget);
+      expect(find.text('Text 55'), findsOneWidget);
+      expect(find.text('Comment t'), findsOneWidget);
+
+      await tester.tap(find.text('Voice 31'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comment t'), findsNothing);
+      expect(find.text('Bianca'), findsOneWidget);
+
+      await tester.tap(find.text('Text 55'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comment t'), findsOneWidget);
+      expect(find.text('Bianca'), findsNothing);
+    });
+
+    testWidgets('no voice comments, no filters', (tester) async {
+      await open(tester);
+
+      expect(find.textContaining('Voice '), findsNothing);
     });
 
     testWidgets("the post's author is marked Creator", (tester) async {
