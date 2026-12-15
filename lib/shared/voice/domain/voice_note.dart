@@ -1,0 +1,31 @@
+import 'package:equatable/equatable.dart';
+
+/// One recorded voice note: where to play it, how long it runs and the bars
+/// to draw. The server sends the bars (about 30-40 values, 0 to 1); the app
+/// never decodes audio to draw them.
+class VoiceNote extends Equatable {
+  const VoiceNote({
+    required this.id,
+    required this.url,
+    required this.duration,
+    required this.waveform,
+    this.transcript,
+  });
+
+  final String id;
+  final String url;
+  final Duration duration;
+  final List<double> waveform;
+
+  /// Null while the server is still writing it.
+  final String? transcript;
+
+  bool get transcriptPending => transcript == null || transcript!.isEmpty;
+
+  @override
+  List<Object?> get props => [id, url, duration, waveform, transcript];
+}
+
+/// The longest note in a comment or a private chat, and in a hello.
+const voiceNoteMax = Duration(seconds: 60);
+const voiceHelloMax = Duration(seconds: 30);
