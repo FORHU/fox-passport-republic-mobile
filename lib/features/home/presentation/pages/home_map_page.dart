@@ -144,6 +144,15 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               options: MapOptions(
                 initialCenter: start,
                 initialZoom: 12,
+                // At zoom 3 the world is wider and taller than any phone, and
+                // the constraint stops panning past the poles: no blank map.
+                minZoom: 3,
+                cameraConstraint: CameraConstraint.contain(
+                  bounds: LatLngBounds(
+                    const LatLng(-85, -180),
+                    const LatLng(85, 180),
+                  ),
+                ),
                 onTap: (_, __) => setState(() => _selectedId = null),
               ),
               children: [

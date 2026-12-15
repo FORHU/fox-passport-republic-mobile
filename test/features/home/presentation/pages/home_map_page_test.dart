@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
@@ -102,6 +103,15 @@ void main() {
         .first;
     expect(tester.getTopLeft(band).dy, 0);
     expect(tester.widget<ColoredBox>(band).color.a, 1);
+  });
+
+  testWidgets('the map cannot zoom out to blank space', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
+    expect(options.minZoom, 3);
+    expect(options.cameraConstraint, isA<ContainCamera>());
   });
 
   testWidgets('tapping a pin shows its card; Details opens the event', (
