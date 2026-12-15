@@ -43,6 +43,7 @@ import 'package:flutter_template/features/messages/presentation/private_voice/re
 import 'package:flutter_template/features/messages/presentation/private_voice/request_sent_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/top_up_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/voice_request_page.dart';
 import 'package:flutter_template/features/my_qr/presentation/pages/my_qr_page.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/presentation/pages/notifications_page.dart';
@@ -525,6 +526,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.voiceTopUpPattern,
         builder: (context, state) => TopUpPage(
           need: int.tryParse(state.uri.queryParameters['need'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.voiceRequestDetailPattern,
+        builder: (context, state) => VoiceRequestPage(
+          requestId: state.pathParameters['requestId']!,
         ),
       ),
       GoRoute(

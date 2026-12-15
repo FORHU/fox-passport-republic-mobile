@@ -11123,4 +11123,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceBackToVideo => 'Back to the video';
+
+  @override
+  String get voiceRequestTitle => 'Voice request';
+
+  @override
+  String get voiceRequestSettings => 'Who can send you voice requests';
+
+  @override
+  String get voiceRequestSettingsTitle => 'Who can send you voice requests';
+
+  @override
+  String get voiceRequestNote =>
+      'Nothing is charged to you. They pay only if you accept.';
+
+  @override
+  String voiceStamps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stamps',
+      one: '1 stamp',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceFoundYouIn => 'Found you in the comments on ';
+
+  @override
+  String voiceHelloFrom(String name) {
+    return '$name’s hello';
+  }
+
+  @override
+  String get voiceDecline => 'Decline';
+
+  @override
+  String get voiceAccept => 'Accept';
+
+  @override
+  String get voiceDeclined => 'Declined. Their Tokens go back to them.';
+
+  @override
+  String get voiceAudienceEveryone => 'Everyone';
+
+  @override
+  String get voiceAudienceFollowing => 'People you follow';
+
+  @override
+  String get voiceAudienceNobody => 'No one';
+
+  @override
+  String get voiceAudienceNote =>
+      'Only adults with a verified age can send voice requests.';
+
+  @override
+  String get voiceRequestsSection => 'Voice requests';
+
+  @override
+  String voiceRequestFrom(String name) {
+    return '$name wants to talk';
+  }
+
+  @override
+  String voiceRequestTileSub(String length) {
+    return 'Voice request · $length hello';
+  }
 }

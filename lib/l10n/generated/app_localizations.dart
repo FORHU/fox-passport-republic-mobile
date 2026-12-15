@@ -18837,6 +18837,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the video'**
   String get voiceBackToVideo;
+
+  /// No description provided for @voiceRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice request'**
+  String get voiceRequestTitle;
+
+  /// No description provided for @voiceRequestSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can send you voice requests'**
+  String get voiceRequestSettings;
+
+  /// No description provided for @voiceRequestSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can send you voice requests'**
+  String get voiceRequestSettingsTitle;
+
+  /// No description provided for @voiceRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is charged to you. They pay only if you accept.'**
+  String get voiceRequestNote;
+
+  /// No description provided for @voiceStamps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 stamp} other{{count} stamps}}'**
+  String voiceStamps(int count);
+
+  /// No description provided for @voiceFoundYouIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Found you in the comments on '**
+  String get voiceFoundYouIn;
+
+  /// No description provided for @voiceHelloFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s hello'**
+  String voiceHelloFrom(String name);
+
+  /// No description provided for @voiceDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get voiceDecline;
+
+  /// No description provided for @voiceAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get voiceAccept;
+
+  /// No description provided for @voiceDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. Their Tokens go back to them.'**
+  String get voiceDeclined;
+
+  /// No description provided for @voiceAudienceEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get voiceAudienceEveryone;
+
+  /// No description provided for @voiceAudienceFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'People you follow'**
+  String get voiceAudienceFollowing;
+
+  /// No description provided for @voiceAudienceNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No one'**
+  String get voiceAudienceNobody;
+
+  /// No description provided for @voiceAudienceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only adults with a verified age can send voice requests.'**
+  String get voiceAudienceNote;
+
+  /// No description provided for @voiceRequestsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice requests'**
+  String get voiceRequestsSection;
+
+  /// No description provided for @voiceRequestFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to talk'**
+  String voiceRequestFrom(String name);
+
+  /// No description provided for @voiceRequestTileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice request · {length} hello'**
+  String voiceRequestTileSub(String length);
 }
 
 class _AppLocalizationsDelegate
