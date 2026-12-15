@@ -39,6 +39,9 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/request_sent_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/top_up_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
 import 'package:flutter_template/features/my_qr/presentation/pages/my_qr_page.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
@@ -510,6 +513,27 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             postId: state.uri.queryParameters['post'],
           ),
         ),
+      ),
+      GoRoute(
+        path: RouteNames.voiceRequestRecordPattern,
+        builder: (context, state) => RecordRequestPage(
+          userId: state.pathParameters['userId']!,
+          postId: state.uri.queryParameters['post'],
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.voiceTopUpPattern,
+        builder: (context, state) => TopUpPage(
+          need: int.tryParse(state.uri.queryParameters['need'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.voiceRequestSent,
+        // Without its details (a stale link) there is nothing to show.
+        redirect: (context, state) =>
+            state.extra is RequestSent ? null : RouteNames.messages,
+        builder: (context, state) =>
+            RequestSentPage(sent: state.extra! as RequestSent),
       ),
       // A chat is full screen, outside the shell, so the bottom navigation is
       // not drawn over the composer.

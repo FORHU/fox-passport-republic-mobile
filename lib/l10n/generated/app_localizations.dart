@@ -18657,6 +18657,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {name}’s voice card'**
   String voiceOpenCard(String name);
+
+  /// No description provided for @voiceAskToTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} to talk'**
+  String voiceAskToTalk(String name);
+
+  /// No description provided for @voiceRecordHelloIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a short hello. They hear it before deciding. Voice only between Citizens.'**
+  String get voiceRecordHelloIntro;
+
+  /// No description provided for @voiceHelloClock.
+  ///
+  /// In en, this message translates to:
+  /// **'{elapsed} / {max}'**
+  String voiceHelloClock(String elapsed, String max);
+
+  /// No description provided for @voiceStartRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording your hello'**
+  String get voiceStartRecording;
+
+  /// No description provided for @voiceStopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get voiceStopRecording;
+
+  /// No description provided for @voicePrivateChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice chat'**
+  String get voicePrivateChat;
+
+  /// No description provided for @voiceTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Token} other{{count} Tokens}}'**
+  String voiceTokens(int count);
+
+  /// No description provided for @voiceRequestRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens 24 hours of voice notes with {name} once they accept. If they decline or don’t answer in 48 hours, your {price} Tokens come back.'**
+  String voiceRequestRules(String name, int price);
+
+  /// No description provided for @voiceYourBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get voiceYourBalance;
+
+  /// No description provided for @voiceBalanceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{balance} Tokens · need {short} more'**
+  String voiceBalanceShort(int balance, int short);
+
+  /// No description provided for @voiceTopUpAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up and send'**
+  String get voiceTopUpAndSend;
+
+  /// No description provided for @voiceSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get voiceSendRequest;
+
+  /// No description provided for @voiceStillShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance is still short. Try another pack.'**
+  String get voiceStillShort;
+
+  /// No description provided for @voiceDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve sent {count} voice requests today. Try again tomorrow.'**
+  String voiceDailyLimit(int count);
+
+  /// No description provided for @voiceSamplePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample prices'**
+  String get voiceSamplePrices;
+
+  /// No description provided for @voiceBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get voiceBalance;
+
+  /// No description provided for @voiceNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Need {count}'**
+  String voiceNeed(int count);
+
+  /// No description provided for @voiceNoPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Token packs aren’t on sale yet.'**
+  String get voiceNoPacks;
+
+  /// No description provided for @voiceSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String voiceSave(int percent);
+
+  /// No description provided for @voicePayWithCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} with card'**
+  String voicePayWithCard(String amount);
+
+  /// No description provided for @voiceTopUpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with your card through Stripe.'**
+  String get voiceTopUpNote;
+
+  /// No description provided for @voiceTopUpOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Token packs are sold on the FoxPassport website for now.'**
+  String get voiceTopUpOnWeb;
+
+  /// No description provided for @voiceRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get voiceRequestSent;
+
+  /// No description provided for @voiceRequestSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will hear your {length} hello. You’ll get a notification when they answer.'**
+  String voiceRequestSentBody(String name, String length);
+
+  /// No description provided for @voiceTokensOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Tokens on hold'**
+  String voiceTokensOnHold(int count);
+
+  /// No description provided for @voiceOnHoldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged only if they accept. Back in 48 hours if not.'**
+  String get voiceOnHoldBody;
+
+  /// No description provided for @voiceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only'**
+  String get voiceOnly;
+
+  /// No description provided for @voiceOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Text is off between Citizens. Keep it friendly: notes can be reported.'**
+  String get voiceOnlyBody;
+
+  /// No description provided for @voiceSeeInMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'See it in Messages'**
+  String get voiceSeeInMessages;
+
+  /// No description provided for @voiceBackToVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the video'**
+  String get voiceBackToVideo;
 }
 
 class _AppLocalizationsDelegate

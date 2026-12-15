@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
@@ -84,6 +85,10 @@ class _VoicePillState extends State<VoicePill> {
     // Seeded demo notes ship as assets.
     if (url.startsWith('asset:')) {
       return VideoPlayerController.asset(url.substring(6));
+    }
+    // A hello recorded on this phone, before it is sent.
+    if (url.startsWith('file:')) {
+      return VideoPlayerController.file(File(url.substring(5)));
     }
     return VideoPlayerController.networkUrl(Uri.parse(url));
   }
