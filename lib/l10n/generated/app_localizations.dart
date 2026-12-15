@@ -18525,6 +18525,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Slide left to cancel'**
   String get voiceSlideToCancel;
+
+  /// No description provided for @commentsPinnedByCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned by creator'**
+  String get commentsPinnedByCreator;
+
+  /// No description provided for @commentsLikedByCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked by creator'**
+  String get commentsLikedByCreator;
+
+  /// No description provided for @commentsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count}'**
+  String commentsFilterAll(int count);
+
+  /// No description provided for @commentsFilterVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice {count}'**
+  String commentsFilterVoice(int count);
+
+  /// No description provided for @commentsFilterText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text {count}'**
+  String commentsFilterText(int count);
 }
 
 class _AppLocalizationsDelegate

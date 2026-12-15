@@ -3665,5 +3665,13 @@
   "voiceRecordingAt": "Recording, {time}",
   "@voiceRecordingAt": {"placeholders":{"time":{"type":"String"}}},
   "voiceDelete": "Delete recording",
-  "voiceSlideToCancel": "Slide left to cancel"
+  "voiceSlideToCancel": "Slide left to cancel",
+  "commentsPinnedByCreator": "Pinned by creator",
+  "commentsLikedByCreator": "Liked by creator",
+  "commentsFilterAll": "All {count}",
+  "@commentsFilterAll": {"placeholders":{"count":{"type":"int"}}},
+  "commentsFilterVoice": "Voice {count}",
+  "@commentsFilterVoice": {"placeholders":{"count":{"type":"int"}}},
+  "commentsFilterText": "Text {count}",
+  "@commentsFilterText": {"placeholders":{"count":{"type":"int"}}}
 }

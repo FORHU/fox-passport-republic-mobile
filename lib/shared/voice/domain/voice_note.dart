@@ -29,3 +29,32 @@ class VoiceNote extends Equatable {
 /// The longest note in a comment or a private chat, and in a hello.
 const voiceNoteMax = Duration(seconds: 60);
 const voiceHelloMax = Duration(seconds: 30);
+
+/// A note as the API sends it: `{url, durationMs, waveform: [..], transcript}`.
+/// Null when [json] is not a note.
+VoiceNote? voiceNoteFromJson(Object? json, {required String id}) {
+  if (json is! Map || json['url'] is! String) return null;
+  final transcript = json['transcript'];
+  return VoiceNote(
+    id: '${json['id'] ?? id}',
+    url: json['url'] as String,
+    duration:
+        Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
+    waveform: [
+      for (final v in json['waveform'] as List? ?? const [])
+        if (v is num) v.toDouble().clamp(0.0, 1.0),
+    ],
+    transcript: transcript is String && transcript.trim().isNotEmpty
+        ? transcript.trim()
+        : null,
+  );
+}
+
+/// The note as JSON, the same shape [voiceNoteFromJson] reads.
+Map<String, dynamic> voiceNoteToJson(VoiceNote n) => {
+      'id': n.id,
+      'url': n.url,
+      'durationMs': n.duration.inMilliseconds,
+      'waveform': n.waveform,
+      'transcript': n.transcript,
+    };

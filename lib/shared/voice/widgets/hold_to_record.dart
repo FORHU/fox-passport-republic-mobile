@@ -17,6 +17,7 @@ class HoldToRecord extends ConsumerStatefulWidget {
     required this.onRecorded,
     this.idle = const SizedBox.shrink(),
     this.trailing,
+    this.action,
     this.maxLength = const Duration(seconds: 60),
     this.enabled = true,
     this.size = 52,
@@ -28,6 +29,9 @@ class HoldToRecord extends ConsumerStatefulWidget {
 
   /// Drawn after the mic, such as Extend in a private chat.
   final Widget? trailing;
+
+  /// Drawn in the mic's place while set, such as Send once text is typed.
+  final Widget? action;
   final Duration maxLength;
   final bool enabled;
   final double size;
@@ -39,7 +43,10 @@ class HoldToRecord extends ConsumerStatefulWidget {
 class _HoldToRecordState extends ConsumerState<HoldToRecord> {
   static const _cancelDrag = 80.0;
 
-  late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider)();
+  /// Made on the first hold, so a screen that never records opens no mic.
+  VoiceRecorder? _mic;
+
+  VoiceRecorder get _recorder => _mic ??= ref.read(voiceRecorderProvider)();
   StreamSubscription<double>? _levels;
   Timer? _tick;
   final _heard = <double>[];
@@ -51,7 +58,7 @@ class _HoldToRecordState extends ConsumerState<HoldToRecord> {
   void dispose() {
     unawaited(_levels?.cancel());
     _tick?.cancel();
-    unawaited(_recorder.dispose());
+    unawaited(_mic?.dispose());
     super.dispose();
   }
 
@@ -191,7 +198,7 @@ class _HoldToRecordState extends ConsumerState<HoldToRecord> {
               : widget.idle,
         ),
         const SizedBox(width: 8),
-        mic,
+        if (widget.action != null && !_recording) widget.action! else mic,
         if (widget.trailing != null) ...[
           const SizedBox(width: 8),
           widget.trailing!,

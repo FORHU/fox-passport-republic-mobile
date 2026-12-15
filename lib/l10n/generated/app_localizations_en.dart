@@ -10899,4 +10899,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSlideToCancel => 'Slide left to cancel';
+
+  @override
+  String get commentsPinnedByCreator => 'Pinned by creator';
+
+  @override
+  String get commentsLikedByCreator => 'Liked by creator';
+
+  @override
+  String commentsFilterAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String commentsFilterVoice(int count) {
+    return 'Voice $count';
+  }
+
+  @override
+  String commentsFilterText(int count) {
+    return 'Text $count';
+  }
 }

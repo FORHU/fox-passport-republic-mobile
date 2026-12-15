@@ -175,6 +175,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Comment 3'), findsOneWidget);
       expect(find.text('Comment 4'), findsOneWidget);
+      // The list scrolls; the button can sit just below the fold.
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pumpAndSettle();
       expect(find.text('Hide replies'), findsOneWidget);
     });
 
