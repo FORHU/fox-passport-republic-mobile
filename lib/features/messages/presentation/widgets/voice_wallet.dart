@@ -13,6 +13,9 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// The most of the screen's height the open card takes.
+const _maxHeightShare = 0.4;
+
 /// Voice messages left at or below this count read as running low.
 const voiceLowThreshold = 5;
 
@@ -186,101 +189,128 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
     if (widget.balanceShownBelow && !low) return const SizedBox.shrink();
     final open = _open ?? low;
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-      decoration: BoxDecoration(
-        color: fox.ground,
-        borderRadius: AppRadius.brLg,
-        border: low ? Border.all(color: accent) : null,
+    // Open, the packages can be taller than a small phone leaves it: the
+    // title and Hide stay in view and the packages scroll inside, so the pay
+    // bar and the record button below are never pushed off the screen.
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.voiceWalletLeft(shop.remaining),
-                  style: AppTypography.cardTitle(color: accent),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: fox.ground,
+          borderRadius: AppRadius.brLg,
+          border: low ? Border.all(color: accent) : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.voiceWalletLeft(shop.remaining),
+                    style: AppTypography.cardTitle(color: accent),
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => setState(() => _open = !open),
-                child: Text(open ? l10n.voiceWalletHide : l10n.voiceWalletShow),
-              ),
-            ],
-          ),
-          if (open && hint != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(hint, style: AppTypography.body(size: 12)),
+                TextButton(
+                  onPressed: () => setState(() => _open = !open),
+                  child:
+                      Text(open ? l10n.voiceWalletHide : l10n.voiceWalletShow),
+                ),
+              ],
             ),
-          if (open && shop.packages.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            for (final package in shop.packages)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        l10n.voiceShopPackage(package.messages),
-                        style: AppTypography.cardTitle(color: fox.ink),
+                    if (open && hint != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(hint, style: AppTypography.body(size: 12)),
                       ),
-                    ),
-                    OutlinedButton(
-                      style: _fitContent,
-                      onPressed: _buying || shop.tokens < package.priceTokens
-                          ? null
-                          : () => _buy(package),
-                      child: Text(l10n.voiceShopTokens(package.priceTokens)),
-                    ),
-                    if (shop.money) ...[
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: _buying ? null : () => _pay(package.id),
-                        child: Text(l10n.voiceWalletPesos(package.pricePhp)),
+                    if (open && shop.packages.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      for (final package in shop.packages)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.voiceShopPackage(package.messages),
+                                  style:
+                                      AppTypography.cardTitle(color: fox.ink),
+                                ),
+                              ),
+                              OutlinedButton(
+                                style: _fitContent,
+                                onPressed:
+                                    _buying || shop.tokens < package.priceTokens
+                                        ? null
+                                        : () => _buy(package),
+                                child: Text(
+                                  l10n.voiceShopTokens(package.priceTokens),
+                                ),
+                              ),
+                              if (shop.money) ...[
+                                const SizedBox(width: 8),
+                                FilledButton(
+                                  onPressed:
+                                      _buying ? null : () => _pay(package.id),
+                                  child: Text(
+                                    l10n.voiceWalletPesos(package.pricePhp),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Text(
+                        shop.packages.every((p) => shop.tokens < p.priceTokens)
+                            ? l10n.voiceWalletNeedTokens
+                            : l10n.voiceWalletTokens(shop.tokens),
+                        style: AppTypography.body(size: 11, color: fox.muted),
+                      ),
+                    ],
+                    if (open && shop.money && shop.tokenPacks.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        l10n.voiceWalletTopUp,
+                        style: AppTypography.body(size: 12, color: fox.muted),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final pack in shop.tokenPacks)
+                            OutlinedButton(
+                              style: _fitContent,
+                              onPressed: _buying
+                                  ? null
+                                  : () => _pay(pack.id, tokenPack: true),
+                              child: Text(
+                                [
+                                  l10n.voiceShopTokens(pack.tokens),
+                                  l10n.voiceWalletPesos(pack.pricePhp),
+                                ].join(' · '),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],
                 ),
               ),
-            const SizedBox(height: 6),
-            Text(
-              shop.packages.every((p) => shop.tokens < p.priceTokens)
-                  ? l10n.voiceWalletNeedTokens
-                  : l10n.voiceWalletTokens(shop.tokens),
-              style: AppTypography.body(size: 11, color: fox.muted),
             ),
           ],
-          if (open && shop.money && shop.tokenPacks.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              l10n.voiceWalletTopUp,
-              style: AppTypography.body(size: 12, color: fox.muted),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final pack in shop.tokenPacks)
-                  OutlinedButton(
-                    style: _fitContent,
-                    onPressed:
-                        _buying ? null : () => _pay(pack.id, tokenPack: true),
-                    child: Text(
-                      [
-                        l10n.voiceShopTokens(pack.tokens),
-                        l10n.voiceWalletPesos(pack.pricePhp),
-                      ].join(' · '),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

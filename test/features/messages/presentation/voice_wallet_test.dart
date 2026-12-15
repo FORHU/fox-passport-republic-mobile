@@ -6,7 +6,6 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
-import 'package:flutter_template/shared/payments/payment_gateway.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +28,7 @@ Future<_MockApi> _pump(
   bool balanceShownBelow = false,
   bool cardInApp = false,
   PaymentGateway? gateway,
+  double belowCard = 0,
 }) async {
   final api = _MockApi();
   when(() => api.get(ApiEndpoints.voiceShop)).thenAnswer(
@@ -80,7 +80,14 @@ Future<_MockApi> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: VoiceWallet(balanceShownBelow: balanceShownBelow),
+          // What the chat puts under the card: the pay bar and record button.
+          body: Column(
+            children: [
+              const Expanded(child: SizedBox()),
+              VoiceWallet(balanceShownBelow: balanceShownBelow),
+              SizedBox(height: belowCard),
+            ],
+          ),
         ),
       ),
     ),
@@ -214,6 +221,22 @@ void main() {
         {'method': 'card'},
       ),
     );
+  });
+
+  testWidgets('keeps the bar below in view on a small phone', (tester) async {
+    tester.view
+      ..physicalSize = const Size(720, 1280)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    // 360 x 640, with 330 left under the card for the pay bar and record
+    // button: the open card, packages and top-ups, is taller than the rest.
+    await _pump(tester, remaining: 3, earned: 0, belowCard: 330);
+
+    expect(tester.takeException(), isNull);
+    // The title and Hide stay; the packages scroll inside.
+    expect(find.text('Hide'), findsOneWidget);
+    expect(find.text('₱50'), findsWidgets);
   });
 
   testWidgets('sells nothing for money until money is on', (tester) async {
