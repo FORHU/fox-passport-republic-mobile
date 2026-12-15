@@ -175,10 +175,12 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               ],
             ),
           ),
-          SafeArea(
-            bottom: false,
-            child: ColoredBox(
-              color: fox.ground.withValues(alpha: 0.94),
+          // The colour sits outside the SafeArea so it fills the status-bar
+          // inset too; opaque, so the map never shows through above the header.
+          ColoredBox(
+            color: fox.ground,
+            child: SafeArea(
+              bottom: false,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
