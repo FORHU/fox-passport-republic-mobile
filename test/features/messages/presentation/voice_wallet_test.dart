@@ -5,6 +5,7 @@ import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -57,10 +58,12 @@ Future<_MockApi> _pump(
         apiServiceProvider.overrideWithValue(api),
         authControllerProvider.overrideWith(_Auth.new),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
+        // The app's theme: its full-width buttons broke this card's rows.
+        theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: VoiceWallet()),
+        home: const Scaffold(body: VoiceWallet()),
       ),
     ),
   );

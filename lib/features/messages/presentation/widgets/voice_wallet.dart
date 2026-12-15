@@ -21,6 +21,10 @@ const voiceLowThreshold = 5;
 /// Shown whoever pays for the chat: a citizen who is not paying still needs
 /// their own messages to take over or to start a chat of their own. Packages
 /// are bought with Tokens; money is spent on the web only (mobile#611).
+/// The app's outlined buttons fill the width; side by side these must not.
+final ButtonStyle _fitContent =
+    OutlinedButton.styleFrom(minimumSize: const Size(64, 40));
+
 class VoiceWallet extends ConsumerStatefulWidget {
   const VoiceWallet({super.key});
 
@@ -161,6 +165,7 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
                       ),
                     ),
                     OutlinedButton(
+                      style: _fitContent,
                       onPressed: _buying || shop.tokens < package.priceTokens
                           ? null
                           : () => _buy(package),
@@ -197,6 +202,7 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
               children: [
                 for (final pack in shop.tokenPacks)
                   OutlinedButton(
+                    style: _fitContent,
                     onPressed:
                         _buying ? null : () => _pay(pack.id, tokenPack: true),
                     child: Text(
