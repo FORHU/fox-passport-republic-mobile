@@ -1,7 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
@@ -14,12 +14,12 @@ import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
-import 'package:latlong2/latlong.dart' hide Path;
 
 /// The Home map (HANDOFF Phase 2, `FlowMap`, `FlowMapPin`): events near the
 /// area as round photo pins. Tapping one selects it and shows its card;
@@ -29,7 +29,6 @@ class HomeMapPage extends ConsumerStatefulWidget {
     required this.onDetails,
     required this.onPlay,
     required this.unreadOf,
-    this.tileProvider,
     super.key,
   });
 
@@ -43,9 +42,6 @@ class HomeMapPage extends ConsumerStatefulWidget {
   /// Unread notifications for the header's bell; the routes know the inbox.
   final int Function(WidgetRef ref) unreadOf;
 
-  /// Tests swap in a provider that never touches the network.
-  final TileProvider? tileProvider;
-
   /// How many events the map asks for at once.
   static const limit = 50;
 
@@ -54,9 +50,12 @@ class HomeMapPage extends ConsumerStatefulWidget {
 }
 
 class _HomeMapPageState extends ConsumerState<HomeMapPage> {
-  static const _manila = LatLng(14.5995, 120.9842);
+  static const ({double lat, double lng}) _manila = (
+    lat: 14.5995,
+    lng: 120.9842,
+  );
 
-  final _map = MapController();
+  final _map = FoxMapController();
   var _pages = PageController(viewportFraction: 0.92);
   Occasion? _occasion;
   String? _selectedId;
@@ -68,18 +67,10 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
     super.dispose();
   }
 
-  static String _token() {
-    try {
-      return AppConfig.instance.mapboxToken.trim();
-    } on Object {
-      return '';
-    }
-  }
-
   void _select(List<CatalogItem> events, int index, {bool fromPin = false}) {
     final event = events[index];
     setState(() => _selectedId = event.id);
-    _map.move(LatLng(event.lat!, event.lng!), _map.camera.zoom);
+    unawaited(_map.moveTo(event.lat!, event.lng!));
     if (!fromPin) return;
     if (!_pages.hasClients) {
       // The cards aren't showing yet: open them on this pin's card.
@@ -104,7 +95,7 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
       showTopToast(context, l10n.areaLocationFailed);
       return;
     }
-    _map.move(LatLng(found.lat!, found.lng!), 14);
+    unawaited(_map.moveTo(found.lat!, found.lng!, zoom: 14));
   }
 
   @override
@@ -127,11 +118,10 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
           e,
     ];
     final selected = events.indexWhere((e) => e.id == _selectedId);
-    final token = _token();
     final start = events.isNotEmpty
-        ? LatLng(events.first.lat!, events.first.lng!)
+        ? (lat: events.first.lat!, lng: events.first.lng!)
         : area.hasPoint
-            ? LatLng(area.lat!, area.lng!)
+            ? (lat: area.lat!, lng: area.lng!)
             : _manila;
 
     return Scaffold(
@@ -139,48 +129,26 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: FlutterMap(
-              mapController: _map,
-              options: MapOptions(
-                initialCenter: start,
-                initialZoom: 12,
-                // At zoom 3 the world is wider and taller than any phone, and
-                // the constraint stops panning past the poles: no blank map.
-                minZoom: 3,
-                cameraConstraint: CameraConstraint.contain(
-                  bounds: LatLngBounds(
-                    const LatLng(-85, -180),
-                    const LatLng(85, 180),
+            child: FoxMap(
+              controller: _map,
+              centerLat: start.lat,
+              centerLng: start.lng,
+              pitch: 50,
+              onTap: () => setState(() => _selectedId = null),
+              markers: [
+                for (final (i, e) in events.indexed)
+                  FoxMapMarker(
+                    lat: e.lat!,
+                    lng: e.lng!,
+                    width: 64,
+                    height: 72,
+                    anchor: Alignment.bottomCenter,
+                    child: _Pin(
+                      event: e,
+                      selected: i == selected,
+                      onTap: () => _select(events, i, fromPin: true),
+                    ),
                   ),
-                ),
-                onTap: (_, __) => setState(() => _selectedId = null),
-              ),
-              children: [
-                if (token.isNotEmpty)
-                  TileLayer(
-                    urlTemplate:
-                        'https://api.mapbox.com/styles/v1/mapbox/light-v11/'
-                        'tiles/256/{z}/{x}/{y}{r}?access_token=$token',
-                    userAgentPackageName: 'com.example.flutter_template',
-                    retinaMode: RetinaMode.isHighDensity(context),
-                    tileProvider: widget.tileProvider,
-                  ),
-                MarkerLayer(
-                  markers: [
-                    for (final (i, e) in events.indexed)
-                      Marker(
-                        point: LatLng(e.lat!, e.lng!),
-                        width: 64,
-                        height: 72,
-                        alignment: Alignment.topCenter,
-                        child: _Pin(
-                          event: e,
-                          selected: i == selected,
-                          onTap: () => _select(events, i, fromPin: true),
-                        ),
-                      ),
-                  ],
-                ),
               ],
             ),
           ),

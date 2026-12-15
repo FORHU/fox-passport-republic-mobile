@@ -1,21 +1,21 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
 
 /// Where a venue or event is: a heading, the place, and a map with a lime pin,
 /// as the web draws it. The exact spot is only given after booking, so there
 /// is no way to open directions from here.
 ///
-/// The map is Mapbox's dark style, as on the web, and needs the app's public
-/// Mapbox token. With no coordinates, or no token, the map is a placeholder
-/// panel. Draws nothing when there is no place and no coordinates either.
+/// The map is Mapbox Standard at night, with 3D buildings, and needs the
+/// app's public token. With no coordinates, or no token, the map is a
+/// placeholder panel. Draws nothing when there is no place and no coordinates
+/// either.
 class LocationCard extends StatelessWidget {
   const LocationCard({
     required this.title,
@@ -23,7 +23,6 @@ class LocationCard extends StatelessWidget {
     this.lat,
     this.lng,
     this.mapboxToken,
-    this.tileProvider,
     super.key,
   });
 
@@ -37,16 +36,6 @@ class LocationCard extends StatelessWidget {
   /// The Mapbox public token; the app's configured one unless a test sets it.
   @visibleForTesting
   final String? mapboxToken;
-
-  /// Where the map tiles come from; the network unless a test swaps it.
-  @visibleForTesting
-  final TileProvider? tileProvider;
-
-  /// Mapbox's dark style (`dark-v11`), the same one the web uses, as 256 px
-  /// tiles; `{r}` becomes `@2x` on a sharp screen.
-  static String _tileUrl(String token) =>
-      'https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/256/'
-      '{z}/{x}/{y}{r}?access_token=$token';
 
   static String _configuredToken() {
     try {
@@ -89,11 +78,7 @@ class LocationCard extends StatelessWidget {
               child: Stack(
                 children: [
                   if (_hasPin && token.isNotEmpty)
-                    _PinMap(
-                      point: LatLng(lat!, lng!),
-                      tileUrl: _tileUrl(token),
-                      tileProvider: tileProvider,
-                    )
+                    _PinMap(lat: lat!, lng: lng!, token: token)
                   else
                     const _NoPin(),
                   Align(
@@ -114,61 +99,32 @@ class LocationCard extends StatelessWidget {
 }
 
 class _PinMap extends StatelessWidget {
-  const _PinMap({
-    required this.point,
-    required this.tileUrl,
-    this.tileProvider,
-  });
+  const _PinMap({required this.lat, required this.lng, required this.token});
 
-  final LatLng point;
-  final String tileUrl;
-  final TileProvider? tileProvider;
+  final double lat;
+  final double lng;
+  final String token;
 
   @override
   Widget build(BuildContext context) {
-    return FlutterMap(
-      options: MapOptions(
-        initialCenter: point,
-        initialZoom: 12,
-        minZoom: 3,
-        maxZoom: 18,
-        backgroundColor: AppColors.surface,
-        // Two fingers move and zoom the map; one finger still scrolls the
-        // page, so the map never traps it.
-        interactionOptions: const InteractionOptions(
-          flags: InteractiveFlag.pinchZoom |
-              InteractiveFlag.pinchMove |
-              InteractiveFlag.doubleTapZoom,
-        ),
-      ),
-      children: [
-        TileLayer(
-          urlTemplate: tileUrl,
-          userAgentPackageName: 'com.example.flutter_template',
-          retinaMode: RetinaMode.isHighDensity(context),
-          tileProvider: tileProvider,
-        ),
-        MarkerLayer(
-          markers: [
-            Marker(
-              point: point,
-              width: 28,
-              height: 36,
-              // The tip of the pin sits on the point.
-              alignment: Alignment.topCenter,
-              child: const CustomPaint(painter: _PinPainter()),
-            ),
-          ],
-        ),
-        const Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(0, 0, 6, 2),
-            child: Text(
-              '© Mapbox © OpenStreetMap',
-              style: TextStyle(fontSize: 9, color: AppColors.textMuted),
-            ),
-          ),
+    // A preview inside a scrolling page: no touch reaches the map, so one
+    // finger keeps scrolling the page. Mapbox draws its own logo and credit.
+    return FoxMap(
+      token: token,
+      centerLat: lat,
+      centerLng: lng,
+      zoom: 15,
+      pitch: 45,
+      night: true,
+      interactive: false,
+      markers: [
+        FoxMapMarker(
+          lat: lat,
+          lng: lng,
+          width: 28,
+          height: 36,
+          anchor: Alignment.bottomCenter,
+          child: const CustomPaint(painter: _PinPainter()),
         ),
       ],
     );

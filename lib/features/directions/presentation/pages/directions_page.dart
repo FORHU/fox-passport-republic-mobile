@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/directions/data/directions_repository.dart';
 import 'package:flutter_template/features/directions/domain/directions.dart';
@@ -12,6 +10,7 @@ import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -29,13 +28,10 @@ const double arrivedWithinMeters = 50;
 /// left and End below, and shows the Arrived sheet (`FlowArrived`) once they
 /// are there. There is no voice guidance.
 class DirectionsPage extends ConsumerStatefulWidget {
-  const DirectionsPage({required this.ticket, this.tileProvider, super.key});
+  const DirectionsPage({required this.ticket, super.key});
 
   /// Must have coordinates (`hasPin`).
   final Ticket ticket;
-
-  /// Where the map tiles come from; the network unless a test swaps it.
-  final TileProvider? tileProvider;
 
   @override
   ConsumerState<DirectionsPage> createState() => _DirectionsPageState();
@@ -44,7 +40,7 @@ class DirectionsPage extends ConsumerStatefulWidget {
 enum _Stage { locating, noLocation, ready }
 
 class _DirectionsPageState extends ConsumerState<DirectionsPage> {
-  final _map = MapController();
+  final _map = FoxMapController();
   _Stage _stage = _Stage.locating;
   LatLng? _me;
   TravelMode _mode = TravelMode.drive;
@@ -70,7 +66,6 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
   @override
   void dispose() {
     unawaited(_follow?.cancel());
-    _map.dispose();
     super.dispose();
   }
 
@@ -107,44 +102,36 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
     _fit();
   }
 
-  /// Frames the whole route, or the venue alone.
+  static List<FoxMapPoint> _line(List<LatLng> points) => [
+        for (final p in points) (lat: p.latitude, lng: p.longitude),
+      ];
+
+  /// Frames the whole route, or the venue alone, north up and flat.
   void _fit() {
     final points = _routes[_mode]?.points ?? [if (_me != null) _me!, _venue];
     if (points.length < 2) {
       _moveSafely(_venue, 15);
       return;
     }
-    try {
-      _map.fitCamera(
-        CameraFit.coordinates(
-          coordinates: points,
-          // Room for the From/To card above and the sheet below.
-          padding: const EdgeInsets.fromLTRB(48, 180, 48, 300),
-          maxZoom: 17,
-        ),
-      );
-    } on Object {
-      // The map is not laid out yet; it opens framed on the venue.
-    }
+    unawaited(
+      _map.fit(
+        [for (final p in points) (lat: p.latitude, lng: p.longitude)],
+        // Room for the From/To card above and the sheet below.
+        padding: const EdgeInsets.fromLTRB(48, 180, 48, 300),
+        bearing: 0,
+        pitch: 0,
+      ),
+    );
   }
 
   void _moveSafely(LatLng to, double zoom) {
-    try {
-      _map.move(to, zoom);
-    } on Object {
-      // The map is not laid out yet.
-    }
+    unawaited(
+      _map.moveTo(to.latitude, to.longitude, zoom: zoom, bearing: 0, pitch: 0),
+    );
   }
 
-  void _rotateSafely(double degrees) {
-    try {
-      _map.rotate(degrees);
-    } on Object {
-      // The map is not laid out yet.
-    }
-  }
-
-  /// Close in on the person, turned so the next manoeuvre is straight up.
+  /// Close in on the person, tilted and turned so the next manoeuvre is
+  /// straight up.
   void _followCamera() {
     final me = _me;
     final route = _routes[_mode];
@@ -152,16 +139,19 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
     final steps = _steps(route);
     final target = steps[_next.clamp(0, steps.length - 1)].location;
     final bearing = me == target ? 0.0 : const Distance().bearing(me, target);
-    try {
-      _map.moveAndRotate(me, 17, -bearing);
-    } on Object {
-      // The map is not laid out yet.
-    }
+    unawaited(
+      _map.moveTo(
+        me.latitude,
+        me.longitude,
+        zoom: 17,
+        bearing: bearing,
+        pitch: 60,
+      ),
+    );
   }
 
   void _showOverview() {
     setState(() => _overview = true);
-    _rotateSafely(0);
     _fit();
   }
 
@@ -191,7 +181,6 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
         _follow = null;
         _progress = null;
       });
-      _rotateSafely(0);
       _fit();
       return;
     }
@@ -229,7 +218,7 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
         _follow = null;
         _progress = null;
       });
-      _rotateSafely(0);
+      _moveSafely(position, 17);
       unawaited(_showArrived());
     }
   }
@@ -250,23 +239,10 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
     }
   }
 
-  static String _tileUrl(String token) =>
-      'https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/256/'
-      '{z}/{x}/{y}{r}?access_token=$token';
-
-  static String _configuredToken() {
-    try {
-      return AppConfig.instance.mapboxToken.trim();
-    } on Object {
-      return '';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
     final route = _routes[_mode];
-    final token = _configuredToken();
     final me = _me;
     final progress = _progress;
     final steps = route == null ? const <RouteStep>[] : _steps(route);
@@ -276,76 +252,50 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: FlutterMap(
-              mapController: _map,
-              options: MapOptions(
-                initialCenter: _venue,
-                initialZoom: 14,
-                minZoom: 3,
-                maxZoom: 18,
-                backgroundColor: fox.mapLand,
-              ),
-              children: [
-                if (token.isNotEmpty)
-                  TileLayer(
-                    urlTemplate: _tileUrl(token),
-                    userAgentPackageName: 'com.example.flutter_template',
-                    retinaMode: RetinaMode.isHighDensity(context),
-                    tileProvider: widget.tileProvider,
+            child: FoxMap(
+              controller: _map,
+              centerLat: _venue.latitude,
+              centerLng: _venue.longitude,
+              zoom: 14,
+              lines: [
+                if (route != null && route.points.length > 1) ...[
+                  // A white casing under the line keeps it readable.
+                  FoxMapLine(
+                    points: _line(route.points),
+                    width: 9,
+                    color: fox.surface,
                   ),
-                if (route != null && route.points.length > 1)
-                  PolylineLayer(
-                    polylines: [
-                      // A white casing under the line keeps it readable.
-                      Polyline(
-                        points: route.points,
-                        strokeWidth: 9,
-                        color: fox.surface,
-                      ),
-                      Polyline(
-                        points: route.points,
-                        strokeWidth: 5,
-                        color: fox.primaryStrong,
-                      ),
-                    ],
+                  FoxMapLine(
+                    points: _line(route.points),
+                    width: 5,
+                    color: fox.primaryStrong,
                   ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: _venue,
-                      width: 160,
-                      height: 64,
-                      alignment: Alignment.topCenter,
-                      child: _VenuePin(name: widget.ticket.eventName),
-                    ),
-                    if (me != null && navigating)
-                      // Kept upright, so it points up the heading-up map.
-                      Marker(
-                        point: me,
-                        width: 48,
-                        height: 48,
-                        rotate: true,
-                        child: const _MeArrow(),
-                      )
-                    else if (me != null)
-                      Marker(
-                        point: me,
-                        width: 22,
-                        height: 22,
-                        child: const _MeDot(),
-                      ),
-                  ],
+                ],
+              ],
+              markers: [
+                FoxMapMarker(
+                  lat: _venue.latitude,
+                  lng: _venue.longitude,
+                  width: 160,
+                  height: 64,
+                  anchor: Alignment.bottomCenter,
+                  child: _VenuePin(name: widget.ticket.eventName),
                 ),
-                Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 0, 6, 2),
-                    child: Text(
-                      '© Mapbox © OpenStreetMap',
-                      style: AppTypography.body(size: 11, color: fox.muted),
-                    ),
+                if (me != null && navigating)
+                  // Always upright, so it points up the heading-up map.
+                  FoxMapMarker(
+                    lat: me.latitude,
+                    lng: me.longitude,
+                    child: const _MeArrow(),
+                  )
+                else if (me != null)
+                  FoxMapMarker(
+                    lat: me.latitude,
+                    lng: me.longitude,
+                    width: 22,
+                    height: 22,
+                    child: const _MeDot(),
                   ),
-                ),
               ],
             ),
           ),
