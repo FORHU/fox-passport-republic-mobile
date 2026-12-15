@@ -11190,4 +11190,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String voiceRequestTileSub(String length) {
     return 'Voice request · $length hello';
   }
+
+  @override
+  String get voiceExtended => 'Voice is open for another 24 hours.';
+
+  @override
+  String get voiceMute => 'Mute';
+
+  @override
+  String get voiceMuted => 'Muted. You won’t get notifications from this chat.';
+
+  @override
+  String get voiceWindowClosed => 'closed';
+
+  @override
+  String voiceHoursLeft(int count) {
+    return '$count h left';
+  }
+
+  @override
+  String voiceMinutesLeft(int count) {
+    return '$count min left';
+  }
+
+  @override
+  String voicePrivateLeft(String left) {
+    return 'Private voice · $left';
+  }
+
+  @override
+  String get voiceSafetyBanner =>
+      'Voice only between Citizens. Never send money to someone you met here.';
+
+  @override
+  String get voiceToday => 'Today';
+
+  @override
+  String get voiceTomorrow => 'tomorrow';
+
+  @override
+  String voiceAcceptedLine(String name, int tokens, String until) {
+    return '$name accepted · $tokens Tokens used · voice open until $until';
+  }
+
+  @override
+  String get voiceHeard => 'Heard';
+
+  @override
+  String voiceExtend(int price) {
+    return 'Extend 24 h · $price';
+  }
+
+  @override
+  String get voiceHoldToTalk => 'Hold to talk';
+
+  @override
+  String get voiceNoTextHere => 'No text here. Notes up to 60 s.';
+
+  @override
+  String get voiceWindowEnded =>
+      'This voice window has ended. Extend to keep talking.';
 }

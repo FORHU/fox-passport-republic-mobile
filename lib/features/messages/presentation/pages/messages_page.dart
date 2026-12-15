@@ -267,7 +267,9 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
   Widget _tile(Conversation conversation) => _ConversationTile(
         conversation: conversation,
         onTap: () => context.push(
-          RouteNames.chat(conversation.id),
+          conversation.openedByVoiceRequest
+              ? RouteNames.privateVoiceChat(conversation.id)
+              : RouteNames.chat(conversation.id),
           extra: conversation,
         ),
       );

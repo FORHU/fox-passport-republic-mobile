@@ -7,6 +7,7 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/follow/follow_button.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
+import 'package:flutter_template/shared/voice/domain/voice_chat_rules.dart';
 import 'package:flutter_template/shared/voice/domain/voice_people.dart';
 import 'package:flutter_template/shared/voice/widgets/verified_chips.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
@@ -23,10 +24,6 @@ final voiceCardProvider =
   final result = await ref.watch(voiceRequestRepositoryProvider).card(userId);
   return result.fold((f) => throw Exception(f.message), (card) => card);
 });
-
-/// Whether a user's roles include a Foxer role (venue, event, provider).
-bool hasFoxerRole(Iterable<String> roles) =>
-    roles.any((r) => r.toLowerCase().endsWith('foxer'));
 
 /// Why the Private voice button is hidden, or null when it shows.
 String? privateVoiceBlocked(
