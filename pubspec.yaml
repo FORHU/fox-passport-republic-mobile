@@ -108,6 +108,10 @@ flutter:
     # do not wait on Google Fonts (SIL Open Font License).
     - assets/google_fonts/
     - assets/badges/
+    # Placeholder voice notes for the mock backend's demo (USE_MOCK=true).
+    # Generated tones, about 230 KB; Flutter cannot leave an asset out of one
+    # flavor, so they ship in every build but only the mock reads them.
+    - assets/dev/voice/
     # Bundled fonts: google_fonts finds them here, so nothing is fetched at runtime.
     - assets/google_fonts/
     - assets/google_fonts/licenses/
