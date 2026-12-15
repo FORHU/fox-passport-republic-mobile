@@ -22,17 +22,24 @@ class UnsupportedDeviceApp extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  "This phone can't run Fox Passport smoothly",
-                  style: Theme.of(context).textTheme.headlineSmall,
+                // The builder's context is below this MaterialApp, so the
+                // headline takes the dark theme, not the default light one.
+                Builder(
+                  builder: (context) => Text(
+                    "This phone can't run Fox Passport smoothly",
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 const Text('The app needs:'),
                 const SizedBox(height: 8),
                 for (final p in problems) Text('• $p'),
                 const SizedBox(height: 16),
-                const Text(
-                  'Free up storage, or open Fox Passport on a newer phone.',
+                Text(
+                  problems.any((p) => p.contains('storage'))
+                      ? 'Free up storage, or open Fox Passport on '
+                          'a newer phone.'
+                      : 'Open Fox Passport on a newer phone.',
                 ),
               ],
             ),
