@@ -6,7 +6,6 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/messages/data/messages_realtime.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
-import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_bubbles.dart';
@@ -21,6 +20,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/voice_sh
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';

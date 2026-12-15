@@ -10,7 +10,6 @@ import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
-import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
@@ -18,6 +17,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/voice_bu
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -48,6 +48,9 @@ class _FakeRecorder implements VoiceRecorder {
 
   @override
   Future<void> dispose() async {}
+
+  @override
+  Stream<double> get levels => const Stream.empty();
 }
 
 const _chat = Conversation(

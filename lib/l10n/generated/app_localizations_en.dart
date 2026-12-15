@@ -10857,4 +10857,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceShopPaid =>
       'Payment received. Your balance updates in a moment.';
+
+  @override
+  String voiceNoteLabel(String length) {
+    return 'Voice note, $length';
+  }
+
+  @override
+  String voiceSpeed(String speed) {
+    return 'Playback speed $speed';
+  }
+
+  @override
+  String get voiceTranscript => 'Transcript';
+
+  @override
+  String get voiceTranscriptPending => 'Transcript not ready yet';
+
+  @override
+  String get voiceShowTranscript => 'Show transcript';
+
+  @override
+  String voiceQuoted(String text) {
+    return '“$text”';
+  }
+
+  @override
+  String get voiceHoldToRecord => 'Hold to record a voice note';
+
+  @override
+  String get voiceHoldHint =>
+      'Hold the mic to record. Release to send, slide left to cancel.';
+
+  @override
+  String voiceRecordingAt(String time) {
+    return 'Recording, $time';
+  }
+
+  @override
+  String get voiceDelete => 'Delete recording';
+
+  @override
+  String get voiceSlideToCancel => 'Slide left to cancel';
 }

@@ -18459,6 +18459,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment received. Your balance updates in a moment.'**
   String get voiceShopPaid;
+
+  /// No description provided for @voiceNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note, {length}'**
+  String voiceNoteLabel(String length);
+
+  /// No description provided for @voiceSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed {speed}'**
+  String voiceSpeed(String speed);
+
+  /// No description provided for @voiceTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get voiceTranscript;
+
+  /// No description provided for @voiceTranscriptPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript not ready yet'**
+  String get voiceTranscriptPending;
+
+  /// No description provided for @voiceShowTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Show transcript'**
+  String get voiceShowTranscript;
+
+  /// No description provided for @voiceQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}”'**
+  String voiceQuoted(String text);
+
+  /// No description provided for @voiceHoldToRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to record a voice note'**
+  String get voiceHoldToRecord;
+
+  /// No description provided for @voiceHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the mic to record. Release to send, slide left to cancel.'**
+  String get voiceHoldHint;
+
+  /// No description provided for @voiceRecordingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, {time}'**
+  String voiceRecordingAt(String time);
+
+  /// No description provided for @voiceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recording'**
+  String get voiceDelete;
+
+  /// No description provided for @voiceSlideToCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide left to cancel'**
+  String get voiceSlideToCancel;
 }
 
 class _AppLocalizationsDelegate

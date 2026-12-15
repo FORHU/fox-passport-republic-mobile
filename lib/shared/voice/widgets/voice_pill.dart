@@ -1,0 +1,279 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/voice/domain/voice_note.dart';
+import 'package:flutter_template/shared/voice/widgets/waveform_bars.dart';
+import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/tokens/radius.dart';
+import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:video_player/video_player.dart';
+
+/// Minutes and seconds, as 0:09.
+String voicePillClock(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// How a pill is drawn: soft red in comments, primary for my notes in a
+/// chat, white for theirs and for a voice intro.
+enum VoicePillTone { soft, mine, theirs }
+
+/// The one note playing anywhere, so starting another pauses it.
+final ValueNotifier<Object?> _playing = ValueNotifier<Object?>(null);
+
+/// A voice note player: play/pause, bars with played progress, the clock and,
+/// in comments, a 1x/1.5x/2x speed chip. The sound loads on first play.
+class VoicePill extends StatefulWidget {
+  const VoicePill({
+    required this.note,
+    this.tone = VoicePillTone.soft,
+    this.showSpeed = false,
+    this.onPlayed,
+    super.key,
+  });
+
+  final VoiceNote note;
+  final VoicePillTone tone;
+  final bool showSpeed;
+
+  /// Called once, the first time the note plays to its end.
+  final VoidCallback? onPlayed;
+
+  @override
+  State<VoicePill> createState() => _VoicePillState();
+}
+
+class _VoicePillState extends State<VoicePill> {
+  static const _speeds = [1.0, 1.5, 2.0];
+
+  VideoPlayerController? _player;
+  bool _loading = false;
+  bool _reported = false;
+  int _speed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _playing.addListener(_yield);
+  }
+
+  @override
+  void dispose() {
+    _playing.removeListener(_yield);
+    _player?.removeListener(_watch);
+    unawaited(_player?.dispose());
+    super.dispose();
+  }
+
+  void _yield() {
+    final player = _player;
+    if (_playing.value != this && (player?.value.isPlaying ?? false)) {
+      unawaited(player!.pause());
+    }
+  }
+
+  void _watch() {
+    final v = _player?.value;
+    if (v == null || _reported || v.duration == Duration.zero) return;
+    if (v.position >= v.duration) {
+      _reported = true;
+      widget.onPlayed?.call();
+    }
+  }
+
+  VideoPlayerController _open(String url) {
+    // Seeded demo notes ship as assets.
+    if (url.startsWith('asset:')) {
+      return VideoPlayerController.asset(url.substring(6));
+    }
+    return VideoPlayerController.networkUrl(Uri.parse(url));
+  }
+
+  Future<void> _toggle() async {
+    if (_loading) return;
+    var player = _player;
+    if (player != null && player.value.isPlaying) {
+      await player.pause();
+      return;
+    }
+    _playing.value = this;
+    try {
+      if (player == null) {
+        setState(() => _loading = true);
+        player = _open(widget.note.url);
+        await player.initialize();
+        if (!mounted) {
+          await player.dispose();
+          return;
+        }
+        player.addListener(_watch);
+        await player.setPlaybackSpeed(_speeds[_speed]);
+        setState(() {
+          _player = player;
+          _loading = false;
+        });
+      }
+      if (player.value.position >= player.value.duration) {
+        await player.seekTo(Duration.zero);
+      }
+      if (_playing.value == this) await player.play();
+    } on Object {
+      if (_player == null) await player?.dispose();
+      if (!mounted) return;
+      setState(() => _loading = false);
+      showTopToast(context, context.l10n.voicePlayFailed);
+    }
+  }
+
+  void _nextSpeed() {
+    setState(() => _speed = (_speed + 1) % _speeds.length);
+    unawaited(_player?.setPlaybackSpeed(_speeds[_speed]));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = _player;
+    if (player == null) return _pill(context, null);
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: player,
+      builder: (context, value, _) => _pill(context, value),
+    );
+  }
+
+  Widget _pill(BuildContext context, VideoPlayerValue? value) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final playing = value?.isPlaying ?? false;
+    final length = (value?.duration ?? Duration.zero) == Duration.zero
+        ? widget.note.duration
+        : value!.duration;
+    final progress = value == null || length == Duration.zero
+        ? 0.0
+        : (value.position.inMilliseconds / length.inMilliseconds)
+            .clamp(0.0, 1.0);
+    final started = value != null && value.position > Duration.zero;
+    final (fill, border, button, icon, played, idle, clock) =
+        switch (widget.tone) {
+      VoicePillTone.soft => (
+          fox.primarySoft,
+          fox.primarySoftBorder,
+          fox.primaryStrong,
+          fox.onPrimary,
+          fox.primaryStrong,
+          fox.lineStrong,
+          fox.primaryText,
+        ),
+      VoicePillTone.mine => (
+          fox.primaryStrong,
+          fox.primaryStrong,
+          fox.surface,
+          fox.primaryStrong,
+          fox.onPrimary,
+          fox.onPrimary.withValues(alpha: 0.55),
+          fox.onPrimary,
+        ),
+      VoicePillTone.theirs => (
+          fox.surface,
+          fox.line,
+          fox.primaryStrong,
+          fox.onPrimary,
+          fox.primaryStrong,
+          started ? fox.lineStrong : fox.primaryStrong,
+          started ? fox.primaryText : fox.muted,
+        ),
+    };
+    final seconds = voicePillClock(
+      playing || started ? (value?.position ?? Duration.zero) : length,
+    );
+    return Semantics(
+      label: l10n.voiceNoteLabel(voicePillClock(length)),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 340),
+        padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: AppRadius.brPill,
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: playing ? l10n.voicePause : l10n.voicePlay,
+              style: IconButton.styleFrom(
+                backgroundColor: button,
+                foregroundColor: icon,
+                minimumSize: const Size(44, 44),
+              ),
+              onPressed: _toggle,
+              icon: _loading
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: icon,
+                      ),
+                    )
+                  : Icon(
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: SizedBox(
+                width: 150,
+                child: WaveformBars(
+                  levels: widget.note.waveform,
+                  progress: started ? progress : 0,
+                  played: played,
+                  idle: started || playing ? idle : played,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            ExcludeSemantics(
+              child: Text(
+                seconds,
+                style: AppTypography.cardTitle(color: clock, size: 13).copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            if (widget.showSpeed) ...[
+              const SizedBox(width: 6),
+              Semantics(
+                button: true,
+                label: l10n.voiceSpeed(_label(_speeds[_speed])),
+                child: InkWell(
+                  onTap: _nextSpeed,
+                  customBorder: const StadiumBorder(),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 32),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: fox.ink,
+                      borderRadius: AppRadius.brPill,
+                    ),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        _label(_speeds[_speed]),
+                        style: AppTypography.cardTitle(
+                          color: fox.surface,
+                          size: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _label(double s) =>
+      '${s == s.roundToDouble() ? s.toInt() : s}x';
+}

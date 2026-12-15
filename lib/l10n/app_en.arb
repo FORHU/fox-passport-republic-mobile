@@ -3650,5 +3650,20 @@
   "voiceShopHistory": "Your purchases",
   "voiceShopTopUp": "Top up Tokens",
   "voiceShopCardNote": "Test build: pay with a Stripe test card. No real money moves.",
-  "voiceShopPaid": "Payment received. Your balance updates in a moment."
+  "voiceShopPaid": "Payment received. Your balance updates in a moment.",
+  "voiceNoteLabel": "Voice note, {length}",
+  "@voiceNoteLabel": {"placeholders":{"length":{"type":"String"}}},
+  "voiceSpeed": "Playback speed {speed}",
+  "@voiceSpeed": {"placeholders":{"speed":{"type":"String"}}},
+  "voiceTranscript": "Transcript",
+  "voiceTranscriptPending": "Transcript not ready yet",
+  "voiceShowTranscript": "Show transcript",
+  "voiceQuoted": "“{text}”",
+  "@voiceQuoted": {"placeholders":{"text":{"type":"String"}}},
+  "voiceHoldToRecord": "Hold to record a voice note",
+  "voiceHoldHint": "Hold the mic to record. Release to send, slide left to cancel.",
+  "voiceRecordingAt": "Recording, {time}",
+  "@voiceRecordingAt": {"placeholders":{"time":{"type":"String"}}},
+  "voiceDelete": "Delete recording",
+  "voiceSlideToCancel": "Slide left to cancel"
 }
