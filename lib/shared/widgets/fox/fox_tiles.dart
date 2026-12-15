@@ -36,9 +36,12 @@ class VideoTile extends StatelessWidget {
     final fox = context.fox;
     final url = coverUrl;
     final duration = this.duration;
+    // One label for the tile, so the caption is not read twice.
     return Semantics(
       button: true,
-      label: title,
+      label: [title, if (subtitle != null) subtitle!].join('\n'),
+      excludeSemantics: true,
+      onTap: onTap,
       child: AspectRatio(
         aspectRatio: 9 / 16,
         child: ClipRRect(
@@ -53,7 +56,11 @@ class VideoTile extends StatelessWidget {
                   // Contain is the fit rule: 9:16 media fills the tile, and
                   // wider media shows whole on mediaBg instead of cropped.
                   if (url != null && url.isNotEmpty)
-                    NetworkImageBox(url: url, fit: BoxFit.contain),
+                    NetworkImageBox(
+                      url: url,
+                      fit: BoxFit.contain,
+                      onMedia: true,
+                    ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -103,7 +110,6 @@ class VideoTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.cardTitle(
                             color: fox.onMedia,
-                            size: 14,
                           ),
                         ),
                         if (subtitle != null)

@@ -138,6 +138,8 @@ class _TourCardState extends State<_TourCard> {
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // Only blocks taps behind the tour; not a button to read out.
+            excludeFromSemantics: true,
             onTap: () {},
             child: CustomPaint(painter: _SpotlightPainter(hole)),
           ),
@@ -210,6 +212,13 @@ class _TourCardState extends State<_TourCard> {
 }
 
 /// The dimmed screen with a clear, outlined window over [hole].
+/// How round the spotlight ring is: a thin, wide target such as the floating
+/// bottom bar is a pill, so its ring is one too; anything else keeps the
+/// card radius.
+@visibleForTesting
+double spotlightRadius(Rect hole) =>
+    hole.height <= 80 && hole.width / hole.height > 4.5 ? hole.height / 2 : 16;
+
 class _SpotlightPainter extends CustomPainter {
   const _SpotlightPainter(this.hole);
 
@@ -224,7 +233,8 @@ class _SpotlightPainter extends CustomPainter {
       canvas.drawPath(screen, dim);
       return;
     }
-    final window = RRect.fromRectAndRadius(hole, const Radius.circular(16));
+    final window =
+        RRect.fromRectAndRadius(hole, Radius.circular(spotlightRadius(hole)));
     canvas
       ..drawPath(
         Path.combine(

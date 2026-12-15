@@ -104,7 +104,7 @@ void main() {
         changeAnswer: any(named: 'changeAnswer'),
       ),
     );
-    expect(find.textContaining("isn't a Fox Passport QR"), findsOneWidget);
+    expect(find.textContaining("isn't a FoxPassport QR"), findsOneWidget);
   });
 
   testWidgets('backing out of the camera checks nobody in', (tester) async {

@@ -328,6 +328,7 @@ class ApiEndpoints {
   static String feedPollVote(String id) => '/feed/$id/poll/vote';
   static String feedHide(String id) => '/feed/$id/hide';
   static const String feedSaved = '/feed/saved';
+  static const String feedReels = '/feed/reels';
   static const String feedNewCount = '/feed/new-count';
   static const String feedMentionSearch = '/feed/mentions/search';
   static const String reports = '/reports';
@@ -415,6 +416,9 @@ class ApiEndpoints {
   static const String voiceShop = '/voice/shop';
   static const String voicePurchases = '/voice/purchases';
   static String voicePackageBuy(String id) => '/voice/packages/$id/buy';
+  static String voicePackagePay(String id) => '/voice/packages/$id/pay';
+  static String voiceTokenPackPay(String id) => '/voice/token-packs/$id/pay';
+  static String voiceTokenPackBuy(String id) => '/voice/token-packs/$id/buy';
   static const String socketTicket = '/auth/socket-ticket';
   static const String uploadFile = '/files/upload-direct';
 

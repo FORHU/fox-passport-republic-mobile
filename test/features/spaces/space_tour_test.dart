@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/spaces/data/new_foxer.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
@@ -132,6 +133,29 @@ void main() {
 
       // Welcome, shortcuts, needs you and getting started.
       expect(find.text('1 of 4'), findsOneWidget);
+    });
+
+    testWidgets('offers screen readers no unlabelled button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, NewFoxerSpace.venue, 0);
+
+      expect(
+        find.semantics.byPredicate(
+          (node) =>
+              node.getSemanticsData().hasAction(SemanticsAction.tap) &&
+              node.label.isEmpty,
+        ),
+        findsNothing,
+      );
+      handle.dispose();
+    });
+
+    test('the spotlight ring follows a pill-shaped target', () {
+      // The floating bottom bar: wide and thin, so a pill.
+      expect(spotlightRadius(const Rect.fromLTWH(0, 0, 340, 74)), 37);
+      // A card keeps the card radius, however wide.
+      expect(spotlightRadius(const Rect.fromLTWH(0, 0, 340, 160)), 16);
+      expect(spotlightRadius(const Rect.fromLTWH(0, 0, 90, 60)), 16);
     });
 
     testWidgets('can be skipped', (tester) async {

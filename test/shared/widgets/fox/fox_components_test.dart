@@ -317,6 +317,32 @@ void main() {
       );
     });
 
+    testWidgets('VideoTile reads its caption once and can be activated', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpFox(
+        tester,
+        SizedBox(
+          width: 180,
+          child: VideoTile(
+            title: 'Rooftop set',
+            subtitle: 'Bea Santos',
+            onTap: () {},
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(VideoTile)),
+        matchesSemantics(
+          label: 'Rooftop set\nBea Santos',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
     test('VideoTile.formatDuration', () {
       expect(VideoTile.formatDuration(const Duration(seconds: 42)), '0:42');
       expect(

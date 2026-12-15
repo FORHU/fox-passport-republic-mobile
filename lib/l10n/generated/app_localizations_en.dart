@@ -54,6 +54,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications => 'Notifications';
 
   @override
+  String homeNotificationsUnread(int count) {
+    return 'Notifications, $count unread';
+  }
+
+  @override
   String get notificationsEmpty => 'You\'re all caught up.';
 
   @override
@@ -113,66 +118,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authContinueWithFacebook => 'Continue with Facebook';
-
-  @override
-  String homeHeroKickerUser(String name) {
-    return 'Welcome back, $name';
-  }
-
-  @override
-  String get homeHeroKickerGuest => 'FoxPassport · Book any event';
-
-  @override
-  String get homeHeroBookThe => 'Book the';
-
-  @override
-  String get homeHeroNight => 'night';
-
-  @override
-  String get homeHeroAnywhere => 'anywhere.';
-
-  @override
-  String get homeHeroBody =>
-      'The venue, the gear and the crew for any night, in one booking.';
-
-  @override
-  String get homeSearchWhat => 'What';
-
-  @override
-  String get homeSearchWhere => 'Where';
-
-  @override
-  String get homeSearchWhen => 'When';
-
-  @override
-  String get homeSearchAnyEvent => 'Any event';
-
-  @override
-  String get homeSearchAnyCity => 'Any city';
-
-  @override
-  String get homeSearchAnyDate => 'Any date';
-
-  @override
-  String get homeSearchFind => 'Find events';
-
-  @override
-  String get homeSearchCityHint => 'Type a city';
-
-  @override
-  String get homeEventWedding => 'Wedding';
-
-  @override
-  String get homeEventBirthday => 'Birthday';
-
-  @override
-  String get homeEventCorporate => 'Corporate';
-
-  @override
-  String get homeEventSocial => 'Social';
-
-  @override
-  String get homeEventOther => 'Other';
 
   @override
   String get welcomeCarouselLabel => 'Welcome to FoxPassport';
@@ -410,7 +355,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSocialAccountNotLinked =>
-      'This email already has a Fox Passport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.';
+      'This email already has a FoxPassport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.';
 
   @override
   String get authUsername => 'Username';
@@ -1615,7 +1560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locGateBody =>
-      'Share your location and Fox Passport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.';
+      'Share your location and FoxPassport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.';
 
   @override
   String get locGateAllow => 'Use my location';
@@ -1705,6 +1650,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceSwitchTitle => 'Switch space';
+
+  @override
+  String get spaceSwitchLine =>
+      'Your profile, tabs and tools change with the space.';
+
+  @override
+  String get spacePending => 'Pending';
+
+  @override
+  String get spacePendingHint => 'Waiting for admin approval';
+
+  @override
+  String get spaceNotASpace => 'Not a space';
+
+  @override
+  String get spaceApplyForRole => 'Apply for another role';
 
   @override
   String get spaceSwitchHint =>
@@ -3442,7 +3403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkInIntro =>
-      'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.';
+      'Scan the QR in a guest\'s FoxPassport app. They find it under My QR.';
 
   @override
   String get checkInScan => 'Scan a guest';
@@ -3452,7 +3413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkInScanHint =>
-      'Point the camera at the QR in their Fox Passport app.';
+      'Point the camera at the QR in their FoxPassport app.';
 
   @override
   String get checkInTorch => 'Light';
@@ -3490,7 +3451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkInNotPersonal =>
-      'That isn\'t a Fox Passport QR. Ask them to open My QR.';
+      'That isn\'t a FoxPassport QR. Ask them to open My QR.';
 
   @override
   String checkInDoneNamed(String name) {
@@ -4869,7 +4830,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeGridEmptyIn(String occasion) {
-    return 'No $occasion videos yet.';
+    return 'No videos for $occasion yet.';
   }
 
   @override
@@ -5477,6 +5438,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get republicVideosEmptyHint =>
       'Reels people post in the Republic show up here.';
+
+  @override
+  String get republicNearYou => 'Reels near you';
+
+  @override
+  String get republicNearYouOff => 'Show all reels';
+
+  @override
+  String get republicNearYouDenied =>
+      'Allow location access to see reels near you.';
+
+  @override
+  String get republicNearYouUnknown => 'Couldn\'t work out where you are.';
+
+  @override
+  String get republicNearYouEmpty => 'No reels near you yet';
+
+  @override
+  String get republicNearYouEmptyHint =>
+      'Reels will show here as Foxers post them.';
+
+  @override
+  String get republicComposeWhere => 'Where was this reel taken?';
+
+  @override
+  String get republicComposeWhereRequired =>
+      'Pick the province and city where this reel was taken.';
 
   @override
   String get republicVideoFailed => 'This reel could not play.';
@@ -7667,12 +7655,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esPackageItems => 'What is included';
 
   @override
-  String get spaceWorkingAs => 'Working as';
-
-  @override
-  String get spaceCurrent => 'Current';
-
-  @override
   String spaceSwitched(String space) {
     return 'Now in the $space space';
   }
@@ -8087,11 +8069,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ticketsOfflineNote(String when) {
     return 'No connection. Showing the tickets saved $when.';
-  }
-
-  @override
-  String homeOfflineNote(String when) {
-    return 'No connection. Showing what was saved $when. Pull down to refresh.';
   }
 
   @override
@@ -10811,6 +10788,52 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String voiceWalletLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count voice messages left',
+      one: 'You have 1 voice message left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceWalletLow => 'Running low. Get a package to keep talking.';
+
+  @override
+  String get voiceWalletEmpty =>
+      'You\'re out of voice messages. Get a package to keep talking.';
+
+  @override
+  String voiceWalletTokens(int tokens) {
+    return 'You have $tokens Tokens.';
+  }
+
+  @override
+  String voiceWalletPesos(num price) {
+    final intl.NumberFormat priceNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String priceString = priceNumberFormat.format(price);
+
+    return '₱$priceString';
+  }
+
+  @override
+  String get voiceWalletTopUp => 'Or top up Tokens with money';
+
+  @override
+  String get voiceWalletPayOpened =>
+      'Finish paying on the page that opened. Your balance updates when you come back.';
+
+  @override
+  String get voiceWalletPayFailed => 'Couldn\'t start the payment. Try again.';
+
+  @override
+  String get voiceWalletNeedTokens =>
+      'Not enough Tokens for a package yet. Earn more by completing challenges.';
+
+  @override
   String get voiceShopNotOnSale => 'This isn\'t on sale yet.';
 
   @override
@@ -10823,4 +10846,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceShopHistory => 'Your purchases';
+
+  @override
+  String get voiceShopTopUp => 'Top up Tokens';
+
+  @override
+  String get voiceShopCardNote =>
+      'Test build: pay with a Stripe test card. No real money moves.';
+
+  @override
+  String get voiceShopPaid =>
+      'Payment received. Your balance updates in a moment.';
 }

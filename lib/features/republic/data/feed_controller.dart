@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/republic/data/feed_realtime.dart';
 import 'package:flutter_template/features/republic/data/post_view_tracker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
+import 'package:flutter_template/features/republic/data/viewer_place.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
 
@@ -101,9 +102,22 @@ class FeedController extends AsyncNotifier<FeedState> {
   /// is.
   bool get _plain =>
       tab == RepublicRepository.savedTab ||
+      tab == RepublicRepository.reelsTab ||
       (tab?.startsWith(RepublicRepository.authorPrefix) ?? false);
 
   Future<FeedPage> _page({String? cursor}) {
+    if (tab == RepublicRepository.reelsTab) {
+      final place = ref.read(viewerPlaceProvider);
+      final country = place?.countryCode;
+      if (country != null) {
+        return ref.read(republicRepositoryProvider).reels(
+              country: country,
+              city: place?.city,
+              province: place?.province,
+              cursor: cursor,
+            );
+      }
+    }
     final search = _plain ? null : ref.read(feedSearchProvider);
     return ref.read(republicRepositoryProvider).feed(
           tab: tab,
@@ -141,6 +155,8 @@ class FeedController extends AsyncNotifier<FeedState> {
         ..watch(feedSearchProvider)
         ..watch(feedModeProvider);
     }
+    // Another place orders the reels again.
+    if (tab == RepublicRepository.reelsTab) ref.watch(viewerPlaceProvider);
     // Someone commented, or deleted one, on a post this list may show.
     ref.listen(postCommentsCountProvider, (_, next) {
       final change = next.value;

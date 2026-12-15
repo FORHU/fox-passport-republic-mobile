@@ -672,7 +672,7 @@ class _GearCard extends StatelessWidget {
                   offer.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.cardTitle(color: fox.ink, size: 14),
+                  style: AppTypography.cardTitle(color: fox.ink),
                 ),
                 if (price != null)
                   Text(

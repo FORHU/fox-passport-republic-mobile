@@ -165,7 +165,7 @@ class _RoleDetailsSheet extends StatelessWidget {
                       child: Text(
                         context.l10n.onboardingContinueApplication,
                         style: OnboardingPalette.body(
-                          weight: FontWeight.w800,
+                          weight: FontWeight.w700,
                           color: AppColors.onAccent,
                         ),
                       ),
@@ -194,7 +194,7 @@ class _Heading extends StatelessWidget {
         text.toUpperCase(),
         style: OnboardingPalette.body(
           size: 11,
-          weight: FontWeight.w800,
+          weight: FontWeight.w700,
           color: OnboardingPalette.white(0.7),
           letterSpacing: 1,
         ),

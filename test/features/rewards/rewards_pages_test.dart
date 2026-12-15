@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
@@ -258,6 +260,27 @@ void main() {
       expect(find.text('Wallet'), findsOneWidget);
       expect(find.text('1,240 Tokens'), findsOneWidget);
       expect(find.textContaining('Level'), findsNothing);
+    });
+
+    testWidgets('can hold their room while the balance loads', (tester) async {
+      final pending = Completer<dynamic>();
+      when(() => api.get(ApiEndpoints.rewardsMe))
+          .thenAnswer((_) => pending.future);
+
+      await show(
+        tester,
+        const Scaffold(
+          body: Column(
+            children: [
+              CoinsChip(holdSpaceWhileLoading: true, key: Key('held')),
+              CoinsChip(key: Key('plain')),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byKey(const Key('held'))), const Size(64, 36));
+      expect(tester.getSize(find.byKey(const Key('plain'))), Size.zero);
     });
 
     testWidgets('take no room when the balance cannot be had', (tester) async {

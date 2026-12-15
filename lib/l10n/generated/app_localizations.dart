@@ -184,6 +184,12 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notifications;
 
+  /// No description provided for @homeNotificationsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} unread'**
+  String homeNotificationsUnread(int count);
+
   /// No description provided for @notificationsEmpty.
   ///
   /// In en, this message translates to:
@@ -297,120 +303,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue with Facebook'**
   String get authContinueWithFacebook;
-
-  /// No description provided for @homeHeroKickerUser.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome back, {name}'**
-  String homeHeroKickerUser(String name);
-
-  /// No description provided for @homeHeroKickerGuest.
-  ///
-  /// In en, this message translates to:
-  /// **'FoxPassport · Book any event'**
-  String get homeHeroKickerGuest;
-
-  /// No description provided for @homeHeroBookThe.
-  ///
-  /// In en, this message translates to:
-  /// **'Book the'**
-  String get homeHeroBookThe;
-
-  /// No description provided for @homeHeroNight.
-  ///
-  /// In en, this message translates to:
-  /// **'night'**
-  String get homeHeroNight;
-
-  /// No description provided for @homeHeroAnywhere.
-  ///
-  /// In en, this message translates to:
-  /// **'anywhere.'**
-  String get homeHeroAnywhere;
-
-  /// No description provided for @homeHeroBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The venue, the gear and the crew for any night, in one booking.'**
-  String get homeHeroBody;
-
-  /// No description provided for @homeSearchWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'What'**
-  String get homeSearchWhat;
-
-  /// No description provided for @homeSearchWhere.
-  ///
-  /// In en, this message translates to:
-  /// **'Where'**
-  String get homeSearchWhere;
-
-  /// No description provided for @homeSearchWhen.
-  ///
-  /// In en, this message translates to:
-  /// **'When'**
-  String get homeSearchWhen;
-
-  /// No description provided for @homeSearchAnyEvent.
-  ///
-  /// In en, this message translates to:
-  /// **'Any event'**
-  String get homeSearchAnyEvent;
-
-  /// No description provided for @homeSearchAnyCity.
-  ///
-  /// In en, this message translates to:
-  /// **'Any city'**
-  String get homeSearchAnyCity;
-
-  /// No description provided for @homeSearchAnyDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Any date'**
-  String get homeSearchAnyDate;
-
-  /// No description provided for @homeSearchFind.
-  ///
-  /// In en, this message translates to:
-  /// **'Find events'**
-  String get homeSearchFind;
-
-  /// No description provided for @homeSearchCityHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Type a city'**
-  String get homeSearchCityHint;
-
-  /// No description provided for @homeEventWedding.
-  ///
-  /// In en, this message translates to:
-  /// **'Wedding'**
-  String get homeEventWedding;
-
-  /// No description provided for @homeEventBirthday.
-  ///
-  /// In en, this message translates to:
-  /// **'Birthday'**
-  String get homeEventBirthday;
-
-  /// No description provided for @homeEventCorporate.
-  ///
-  /// In en, this message translates to:
-  /// **'Corporate'**
-  String get homeEventCorporate;
-
-  /// No description provided for @homeEventSocial.
-  ///
-  /// In en, this message translates to:
-  /// **'Social'**
-  String get homeEventSocial;
-
-  /// No description provided for @homeEventOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get homeEventOther;
 
   /// No description provided for @welcomeCarouselLabel.
   ///
@@ -871,7 +763,7 @@ abstract class AppLocalizations {
   /// No description provided for @authSocialAccountNotLinked.
   ///
   /// In en, this message translates to:
-  /// **'This email already has a Fox Passport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.'**
+  /// **'This email already has a FoxPassport account that isn\'t verified yet. Sign in with your email and password (or use Forgot password if you don\'t have one) and enter the code we email you, then you can continue with Google or Facebook.'**
   String get authSocialAccountNotLinked;
 
   /// No description provided for @authUsername.
@@ -3031,7 +2923,7 @@ abstract class AppLocalizations {
   /// No description provided for @locGateBody.
   ///
   /// In en, this message translates to:
-  /// **'Share your location and Fox Passport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.'**
+  /// **'Share your location and FoxPassport shows the venues and Foxers around you. We only use it while the app is open, and you can change it any time in Settings.'**
   String get locGateBody;
 
   /// No description provided for @locGateAllow.
@@ -3207,6 +3099,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch space'**
   String get spaceSwitchTitle;
+
+  /// No description provided for @spaceSwitchLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, tabs and tools change with the space.'**
+  String get spaceSwitchLine;
+
+  /// No description provided for @spacePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get spacePending;
+
+  /// No description provided for @spacePendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for admin approval'**
+  String get spacePendingHint;
+
+  /// No description provided for @spaceNotASpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a space'**
+  String get spaceNotASpace;
+
+  /// No description provided for @spaceApplyForRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for another role'**
+  String get spaceApplyForRole;
 
   /// No description provided for @spaceSwitchHint.
   ///
@@ -6115,7 +6037,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInIntro.
   ///
   /// In en, this message translates to:
-  /// **'Scan the QR in a guest\'s Fox Passport app. They find it under My QR.'**
+  /// **'Scan the QR in a guest\'s FoxPassport app. They find it under My QR.'**
   String get checkInIntro;
 
   /// No description provided for @checkInScan.
@@ -6133,7 +6055,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInScanHint.
   ///
   /// In en, this message translates to:
-  /// **'Point the camera at the QR in their Fox Passport app.'**
+  /// **'Point the camera at the QR in their FoxPassport app.'**
   String get checkInScanHint;
 
   /// No description provided for @checkInTorch.
@@ -6205,7 +6127,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkInNotPersonal.
   ///
   /// In en, this message translates to:
-  /// **'That isn\'t a Fox Passport QR. Ask them to open My QR.'**
+  /// **'That isn\'t a FoxPassport QR. Ask them to open My QR.'**
   String get checkInNotPersonal;
 
   /// No description provided for @checkInDoneNamed.
@@ -8599,7 +8521,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeGridEmptyIn.
   ///
   /// In en, this message translates to:
-  /// **'No {occasion} videos yet.'**
+  /// **'No videos for {occasion} yet.'**
   String homeGridEmptyIn(String occasion);
 
   /// No description provided for @homeGreeting.
@@ -9633,6 +9555,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reels people post in the Republic show up here.'**
   String get republicVideosEmptyHint;
+
+  /// No description provided for @republicNearYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Reels near you'**
+  String get republicNearYou;
+
+  /// No description provided for @republicNearYouOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all reels'**
+  String get republicNearYouOff;
+
+  /// No description provided for @republicNearYouDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access to see reels near you.'**
+  String get republicNearYouDenied;
+
+  /// No description provided for @republicNearYouUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t work out where you are.'**
+  String get republicNearYouUnknown;
+
+  /// No description provided for @republicNearYouEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reels near you yet'**
+  String get republicNearYouEmpty;
+
+  /// No description provided for @republicNearYouEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reels will show here as Foxers post them.'**
+  String get republicNearYouEmptyHint;
+
+  /// No description provided for @republicComposeWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where was this reel taken?'**
+  String get republicComposeWhere;
+
+  /// No description provided for @republicComposeWhereRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the province and city where this reel was taken.'**
+  String get republicComposeWhereRequired;
 
   /// No description provided for @republicVideoFailed.
   ///
@@ -13360,18 +13330,6 @@ abstract class AppLocalizations {
   /// **'What is included'**
   String get esPackageItems;
 
-  /// No description provided for @spaceWorkingAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Working as'**
-  String get spaceWorkingAs;
-
-  /// No description provided for @spaceCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Current'**
-  String get spaceCurrent;
-
   /// No description provided for @spaceSwitched.
   ///
   /// In en, this message translates to:
@@ -14127,12 +14085,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connection. Showing the tickets saved {when}.'**
   String ticketsOfflineNote(String when);
-
-  /// No description provided for @homeOfflineNote.
-  ///
-  /// In en, this message translates to:
-  /// **'No connection. Showing what was saved {when}. Pull down to refresh.'**
-  String homeOfflineNote(String when);
 
   /// No description provided for @tourSkip.
   ///
@@ -18412,6 +18364,60 @@ abstract class AppLocalizations {
   /// **'{count} Tokens'**
   String voiceShopTokens(int count);
 
+  /// No description provided for @voiceWalletLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have 1 voice message left} other{You have {count} voice messages left}}'**
+  String voiceWalletLeft(int count);
+
+  /// No description provided for @voiceWalletLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low. Get a package to keep talking.'**
+  String get voiceWalletLow;
+
+  /// No description provided for @voiceWalletEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re out of voice messages. Get a package to keep talking.'**
+  String get voiceWalletEmpty;
+
+  /// No description provided for @voiceWalletTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {tokens} Tokens.'**
+  String voiceWalletTokens(int tokens);
+
+  /// No description provided for @voiceWalletPesos.
+  ///
+  /// In en, this message translates to:
+  /// **'₱{price}'**
+  String voiceWalletPesos(num price);
+
+  /// No description provided for @voiceWalletTopUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Or top up Tokens with money'**
+  String get voiceWalletTopUp;
+
+  /// No description provided for @voiceWalletPayOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish paying on the page that opened. Your balance updates when you come back.'**
+  String get voiceWalletPayOpened;
+
+  /// No description provided for @voiceWalletPayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the payment. Try again.'**
+  String get voiceWalletPayFailed;
+
+  /// No description provided for @voiceWalletNeedTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough Tokens for a package yet. Earn more by completing challenges.'**
+  String get voiceWalletNeedTokens;
+
   /// No description provided for @voiceShopNotOnSale.
   ///
   /// In en, this message translates to:
@@ -18435,6 +18441,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your purchases'**
   String get voiceShopHistory;
+
+  /// No description provided for @voiceShopTopUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up Tokens'**
+  String get voiceShopTopUp;
+
+  /// No description provided for @voiceShopCardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Test build: pay with a Stripe test card. No real money moves.'**
+  String get voiceShopCardNote;
+
+  /// No description provided for @voiceShopPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Your balance updates in a moment.'**
+  String get voiceShopPaid;
 }
 
 class _AppLocalizationsDelegate

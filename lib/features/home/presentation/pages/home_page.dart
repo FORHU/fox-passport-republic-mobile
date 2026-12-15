@@ -196,7 +196,9 @@ class HomeHeader extends StatelessWidget {
           children: [
             FoxIconButton(
               icon: Icons.notifications_none_rounded,
-              tooltip: l10n.notifications,
+              tooltip: unread > 0
+                  ? l10n.homeNotificationsUnread(unread)
+                  : l10n.notifications,
               onPressed: () => unawaited(
                 context.push(RouteNames.notifications),
               ),

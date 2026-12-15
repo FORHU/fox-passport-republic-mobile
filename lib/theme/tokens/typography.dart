@@ -9,7 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 /// |---|---|
 /// | Display / titles / buttons | Space Grotesk 700 |
 /// | Body | Plus Jakarta Sans 500 |
-/// | Label | Space Mono 400, 11px, uppercase, 0.12em |
+/// | Label | Space Mono 700, 11px, uppercase, 1.3px |
 /// | Hero | Archivo 900, uppercase, −0.03em, line-height 0.95 |
 ///
 /// Scale: hero 30–34 · title 20–24 · card title 16 · body 14 · caption 12 ·
@@ -25,9 +25,12 @@ class AppTypography {
         : GoogleFonts.spaceGrotesk(textStyle: s, fontWeight: FontWeight.w700);
 
     return body.copyWith(
+      displayLarge: display(body.displayLarge),
+      displayMedium: display(body.displayMedium),
       displaySmall: display(body.displaySmall),
       headlineLarge: display(body.headlineLarge),
       headlineMedium: display(body.headlineMedium),
+      headlineSmall: display(body.headlineSmall),
       titleLarge: display(body.titleLarge),
       titleMedium: display(body.titleMedium),
       titleSmall: display(body.titleSmall),
@@ -48,15 +51,15 @@ class AppTypography {
         color: color,
       );
 
-  /// Space Mono 11px uppercase label: eyebrows, counters, meta. The caller is
-  /// responsible for upper-casing the text it passes in.
+  /// Space Mono 700 11px uppercase label: eyebrows, counters, meta. The
+  /// caller is responsible for upper-casing the text it passes in.
   // `color` is nullable (not a const default) because `textMuted` and
   // `textSecondary` now share one value; a const default would flag every
   // caller that passes the other name as redundant.
   static TextStyle label({Color? color}) => GoogleFonts.spaceMono(
         fontSize: 11,
-        fontWeight: FontWeight.w400,
-        letterSpacing: 0.12 * 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.3,
         color: color ?? AppColors.textMuted,
       );
 
@@ -94,67 +97,72 @@ class AppTypography {
       GoogleFonts.plusJakartaSans(
         fontSize: size,
         fontWeight: weight,
-        color: color ?? AppColors.textSecondary,
+        // Semibold and bolder is a name or a title, so it defaults to ink;
+        // regular body text stays the quieter secondary colour.
+        color: color ??
+            (weight.value >= FontWeight.w600.value
+                ? AppColors.textPrimary
+                : AppColors.textSecondary),
       );
 
   // ── Night out scale (`HANDOFF.md` §0.5) ─────────────────────────────────
   // Pass a `context.fox` colour. Nothing below 11.
 
-  static TextStyle _grotesk(double size, Color color, {double? height}) =>
+  static TextStyle _grotesk(double size, Color? color, {double? height}) =>
       GoogleFonts.spaceGrotesk(
         fontSize: size,
         fontWeight: FontWeight.w700,
         height: height,
-        color: color,
+        color: color ?? AppColors.textPrimary,
       );
 
   /// "Messages", "Republic", "Bookings": Space Grotesk 24/700.
-  static TextStyle screenTitle({required Color color}) => _grotesk(24, color);
+  static TextStyle screenTitle({Color? color}) => _grotesk(24, color);
 
   /// "New message", "Switch space": Space Grotesk 18–19/700.
-  static TextStyle sheetTitle({required Color color, double size = 18}) =>
+  static TextStyle sheetTitle({Color? color, double size = 18}) =>
       _grotesk(size, color);
 
   /// "Getting there", "Reels": Space Grotesk 15–17/700.
-  static TextStyle sectionTitle({required Color color, double size = 16}) =>
+  static TextStyle sectionTitle({Color? color, double size = 16}) =>
       _grotesk(size, color);
 
-  /// Names, event titles, list rows: Space Grotesk 14–16/700.
-  static TextStyle cardTitle({required Color color, double size = 15}) =>
+  /// Names, event titles, list rows: Space Grotesk 14/700.
+  static TextStyle cardTitle({Color? color, double size = 14}) =>
       _grotesk(size, color);
 
-  /// Buttons and chips: Space Grotesk 13.5–16/700.
-  static TextStyle button({required Color color, double size = 15}) =>
+  /// Buttons and chips: Space Grotesk 14/700 (chips may use 13).
+  static TextStyle button({Color? color, double size = 14}) =>
       _grotesk(size, color);
 
-  /// ETA, token balance, rating: Space Grotesk 24–34/700, height 1.1.
-  static TextStyle bigNumber({required Color color, double size = 28}) =>
+  /// ETA, token balance, rating: Space Grotesk 26/700, height 1.1.
+  static TextStyle bigNumber({Color? color, double size = 26}) =>
       _grotesk(size, color, height: 1.1);
 
   /// Body, bubbles, post text (14.5): Plus Jakarta Sans 14/500, height 1.45.
-  static TextStyle bodyText({required Color color, double size = 14}) =>
+  static TextStyle bodyText({Color? color, double size = 14}) =>
       GoogleFonts.plusJakartaSans(
         fontSize: size,
         fontWeight: FontWeight.w500,
         height: 1.45,
-        color: color,
+        color: color ?? AppColors.textPrimary,
       );
 
   /// Meta lines, subtitles: Plus Jakarta Sans 12–12.5/500.
-  static TextStyle caption({required Color color, double size = 12}) =>
+  static TextStyle caption({Color? color, double size = 12}) =>
       GoogleFonts.plusJakartaSans(
         fontSize: size,
         fontWeight: FontWeight.w500,
-        color: color,
+        color: color ?? AppColors.textSecondary,
       );
 
   /// "PINNED", "ABOUT THIS BOOKING", "02": Space Mono 11/700, letter-spacing
   /// 1.3. The mockups draw it at 10; it ships at 11. The caller upper-cases.
-  static TextStyle eyebrow({required Color color}) => GoogleFonts.spaceMono(
+  static TextStyle eyebrow({Color? color}) => GoogleFonts.spaceMono(
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.3,
-        color: color,
+        color: color ?? AppColors.textMuted,
       );
 
   /// Avatar letters: Archivo 900 at 40% of the avatar size.
@@ -170,6 +178,16 @@ class AppTypography {
       );
 
   static const TextTheme _base = TextTheme(
+    displayLarge: TextStyle(
+      fontSize: 40,
+      fontWeight: FontWeight.w700,
+      height: 1.1,
+    ),
+    displayMedium: TextStyle(
+      fontSize: 36,
+      fontWeight: FontWeight.w700,
+      height: 1.1,
+    ),
     displaySmall: TextStyle(
       fontSize: 34,
       fontWeight: FontWeight.w700,
@@ -185,13 +203,18 @@ class AppTypography {
       fontWeight: FontWeight.w700,
       height: 1.2,
     ),
+    headlineSmall: TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+    ),
     titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
     titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
     titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
     bodyLarge: TextStyle(
       fontSize: 16,
       fontWeight: FontWeight.w500,
-      height: 1.4,
+      height: 1.45,
     ),
     bodyMedium: TextStyle(
       fontSize: 14,
@@ -201,7 +224,7 @@ class AppTypography {
     bodySmall: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w500,
-      height: 1.4,
+      height: 1.45,
     ),
     labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
     labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),

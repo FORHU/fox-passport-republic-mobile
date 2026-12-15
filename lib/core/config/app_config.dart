@@ -26,6 +26,7 @@ class AppConfig {
     this.assetHostOverride = '',
     this.stripePublishableKey = '',
     this.publicEventsEnabled = false,
+    this.voiceCardInApp = false,
   });
 
   /// Builds config from `flutter_dotenv` values loaded at runtime.
@@ -53,6 +54,8 @@ class AppConfig {
       stripePublishableKey: (dotenv.env['STRIPE_PUBLISHABLE_KEY'] ?? '').trim(),
       publicEventsEnabled:
           (dotenv.env['PUBLIC_EVENTS'] ?? 'false').toLowerCase() == 'true',
+      voiceCardInApp:
+          (dotenv.env['VOICE_CARD_IN_APP'] ?? 'false').toLowerCase() == 'true',
     );
   }
 
@@ -71,7 +74,8 @@ class AppConfig {
         mapboxToken = '',
         assetHostOverride = '',
         stripePublishableKey = '',
-        publicEventsEnabled = false;
+        publicEventsEnabled = false,
+        voiceCardInApp = false;
 
   /// Explicit production config used by `main_prod.dart` — logging off.
   const AppConfig.prod()
@@ -90,6 +94,7 @@ class AppConfig {
             '3MzYnJ0aDdlaWIifQ.PkygYuCy9efMS-jANxgRDw',
         assetHostOverride = '',
         publicEventsEnabled = false,
+        voiceCardInApp = false,
         stripePublishableKey =
             'pk_test_51TQkfCANSxp9smLear8QSQ7cVUKEbvkIewgIAVfO5sum'
                 'VGVSmpVdpUSuXJ638qVuMie7DmKlKZ4tsJ7yLZ4fI26y007wvzwq7f';
@@ -147,6 +152,12 @@ class AppConfig {
   /// Whether people can choose to make a booked event public (mobile#561).
   /// Off until public events are agreed and the steps after it are built.
   final bool publicEventsEnabled;
+
+  /// Whether the voice shop offers paying by card in the app (mobile#611).
+  /// For trying the shop with Stripe test keys only: the stores want their
+  /// own billing for what is bought in an app (Google Play Billing), so this
+  /// stays off in anything that ships. The API has its own switch too.
+  final bool voiceCardInApp;
 
   /// The scheme part of [socialRedirectOrigin], e.g. `foxpassport`.
   String get socialRedirectScheme => Uri.parse(socialRedirectOrigin).scheme;

@@ -21,6 +21,10 @@ class RepublicRepository {
   /// tab so one controller serves both.
   static const savedTab = 'saved';
 
+  /// Not a tab either: reels from the viewer's place outwards (api#646).
+  /// The controller finds the place; the repository only asks.
+  static const reelsTab = 'reels';
+
   /// A feed of one person's posts is a tab named `author:<id>`.
   static const authorPrefix = 'author:';
   static String authorTab(String authorId) => '$authorPrefix$authorId';
@@ -73,6 +77,36 @@ class RepublicRepository {
       ],
       nextCursor: next is String && next.isNotEmpty ? next : null,
       anchor: anchor is String ? DateTime.tryParse(anchor) : null,
+    );
+  }
+
+  /// One page of videos, nearest to the viewer first (api#646). [country] is
+  /// the ISO code; [city] and [province] sharpen the order when known.
+  Future<FeedPage> reels({
+    required String country,
+    String? city,
+    String? province,
+    String? cursor,
+    int limit = pageSize,
+  }) async {
+    final body = await _api.get(
+      ApiEndpoints.feedReels,
+      query: {
+        'country': country,
+        if (city != null) 'city': city,
+        if (province != null) 'province': province,
+        if (cursor != null) 'cursor': cursor,
+        'limit': limit,
+      },
+    );
+    if (body is! Map) return const FeedPage(posts: []);
+    final next = body['nextCursor'];
+    return FeedPage(
+      posts: [
+        for (final p in body['data'] as List? ?? const [])
+          if (p is Map) Post.fromJson(p.cast<String, dynamic>()),
+      ],
+      nextCursor: next is String && next.isNotEmpty ? next : null,
     );
   }
 

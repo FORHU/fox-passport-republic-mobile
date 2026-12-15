@@ -104,7 +104,13 @@ flutter:
     - .env.dev
     - .env.prod
     - assets/images/foxonlylogo.png
+    # Fonts the app uses, bundled so the first paint and an offline first launch
+    # do not wait on Google Fonts (SIL Open Font License).
+    - assets/google_fonts/
     - assets/badges/
+    # Bundled fonts: google_fonts finds them here, so nothing is fetched at runtime.
+    - assets/google_fonts/
+    - assets/google_fonts/licenses/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
