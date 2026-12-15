@@ -11250,4 +11250,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceWindowEnded =>
       'This voice window has ended. Extend to keep talking.';
+
+  @override
+  String voiceYouAcceptedLine(String name, int tokens, String until) {
+    return 'You accepted · $name used $tokens Tokens · voice open until $until';
+  }
 }

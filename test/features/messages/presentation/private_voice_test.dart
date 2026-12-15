@@ -22,6 +22,7 @@ import 'package:flutter_template/shared/voice/domain/voice_request_repository.da
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
@@ -256,6 +257,37 @@ void main() {
 
     expect(find.text('Bianca'), findsWidgets);
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('the system line says who accepted', (tester) async {
+    await pump(
+      tester,
+      const PrivateVoiceChatPage(conversationId: 'pv-bianca'),
+    );
+    expect(find.textContaining('Bianca accepted · 50 Tokens'), findsOneWidget);
+    // Her newest note has no transcript yet.
+    expect(find.text('Transcript not ready yet'), findsOneWidget);
+
+    repo.demo.answer('POST', '/voice-requests/vr-rina/accept', null);
+    await pump(tester, const PrivateVoiceChatPage(conversationId: 'pv-rina'));
+    expect(find.textContaining('You accepted · Rina used 50'), findsOneWidget);
+    expect(find.textContaining('tomorrow'), findsOneWidget);
+  });
+
+  testWidgets('after an Extend the line names the day', (tester) async {
+    final until = DateTime.now().add(const Duration(days: 2));
+    repo.demo.requests['vr-bianca']!['opensUntil'] =
+        until.toUtc().toIso8601String();
+    await pump(
+      tester,
+      const PrivateVoiceChatPage(conversationId: 'pv-bianca'),
+    );
+
+    expect(find.textContaining('tomorrow'), findsNothing);
+    expect(
+      find.textContaining(DateFormat.MMMEd('en').format(until)),
+      findsOneWidget,
+    );
   });
 
   test('the private voice chat is voice only; the venue inbox is not', () {

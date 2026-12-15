@@ -3784,5 +3784,7 @@
   "@voiceExtend": {"placeholders":{"price":{"type":"int"}}},
   "voiceHoldToTalk": "Hold to talk",
   "voiceNoTextHere": "No text here. Notes up to 60 s.",
-  "voiceWindowEnded": "This voice window has ended. Extend to keep talking."
+  "voiceWindowEnded": "This voice window has ended. Extend to keep talking.",
+  "voiceYouAcceptedLine": "You accepted · {name} used {tokens} Tokens · voice open until {until}",
+  "@voiceYouAcceptedLine": {"placeholders":{"name":{"type":"String"},"tokens":{"type":"int"},"until":{"type":"String"}}}
 }

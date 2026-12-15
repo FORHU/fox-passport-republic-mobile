@@ -11,6 +11,13 @@ import 'package:flutter_template/core/services/mock/voice_demo_seed.dart';
 /// exercised — set `USE_MOCK=false` once your backend is ready and nothing
 /// else has to change.
 class MockInterceptor extends Interceptor {
+  MockInterceptor({Future<String?> Function()? readToken})
+      : _readToken = readToken;
+
+  /// The saved session token. The mock runs before the auth interceptor, so
+  /// it reads the token itself to know the demo user after a reload.
+  final Future<String?> Function()? _readToken;
+
   static const Duration _latency = Duration(milliseconds: 600);
 
   final _mockConversations = <Map<String, dynamic>>[
@@ -168,6 +175,11 @@ class MockInterceptor extends Interceptor {
 
   /// The email the last sign-in used, so /profile can answer for the demo.
   String? _email;
+
+  Future<bool> _isDemoUser() async =>
+      _email == voiceDemoEmail ||
+      (_email == null &&
+          await _readToken?.call() == VoiceDemoBackend.demoToken);
 
   @override
   Future<void> onRequest(
@@ -762,7 +774,7 @@ class MockInterceptor extends Interceptor {
       case ApiEndpoints.me:
         if (options.method == 'PUT') {
           handler.resolve(_ok(options, {'success': true}));
-        } else if (_email == voiceDemoEmail) {
+        } else if (await _isDemoUser()) {
           handler.resolve(_ok(options, VoiceDemoBackend.profile()));
         } else {
           // Shape satisfies auth, profile, and onboarding data sources.

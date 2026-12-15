@@ -19035,6 +19035,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This voice window has ended. Extend to keep talking.'**
   String get voiceWindowEnded;
+
+  /// No description provided for @voiceYouAcceptedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted · {name} used {tokens} Tokens · voice open until {until}'**
+  String voiceYouAcceptedLine(String name, int tokens, String until);
 }
 
 class _AppLocalizationsDelegate

@@ -65,6 +65,12 @@ void main() {
     );
   });
 
+  test('the query may come in the path', () {
+    final b = backend();
+    final mine = b.answer('GET', '/voice-requests?box=in', null)!;
+    expect((mine['data'] as List).single, containsPair('id', 'vr-rina'));
+  });
+
   test('other paths fall through', () {
     expect(backend().answer('GET', '/conversations/x/messages', null), isNull);
   });

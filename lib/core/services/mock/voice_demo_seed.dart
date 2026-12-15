@@ -42,6 +42,9 @@ class VoiceDemoBackend {
   final List<Map<String, dynamic>> messages;
   final DateTime Function() _now;
 
+  /// The session token the demo sign-in gets, so a reload still knows it.
+  static const demoToken = 'mock-voice-demo-token';
+
   static const requestPrice = 50;
   static const extendPrice = 30;
   static const _perDay = 10;
@@ -54,6 +57,9 @@ class VoiceDemoBackend {
   /// Tokens the demo user has, before holds.
   int wallet = 20;
   String acceptsFrom = 'everyone';
+
+  /// Demo people the demo user follows.
+  final following = <String>{};
 
   // ── Seed ────────────────────────────────────────────────────────────────
 
@@ -468,7 +474,7 @@ class VoiceDemoBackend {
         'district': '',
         'roleType': <String>[],
         'identityVerifiedAt': '2026-11-02T00:00:00.000Z',
-        'token': 'mock-access-token',
+        'token': demoToken,
         'bio': 'Rooftops, sunsets, and good company.',
         'joinedAt': '2025-06-01T00:00:00.000Z',
       };
@@ -530,7 +536,7 @@ class VoiceDemoBackend {
     return {
       ...u,
       'price': requestPrice,
-      'following': false,
+      'following': following.contains(id),
       'canRequest': id != voiceDemoMe &&
           u['verified'] == true &&
           u['isFoxer'] != true &&
@@ -557,11 +563,15 @@ class VoiceDemoBackend {
   /// endpoints. Throws [MockHttpError] for an error answer.
   Map<String, dynamic>? answer(
     String method,
-    String path,
+    String fullPath,
     Object? data, [
-    Map<String, dynamic> query = const {},
+    Map<String, dynamic> queryParameters = const {},
   ]) {
     _settle();
+    // Callers may put the query in the path (`/voice-requests?box=in`).
+    final uri = Uri.parse(fullPath);
+    final path = uri.path;
+    final query = {...queryParameters, ...uri.queryParameters};
     final body = data is Map ? data.cast<String, dynamic>() : null;
     final fields = data is FormData
         ? {for (final f in data.fields) f.key: f.value}
@@ -616,6 +626,32 @@ class VoiceDemoBackend {
         'voice': _sentVoice(id, fields),
       };
       return ok(comments[id]);
+    }
+
+    // Follow, for the demo people only.
+    final follow =
+        RegExp(r'^/follows/([^/]+)(/status|/counts)?$').firstMatch(path);
+    if (follow != null && users.containsKey(follow.group(1))) {
+      final id = follow.group(1)!;
+      switch ((method, follow.group(2))) {
+        case ('GET', '/status'):
+          return ok({
+            'direction': following.contains(id) ? 'outgoing' : null,
+            'status': following.contains(id) ? 'accepted' : null,
+          });
+        case ('GET', '/counts'):
+          return ok({'followers': 40 + (following.contains(id) ? 1 : 0)});
+        case ('DELETE', null):
+          following.remove(id);
+          return ok(null);
+      }
+    }
+    if (path == '/follows' && method == 'POST') {
+      final id = '${body?['targetId']}';
+      if (users.containsKey(id)) {
+        following.add(id);
+        return ok({'status': 'accepted'});
+      }
     }
 
     // Voice card and who may send requests.

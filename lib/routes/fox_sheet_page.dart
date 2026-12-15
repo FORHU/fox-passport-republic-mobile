@@ -14,6 +14,8 @@ class FoxSheetPage<T> extends Page<T> {
         settings: this,
         isScrollControlled: true,
         useSafeArea: true,
+        // FoxSheet draws its own handle.
+        showDragHandle: false,
         backgroundColor: Colors.transparent,
         modalBarrierColor: context.fox.scrim,
         builder: (_) => FoxSheet(child: child),

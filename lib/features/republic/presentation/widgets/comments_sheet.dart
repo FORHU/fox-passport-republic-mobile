@@ -692,6 +692,8 @@ class _CommentRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Semantics(
+              // Its own node, so the row's text is not read as this button.
+              container: true,
               button: onAuthor != null,
               label: onAuthor == null
                   ? null

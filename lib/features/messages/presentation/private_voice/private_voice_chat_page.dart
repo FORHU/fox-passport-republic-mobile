@@ -315,13 +315,21 @@ class _Notes extends StatelessWidget {
         const SizedBox(height: 8),
         if (until != null)
           Text(
-            l10n.voiceAcceptedLine(
+            // They sent the request and I accepted, or the other way round.
+            (chat.request.fromId == chat.other.userId
+                ? l10n.voiceYouAcceptedLine
+                : l10n.voiceAcceptedLine)(
               chat.other.name,
               charged,
               [
                 time.format(until),
-                if (_isTomorrow(until)) l10n.voiceTomorrow,
-              ].join(' '),
+                switch (_daysFromToday(until.toLocal())) {
+                  0 => null,
+                  1 => l10n.voiceTomorrow,
+                  // After an Extend it can be days away: name the day.
+                  _ => DateFormat.MMMEd(locale).format(until.toLocal()),
+                },
+              ].nonNulls.join(' '),
             ),
             textAlign: TextAlign.center,
             style: AppTypography.bodyText(color: fox.muted),
@@ -339,12 +347,13 @@ class _Notes extends StatelessWidget {
     );
   }
 
-  static bool _isTomorrow(DateTime t) {
+  static int _daysFromToday(DateTime t) {
     final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
-    return t.year == tomorrow.year &&
-        t.month == tomorrow.month &&
-        t.day == tomorrow.day;
+    // Rounded: a day across a clock change is 23 or 25 hours.
+    final hours = DateTime(t.year, t.month, t.day)
+        .difference(DateTime(now.year, now.month, now.day))
+        .inHours;
+    return (hours / 24).round();
   }
 }
 
@@ -382,10 +391,9 @@ class _Bubble extends StatelessWidget {
                 tone: mine ? VoicePillTone.mine : VoicePillTone.theirs,
                 onPlayed: onPlayed,
               ),
-              if (!note.note.transcriptPending) ...[
-                const SizedBox(height: 6),
-                VoiceTranscript(note: note.note, label: false),
-              ],
+              const SizedBox(height: 6),
+              // "Transcript not ready yet" until the server sends one.
+              VoiceTranscript(note: note.note, label: false),
               const SizedBox(height: 4),
               Text.rich(
                 TextSpan(
