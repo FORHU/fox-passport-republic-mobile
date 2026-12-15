@@ -3,13 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/payments/payment_gateway.dart';
+import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+class _Gateway extends Mock implements PaymentGateway {}
 
 class _Auth extends AuthController {
   @override
@@ -22,6 +27,8 @@ Future<_MockApi> _pump(
   int earned = 300,
   bool money = true,
   bool balanceShownBelow = false,
+  bool cardInApp = false,
+  PaymentGateway? gateway,
 }) async {
   final api = _MockApi();
   when(() => api.get(ApiEndpoints.voiceShop)).thenAnswer(
@@ -53,10 +60,18 @@ Future<_MockApi> _pump(
       'data': {'checkoutUrl': 'https://checkout.example/pay'},
     },
   );
+  when(() => api.postOnce(ApiEndpoints.voicePackagePay('p25'), any()))
+      .thenAnswer(
+    (_) async => {
+      'data': {'clientSecret': 'pi_secret_test'},
+    },
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         apiServiceProvider.overrideWithValue(api),
+        voiceCardInAppProvider.overrideWithValue(cardInApp),
+        if (gateway != null) paymentGatewayProvider.overrideWithValue(gateway),
         authControllerProvider.overrideWith(_Auth.new),
       ],
       child: MaterialApp(
@@ -160,6 +175,45 @@ void main() {
         {'method': 'card'},
       ),
     ).called(1);
+  });
+
+  testWidgets('pays by card inside the app when the card is on',
+      (tester) async {
+    final gateway = _Gateway();
+    when(
+      () => gateway.pay(
+        clientSecret: any(named: 'clientSecret'),
+        amount: any(named: 'amount'),
+        currency: any(named: 'currency'),
+      ),
+    ).thenAnswer((_) async => 'pi_test');
+    final api = await _pump(
+      tester,
+      remaining: 0,
+      earned: 0,
+      cardInApp: true,
+      gateway: gateway,
+    );
+
+    await tester.tap(find.text('₱50').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+
+    // The payment sheet opens in the app; no payment page is asked for.
+    verify(
+      () => gateway.pay(
+        clientSecret: 'pi_secret_test',
+        amount: any(named: 'amount'),
+        currency: 'PHP',
+      ),
+    ).called(1);
+    verifyNever(
+      () => api.postOnce(
+        ApiEndpoints.voicePackageBuy('p25'),
+        any(),
+        {'method': 'card'},
+      ),
+    );
   });
 
   testWidgets('sells nothing for money until money is on', (tester) async {

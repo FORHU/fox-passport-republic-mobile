@@ -6,6 +6,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/data/request_key.dart';
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/voice_shop.dart';
+import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -69,8 +70,14 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
     }
   }
 
-  /// Pays with money on the payment page, which opens outside the app.
+  /// Pays with money. In a test build with the card on
+  /// ([voiceCardInAppProvider]) it is Stripe's payment sheet inside the app,
+  /// as in the voice shop; otherwise the payment page, which opens outside the
+  /// app.
   Future<void> _pay(String id, {bool tokenPack = false}) async {
+    if (ref.read(voiceCardInAppProvider)) {
+      return _payByCard(id, tokenPack: tokenPack);
+    }
     final l10n = context.l10n;
     setState(() => _buying = true);
     try {
@@ -88,6 +95,44 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
       } else {
         showTopToast(context, l10n.voiceWalletPayFailed);
       }
+    } on AppException catch (error) {
+      if (mounted) showTopToast(context, error.message);
+    } on Object {
+      if (mounted) showTopToast(context, l10n.voiceWalletPayFailed);
+    } finally {
+      if (mounted) setState(() => _buying = false);
+    }
+  }
+
+  /// The server credits the purchase when Stripe says it was paid, so the
+  /// balance is read again after a moment, not at once.
+  Future<void> _payByCard(String id, {required bool tokenPack}) async {
+    final l10n = context.l10n;
+    setState(() => _buying = true);
+    try {
+      final secret = await ref.read(voiceShopRepositoryProvider).payByCard(
+            itemId: id,
+            tokenPack: tokenPack,
+            key: _keys['card:$id'] ??= newRequestKey(),
+          );
+      await ref.read(paymentGatewayProvider).pay(
+            clientSecret: secret,
+            amount: 0,
+            currency: 'PHP',
+          );
+      _keys.remove('card:$id');
+      if (!mounted) return;
+      showTopToast(context, l10n.voiceShopPaid);
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      ref
+        ..invalidate(voiceShopProvider)
+        ..invalidate(conversationsProvider);
+    } on PaymentCancelled {
+      // Closed without paying: nothing was charged, and the key is kept so
+      // opening it again goes on with the same payment.
+    } on PaymentsUnavailable {
+      if (mounted) showTopToast(context, l10n.bookPaymentsSoon);
     } on AppException catch (error) {
       if (mounted) showTopToast(context, error.message);
     } on Object {
