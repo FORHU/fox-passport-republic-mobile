@@ -26,7 +26,11 @@ final ButtonStyle _fitContent =
     OutlinedButton.styleFrom(minimumSize: const Size(64, 40));
 
 class VoiceWallet extends ConsumerStatefulWidget {
-  const VoiceWallet({super.key});
+  const VoiceWallet({this.balanceShownBelow = false, super.key});
+
+  /// Whether the pay bar under this card already shows the citizen's balance
+  /// and opens the shop. The card then only appears when the balance is low.
+  final bool balanceShownBelow;
 
   @override
   ConsumerState<VoiceWallet> createState() => _VoiceWalletState();
@@ -38,6 +42,10 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
   /// twice.
   final _keys = <String, String>{};
   bool _buying = false;
+
+  /// The citizen's own choice to show the packages; until they make one, the
+  /// packages show only when the balance is low.
+  bool? _open;
 
   @override
   void initState() {
@@ -130,10 +138,12 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
         : low
             ? l10n.voiceWalletLow
             : null;
+    if (widget.balanceShownBelow && !low) return const SizedBox.shrink();
+    final open = _open ?? low;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
       decoration: BoxDecoration(
         color: fox.ground,
         borderRadius: AppRadius.brLg,
@@ -142,16 +152,26 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.voiceWalletLeft(shop.remaining),
-            style: AppTypography.cardTitle(color: accent),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.voiceWalletLeft(shop.remaining),
+                  style: AppTypography.cardTitle(color: accent),
+                ),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _open = !open),
+                child: Text(open ? l10n.voiceWalletHide : l10n.voiceWalletShow),
+              ),
+            ],
           ),
-          if (hint != null)
+          if (open && hint != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(hint, style: AppTypography.body(size: 12)),
             ),
-          if (shop.packages.isNotEmpty) ...[
+          if (open && shop.packages.isNotEmpty) ...[
             const SizedBox(height: 8),
             for (final package in shop.packages)
               Padding(
@@ -189,7 +209,7 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
               style: AppTypography.body(size: 11, color: fox.muted),
             ),
           ],
-          if (shop.money && shop.tokenPacks.isNotEmpty) ...[
+          if (open && shop.money && shop.tokenPacks.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
               l10n.voiceWalletTopUp,

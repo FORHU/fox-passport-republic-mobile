@@ -21,6 +21,7 @@ Future<_MockApi> _pump(
   required int remaining,
   int earned = 300,
   bool money = true,
+  bool balanceShownBelow = false,
 }) async {
   final api = _MockApi();
   when(() => api.get(ApiEndpoints.voiceShop)).thenAnswer(
@@ -63,7 +64,9 @@ Future<_MockApi> _pump(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: VoiceWallet()),
+        home: Scaffold(
+          body: VoiceWallet(balanceShownBelow: balanceShownBelow),
+        ),
       ),
     ),
   );
@@ -72,12 +75,17 @@ Future<_MockApi> _pump(
 }
 
 void main() {
-  testWidgets('shows what is left and the packages with their price', (
+  testWidgets('stays one line while there is plenty, until asked', (
     tester,
   ) async {
     await _pump(tester, remaining: 20);
 
     expect(find.text('You have 20 voice messages left'), findsOneWidget);
+    expect(find.text('25 messages'), findsNothing);
+    expect(find.textContaining('top up Tokens'), findsNothing);
+
+    await tester.tap(find.text('Show packages'));
+    await tester.pumpAndSettle();
     expect(find.text('25 messages'), findsOneWidget);
     expect(find.text('250 Tokens'), findsOneWidget);
     expect(find.text('60 messages'), findsOneWidget);
@@ -86,11 +94,26 @@ void main() {
     expect(find.textContaining('out of voice messages'), findsNothing);
   });
 
+  testWidgets('leaves the balance to the pay bar until it is low', (
+    tester,
+  ) async {
+    await _pump(tester, remaining: 20, balanceShownBelow: true);
+
+    expect(find.textContaining('voice messages left'), findsNothing);
+    expect(find.text('Show packages'), findsNothing);
+  });
+
   testWidgets('says so when running low', (tester) async {
     await _pump(tester, remaining: voiceLowThreshold);
 
     expect(find.text('You have 5 voice messages left'), findsOneWidget);
     expect(find.textContaining('Running low'), findsOneWidget);
+    // Low: the packages are open without asking, and can be put away.
+    expect(find.text('25 messages'), findsOneWidget);
+
+    await tester.tap(find.text('Hide'));
+    await tester.pumpAndSettle();
+    expect(find.text('25 messages'), findsNothing);
   });
 
   testWidgets('says so when there are none left', (tester) async {
