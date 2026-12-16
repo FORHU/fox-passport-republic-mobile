@@ -16,7 +16,6 @@ void main() {
         'users': b.users,
         'comments': b.comments,
         'requests': b.requests,
-        'chats': b.chats,
         'conversations': b.conversations,
         'messages': b.messages,
       });
@@ -37,9 +36,10 @@ void main() {
     expect(first['pinned'], isTrue);
     expect(b.tokens, 20);
     expect(b.requests['vr-rina']!['status'], 'pending');
-    final chat =
-        b.answer('GET', '/conversations/pv-bianca/private-voice', null)!;
-    expect((chat['data'] as Map)['notes'], hasLength(4));
+    expect(
+      b.messages.where((m) => m['conversationId'] == 'pv-bianca'),
+      hasLength(4),
+    );
   });
 
   test('a request needs 50 Tokens, holds them, and a top-up pays', () {
@@ -59,6 +59,10 @@ void main() {
     final r = b.answer('POST', '/voice-requests/vr-rina/accept', null)!;
     expect((r['data'] as Map)['conversationId'], 'pv-rina');
     expect(b.conversations.any((c) => c['id'] == 'pv-rina'), isTrue);
+    expect(
+      b.messages.where((m) => m['conversationId'] == 'pv-rina'),
+      hasLength(1),
+    );
     expect(
       () => b.answer('POST', '/voice-requests/vr-rina/decline', null),
       throwsA(isA<MockHttpError>()),

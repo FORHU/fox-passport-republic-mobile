@@ -54,7 +54,7 @@ class _VoiceRequestPageState extends ConsumerState<VoiceRequestPage> {
         ref
           ..invalidate(incomingVoiceRequestsProvider)
           ..invalidate(conversationsProvider);
-        context.pushReplacement(RouteNames.privateVoiceChat(conversationId));
+        context.pushReplacement(RouteNames.chat(conversationId));
       },
     );
   }
