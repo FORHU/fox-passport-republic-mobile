@@ -35,17 +35,12 @@ Future<CommentsResult> showCommentsSheet(
   String? creatorId,
   String? Function()? link,
 }) async {
-  final fox = context.fox;
+  // Colour, scrim, top radius and the drag handle come from the sheet theme.
   final result = await showModalBottomSheet<CommentsResult>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: fox.surface,
-    barrierColor: fox.scrim,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
     builder: (_) => _Comments(
       postId: postId,
       signedIn: signedIn,
@@ -330,17 +325,8 @@ class _CommentsState extends ConsumerState<_Comments> {
           height: (MediaQuery.of(context).size.height * 0.8).clamp(0, 640),
           child: Column(
             children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: fox.line,
-                  borderRadius: AppRadius.brPill,
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 8, 4),
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
                 child: Row(
                   children: [
                     const SizedBox(width: 40),
@@ -350,7 +336,7 @@ class _CommentsState extends ConsumerState<_Comments> {
                             ? l10n.republicComments
                             : l10n.republicCommentsCount(total),
                         textAlign: TextAlign.center,
-                        style: AppTypography.display(size: 15, color: fox.ink),
+                        style: AppTypography.sheetTitle(color: fox.ink),
                       ),
                     ),
                     IconButton(
@@ -368,17 +354,26 @@ class _CommentsState extends ConsumerState<_Comments> {
                     child: CircularProgressIndicator(color: fox.primaryStrong),
                   ),
                   error: (_, __) => Center(
-                    child: TextButton(
-                      onPressed: () =>
-                          ref.invalidate(postCommentsProvider(widget.postId)),
-                      child: Text(l10n.retry),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.apiLoadFailed,
+                          style: AppTypography.bodyText(color: fox.muted),
+                        ),
+                        TextButton(
+                          onPressed: () => ref
+                              .invalidate(postCommentsProvider(widget.postId)),
+                          child: Text(l10n.retry),
+                        ),
+                      ],
                     ),
                   ),
                   data: (list) => list.isEmpty
                       ? Center(
                           child: Text(
                             l10n.republicNoComments,
-                            style: AppTypography.body(color: fox.muted),
+                            style: AppTypography.bodyText(color: fox.muted),
                           ),
                         )
                       : ListView(
@@ -493,7 +488,7 @@ class _CommentsState extends ConsumerState<_Comments> {
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                     child: Text(
                       l10n.signInToContinue,
-                      style: AppTypography.body(color: fox.muted),
+                      style: AppTypography.bodyText(color: fox.muted),
                     ),
                   ),
                 ),
@@ -540,7 +535,9 @@ class _CommentsState extends ConsumerState<_Comments> {
                 open
                     ? l10n.commentsHideReplies
                     : l10n.commentsViewMore(replies.length - 1),
-                style: AppTypography.label(color: fox.muted),
+                style: AppTypography.caption(color: fox.muted).copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -580,7 +577,17 @@ class _CommentRow extends StatelessWidget {
     final fox = context.fox;
     final age = postAge(l10n, comment.createdAt, locale);
     final small = AppTypography.body(size: 12, color: fox.muted);
-    final action = AppTypography.label(color: fox.muted);
+    final action = AppTypography.caption(color: fox.muted).copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    // Text buttons, not bare taps: focusable, announced as buttons, 32 tall.
+    final actionButton = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      minimumSize: const Size(0, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      foregroundColor: fox.muted,
+      textStyle: action,
+    );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -606,7 +613,10 @@ class _CommentRow extends StatelessWidget {
                         child: Text(
                           comment.author.name,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.label(color: fox.muted),
+                          style: AppTypography.cardTitle(
+                            color: fox.muted,
+                            size: 13,
+                          ),
                         ),
                       ),
                       if (isCreator) ...[
@@ -621,24 +631,26 @@ class _CommentRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     comment.content,
-                    style: AppTypography.body(color: fox.ink),
+                    style: AppTypography.bodyText(color: fox.ink),
                   ),
                   const SizedBox(height: 4),
                   Wrap(
-                    spacing: 14,
+                    spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (age.isNotEmpty) Text(age, style: small),
                       if (comment.edited)
                         Text(l10n.republicEdited, style: small),
                       if (canReply)
-                        GestureDetector(
-                          onTap: onReply,
-                          child: Text(l10n.republicReply, style: action),
+                        TextButton(
+                          onPressed: onReply,
+                          style: actionButton,
+                          child: Text(l10n.republicReply),
                         ),
-                      GestureDetector(
-                        onTap: onMenu,
-                        child: Text(l10n.republicShare, style: action),
+                      TextButton(
+                        onPressed: onMenu,
+                        style: actionButton,
+                        child: Text(l10n.republicShare),
                       ),
                     ],
                   ),
@@ -660,19 +672,31 @@ class _CommentRow extends StatelessWidget {
               width: 44,
               child: Column(
                 children: [
-                  IconButton(
-                    tooltip: l10n.republicLike,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onLike,
-                    icon: Icon(
-                      likes.liked
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: 20,
-                      color: likes.liked ? fox.primaryStrong : fox.muted,
+                  // The count joins the button's name, and isSelected tells a
+                  // screen reader whether it is liked.
+                  Semantics(
+                    value: likes.count > 0 ? '${likes.count}' : null,
+                    child: IconButton(
+                      tooltip: l10n.republicLike,
+                      visualDensity: VisualDensity.compact,
+                      isSelected: likes.liked,
+                      onPressed: onLike,
+                      icon: Icon(
+                        Icons.favorite_border_rounded,
+                        size: 20,
+                        color: fox.muted,
+                      ),
+                      selectedIcon: Icon(
+                        Icons.favorite_rounded,
+                        size: 20,
+                        color: fox.primaryStrong,
+                      ),
                     ),
                   ),
-                  if (likes.count > 0) Text('${likes.count}', style: small),
+                  if (likes.count > 0)
+                    ExcludeSemantics(
+                      child: Text('${likes.count}', style: small),
+                    ),
                 ],
               ),
             ),
