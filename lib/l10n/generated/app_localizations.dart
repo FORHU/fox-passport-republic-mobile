@@ -9751,7 +9751,7 @@ abstract class AppLocalizations {
   /// No description provided for @republicNoComments.
   ///
   /// In en, this message translates to:
-  /// **'No comments yet.'**
+  /// **'No comments yet'**
   String get republicNoComments;
 
   /// No description provided for @republicCommentHint.
@@ -18508,17 +18508,47 @@ abstract class AppLocalizations {
   /// **'“{text}”'**
   String voiceQuoted(String text);
 
-  /// No description provided for @voiceHoldToRecord.
+  /// No description provided for @commentsRecordVoice.
   ///
   /// In en, this message translates to:
-  /// **'Hold to record a voice note'**
-  String get voiceHoldToRecord;
+  /// **'Record a voice comment'**
+  String get commentsRecordVoice;
 
-  /// No description provided for @voiceHoldHint.
+  /// No description provided for @commentsSendVoice.
   ///
   /// In en, this message translates to:
-  /// **'Hold the mic to record. Release to send, slide left to cancel.'**
-  String get voiceHoldHint;
+  /// **'Send voice comment'**
+  String get commentsSendVoice;
+
+  /// No description provided for @commentsDiscardVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard voice comment?'**
+  String get commentsDiscardVoiceTitle;
+
+  /// No description provided for @commentsDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get commentsDiscard;
+
+  /// No description provided for @commentsKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get commentsKeep;
+
+  /// No description provided for @commentsEmptyVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Type below, or tap the mic to say it'**
+  String get commentsEmptyVoice;
+
+  /// No description provided for @commentsEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to say something'**
+  String get commentsEmptyText;
 
   /// No description provided for @voiceRecordingAt.
   ///

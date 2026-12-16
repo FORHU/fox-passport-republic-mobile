@@ -27,3 +27,14 @@ Future<VoiceNote> localNote(VoiceRecording r) async {
     waveform: r.waveform,
   );
 }
+
+/// Removes the temporary file behind a [localNote], once it is sent or
+/// thrown away. A data URL has nothing to remove.
+Future<void> deleteLocalNote(VoiceNote note) async {
+  if (kIsWeb || !note.url.startsWith('file:')) return;
+  try {
+    await File(note.url.substring(5)).delete();
+  } on FileSystemException {
+    // A leftover in the temporary folder is cleared by the phone.
+  }
+}
