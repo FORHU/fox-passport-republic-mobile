@@ -9,8 +9,9 @@ import 'dart:math' as math;
 /// 2. Still loading past about 80%: the drawing slows down more and more and
 ///    never finishes or loops until the app is ready.
 /// 3. Ready: the outline finishes, the fox fills white, the keyhole opens
-///    (first peek), the white fox drops away and the keyhole grows over a
-///    solid coral background until the next screen fills the view.
+///    (first peek) and the view zooms into the keyhole, the white fox
+///    staying in full until it has grown past the screen's edges, until the
+///    next screen fills the view.
 class LaunchTimeline {
   const LaunchTimeline._();
 
@@ -47,7 +48,7 @@ class LaunchTimeline {
   /// How far the keyhole grows: enough for it to cover any phone screen.
   static const zoomScale = 60.0;
 
-  /// The white fox drops away over this long, as the zoom starts.
+  /// With reduce motion, the whole launch fades away over this long.
   static const foxFadeLength = 0.22;
 
   /// The keyhole's white rim fades out over this long, ending with the zoom.
@@ -134,10 +135,10 @@ class LaunchFrame {
   /// Opacity of the white fill.
   final double fill;
 
-  /// Opacity of the coral that closes the keyhole before it opens.
+  /// Opacity of the Nightfall that closes the keyhole before it opens.
   final double plug;
 
-  /// Opacity of the white fox (outline and fill) as the zoom starts.
+  /// Opacity of the white fox (outline and fill): whole through the zoom.
   final double fox;
 
   /// Opacity of the keyhole's thin white rim.
@@ -273,7 +274,9 @@ class LaunchClock {
       draw: drawAt(t),
       fill: _ramp(t, drawn, LaunchTimeline.fillLength),
       plug: 1 - open,
-      fox: 1 - _ramp(t, zs, LaunchTimeline.foxFadeLength),
+      // The fox stays whole through the zoom: it grows past the screen's
+      // edges around the keyhole instead of fading.
+      fox: 1,
       rim: open * (1 - rimOut),
       zoom: 1 + (LaunchTimeline.zoomScale - 1) * x * x * x,
       nextScale: LaunchTimeline.nextStartScale -

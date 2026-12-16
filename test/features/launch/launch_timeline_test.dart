@@ -34,16 +34,16 @@ void main() {
       expect(clock.frameAt(6.6).revealed, isTrue);
     });
 
-    test('the zoom keeps the coral and drops the white fox', () {
+    test('the zoom keeps Nightfall and the white fox', () {
       final clock = LaunchClock()..ready(0.6);
       final start = clock.frameAt(1.85);
       expect(start.fox, 1);
       expect(start.zoom, 1);
       expect(start.plug, 0, reason: 'the keyhole is open before the zoom');
       final mid = clock.frameAt(2.2);
-      expect(mid.fox, 0);
+      expect(mid.fox, 1, reason: 'the fox never fades while zooming');
       expect(mid.zoom, greaterThan(1));
-      expect(mid.overlay, 1, reason: 'the coral never fades');
+      expect(mid.overlay, 1, reason: 'Nightfall never fades');
       expect(clock.frameAt(2.55).zoom, closeTo(LaunchTimeline.zoomScale, 1e-6));
     });
 
