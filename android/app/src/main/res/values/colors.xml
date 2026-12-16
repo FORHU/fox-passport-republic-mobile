@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- primaryStrong: the launch screen's coral (mobile#684). -->
+    <color name="launch_coral">#D1323F</color>
+</resources>

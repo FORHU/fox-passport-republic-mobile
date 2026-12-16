@@ -8,6 +8,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/welcome/presentation/widgets/reel_scenes.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/launch/launch_providers.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -101,10 +102,13 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
     _syncAmbient();
     if (_still) {
       _progress.value = 1;
-    } else if (!_started) {
+      _started = true;
+    } else if (!_started && ref.read(launchRevealedProvider)) {
+      // The reel waits until the launch animation has opened onto it
+      // (mobile#684).
       _progress.forward();
+      _started = true;
     }
-    _started = true;
   }
 
   @override
@@ -177,7 +181,10 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
   }
 
   void _resume() {
-    if (_playing && !_progress.isCompleted && !_progress.isAnimating) {
+    if (_started &&
+        _playing &&
+        !_progress.isCompleted &&
+        !_progress.isAnimating) {
       _progress.forward();
     }
   }
@@ -236,6 +243,12 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(launchRevealedProvider, (_, revealed) {
+      if (revealed && !_started && !_still) {
+        _started = true;
+        _resume();
+      }
+    });
     final l10n = context.l10n;
     final copy = _copy(l10n);
     final width = MediaQuery.sizeOf(context).width;

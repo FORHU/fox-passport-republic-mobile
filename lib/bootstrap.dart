@@ -12,6 +12,7 @@ import 'package:flutter_template/core/services/device_requirements.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/logger.dart';
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
+import 'package:flutter_template/shared/launch/launch_providers.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/unsupported_device_app.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -107,6 +108,7 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        launchAnimationEnabledProvider.overrideWithValue(true),
         publicEventsEnabledProvider.overrideWithValue(
           AppConfig.instance.publicEventsEnabled,
         ),
