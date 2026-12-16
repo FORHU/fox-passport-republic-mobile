@@ -144,6 +144,15 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               options: MapOptions(
                 initialCenter: start,
                 initialZoom: 12,
+                // At zoom 3 the world is wider and taller than any phone, and
+                // the constraint stops panning past the poles: no blank map.
+                minZoom: 3,
+                cameraConstraint: CameraConstraint.contain(
+                  bounds: LatLngBounds(
+                    const LatLng(-85, -180),
+                    const LatLng(85, 180),
+                  ),
+                ),
                 onTap: (_, __) => setState(() => _selectedId = null),
               ),
               children: [
@@ -175,10 +184,12 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               ],
             ),
           ),
-          SafeArea(
-            bottom: false,
-            child: ColoredBox(
-              color: fox.ground.withValues(alpha: 0.94),
+          // The colour sits outside the SafeArea so it fills the status-bar
+          // inset too; opaque, so the map never shows through above the header.
+          ColoredBox(
+            color: fox.ground,
+            child: SafeArea(
+              bottom: false,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
