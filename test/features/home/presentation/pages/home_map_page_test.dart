@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -70,6 +70,10 @@ Widget _app({
 }
 
 void main() {
+  // A native map cannot be built in a widget test: use the flat stand-in.
+  setUp(() => FoxMap.nativeOverride = false);
+  tearDown(() => FoxMap.nativeOverride = null);
+
   testWidgets('pins only events with a place, and counts them', (
     tester,
   ) async {
@@ -109,9 +113,24 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
-    expect(options.minZoom, 3);
-    expect(options.cameraConstraint, isA<ContainCamera>());
+    expect(tester.widget<FoxMap>(find.byType(FoxMap)).minZoom, 3);
+  });
+
+  testWidgets('selecting a pin brings it to the middle of the map', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final map = tester.getCenter(find.byType(FoxMap));
+    final pin = find.bySemanticsLabel('Garden Wedding Fair');
+    expect(tester.getRect(pin).bottomCenter, isNot(map));
+
+    await tester.tap(pin);
+    await tester.pumpAndSettle();
+
+    // The pin's tail sits on its coordinate, which is now the map centre.
+    expect(tester.getRect(pin).bottomCenter.dx, closeTo(map.dx, 0.5));
+    expect(tester.getRect(pin).bottomCenter.dy, closeTo(map.dy, 0.5));
   });
 
   testWidgets('tapping a pin shows its card; Details opens the event', (
