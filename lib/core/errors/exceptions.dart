@@ -29,7 +29,10 @@ class UnauthorizedException extends AppException {
 
 /// Any other non-success response (4xx/5xx) or an unexpected server error.
 class ServerException extends AppException {
-  const ServerException(super.message, {this.statusCode});
+  const ServerException(super.message, {this.statusCode, this.body});
 
   final int? statusCode;
+
+  /// The response body, for the few errors that carry more than a message.
+  final Object? body;
 }
