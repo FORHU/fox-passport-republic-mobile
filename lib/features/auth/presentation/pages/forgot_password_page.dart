@@ -53,9 +53,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     final state = ref.watch(authControllerProvider);
 
     return AuthPageShell(
-      eyebrow: l10n.forgotEyebrow,
-      headline: l10n.forgotHeadline,
-      body: l10n.forgotBody,
+      title: l10n.forgotHeadline,
+      subtitle: l10n.forgotBody,
       onBack: () => context.go(RouteNames.login),
       child: Form(
         key: _formKey,

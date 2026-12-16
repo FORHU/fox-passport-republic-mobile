@@ -72,9 +72,8 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     final state = ref.watch(authControllerProvider);
 
     return AuthPageShell(
-      eyebrow: l10n.resetEyebrow,
-      headline: l10n.resetHeadline,
-      body: l10n.resetBody,
+      title: l10n.resetHeadline,
+      subtitle: l10n.resetBody,
       onBack: () => context.go(RouteNames.forgotPassword),
       child: Form(
         key: _formKey,

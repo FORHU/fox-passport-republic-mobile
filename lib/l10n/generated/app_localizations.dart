@@ -742,12 +742,6 @@ abstract class AppLocalizations {
   /// **'Works offline'**
   String get welcomeTicketOffline;
 
-  /// No description provided for @authContinueWithApple.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Apple'**
-  String get authContinueWithApple;
-
   /// No description provided for @authAppleSoon.
   ///
   /// In en, this message translates to:
@@ -808,17 +802,17 @@ abstract class AppLocalizations {
   /// **'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.'**
   String get registerLegalUnavailable;
 
-  /// No description provided for @loginEyebrow.
+  /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:
   /// **'Welcome back'**
-  String get loginEyebrow;
+  String get loginTitle;
 
-  /// No description provided for @loginHeadline.
+  /// No description provided for @loginSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Log in to your account'**
-  String get loginHeadline;
+  /// **'Pick up where you left off.'**
+  String get loginSubtitle;
 
   /// No description provided for @loginButton.
   ///
@@ -844,17 +838,17 @@ abstract class AppLocalizations {
   /// **'Create an account'**
   String get loginCreateAccountLink;
 
-  /// No description provided for @registerEyebrow.
+  /// No description provided for @registerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Free to join'**
-  String get registerEyebrow;
+  /// **'Join FoxPassport'**
+  String get registerTitle;
 
-  /// No description provided for @registerHeadline.
+  /// No description provided for @registerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your account'**
-  String get registerHeadline;
+  /// **'Plan, book and live your next event.'**
+  String get registerSubtitle;
 
   /// No description provided for @registerButton.
   ///
@@ -879,12 +873,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log in'**
   String get registerLoginLink;
-
-  /// No description provided for @verifyEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost there'**
-  String get verifyEyebrow;
 
   /// No description provided for @verifyHeadline.
   ///
@@ -928,12 +916,6 @@ abstract class AppLocalizations {
   /// **'Resend code in {seconds}s'**
   String verifyResendIn(int seconds);
 
-  /// No description provided for @forgotEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Account recovery'**
-  String get forgotEyebrow;
-
   /// No description provided for @forgotHeadline.
   ///
   /// In en, this message translates to:
@@ -951,12 +933,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send code'**
   String get forgotButton;
-
-  /// No description provided for @resetEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost done'**
-  String get resetEyebrow;
 
   /// No description provided for @resetHeadline.
   ///
@@ -16203,12 +16179,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your total goes down by {amount}, refunded to your card.'**
   String proposalRefundBack(String amount);
-
-  /// No description provided for @accountSetupEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost there'**
-  String get accountSetupEyebrow;
 
   /// No description provided for @accountSetupHeadline.
   ///

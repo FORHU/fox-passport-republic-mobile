@@ -95,9 +95,9 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
         _secondsLeft <= 0 && !state.isLoading && _email.isNotEmpty;
 
     return AuthPageShell(
-      eyebrow: l10n.verifyEyebrow,
-      headline: l10n.verifyHeadline,
-      body: _email.isEmpty ? l10n.verifyBodyNoEmail : l10n.verifyBody(_email),
+      title: l10n.verifyHeadline,
+      subtitle:
+          _email.isEmpty ? l10n.verifyBodyNoEmail : l10n.verifyBody(_email),
       onBack: () => context.go(RouteNames.login),
       child: Form(
         key: _formKey,

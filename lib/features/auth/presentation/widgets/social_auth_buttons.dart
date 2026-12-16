@@ -15,13 +15,13 @@ import 'package:go_router/go_router.dart';
 /// to show the buttons disabled.
 const bool kSocialSignInEnabled = true;
 
-/// The "OR" divider and the three stacked secondary buttons from
-/// `docs/mockups/onboarding-auth.html`: Apple, Google, Facebook.
+/// The "OR" divider and the two stacked secondary buttons: Google and
+/// Facebook. There is no Apple button: Apple is not a way to sign in or sign
+/// up (mobile#687).
 ///
 /// While [kSocialSignInEnabled] is false they render disabled and do nothing.
-/// When it is true, Google / Facebook sign in on Android and iOS (and explain
-/// themselves in a browser tab). Apple is always disabled: there is no Apple
-/// sign-in on the API yet.
+/// When it is true, they sign in on Android and iOS (and explain themselves
+/// in a browser tab).
 class SocialAuthButtons extends ConsumerWidget {
   const SocialAuthButtons({super.key});
 
@@ -77,12 +77,6 @@ class SocialAuthButtons extends ConsumerWidget {
             ),
           ),
         ),
-        SecondaryButton(
-          label: l10n.authContinueWithApple,
-          icon: Icons.apple,
-          onPressed: null,
-        ),
-        const SizedBox(height: 10),
         SecondaryButton(
           label: l10n.authContinueWithGoogle,
           icon: Icons.g_mobiledata_rounded,

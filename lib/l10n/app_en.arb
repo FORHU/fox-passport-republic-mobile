@@ -112,7 +112,6 @@
   "welcomeTicketTitle": "Garden Wedding",
   "welcomeTicketWhen": "Sun 15 Nov · 16:00 · Lisbon",
   "welcomeTicketOffline": "Works offline",
-  "authContinueWithApple": "Continue with Apple",
   "authAppleSoon": "Sign in with Apple is coming soon.",
   "authSocialUnavailable": "Google and Facebook sign-in are available in the mobile app.",
   "authSocialAccountNotLinked": "This email already has a FoxPassport account that isn't verified yet. Sign in with your email and password (or use Forgot password if you don't have one) and enter the code we email you, then you can continue with Google or Facebook.",
@@ -125,21 +124,20 @@
   "registerTermsRequired": "Please accept the Terms of Service and Privacy Policy to continue",
   "registerLegalUnavailable": "The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.",
 
-  "loginEyebrow": "Welcome back",
-  "loginHeadline": "Log in to your account",
+  "loginTitle": "Welcome back",
+  "loginSubtitle": "Pick up where you left off.",
   "loginButton": "Log in",
   "loginForgotPassword": "Forgot password?",
   "loginNewHere": "New here?",
   "loginCreateAccountLink": "Create an account",
 
-  "registerEyebrow": "Free to join",
-  "registerHeadline": "Create your account",
+  "registerTitle": "Join FoxPassport",
+  "registerSubtitle": "Plan, book and live your next event.",
   "registerButton": "Create account",
   "registerConfirmPassword": "Confirm password",
   "registerHaveAccount": "Already have an account?",
   "registerLoginLink": "Log in",
 
-  "verifyEyebrow": "Almost there",
   "verifyHeadline": "Verify your email",
   "verifyBody": "Enter the 6-digit code sent to {email}",
   "@verifyBody": {
@@ -158,12 +156,10 @@
     }
   },
 
-  "forgotEyebrow": "Account recovery",
   "forgotHeadline": "Forgot your password?",
   "forgotBody": "Enter your email and we will send you a reset code",
   "forgotButton": "Send code",
 
-  "resetEyebrow": "Almost done",
   "resetHeadline": "Reset your password",
   "resetBody": "Enter the code from your email and choose a new password",
   "resetCodeHint": "Reset code",
@@ -3211,7 +3207,6 @@
   "@proposalPayDifference": {"placeholders": {"amount": {"type": "String"}}},
   "proposalRefundBack": "Your total goes down by {amount}, refunded to your card.",
   "@proposalRefundBack": {"placeholders": {"amount": {"type": "String"}}},
-  "accountSetupEyebrow": "Almost there",
   "accountSetupHeadline": "Finish setting up your account",
   "accountSetupBodyBoth": "Choose a username and a password. You can then also sign in with your email and password.",
   "accountSetupBodyUsername": "Choose a username to continue.",

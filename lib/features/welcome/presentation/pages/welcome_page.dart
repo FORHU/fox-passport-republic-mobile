@@ -10,6 +10,7 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/launch/launch_providers.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -319,18 +320,43 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
     );
   }
 
-  /// The scene, fading as it changes, with a slow zoom while it plays. Each
-  /// scene carries its own fade into the words panel below.
-  Widget _stage(AppLocalizations l10n) => AnimatedSwitcher(
-        duration: _fade,
-        child: ScaleTransition(
-          key: ValueKey(_index),
-          scale: Tween<double>(
-            begin: 1.06,
-            end: 1,
-          ).chain(CurveTween(curve: Curves.easeOut)).animate(_progress),
-          child: ReelScene(index: _index, ambient: _ambient, l10n: l10n),
-        ),
+  /// The scene on the moving Nightfall, fading as it changes, with a slow
+  /// zoom while it plays. Nightfall stays put across scenes. Each scene
+  /// carries its own fade into the words panel below; the one under them
+  /// keeps it covered while two scenes cross-fade.
+  Widget _stage(AppLocalizations l10n) => Stack(
+        fit: StackFit.expand,
+        children: [
+          const NightfallBackground(),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: ReelScene.fadeHeight,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.canvasClear, AppColors.canvas],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: _fade,
+            child: ScaleTransition(
+              key: ValueKey(_index),
+              scale: Tween<double>(
+                begin: 1.06,
+                end: 1,
+              ).chain(CurveTween(curve: Curves.easeOut)).animate(_progress),
+              child: ReelScene(index: _index, ambient: _ambient, l10n: l10n),
+            ),
+          ),
+        ],
       );
 
   /// The words of every scene stacked, so the panel keeps the height of the

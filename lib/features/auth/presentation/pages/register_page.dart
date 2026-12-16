@@ -13,8 +13,8 @@ class RegisterPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AuthPageShell(
-      eyebrow: l10n.registerEyebrow,
-      headline: l10n.registerHeadline,
+      title: l10n.registerTitle,
+      subtitle: l10n.registerSubtitle,
       onBack: () => context.go(RouteNames.login),
       child: const RegisterForm(),
     );

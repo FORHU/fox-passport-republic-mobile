@@ -11,8 +11,8 @@ class LoginPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AuthPageShell(
-      eyebrow: l10n.loginEyebrow,
-      headline: l10n.loginHeadline,
+      title: l10n.loginTitle,
+      subtitle: l10n.loginSubtitle,
       child: const LoginForm(),
     );
   }

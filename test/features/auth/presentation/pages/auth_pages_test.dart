@@ -10,6 +10,7 @@ import 'package:flutter_template/features/auth/presentation/pages/verify_email_p
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/widgets/brand_logo.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -73,7 +74,8 @@ void main() {
         await pump(tester, entry.value, size: size, keyboard: keyboard);
 
         expect(tester.takeException(), isNull);
-        expect(find.text('FoxPassport'), findsOneWidget);
+        expect(find.byType(FoxLogo), findsOneWidget);
+        expect(find.byType(NightfallBackground), findsOneWidget);
       });
     }
   }
@@ -82,15 +84,15 @@ void main() {
       (tester) async {
     await pump(tester, const LoginPage(), size: large);
 
-    expect(find.text('WELCOME BACK'), findsOneWidget);
-    expect(find.text('LOG IN TO YOUR ACCOUNT'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Pick up where you left off.'), findsOneWidget);
     expect(find.text('Email address'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
     expect(find.text('Create an account'), findsOneWidget);
-    // The mockup's divider and three social buttons, in its order.
+    // The divider and the two social buttons; Apple is not offered.
     expect(find.text('OR'), findsOneWidget);
-    expect(find.text('Continue with Apple'), findsOneWidget);
+    expect(find.text('Continue with Apple'), findsNothing);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Continue with Facebook'), findsOneWidget);
     // The old white card and ink badge icon are gone; the brand mark is the
@@ -100,14 +102,13 @@ void main() {
     expect(find.byType(FoxLogo), findsOneWidget);
   });
 
-  testWidgets('Google and Facebook are enabled, Apple is not', (tester) async {
+  testWidgets('Google and Facebook are enabled', (tester) async {
     await pump(tester, const LoginPage(), size: large);
 
     SecondaryButton button(String label) => tester.widget<SecondaryButton>(
           find.widgetWithText(SecondaryButton, label),
         );
 
-    expect(button('Continue with Apple').onPressed, isNull);
     expect(button('Continue with Google').onPressed, isNotNull);
     expect(button('Continue with Facebook').onPressed, isNotNull);
   });
@@ -116,8 +117,8 @@ void main() {
       (tester) async {
     await pump(tester, const LoginPage(), size: const Size(412, 915));
 
-    // With spare height split 1 : 2, there is breathing room under the last
-    // link as well as above the eyebrow.
+    // The sheet scrolls only when it must: on a roomy phone the last link
+    // sits clear of the bottom edge.
     final linkBottom = tester.getBottomLeft(find.text('Create an account')).dy;
     expect(linkBottom, lessThan(915 - 100));
   });
@@ -125,11 +126,23 @@ void main() {
   testWidgets('register shows its own copy and a back arrow', (tester) async {
     await pump(tester, const RegisterPage(), size: large);
 
-    expect(find.text('FREE TO JOIN'), findsOneWidget);
-    expect(find.text('CREATE YOUR ACCOUNT'), findsOneWidget);
+    expect(find.text('Join FoxPassport'), findsOneWidget);
+    expect(find.text('Plan, book and live your next event.'), findsOneWidget);
     expect(find.text('Full name'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+  });
+
+  testWidgets('the Nightfall top shrinks to one row with the keyboard open',
+      (tester) async {
+    await pump(tester, const LoginPage(), size: large);
+    expect(tester.widget<FoxLogo>(find.byType(FoxLogo)).size, 72);
+    expect(find.text('Pick up where you left off.'), findsOneWidget);
+
+    await pump(tester, const LoginPage(), size: large, keyboard: 300);
+    expect(tester.widget<FoxLogo>(find.byType(FoxLogo)).size, 34);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Pick up where you left off.'), findsNothing);
   });
 }
 

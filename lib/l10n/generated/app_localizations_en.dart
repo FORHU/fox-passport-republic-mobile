@@ -344,9 +344,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeTicketOffline => 'Works offline';
 
   @override
-  String get authContinueWithApple => 'Continue with Apple';
-
-  @override
   String get authAppleSoon => 'Sign in with Apple is coming soon.';
 
   @override
@@ -381,10 +378,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.';
 
   @override
-  String get loginEyebrow => 'Welcome back';
+  String get loginTitle => 'Welcome back';
 
   @override
-  String get loginHeadline => 'Log in to your account';
+  String get loginSubtitle => 'Pick up where you left off.';
 
   @override
   String get loginButton => 'Log in';
@@ -399,10 +396,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginCreateAccountLink => 'Create an account';
 
   @override
-  String get registerEyebrow => 'Free to join';
+  String get registerTitle => 'Join FoxPassport';
 
   @override
-  String get registerHeadline => 'Create your account';
+  String get registerSubtitle => 'Plan, book and live your next event.';
 
   @override
   String get registerButton => 'Create account';
@@ -415,9 +412,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerLoginLink => 'Log in';
-
-  @override
-  String get verifyEyebrow => 'Almost there';
 
   @override
   String get verifyHeadline => 'Verify your email';
@@ -445,9 +439,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get forgotEyebrow => 'Account recovery';
-
-  @override
   String get forgotHeadline => 'Forgot your password?';
 
   @override
@@ -455,9 +446,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgotButton => 'Send code';
-
-  @override
-  String get resetEyebrow => 'Almost done';
 
   @override
   String get resetHeadline => 'Reset your password';
@@ -9421,9 +9409,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String proposalRefundBack(String amount) {
     return 'Your total goes down by $amount, refunded to your card.';
   }
-
-  @override
-  String get accountSetupEyebrow => 'Almost there';
 
   @override
   String get accountSetupHeadline => 'Finish setting up your account';
