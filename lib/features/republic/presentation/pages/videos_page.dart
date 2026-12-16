@@ -17,6 +17,8 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -573,6 +575,12 @@ class _ReelPage extends StatelessWidget {
           Image.network(
             resolveAssetUrl(post.posterUrl!),
             fit: BoxFit.cover,
+            // Full screen wide, not the poster's own (maybe 4K) size.
+            cacheWidth: decodeWidthFor(
+              width: MediaQuery.sizeOf(context).width,
+              height: null,
+              pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            ),
             errorBuilder: (_, __, ___) => const SizedBox.shrink(),
           ),
         if (controller != null)

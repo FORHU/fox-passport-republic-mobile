@@ -8,19 +8,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_template/app.dart';
 import 'package:flutter_template/core/config/app_config.dart';
+import 'package:flutter_template/core/services/device_requirements.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/logger.dart';
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
+import 'package:flutter_template/shared/widgets/unsupported_device_app.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Gives Stripe its publishable key so the payment sheet can open. Skipped
 /// without a key, and on the web, where the sheet is not available.
-Future<void> _startStripe(String key) async {
+///
+/// The key is set at once; the platform call that applies it is not waited
+/// for, so it no longer holds up the first screen (mobile#585). Nothing opens
+/// the payment sheet in the first moments of a launch.
+void _startStripe(String key) {
   if (key.isEmpty || kIsWeb) return;
   Stripe.publishableKey = key;
-  await Stripe.instance.applySettings();
+  unawaited(
+    Stripe.instance.applySettings().catchError((Object e) {
+      appLogger.w('Stripe settings were not applied: $e');
+    }),
+  );
 }
 
 /// The bundled families, each with its OFL text under
@@ -68,7 +78,7 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
     AppConfig.instance = config;
   }
 
-  await _startStripe(AppConfig.instance.stripePublishableKey);
+  _useBundledFonts();
 
   final prefs = await SharedPreferences.getInstance();
 
@@ -80,6 +90,19 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
     );
   }
 
+  // A phone below the minimum requirements gets an explanation, not the app.
+  final specs = await readDeviceSpecs();
+  final problems = specs == null ? <String>[] : unmetRequirements(specs);
+  if (problems.isNotEmpty) {
+    runApp(UnsupportedDeviceApp(problems: problems));
+    return;
+  }
+
+  // After the first frame, so Stripe's platform setup never delays the first
+  // screen (mobile#585).
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _startStripe(AppConfig.instance.stripePublishableKey);
+  });
   runApp(
     ProviderScope(
       overrides: [
