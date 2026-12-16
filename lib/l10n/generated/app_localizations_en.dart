@@ -10820,6 +10820,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get voiceWalletShow => 'Show packages';
+
+  @override
+  String get voiceWalletHide => 'Hide';
+
+  @override
   String get voiceWalletTopUp => 'Or top up Tokens with money';
 
   @override

@@ -101,7 +101,11 @@ class ChatBubble extends StatelessWidget {
           if (message.content.isNotEmpty)
             Text(message.content, style: AppTypography.body(color: ink)),
           for (final url in message.attachmentUrls.where(isVoiceUrl))
-            VoiceBubble(key: ValueKey(url), url: url),
+            VoiceBubble(
+              key: ValueKey(url),
+              url: url,
+              labelColor: isMine ? ink : null,
+            ),
           if (message.attachmentUrls.any((url) => !isVoiceUrl(url)))
             ChatAttachments(
               urls: message.attachmentUrls

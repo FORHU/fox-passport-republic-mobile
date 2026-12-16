@@ -18394,6 +18394,18 @@ abstract class AppLocalizations {
   /// **'₱{price}'**
   String voiceWalletPesos(num price);
 
+  /// No description provided for @voiceWalletShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show packages'**
+  String get voiceWalletShow;
+
+  /// No description provided for @voiceWalletHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get voiceWalletHide;
+
   /// No description provided for @voiceWalletTopUp.
   ///
   /// In en, this message translates to:

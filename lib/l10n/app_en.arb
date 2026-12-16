@@ -3639,6 +3639,8 @@
   "@voiceWalletTokens": {"placeholders": {"tokens": {"type": "int"}}},
   "voiceWalletPesos": "₱{price}",
   "@voiceWalletPesos": {"placeholders": {"price": {"type": "num", "format": "decimalPattern"}}},
+  "voiceWalletShow": "Show packages",
+  "voiceWalletHide": "Hide",
   "voiceWalletTopUp": "Or top up Tokens with money",
   "voiceWalletPayOpened": "Finish paying on the page that opened. Your balance updates when you come back.",
   "voiceWalletPayFailed": "Couldn't start the payment. Try again.",
