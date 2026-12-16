@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_template/features/launch/domain/fox_mark_paths.dart';
 import 'package:flutter_template/features/launch/domain/launch_timeline.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 
 /// Where the mark sits on the launch screen: [LaunchLayout.markSize] wide,
 /// centred, as in the design (180 on a 390 × 844 screen).
@@ -27,8 +29,11 @@ class LaunchLayout {
   /// The keyhole's centre on screen: where the zoom is aimed.
   Offset get keyholeCentre => mark.topLeft + FoxMarkPaths.keyholeCentre * _unit;
 
-  /// Top of the caption and of the "Can't reach" message.
+  /// Top of the "Can't reach" message.
   double get captionTop => mark.bottom + captionGap;
+
+  /// The "Still getting things ready" pill sits this far above the bottom.
+  static const captionBottom = 110.0;
 
   /// Grid to screen, zoomed by [zoom] around the keyhole.
   Matrix4 transform(double zoom) {
@@ -45,19 +50,24 @@ class LaunchLayout {
   double strokeWidth(double zoom) => 7 * _unit * zoom;
 }
 
-/// Paints one frame: the coral with the keyhole cut out of it, the coral
-/// that closes the keyhole until it opens, the fox drawing itself and its
-/// white fill, and the keyhole's rim.
+/// Paints one frame: Nightfall with the keyhole cut out of it, the
+/// Nightfall that closes the keyhole until it opens, the fox drawing itself
+/// and its white fill, and the keyhole's rim. Nightfall stays fixed to the
+/// screen while the keyhole grows.
 class LaunchPainter extends CustomPainter {
   LaunchPainter({
     required this.frame,
-    required this.coral,
-    required this.white,
+    required this.colors,
+    required this.nightfall,
   });
 
   final LaunchFrame frame;
-  final Color coral;
-  final Color white;
+  final FoxColors colors;
+
+  /// Seconds into Nightfall's loop.
+  final double nightfall;
+
+  Color get white => colors.onPrimary;
 
   /// The rim keeps this width on screen however far the zoom has gone.
   static const rimWidth = 2.5;
@@ -88,21 +98,29 @@ class LaunchPainter extends CustomPainter {
     final matrix = layout.transform(frame.zoom).storage;
     final keyhole = _keyhole.transform(matrix);
 
-    // Solid coral everywhere but the keyhole.
+    // Nightfall everywhere but the keyhole.
     final screen = (Offset.zero & size).inflate(2);
-    canvas.drawPath(
-      Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(screen)
-        ..addPath(keyhole, Offset.zero),
-      Paint()..color = coral,
-    );
-
-    if (frame.plug > 0) {
-      canvas.drawPath(
-        keyhole,
-        Paint()..color = coral.withValues(alpha: frame.plug),
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(screen)
+          ..addPath(keyhole, Offset.zero),
       );
+    Nightfall.paint(canvas, size, nightfall, colors);
+    canvas.restore();
+
+    // The same Nightfall closes the keyhole until it opens.
+    if (frame.plug > 0) {
+      canvas
+        ..saveLayer(
+          screen,
+          Paint()..color = Color.fromRGBO(0, 0, 0, frame.plug),
+        )
+        ..clipPath(keyhole);
+      Nightfall.paint(canvas, size, nightfall, colors);
+      canvas.restore();
     }
 
     if (frame.fox > 0) {
@@ -146,5 +164,5 @@ class LaunchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(LaunchPainter old) =>
-      old.frame != frame || old.coral != coral || old.white != white;
+      old.frame != frame || old.colors != colors || old.nightfall != nightfall;
 }

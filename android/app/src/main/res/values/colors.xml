@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- primaryStrong: the launch screen's coral (mobile#684). -->
+    <!-- The launch screen's still Nightfall (mobile#684). -->
     <color name="launch_coral">#D1323F</color>
+    <color name="launch_coral_deep">#A8222D</color>
+    <color name="launch_ink">#1B1740</color>
 </resources>

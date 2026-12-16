@@ -8,6 +8,7 @@ import 'package:flutter_template/features/launch/presentation/widgets/launch_ove
 import 'package:flutter_template/features/launch/presentation/widgets/launch_painter.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/launch/launch_providers.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,7 @@ class _Session extends AuthController {
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   bool enabled = true,
+  bool nightfallMoves = false,
 }) async {
   // Made inside the test, so the fake clock delivers its answer.
   _Session.check = Completer();
@@ -40,6 +42,7 @@ Future<ProviderContainer> _pump(
   final container = ProviderContainer(
     overrides: [
       launchAnimationEnabledProvider.overrideWithValue(enabled),
+      nightfallMotionProvider.overrideWithValue(nightfallMoves),
       authControllerProvider.overrideWith(_Session.new),
     ],
   );
@@ -64,6 +67,9 @@ Future<ProviderContainer> _pump(
 final Finder _curtain = find.byWidgetPredicate(
   (w) => w is CustomPaint && w.painter is LaunchPainter,
 );
+
+LaunchPainter _painter(WidgetTester tester) =>
+    tester.widget<CustomPaint>(_curtain).painter! as LaunchPainter;
 
 void main() {
   testWidgets('a fast load opens onto the first screen through the keyhole',
@@ -135,5 +141,25 @@ void main() {
     final container = await _pump(tester, enabled: false);
     expect(container.read(launchRevealedProvider), isTrue);
     expect(_curtain, findsNothing);
+  });
+
+  testWidgets('Nightfall moves behind the fox, and keeps moving on an error',
+      (tester) async {
+    await _pump(tester, nightfallMoves: true);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_painter(tester).nightfall, closeTo(0.5, 0.05));
+
+    _Session.check.complete(const NetworkFailure());
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Try again'), findsOneWidget);
+    final at = _painter(tester).nightfall;
+    await tester.pump(const Duration(seconds: 1));
+    expect(_painter(tester).nightfall, greaterThan(at));
+  });
+
+  testWidgets('Nightfall stays still when motion is off', (tester) async {
+    await _pump(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_painter(tester).nightfall, 0);
   });
 }

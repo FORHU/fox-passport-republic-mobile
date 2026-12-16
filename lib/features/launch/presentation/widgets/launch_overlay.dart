@@ -11,13 +11,15 @@ import 'package:flutter_template/features/launch/domain/launch_timeline.dart';
 import 'package:flutter_template/features/launch/presentation/widgets/launch_painter.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/launch/launch_providers.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// The launch animation (mobile#684), over the app's first screen.
 ///
-/// The fox draws itself on solid coral while the saved session is checked;
-/// a slow check slows the drawing down and, after 2.5 s, says so. Once
+/// The fox draws itself on the moving Nightfall while the saved session is
+/// checked; a slow check slows the drawing down and, after 2.5 s, says so
+/// in a pill near the bottom. Once
 /// ready, the fox fills, the keyhole opens and the view zooms into it onto
 /// [child]: whatever the router opened (Welcome, Log in or Home). With no
 /// answer after 10 s, or no connection, it offers Try again.
@@ -41,6 +43,9 @@ class _LaunchOverlayState extends ConsumerState<LaunchOverlay>
 
   /// Read once: the animation is either part of this launch or not.
   late final bool _on = ref.read(launchAnimationEnabledProvider);
+
+  /// Whether Nightfall moves behind the fox (still under reduce motion).
+  late final bool _nightfallMoves = ref.read(nightfallMotionProvider);
 
   /// Seconds since the current attempt started.
   double _t = 0;
@@ -113,6 +118,10 @@ class _LaunchOverlayState extends ConsumerState<LaunchOverlay>
     if (restart) _ticker.start();
   }
 
+  /// Seconds into Nightfall's loop. While it moves the ticker never stops
+  /// before the end, so Try again does not restart it.
+  double _nightfall = 0;
+
   void _onTick(Duration elapsed) {
     _elapsed = elapsed;
     final t = (elapsed - _attemptStart).inMicroseconds / 1e6;
@@ -127,13 +136,20 @@ class _LaunchOverlayState extends ConsumerState<LaunchOverlay>
     }
     setState(() {
       _t = t;
+      if (_nightfallMoves && !(_reduceMotion ?? false)) {
+        _nightfall = elapsed.inMicroseconds / 1e6;
+      }
       if (frame.finished) _done = true;
     });
     if (_done) _ticker.stop();
-    // Nothing left to move until Try again: the caption and message have
-    // settled.
+    // With Nightfall still, nothing is left to move until Try again: the
+    // caption and message have settled.
     final err = _errorAt;
-    if (err != null && t > err + LaunchTimeline.errorFadeIn) _ticker.stop();
+    if (!_nightfallMoves &&
+        err != null &&
+        t > err + LaunchTimeline.errorFadeIn) {
+      _ticker.stop();
+    }
   }
 
   double _captionOpacity() {
@@ -177,6 +193,7 @@ class _LaunchOverlayState extends ConsumerState<LaunchOverlay>
                   layout: layout,
                   frame: frame,
                   caption: _captionOpacity(),
+                  nightfall: _nightfall,
                   errorAt: _errorAt,
                   t: _t,
                   onTryAgain: _tryAgain,
@@ -189,13 +206,14 @@ class _LaunchOverlayState extends ConsumerState<LaunchOverlay>
   }
 }
 
-/// The coral screen with the fox, the caption and the error, which takes
+/// The Nightfall screen with the fox, the caption and the error, which takes
 /// every touch until the keyhole has opened.
 class _Curtain extends StatelessWidget {
   const _Curtain({
     required this.layout,
     required this.frame,
     required this.caption,
+    required this.nightfall,
     required this.errorAt,
     required this.t,
     required this.onTryAgain,
@@ -204,6 +222,7 @@ class _Curtain extends StatelessWidget {
   final LaunchLayout layout;
   final LaunchFrame frame;
   final double caption;
+  final double nightfall;
   final double? errorAt;
   final double t;
   final VoidCallback onTryAgain;
@@ -232,23 +251,37 @@ class _Curtain extends StatelessWidget {
               CustomPaint(
                 painter: LaunchPainter(
                   frame: frame,
-                  coral: fox.primaryStrong,
-                  white: white,
+                  colors: fox,
+                  nightfall: nightfall,
                 ),
               ),
               if (caption > 0)
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: layout.captionTop,
+                  bottom: LaunchLayout.captionBottom,
                   child: Opacity(
                     opacity: caption,
-                    child: Text(
-                      (l10n?.launchStillLoading ?? '').toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: AppTypography.eyebrow(color: white).copyWith(
-                        fontSize: 12,
-                        letterSpacing: 1.44,
+                    child: Center(
+                      // An ink pill keeps the caption readable wherever
+                      // Nightfall's glows have drifted.
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: fox.ink.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            (l10n?.launchStillLoading ?? '').toUpperCase(),
+                            textAlign: TextAlign.center,
+                            style: AppTypography.eyebrow(color: white)
+                                .copyWith(fontSize: 12, letterSpacing: 1.44),
+                          ),
+                        ),
                       ),
                     ),
                   ),
