@@ -246,7 +246,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (conversation.voice != null) const VoiceWallet(),
+                          if (conversation.voice case final voice?)
+                            VoiceWallet(balanceShownBelow: voice.payerIsMe),
                           if (conversation.voice case final voice?)
                             VoicePayBar(
                               voice: voice,

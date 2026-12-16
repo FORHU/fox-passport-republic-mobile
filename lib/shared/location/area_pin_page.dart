@@ -1,38 +1,31 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
-import 'package:latlong2/latlong.dart';
 
 /// Set on map (`FlowAreaPin`): move the map under a fixed pin, then confirm.
 /// Pops with the city under the pin.
 class AreaPinPage extends ConsumerStatefulWidget {
-  const AreaPinPage({this.start, this.tileProvider, super.key});
+  const AreaPinPage({this.start, super.key});
 
   /// Where the map opens; Manila when unknown.
   final ({double lat, double lng})? start;
-
-  /// Tests swap in a provider that never touches the network.
-  final TileProvider? tileProvider;
 
   @override
   ConsumerState<AreaPinPage> createState() => _AreaPinPageState();
 }
 
 class _AreaPinPageState extends ConsumerState<AreaPinPage> {
-  static const _manila = LatLng(14.5995, 120.9842);
+  static const FoxMapPoint _manila = (lat: 14.5995, lng: 120.9842);
 
-  late LatLng _centre = widget.start == null
-      ? _manila
-      : LatLng(widget.start!.lat, widget.start!.lng);
+  late FoxMapPoint _centre = widget.start ?? _manila;
   DevicePlace? _place;
   bool _resolving = true;
   Timer? _debounce;
@@ -50,8 +43,13 @@ class _AreaPinPageState extends ConsumerState<AreaPinPage> {
     super.dispose();
   }
 
-  void _moved(MapCamera camera) {
-    _centre = camera.center;
+  void _moved(FoxMapPoint centre) {
+    // The map also reports when it first settles: only a real move counts.
+    if ((centre.lat - _centre.lat).abs() < 1e-5 &&
+        (centre.lng - _centre.lng).abs() < 1e-5) {
+      return;
+    }
+    _centre = centre;
     _debounce?.cancel();
     setState(() => _resolving = true);
     _debounce = Timer(const Duration(milliseconds: 500), _resolve);
@@ -63,7 +61,7 @@ class _AreaPinPageState extends ConsumerState<AreaPinPage> {
     try {
       place = await ref
           .read(deviceLocatorProvider)
-          .placeAt(_centre.latitude, _centre.longitude);
+          .placeAt(_centre.lat, _centre.lng);
     } on Object {
       place = null;
     }
@@ -75,19 +73,10 @@ class _AreaPinPageState extends ConsumerState<AreaPinPage> {
     });
   }
 
-  static String _token() {
-    try {
-      return AppConfig.instance.mapboxToken.trim();
-    } on Object {
-      return '';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final token = _token();
     final city = _place?.city;
     final label = [
       if (city != null) city,
@@ -99,25 +88,11 @@ class _AreaPinPageState extends ConsumerState<AreaPinPage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: FlutterMap(
-              options: MapOptions(
-                initialCenter: _centre,
-                initialZoom: 14,
-                onPositionChanged: (camera, hasGesture) {
-                  if (hasGesture) _moved(camera);
-                },
-              ),
-              children: [
-                if (token.isNotEmpty)
-                  TileLayer(
-                    urlTemplate:
-                        'https://api.mapbox.com/styles/v1/mapbox/light-v11/'
-                        'tiles/256/{z}/{x}/{y}{r}?access_token=$token',
-                    userAgentPackageName: 'com.example.flutter_template',
-                    retinaMode: RetinaMode.isHighDensity(context),
-                    tileProvider: widget.tileProvider,
-                  ),
-              ],
+            child: FoxMap(
+              centerLat: _centre.lat,
+              centerLng: _centre.lng,
+              zoom: 14,
+              onIdle: _moved,
             ),
           ),
           // The pin stays in the middle; its tip marks the spot.

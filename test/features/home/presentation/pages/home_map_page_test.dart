@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
+import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -68,6 +70,10 @@ Widget _app({
 }
 
 void main() {
+  // A native map cannot be built in a widget test: use the flat stand-in.
+  setUp(() => FoxMap.nativeOverride = false);
+  tearDown(() => FoxMap.nativeOverride = null);
+
   testWidgets('pins only events with a place, and counts them', (
     tester,
   ) async {
@@ -79,6 +85,52 @@ void main() {
     expect(find.bySemanticsLabel('Somewhere'), findsNothing);
     expect(find.text('List'), findsOneWidget);
     expect(find.byTooltip('Show where I am'), findsOneWidget);
+  });
+
+  testWidgets('the header background fills the status-bar inset, opaque', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 47);
+    tester.view.viewPadding = const FakeViewPadding(top: 47);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    final band = find
+        .ancestor(
+          of: find.byType(HomeHeader),
+          matching: find.byType(ColoredBox),
+        )
+        .first;
+    expect(tester.getTopLeft(band).dy, 0);
+    expect(tester.widget<ColoredBox>(band).color.a, 1);
+  });
+
+  testWidgets('the map cannot zoom out to blank space', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<FoxMap>(find.byType(FoxMap)).minZoom, 3);
+  });
+
+  testWidgets('selecting a pin brings it to the middle of the map', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final map = tester.getCenter(find.byType(FoxMap));
+    final pin = find.bySemanticsLabel('Garden Wedding Fair');
+    expect(tester.getRect(pin).bottomCenter, isNot(map));
+
+    await tester.tap(pin);
+    await tester.pumpAndSettle();
+
+    // The pin's tail sits on its coordinate, which is now the map centre.
+    expect(tester.getRect(pin).bottomCenter.dx, closeTo(map.dx, 0.5));
+    expect(tester.getRect(pin).bottomCenter.dy, closeTo(map.dy, 0.5));
   });
 
   testWidgets('tapping a pin shows its card; Details opens the event', (

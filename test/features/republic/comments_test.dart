@@ -230,6 +230,95 @@ void main() {
       ).called(1);
     });
 
+    testWidgets('shows one drag handle, not two', (tester) async {
+      await open(tester);
+
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.constraints ==
+                  const BoxConstraints.tightFor(width: 44, height: 5),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Reply and Share are buttons, 24px or taller', (tester) async {
+      await open(tester);
+
+      final reply = find.widgetWithText(TextButton, 'Reply');
+      final share = find.widgetWithText(TextButton, 'Share');
+      expect(reply, findsNWidgets(3));
+      expect(share, findsNWidgets(3));
+      expect(tester.getSize(reply.first).height, greaterThanOrEqualTo(24));
+    });
+
+    testWidgets('the like button says whether it is liked', (tester) async {
+      when(() => api.post(any(), any())).thenAnswer(
+        (_) async => {
+          'data': {'liked': true, 'likesCount': 7},
+        },
+      );
+      await open(tester);
+      IconButton like() => tester.widget<IconButton>(
+            find
+                .ancestor(
+                  of: find.byTooltip('Like').first,
+                  matching: find.byType(IconButton),
+                )
+                .first,
+          );
+      expect(like().isSelected, isFalse);
+
+      await tester.tap(find.byTooltip('Like').first);
+      await tester.pumpAndSettle();
+
+      expect(like().isSelected, isTrue);
+    });
+
+    testWidgets('names and comments use the type scale', (tester) async {
+      await open(tester);
+
+      final author = tester.widget<Text>(find.text('Maria').first).style!;
+      final body = tester.widget<Text>(find.text('Comment 1')).style!;
+      expect(author.fontSize, 13);
+      expect(body.height, 1.45);
+    });
+
+    testWidgets('a failed load says so and offers Try again', (tester) async {
+      when(() => api.get(ApiEndpoints.feedComments('p')))
+          .thenThrow(Exception('offline'));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            republicRepositoryProvider
+                .overrideWithValue(RepublicRepository(api)),
+            authControllerProvider.overrideWith(_Session.new),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () =>
+                      showCommentsSheet(context, postId: 'p', signedIn: true),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("We couldn't load this right now."), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
     testWidgets('a refused like is taken back', (tester) async {
       when(() => api.post(any(), any())).thenThrow(Exception('no'));
       await open(tester);

@@ -11,6 +11,8 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -350,12 +352,19 @@ class _Ticket extends StatelessWidget {
   Widget _band() {
     final photo = invitation.photoUrl;
     if (photo != null) {
-      return Image.network(
-        photo,
-        height: 144,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _lime(),
+      return Builder(
+        builder: (context) => Image.network(
+          photo,
+          height: 144,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          cacheWidth: decodeWidthFor(
+            width: MediaQuery.sizeOf(context).width,
+            height: null,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+          errorBuilder: (_, __, ___) => _lime(),
+        ),
       );
     }
     return _lime();
