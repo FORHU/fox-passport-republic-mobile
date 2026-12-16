@@ -120,7 +120,7 @@ void main() {
 
     final login = await api.post(ApiEndpoints.login, {
       'email': 'admin@example.com',
-      'password': 'Password123!',
+      'password': 'mock-password',
     });
     final countries = await api.get(ApiEndpoints.locationCountries);
 
