@@ -195,7 +195,12 @@ class _Sheet extends StatelessWidget {
             child: child,
           ),
         ),
-      ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.04, end: 0),
+      )
+          // The only motion when moving between sign-in screens: the top
+          // and the sheet stay put while the form rises into place.
+          .animate()
+          .fadeIn(duration: 280.ms, curve: Curves.easeOut)
+          .slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic),
     );
   }
 }

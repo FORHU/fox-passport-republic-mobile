@@ -99,10 +99,14 @@ class NightfallBackground extends ConsumerStatefulWidget {
 
 class _NightfallBackgroundState extends ConsumerState<NightfallBackground>
     with SingleTickerProviderStateMixin {
+  /// One clock for every Nightfall on screen, so it carries on where it was
+  /// when the app moves from one screen to the next instead of restarting.
+  static final Stopwatch _clock = Stopwatch();
+
+  static double get _now => _clock.elapsedMicroseconds / 1e6;
+
   final ValueNotifier<double> _seconds = ValueNotifier(0);
-  late final Ticker _ticker = createTicker(
-    (elapsed) => _seconds.value = elapsed.inMicroseconds / 1e6,
-  );
+  late final Ticker _ticker = createTicker((_) => _seconds.value = _now);
 
   @override
   void didChangeDependencies() {
@@ -110,6 +114,8 @@ class _NightfallBackgroundState extends ConsumerState<NightfallBackground>
     final move = ref.read(nightfallMotionProvider) &&
         !MediaQuery.disableAnimationsOf(context);
     if (move && !_ticker.isActive) {
+      if (!_clock.isRunning) _clock.start();
+      _seconds.value = _now;
       _ticker.start();
     } else if (!move && _ticker.isActive) {
       _ticker.stop();
