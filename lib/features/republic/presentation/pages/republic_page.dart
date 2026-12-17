@@ -123,12 +123,10 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     if (!mounted) return;
     ref.read(feedControllerProvider(_tab).notifier).addFirst(post);
     if (_scroll.hasClients) {
-      unawaited(
-        _scroll.animateTo(
-          0,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        ),
+      await _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
       );
     }
   }
