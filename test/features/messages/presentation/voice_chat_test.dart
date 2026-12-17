@@ -204,7 +204,9 @@ void main() {
     );
     expect(find.byType(TextField), findsNothing);
     expect(
-        find.bySemanticsLabel('Hold to record a voice note'), findsOneWidget);
+      find.bySemanticsLabel('Hold to record a voice note'),
+      findsOneWidget,
+    );
     expect(find.text('Hold to talk'), findsOneWidget);
     expect(find.text('Private voice'), findsOneWidget);
     expect(find.textContaining('Never send money'), findsOneWidget);
