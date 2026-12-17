@@ -121,16 +121,17 @@ class AppConfig {
 
   /// Google OAuth *web* client ID. Passed to the native SDK as the server
   /// client ID so the ID token it returns is addressed to this backend (the
-  /// API verifies `aud` against its own GOOGLE_CLIENT_ID). Empty disables
-  /// native Google sign-in and falls back to the browser flow.
+  /// API verifies `aud` against its own GOOGLE_CLIENT_ID). Empty turns Google
+  /// sign-in off: the button says it is not set up on this build.
   final String googleServerClientId;
 
   /// iOS OAuth client ID (needed on iOS only; Android resolves it from the
-  /// package name and signing certificate registered in Google Cloud).
+  /// package name and signing certificate registered in Google Cloud). Its
+  /// reversed form must be a URL scheme in ios/Runner/Info.plist.
   final String googleClientId;
 
   /// Whether the Facebook SDK is configured natively (app ID and client token
-  /// in AndroidManifest / Info.plist). Off falls back to the browser flow.
+  /// in AndroidManifest / Info.plist). Off turns Facebook sign-in off.
   final bool facebookNativeEnabled;
 
   /// Where the API sends the system browser back to after the browser flow.
