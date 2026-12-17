@@ -24,9 +24,8 @@ const bool kSocialSignInEnabled = true;
 class SocialAuthButtons extends ConsumerWidget {
   const SocialAuthButtons({this.signUp = false, super.key});
 
-  /// Create account's version: "Sign up with …" first, then an "or with
-  /// email" divider leading into the form below. Log in's version has the
-  /// "or" divider first, under its form.
+  /// Create account's version says "Sign up with …" instead of "Continue
+  /// with …". Both sit under their form, after the "or" divider.
   final bool signUp;
 
   Future<void> _signIn(
@@ -69,12 +68,10 @@ class SocialAuthButtons extends ConsumerWidget {
     // Null `onPressed` makes the button render disabled.
     final loading = busy || !kSocialSignInEnabled;
 
-    final divider = _OrDivider(signUp ? l10n.registerOrWithEmail : l10n.authOr);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!signUp) divider,
+        _OrDivider(l10n.authOr),
         SecondaryButton(
           label: signUp
               ? l10n.registerSignUpWithGoogle
@@ -94,7 +91,6 @@ class SocialAuthButtons extends ConsumerWidget {
               ? null
               : () => _signIn(context, ref, SocialProvider.facebook),
         ),
-        if (signUp) divider,
       ],
     );
   }

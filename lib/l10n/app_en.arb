@@ -169,7 +169,6 @@
   },
   "registerSignUpWithGoogle": "Sign up with Google",
   "registerSignUpWithFacebook": "Sign up with Facebook",
-  "registerOrWithEmail": "or with email",
   "registerUsernamePlaceholder": "pick a name",
   "registerUsernameHelp": "3–30 characters: letters, numbers, dots and underscores.",
   "registerContinue": "Continue",

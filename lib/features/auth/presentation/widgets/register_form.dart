@@ -53,7 +53,6 @@ class RegisterDetailsStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const AuthStepBar(step: 1, total: 2),
-          const SocialAuthButtons(signUp: true),
           ModernTextField(
             label: l10n.authFullName,
             controller: name,
@@ -87,6 +86,8 @@ class RegisterDetailsStep extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           PrimaryButton(label: l10n.registerContinue, onPressed: onContinue),
+          const SocialAuthButtons(signUp: true),
+          const SizedBox(height: 4),
           AuthSwitchLink(
             prompt: l10n.registerHaveAccount,
             action: l10n.registerLoginLink,
