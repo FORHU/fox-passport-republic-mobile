@@ -1,3 +1,5 @@
+import 'package:flutter_template/shared/voice/domain/voice_chat_rules.dart';
+
 class Conversation {
   const Conversation({
     required this.id,
@@ -25,6 +27,7 @@ class Conversation {
     this.voiceOnly = false,
     this.lastMessageIsVoice = false,
     this.voice,
+    this.openedByVoiceRequest = false,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -82,6 +85,7 @@ class Conversation {
       voiceOnly: json['voiceOnly'] == true,
       lastMessageIsVoice: lastMessage?['isVoice'] == true,
       voice: VoiceState.fromJson(_asMap(json['voice'])),
+      openedByVoiceRequest: json['openedByVoiceRequest'] == true,
     );
   }
 
@@ -123,8 +127,24 @@ class Conversation {
   /// Who pays for the voice messages, while they are paid for (api#658).
   final VoiceState? voice;
 
-  /// People send recordings here instead of typing.
-  bool get isVoiceOnly => voiceOnly || bookingId != null;
+  /// Opened by an accepted private voice request: voice only, for a window.
+  final bool openedByVoiceRequest;
+
+  /// People send recordings here instead of typing. A booked event's group
+  /// chat is voice only; a one-to-one chat follows [isVoiceOnlyChat]: the
+  /// server's word that both are Citizens ([voiceOnly]) never takes text
+  /// from a venue or event inbox or a Foxer, and a voice request always
+  /// makes it voice only.
+  bool get isVoiceOnly {
+    if (bookingId != null) return true;
+    if (isGroup) return voiceOnly;
+    return isVoiceOnlyChat(
+      // The server sets voiceOnly only when neither side is a Foxer.
+      meIsFoxer: !voiceOnly && !openedByVoiceRequest,
+      otherIsFoxer: isInbox || hasFoxerRole(otherUserRoles),
+      openedByVoiceRequest: openedByVoiceRequest,
+    );
+  }
 
   bool get hasPendingRequest => status == 'pending';
 

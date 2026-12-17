@@ -5,9 +5,9 @@ import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
 import 'package:flutter_template/features/messages/data/request_key.dart';
-import 'package:flutter_template/features/messages/data/voice_recorder.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 
 final messagesRepositoryProvider = Provider<MessagesRepository>(
   (ref) => MessagesRepository(ref.watch(apiServiceProvider)),

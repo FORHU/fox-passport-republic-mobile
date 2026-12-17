@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
@@ -8,6 +10,7 @@ import 'package:flutter_template/features/republic/domain/new_post.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/domain/post_extras.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 
 /// Reads and writes the Republic feed: posts, likes and comments.
 class RepublicRepository {
@@ -136,13 +139,39 @@ class RepublicRepository {
     return ReactionCount.parseList(body is Map ? body['data'] : null);
   }
 
-  Future<List<PostComment>> comments(String postId) async {
+  /// The first page of comments, with the server's counts when it sends
+  /// them (`counts: {all, voice, text}`).
+  Future<CommentThread> comments(String postId) async {
     final body = await _api.get(ApiEndpoints.feedComments(postId));
     final data = body is Map ? body['data'] : null;
-    return [
-      for (final c in data as List? ?? const [])
-        if (c is Map) PostComment.fromJson(c.cast<String, dynamic>()),
-    ];
+    return CommentThread(
+      [
+        for (final c in data as List? ?? const [])
+          if (c is Map) PostComment.fromJson(c.cast<String, dynamic>()),
+      ],
+      counts: CommentCounts.tryParse(body is Map ? body['counts'] : null),
+    );
+  }
+
+  /// Posts a voice comment (up to 60 s) with its bars and length.
+  Future<void> addVoiceComment(
+    String postId,
+    VoiceRecording recording, {
+    String? parentId,
+  }) async {
+    await _api.upload(
+      ApiEndpoints.feedVoiceComments(postId),
+      FormData.fromMap({
+        'file': MultipartFile.fromBytes(
+          recording.clip.bytes,
+          filename: recording.clip.name,
+        ),
+        'durationMs': recording.duration.inMilliseconds,
+        'waveform': jsonEncode(recording.waveform),
+        if (parentId != null) 'parentId': parentId,
+      }),
+      timeout: const Duration(minutes: 1),
+    );
   }
 
   Future<void> addComment(
@@ -336,6 +365,6 @@ final republicRepositoryProvider = Provider<RepublicRepository>(
 // The family type is long and adds nothing here, so it is left inferred.
 // ignore: specify_nonobvious_property_types
 final postCommentsProvider =
-    FutureProvider.autoDispose.family<List<PostComment>, String>(
+    FutureProvider.autoDispose.family<CommentThread, String>(
   (ref, postId) => ref.watch(republicRepositoryProvider).comments(postId),
 );

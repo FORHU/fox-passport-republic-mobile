@@ -11,6 +11,8 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -124,8 +126,19 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
       );
     }
     if (status == 409) {
-      return AppStateView(
-        title: l10n.invitationStarted,
+      final started = AppStateView(title: l10n.invitationStarted);
+      // While the event is on the API still says who runs the door: the guest
+      // may be standing at it (api#802).
+      final body = error is ServerException ? error.body : null;
+      final team = parseDoorTeam(body is Map ? body['doorTeam'] : null);
+      if (team.isEmpty) return started;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          started,
+          const SizedBox(height: 8),
+          DoorTeamSection(team: team),
+        ],
       );
     }
     return AppStateView(
@@ -350,12 +363,19 @@ class _Ticket extends StatelessWidget {
   Widget _band() {
     final photo = invitation.photoUrl;
     if (photo != null) {
-      return Image.network(
-        photo,
-        height: 144,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _lime(),
+      return Builder(
+        builder: (context) => Image.network(
+          photo,
+          height: 144,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          cacheWidth: decodeWidthFor(
+            width: MediaQuery.sizeOf(context).width,
+            height: null,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+          errorBuilder: (_, __, ___) => _lime(),
+        ),
       );
     }
     return _lime();

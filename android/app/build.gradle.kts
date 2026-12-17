@@ -25,7 +25,7 @@ android {
 
     defaultConfig {
         applicationId = "com.forhu.foxpassport"
-        minSdk = flutter.minSdkVersion
+        minSdk = 26 // Android 8.0 — the lowest the app supports (mobile#585)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

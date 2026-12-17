@@ -27,6 +27,7 @@ class AppConfig {
     this.stripePublishableKey = '',
     this.publicEventsEnabled = false,
     this.voiceCardInApp = false,
+    this.voiceRequests = false,
   });
 
   /// Builds config from `flutter_dotenv` values loaded at runtime.
@@ -56,6 +57,8 @@ class AppConfig {
           (dotenv.env['PUBLIC_EVENTS'] ?? 'false').toLowerCase() == 'true',
       voiceCardInApp:
           (dotenv.env['VOICE_CARD_IN_APP'] ?? 'false').toLowerCase() == 'true',
+      voiceRequests:
+          (dotenv.env['VOICE_REQUESTS'] ?? 'false').toLowerCase() == 'true',
     );
   }
 
@@ -75,7 +78,8 @@ class AppConfig {
         assetHostOverride = '',
         stripePublishableKey = '',
         publicEventsEnabled = false,
-        voiceCardInApp = false;
+        voiceCardInApp = false,
+        voiceRequests = false;
 
   /// Explicit production config used by `main_prod.dart` — logging off.
   const AppConfig.prod()
@@ -84,9 +88,10 @@ class AppConfig {
         baseUrl = 'https://dev.foxpassport.com/api/v1',
         enableLogging = false,
         useMock = false,
-        googleServerClientId = '818004697802-ol9gbqln2skakncn1t0ji5mjo9bs8a6s.'
+        googleServerClientId = '818004697802-1celre2bkuael4lnebsacunk0oai3osr.'
             'apps.googleusercontent.com',
-        googleClientId = '',
+        googleClientId = '818004697802-cegd37od4scofduq5o7jpk4erb8sig7c.'
+            'apps.googleusercontent.com',
         facebookNativeEnabled = false,
         socialRedirectOrigin = 'foxpassport://app',
         webAppUrl = 'https://dev.foxpassport.com',
@@ -95,6 +100,7 @@ class AppConfig {
         assetHostOverride = '',
         publicEventsEnabled = false,
         voiceCardInApp = false,
+        voiceRequests = false,
         stripePublishableKey =
             'pk_test_51TQkfCANSxp9smLear8QSQ7cVUKEbvkIewgIAVfO5sum'
                 'VGVSmpVdpUSuXJ638qVuMie7DmKlKZ4tsJ7yLZ4fI26y007wvzwq7f';
@@ -158,6 +164,9 @@ class AppConfig {
   /// own billing for what is bought in an app (Google Play Billing), so this
   /// stays off in anything that ships. The API has its own switch too.
   final bool voiceCardInApp;
+
+  /// Voice comments and private voice requests, for an API that has them.
+  final bool voiceRequests;
 
   /// The scheme part of [socialRedirectOrigin], e.g. `foxpassport`.
   String get socialRedirectScheme => Uri.parse(socialRedirectOrigin).scheme;

@@ -18,6 +18,13 @@ class RouteNames {
   static String verifyEmailFor(String email) =>
       Uri(path: verifyEmail, queryParameters: {'email': email}).toString();
 
+  /// Builds `/login?email=...&updated=1`: Log in after a password reset, the
+  /// email filled in and a note that the password was updated.
+  static String loginAfterReset(String email) => Uri(
+        path: login,
+        queryParameters: {'email': email, 'updated': '1'},
+      ).toString();
+
   /// Builds `/reset-password?email=...`.
   static String resetPasswordFor(String email) =>
       Uri(path: resetPassword, queryParameters: {'email': email}).toString();
@@ -77,6 +84,35 @@ class RouteNames {
   /// organized or supplied, by day.
   static const String ticketsCalendar = '/tickets?segment=calendar';
   static const String messages = '/messages';
+
+  /// Someone's Voice card, a sheet over the comments it was opened from.
+  static String voiceCard(String userId, [String? postId]) => Uri(
+        path: '/voice/card/$userId',
+        queryParameters: {
+          if (postId != null) 'post': postId,
+        },
+      ).toString();
+  static const String voiceCardPattern = '/voice/card/:userId';
+
+  /// Record a hello and send a private voice request.
+  static String voiceRequestRecord(String userId, [String? postId]) => Uri(
+        path: '/voice/request/$userId',
+        queryParameters: {
+          if (postId != null) 'post': postId,
+        },
+      ).toString();
+  static const String voiceRequestRecordPattern = '/voice/request/:userId';
+
+  /// Token packs, opened when a request needs more Tokens.
+  static String voiceTopUp(int need) => '/voice/top-up?need=$need';
+  static const String voiceTopUpPattern = '/voice/top-up';
+  static const String voiceRequestSent = '/voice/sent';
+
+  /// A request someone sent me, and the private chat it opens.
+  static String voiceRequestDetail(String id) =>
+      '$messages/voice-request/${Uri.encodeComponent(id)}';
+  static const String voiceRequestDetailPattern =
+      '$messages/voice-request/:requestId';
   static String chat(String conversationId) =>
       '$messages/${Uri.encodeComponent(conversationId)}';
   static const String passport = '/passport';

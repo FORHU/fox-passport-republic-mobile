@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Still Nightfall (primaryStrong #D1323F → primaryText #A8222D → ink
+     #1B1740) with no fox: the launch animation (mobile#684) starts on the
+     same gradient, then sets it moving and draws the fox itself. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/launch_coral"
+                android:centerColor="@color/launch_coral_deep"
+                android:endColor="@color/launch_ink" />
+        </shape>
+    </item>
 </layer-list>

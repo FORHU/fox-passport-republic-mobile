@@ -34,7 +34,9 @@ double _deg(double degrees) => degrees * math.pi / 180;
 /// The three welcome reel scenes (`docs/mobile-design.md` §4): plan any
 /// occasion, what's on near you, your tickets and stamps. Each is made of
 /// real things: what you hold for an occasion, a split-flap board, a stamped
-/// passport page. The motion is slow and sits in the scene; the words sit on
+/// passport page. They have no backdrop of their own: the page plays them on
+/// the moving Nightfall (mobile#687). The motion is slow and sits in the
+/// scene; the words sit on
 /// a still panel below it. [ambient] is the looping 0..1 value that drives
 /// the motion; the page stops it while the reel is paused or held, and it
 /// stands still when motion is reduced, which leaves each scene a still frame.
@@ -76,10 +78,6 @@ class ReelScene extends StatelessWidget {
       ),
     );
   }
-
-  Widget _backdrop(Color glow, Color mid, Color deep) => Positioned.fill(
-        child: DecoratedBox(decoration: ReelPalette.backdrop(glow, mid, deep)),
-      );
 
   /// The fade from the scene into the words panel.
   Widget _fade() => const Positioned(
@@ -130,11 +128,6 @@ class ReelScene extends StatelessWidget {
   // ── 1 · Any occasion ─────────────────────────────────────────────────────
 
   List<Widget> _occasions() => [
-        _backdrop(
-          ReelPalette.occasionGlow,
-          ReelPalette.occasionMid,
-          ReelPalette.occasionDeep,
-        ),
         _fit(
           width: 304,
           height: 300,
@@ -147,11 +140,6 @@ class ReelScene extends StatelessWidget {
   // ── 2 · What's on near you ───────────────────────────────────────────────
 
   List<Widget> _board() => [
-        _backdrop(
-          ReelPalette.boardGlow,
-          ReelPalette.boardMid,
-          ReelPalette.boardDeep,
-        ),
         _fit(
           width: 304,
           height: 230,
@@ -170,11 +158,6 @@ class ReelScene extends StatelessWidget {
   // ── 3 · Your passport ────────────────────────────────────────────────────
 
   List<Widget> _passport() => [
-        _backdrop(
-          ReelPalette.passportGlow,
-          ReelPalette.passportMid,
-          ReelPalette.passportDeep,
-        ),
         _fit(
           width: 304,
           height: 262,

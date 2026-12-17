@@ -14,7 +14,9 @@ class AuthSwitchLink extends StatelessWidget {
 
   final String prompt;
   final String action;
-  final VoidCallback onTap;
+
+  /// Null while it cannot be used, such as during a request.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

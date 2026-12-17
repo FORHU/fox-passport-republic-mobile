@@ -15,6 +15,8 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart'
+    show decodeWidthFor;
 import 'package:flutter_template/shared/widgets/post_media.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
@@ -632,6 +634,11 @@ class _SearchRow extends StatelessWidget {
                       : Image.network(
                           thumb,
                           fit: BoxFit.cover,
+                          cacheWidth: decodeWidthFor(
+                            width: 72,
+                            height: 72,
+                            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+                          ),
                           errorBuilder: (_, __, ___) =>
                               ColoredBox(color: fox.sunken),
                         ),

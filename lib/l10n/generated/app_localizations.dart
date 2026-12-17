@@ -742,12 +742,6 @@ abstract class AppLocalizations {
   /// **'Works offline'**
   String get welcomeTicketOffline;
 
-  /// No description provided for @authContinueWithApple.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Apple'**
-  String get authContinueWithApple;
-
   /// No description provided for @authAppleSoon.
   ///
   /// In en, this message translates to:
@@ -808,17 +802,17 @@ abstract class AppLocalizations {
   /// **'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.'**
   String get registerLegalUnavailable;
 
-  /// No description provided for @loginEyebrow.
+  /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:
   /// **'Welcome back'**
-  String get loginEyebrow;
+  String get loginTitle;
 
-  /// No description provided for @loginHeadline.
+  /// No description provided for @loginSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Log in to your account'**
-  String get loginHeadline;
+  /// **'Pick up where you left off.'**
+  String get loginSubtitle;
 
   /// No description provided for @loginButton.
   ///
@@ -844,17 +838,17 @@ abstract class AppLocalizations {
   /// **'Create an account'**
   String get loginCreateAccountLink;
 
-  /// No description provided for @registerEyebrow.
+  /// No description provided for @registerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Free to join'**
-  String get registerEyebrow;
+  /// **'Join FoxPassport'**
+  String get registerTitle;
 
-  /// No description provided for @registerHeadline.
+  /// No description provided for @registerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your account'**
-  String get registerHeadline;
+  /// **'Plan, book and live your next event.'**
+  String get registerSubtitle;
 
   /// No description provided for @registerButton.
   ///
@@ -880,28 +874,22 @@ abstract class AppLocalizations {
   /// **'Log in'**
   String get registerLoginLink;
 
-  /// No description provided for @verifyEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost there'**
-  String get verifyEyebrow;
-
   /// No description provided for @verifyHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Verify your email'**
+  /// **'Check your email'**
   String get verifyHeadline;
 
   /// No description provided for @verifyBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code sent to {email}'**
+  /// **'We sent a 6-digit code to {email}'**
   String verifyBody(String email);
 
   /// No description provided for @verifyBodyNoEmail.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code we emailed you'**
+  /// **'We emailed you a 6-digit code.'**
   String get verifyBodyNoEmail;
 
   /// No description provided for @verifyCodeHint.
@@ -922,17 +910,167 @@ abstract class AppLocalizations {
   /// **'Resend code'**
   String get verifyResend;
 
-  /// No description provided for @verifyResendIn.
+  /// Before Resend code can be used again; time is m:ss, as 0:24.
   ///
   /// In en, this message translates to:
-  /// **'Resend code in {seconds}s'**
-  String verifyResendIn(int seconds);
+  /// **'Resend code in {time}'**
+  String verifyResendIn(String time);
 
-  /// No description provided for @forgotEyebrow.
+  /// No description provided for @authEmailPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Account recovery'**
-  String get forgotEyebrow;
+  /// **'you@example.com'**
+  String get authEmailPlaceholder;
+
+  /// No description provided for @loginPasswordPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get loginPasswordPlaceholder;
+
+  /// No description provided for @loginPasswordUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated. Log in with your new password.'**
+  String get loginPasswordUpdated;
+
+  /// No description provided for @registerStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String registerStep(int step, int total);
+
+  /// No description provided for @registerSignUpWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with Google'**
+  String get registerSignUpWithGoogle;
+
+  /// No description provided for @registerSignUpWithFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with Facebook'**
+  String get registerSignUpWithFacebook;
+
+  /// No description provided for @registerOrWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or with email'**
+  String get registerOrWithEmail;
+
+  /// No description provided for @registerUsernamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'pick a name'**
+  String get registerUsernamePlaceholder;
+
+  /// No description provided for @registerUsernameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'3–30 characters: letters, numbers, dots and underscores.'**
+  String get registerUsernameHelp;
+
+  /// No description provided for @registerContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get registerContinue;
+
+  /// No description provided for @registerPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a password'**
+  String get registerPasswordTitle;
+
+  /// No description provided for @registerPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your bookings and tickets safe.'**
+  String get registerPasswordSubtitle;
+
+  /// No description provided for @registerConfirmPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it again'**
+  String get registerConfirmPlaceholder;
+
+  /// No description provided for @registerButtonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns on when every rule is ticked and both passwords match.'**
+  String get registerButtonHint;
+
+  /// No description provided for @passwordRuleLength.
+  ///
+  /// In en, this message translates to:
+  /// **'12+ characters'**
+  String get passwordRuleLength;
+
+  /// No description provided for @passwordRuleUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'An uppercase letter'**
+  String get passwordRuleUpper;
+
+  /// No description provided for @passwordRuleLower.
+  ///
+  /// In en, this message translates to:
+  /// **'A lowercase letter'**
+  String get passwordRuleLower;
+
+  /// No description provided for @passwordRuleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A number'**
+  String get passwordRuleNumber;
+
+  /// No description provided for @passwordRuleSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'A symbol, like ! or #'**
+  String get passwordRuleSymbol;
+
+  /// No description provided for @passwordsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get passwordsMatch;
+
+  /// No description provided for @verifyPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It fills in by itself when you paste it.'**
+  String get verifyPasteHint;
+
+  /// No description provided for @verifyWrongEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email?'**
+  String get verifyWrongEmail;
+
+  /// No description provided for @forgotRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered it?'**
+  String get forgotRemembered;
+
+  /// No description provided for @forgotBackToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to log in'**
+  String get forgotBackToLogin;
+
+  /// No description provided for @resetBodyFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code we sent to {email}'**
+  String resetBodyFor(String email);
+
+  /// No description provided for @resetDidntGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t get it?'**
+  String get resetDidntGet;
 
   /// No description provided for @forgotHeadline.
   ///
@@ -943,7 +1081,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter your email and we will send you a reset code'**
+  /// **'No worries. We\'ll email you a reset code.'**
   String get forgotBody;
 
   /// No description provided for @forgotButton.
@@ -951,12 +1089,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send code'**
   String get forgotButton;
-
-  /// No description provided for @resetEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost done'**
-  String get resetEyebrow;
 
   /// No description provided for @resetHeadline.
   ///
@@ -16204,12 +16336,6 @@ abstract class AppLocalizations {
   /// **'Your total goes down by {amount}, refunded to your card.'**
   String proposalRefundBack(String amount);
 
-  /// No description provided for @accountSetupEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost there'**
-  String get accountSetupEyebrow;
-
   /// No description provided for @accountSetupHeadline.
   ///
   /// In en, this message translates to:
@@ -18394,6 +18520,18 @@ abstract class AppLocalizations {
   /// **'₱{price}'**
   String voiceWalletPesos(num price);
 
+  /// No description provided for @voiceWalletShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show packages'**
+  String get voiceWalletShow;
+
+  /// No description provided for @voiceWalletHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get voiceWalletHide;
+
   /// No description provided for @voiceWalletTopUp.
   ///
   /// In en, this message translates to:
@@ -18459,6 +18597,532 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment received. Your balance updates in a moment.'**
   String get voiceShopPaid;
+
+  /// No description provided for @voiceNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note, {length}'**
+  String voiceNoteLabel(String length);
+
+  /// No description provided for @voiceSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed {speed}'**
+  String voiceSpeed(String speed);
+
+  /// No description provided for @voiceTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get voiceTranscript;
+
+  /// No description provided for @voiceTranscriptPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript not ready yet'**
+  String get voiceTranscriptPending;
+
+  /// No description provided for @voiceShowTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Show transcript'**
+  String get voiceShowTranscript;
+
+  /// No description provided for @voiceQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}”'**
+  String voiceQuoted(String text);
+
+  /// No description provided for @voiceHoldToRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to record a voice note'**
+  String get voiceHoldToRecord;
+
+  /// No description provided for @voiceHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the mic to record. Release to send, slide left to cancel.'**
+  String get voiceHoldHint;
+
+  /// No description provided for @voiceRecordingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, {time}'**
+  String voiceRecordingAt(String time);
+
+  /// No description provided for @voiceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recording'**
+  String get voiceDelete;
+
+  /// No description provided for @voiceSlideToCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide left to cancel'**
+  String get voiceSlideToCancel;
+
+  /// No description provided for @commentsPinnedByCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned by creator'**
+  String get commentsPinnedByCreator;
+
+  /// No description provided for @commentsLikedByCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked by creator'**
+  String get commentsLikedByCreator;
+
+  /// No description provided for @commentsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count}'**
+  String commentsFilterAll(int count);
+
+  /// No description provided for @commentsFilterVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice {count}'**
+  String commentsFilterVoice(int count);
+
+  /// No description provided for @commentsFilterText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text {count}'**
+  String commentsFilterText(int count);
+
+  /// No description provided for @voiceAdultVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ verified'**
+  String get voiceAdultVerified;
+
+  /// No description provided for @voicePassportLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport'**
+  String get voicePassportLink;
+
+  /// No description provided for @voiceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice intro'**
+  String get voiceIntro;
+
+  /// No description provided for @voiceNoIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'No voice intro yet'**
+  String get voiceNoIntro;
+
+  /// No description provided for @voiceBothGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re both going to {event}'**
+  String voiceBothGoing(String event);
+
+  /// No description provided for @voiceFriendsInCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 friend in common} other{{count} friends in common}}'**
+  String voiceFriendsInCommon(int count);
+
+  /// No description provided for @voiceAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String voiceAnd(String first, String last);
+
+  /// No description provided for @voicePrivateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice · {price}'**
+  String voicePrivateButton(int price);
+
+  /// No description provided for @voiceCardFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} allows voice requests from adults with a verified age, and chooses whether to accept.'**
+  String voiceCardFootnote(String name);
+
+  /// No description provided for @voiceNeedVerifiedMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice is for adults with a verified age. Verify your ID in Profile to send a request.'**
+  String get voiceNeedVerifiedMe;
+
+  /// No description provided for @voiceNeedVerifiedThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn’t verified their age yet, so they can’t take private voice requests.'**
+  String voiceNeedVerifiedThem(String name);
+
+  /// No description provided for @voiceCitizensOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice is between Citizens. Message {name} in their inbox instead.'**
+  String voiceCitizensOnly(String name);
+
+  /// No description provided for @voiceNotTakingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn’t taking voice requests from you right now.'**
+  String voiceNotTakingRequests(String name);
+
+  /// No description provided for @voiceBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String voiceBlockName(String name);
+
+  /// No description provided for @voiceReportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String voiceReportName(String name);
+
+  /// No description provided for @voiceReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get voiceReport;
+
+  /// No description provided for @voiceOpenCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}’s voice card'**
+  String voiceOpenCard(String name);
+
+  /// No description provided for @voiceAskToTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} to talk'**
+  String voiceAskToTalk(String name);
+
+  /// No description provided for @voiceRecordHelloIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a short hello. They hear it before deciding. Voice only between Citizens.'**
+  String get voiceRecordHelloIntro;
+
+  /// No description provided for @voiceHelloClock.
+  ///
+  /// In en, this message translates to:
+  /// **'{elapsed} / {max}'**
+  String voiceHelloClock(String elapsed, String max);
+
+  /// No description provided for @voiceStartRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording your hello'**
+  String get voiceStartRecording;
+
+  /// No description provided for @voiceStopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get voiceStopRecording;
+
+  /// No description provided for @voicePrivateChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice chat'**
+  String get voicePrivateChat;
+
+  /// No description provided for @voiceTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Token} other{{count} Tokens}}'**
+  String voiceTokens(int count);
+
+  /// No description provided for @voiceRequestRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens 24 hours of voice notes with {name} once they accept. If they decline or don’t answer in 48 hours, your {price} Tokens come back.'**
+  String voiceRequestRules(String name, int price);
+
+  /// No description provided for @voiceYourBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get voiceYourBalance;
+
+  /// No description provided for @voiceBalanceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{balance} Tokens · need {short} more'**
+  String voiceBalanceShort(int balance, int short);
+
+  /// No description provided for @voiceTopUpAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up and send'**
+  String get voiceTopUpAndSend;
+
+  /// No description provided for @voiceSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get voiceSendRequest;
+
+  /// No description provided for @voiceStillShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance is still short. Try another pack.'**
+  String get voiceStillShort;
+
+  /// No description provided for @voiceDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve sent {count} voice requests today. Try again tomorrow.'**
+  String voiceDailyLimit(int count);
+
+  /// No description provided for @voiceSamplePrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample prices'**
+  String get voiceSamplePrices;
+
+  /// No description provided for @voiceBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get voiceBalance;
+
+  /// No description provided for @voiceNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Need {count}'**
+  String voiceNeed(int count);
+
+  /// No description provided for @voiceNoPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Token packs aren’t on sale yet.'**
+  String get voiceNoPacks;
+
+  /// No description provided for @voiceSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String voiceSave(int percent);
+
+  /// No description provided for @voicePayWithCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} with card'**
+  String voicePayWithCard(String amount);
+
+  /// No description provided for @voiceTopUpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with your card through Stripe.'**
+  String get voiceTopUpNote;
+
+  /// No description provided for @voiceTopUpOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Token packs are sold on the FoxPassport website for now.'**
+  String get voiceTopUpOnWeb;
+
+  /// No description provided for @voiceRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get voiceRequestSent;
+
+  /// No description provided for @voiceRequestSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will hear your {length} hello. You’ll get a notification when they answer.'**
+  String voiceRequestSentBody(String name, String length);
+
+  /// No description provided for @voiceTokensOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Tokens on hold'**
+  String voiceTokensOnHold(int count);
+
+  /// No description provided for @voiceOnHoldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged only if they accept. Back in 48 hours if not.'**
+  String get voiceOnHoldBody;
+
+  /// No description provided for @voiceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only'**
+  String get voiceOnly;
+
+  /// No description provided for @voiceOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Text is off between Citizens. Keep it friendly: notes can be reported.'**
+  String get voiceOnlyBody;
+
+  /// No description provided for @voiceSeeInMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'See it in Messages'**
+  String get voiceSeeInMessages;
+
+  /// No description provided for @voiceBackToVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the video'**
+  String get voiceBackToVideo;
+
+  /// No description provided for @voiceRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice request'**
+  String get voiceRequestTitle;
+
+  /// No description provided for @voiceRequestSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can send you voice requests'**
+  String get voiceRequestSettings;
+
+  /// No description provided for @voiceRequestSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can send you voice requests'**
+  String get voiceRequestSettingsTitle;
+
+  /// No description provided for @voiceRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is charged to you. They pay only if you accept.'**
+  String get voiceRequestNote;
+
+  /// No description provided for @voiceStamps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 stamp} other{{count} stamps}}'**
+  String voiceStamps(int count);
+
+  /// No description provided for @voiceFoundYouIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Found you in the comments on '**
+  String get voiceFoundYouIn;
+
+  /// No description provided for @voiceHelloFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s hello'**
+  String voiceHelloFrom(String name);
+
+  /// No description provided for @voiceDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get voiceDecline;
+
+  /// No description provided for @voiceAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get voiceAccept;
+
+  /// No description provided for @voiceDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. Their Tokens go back to them.'**
+  String get voiceDeclined;
+
+  /// No description provided for @voiceAudienceEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get voiceAudienceEveryone;
+
+  /// No description provided for @voiceAudienceFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'People you follow'**
+  String get voiceAudienceFollowing;
+
+  /// No description provided for @voiceAudienceNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No one'**
+  String get voiceAudienceNobody;
+
+  /// No description provided for @voiceAudienceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only adults with a verified age can send voice requests.'**
+  String get voiceAudienceNote;
+
+  /// No description provided for @voiceRequestsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice requests'**
+  String get voiceRequestsSection;
+
+  /// No description provided for @voiceRequestFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to talk'**
+  String voiceRequestFrom(String name);
+
+  /// No description provided for @voiceRequestTileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice request · {length} hello'**
+  String voiceRequestTileSub(String length);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /// No description provided for @launchSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'FoxPassport is loading'**
+  String get launchSemantics;
+
+  /// No description provided for @launchStillLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Still getting things ready'**
+  String get launchStillLoading;
+
+  /// No description provided for @launchOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach FoxPassport'**
+  String get launchOfflineTitle;
+
+  /// No description provided for @launchOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection, then try again.'**
+  String get launchOfflineBody;
+
+  /// No description provided for @launchTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get launchTryAgain;
 }
 
 class _AppLocalizationsDelegate

@@ -40,7 +40,7 @@ class ApiService {
     configureWebCredentials(client);
 
     if (AppConfig.instance.useMock) {
-      client.interceptors.add(MockInterceptor());
+      client.interceptors.add(MockInterceptor(readToken: storage.readToken));
     }
 
     // 1. Attach the session token; a 401 ends the session.
@@ -165,6 +165,7 @@ class ApiService {
               ? serverErrorMessage
               : _messageFrom(e) ?? serverErrorMessage,
           statusCode: status,
+          body: e.response?.data,
         );
     }
   }

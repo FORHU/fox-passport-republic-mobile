@@ -20,7 +20,10 @@ final ValueNotifier<Object?> _playing = ValueNotifier<Object?>(null);
 /// Play and pause for one voice message. The sound is only loaded when first
 /// played, so a long chat does not open a player per message.
 class VoiceBubble extends StatefulWidget {
-  const VoiceBubble({required this.url, super.key});
+  const VoiceBubble({required this.url, this.labelColor, super.key});
+
+  /// The colour of the label, for a bubble with a coloured background.
+  final Color? labelColor;
 
   final String url;
 
@@ -63,7 +66,10 @@ class _VoiceBubbleState extends State<VoiceBubble> {
     try {
       if (player == null) {
         setState(() => _loading = true);
-        player = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+        // Demo notes from the mock backend ship as assets.
+        player = widget.url.startsWith('asset:')
+            ? VideoPlayerController.asset(widget.url.substring(6))
+            : VideoPlayerController.networkUrl(Uri.parse(widget.url));
         await player.initialize();
         if (!mounted) {
           await player.dispose();
@@ -148,7 +154,10 @@ class _VoiceBubbleState extends State<VoiceBubble> {
                 : voiceClock(playing ? value.position : length),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(size: 12, color: fox.muted),
+            style: AppTypography.body(
+              size: 12,
+              color: widget.labelColor ?? fox.muted,
+            ),
           ),
         ),
       ],

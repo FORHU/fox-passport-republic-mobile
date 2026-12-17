@@ -3,12 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+class _Gateway extends Mock implements PaymentGateway {}
 
 class _Auth extends AuthController {
   @override
@@ -20,6 +25,10 @@ Future<_MockApi> _pump(
   required int remaining,
   int earned = 300,
   bool money = true,
+  bool balanceShownBelow = false,
+  bool cardInApp = false,
+  PaymentGateway? gateway,
+  double belowCard = 0,
 }) async {
   final api = _MockApi();
   when(() => api.get(ApiEndpoints.voiceShop)).thenAnswer(
@@ -51,16 +60,35 @@ Future<_MockApi> _pump(
       'data': {'checkoutUrl': 'https://checkout.example/pay'},
     },
   );
+  when(() => api.postOnce(ApiEndpoints.voicePackagePay('p25'), any()))
+      .thenAnswer(
+    (_) async => {
+      'data': {'clientSecret': 'pi_secret_test'},
+    },
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         apiServiceProvider.overrideWithValue(api),
+        voiceCardInAppProvider.overrideWithValue(cardInApp),
+        if (gateway != null) paymentGatewayProvider.overrideWithValue(gateway),
         authControllerProvider.overrideWith(_Auth.new),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
+        // The app's theme: its full-width buttons broke this card's rows.
+        theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: VoiceWallet()),
+        home: Scaffold(
+          // What the chat puts under the card: the pay bar and record button.
+          body: Column(
+            children: [
+              const Expanded(child: SizedBox()),
+              VoiceWallet(balanceShownBelow: balanceShownBelow),
+              SizedBox(height: belowCard),
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -69,12 +97,17 @@ Future<_MockApi> _pump(
 }
 
 void main() {
-  testWidgets('shows what is left and the packages with their price', (
+  testWidgets('stays one line while there is plenty, until asked', (
     tester,
   ) async {
     await _pump(tester, remaining: 20);
 
     expect(find.text('You have 20 voice messages left'), findsOneWidget);
+    expect(find.text('25 messages'), findsNothing);
+    expect(find.textContaining('top up Tokens'), findsNothing);
+
+    await tester.tap(find.text('Show packages'));
+    await tester.pumpAndSettle();
     expect(find.text('25 messages'), findsOneWidget);
     expect(find.text('250 Tokens'), findsOneWidget);
     expect(find.text('60 messages'), findsOneWidget);
@@ -83,11 +116,26 @@ void main() {
     expect(find.textContaining('out of voice messages'), findsNothing);
   });
 
+  testWidgets('leaves the balance to the pay bar until it is low', (
+    tester,
+  ) async {
+    await _pump(tester, remaining: 20, balanceShownBelow: true);
+
+    expect(find.textContaining('voice messages left'), findsNothing);
+    expect(find.text('Show packages'), findsNothing);
+  });
+
   testWidgets('says so when running low', (tester) async {
     await _pump(tester, remaining: voiceLowThreshold);
 
     expect(find.text('You have 5 voice messages left'), findsOneWidget);
     expect(find.textContaining('Running low'), findsOneWidget);
+    // Low: the packages are open without asking, and can be put away.
+    expect(find.text('25 messages'), findsOneWidget);
+
+    await tester.tap(find.text('Hide'));
+    await tester.pumpAndSettle();
+    expect(find.text('25 messages'), findsNothing);
   });
 
   testWidgets('says so when there are none left', (tester) async {
@@ -134,6 +182,61 @@ void main() {
         {'method': 'card'},
       ),
     ).called(1);
+  });
+
+  testWidgets('pays by card inside the app when the card is on',
+      (tester) async {
+    final gateway = _Gateway();
+    when(
+      () => gateway.pay(
+        clientSecret: any(named: 'clientSecret'),
+        amount: any(named: 'amount'),
+        currency: any(named: 'currency'),
+      ),
+    ).thenAnswer((_) async => 'pi_test');
+    final api = await _pump(
+      tester,
+      remaining: 0,
+      earned: 0,
+      cardInApp: true,
+      gateway: gateway,
+    );
+
+    await tester.tap(find.text('₱50').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+
+    // The payment sheet opens in the app; no payment page is asked for.
+    verify(
+      () => gateway.pay(
+        clientSecret: 'pi_secret_test',
+        amount: any(named: 'amount'),
+        currency: 'PHP',
+      ),
+    ).called(1);
+    verifyNever(
+      () => api.postOnce(
+        ApiEndpoints.voicePackageBuy('p25'),
+        any(),
+        {'method': 'card'},
+      ),
+    );
+  });
+
+  testWidgets('keeps the bar below in view on a small phone', (tester) async {
+    tester.view
+      ..physicalSize = const Size(720, 1280)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    // 360 x 640, with 330 left under the card for the pay bar and record
+    // button: the open card, packages and top-ups, is taller than the rest.
+    await _pump(tester, remaining: 3, earned: 0, belowCard: 330);
+
+    expect(tester.takeException(), isNull);
+    // The title and Hide stay; the packages scroll inside.
+    expect(find.text('Hide'), findsOneWidget);
+    expect(find.text('₱50'), findsWidgets);
   });
 
   testWidgets('sells nothing for money until money is on', (tester) async {

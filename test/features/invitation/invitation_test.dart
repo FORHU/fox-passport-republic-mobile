@@ -297,6 +297,28 @@ void main() {
       expect(find.textContaining('already started'), findsOneWidget);
     });
 
+    testWidgets('a started event still shows who runs the door',
+        (tester) async {
+      when(() => api.get(any())).thenThrow(
+        const ServerException(
+          'started',
+          statusCode: 409,
+          body: {
+            'code': 'INVITATION_CLOSED',
+            'doorTeam': [
+              {'name': 'Rina Cruz', 'photo': null, 'role': 'owner'},
+            ],
+          },
+        ),
+      );
+      await open(tester);
+
+      expect(find.textContaining('already started'), findsOneWidget);
+      expect(find.text('Who runs the door'), findsOneWidget);
+      expect(find.text('Rina Cruz'), findsOneWidget);
+      expect(find.text("I'm going"), findsNothing);
+    });
+
     testWidgets('a cancelled event says so', (tester) async {
       when(() => api.get(any()))
           .thenAnswer((_) async => _json(cancelled: true));

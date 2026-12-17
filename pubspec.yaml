@@ -44,7 +44,6 @@ dependencies:
   flutter_facebook_auth: ^7.2.0
   flutter_localizations:
     sdk: flutter
-  flutter_map: ^8.3.2
   flutter_riverpod: ^3.3.2
   flutter_secure_storage: ^10.3.1
   flutter_stripe: ^14.2.0
@@ -62,6 +61,7 @@ dependencies:
   intl: ^0.20.2
   latlong2: ^0.10.1
   logger: ^2.7.0
+  mapbox_maps_flutter: 3.37.0
   mobile_scanner: ^7.4.2
   qr_flutter: ^4.1.0
   record: ^7.2.0
@@ -108,6 +108,10 @@ flutter:
     # do not wait on Google Fonts (SIL Open Font License).
     - assets/google_fonts/
     - assets/badges/
+    # Placeholder voice notes for the mock backend's demo (USE_MOCK=true).
+    # Generated tones, about 230 KB; Flutter cannot leave an asset out of one
+    # flavor, so they ship in every build but only the mock reads them.
+    - assets/dev/voice/
     # Bundled fonts: google_fonts finds them here, so nothing is fetched at runtime.
     - assets/google_fonts/
     - assets/google_fonts/licenses/
