@@ -11,7 +11,12 @@ String? _text(Object? v) =>
 
 /// Who wrote a post or a comment.
 class PostAuthor extends Equatable {
-  const PostAuthor({required this.id, required this.name, this.imageUrl});
+  const PostAuthor({
+    required this.id,
+    required this.name,
+    this.imageUrl,
+    this.isDeleted = false,
+  });
 
   factory PostAuthor.fromJson(Object? json) {
     final m =
@@ -20,15 +25,17 @@ class PostAuthor extends Equatable {
       id: '${m['id'] ?? ''}',
       name: _text(m['name']) ?? _text(m['username']) ?? '',
       imageUrl: _text(m['imgId']),
+      isDeleted: m['isDeleted'] == true,
     );
   }
 
   final String id;
   final String name;
   final String? imageUrl;
+  final bool isDeleted;
 
   @override
-  List<Object?> get props => [id, name, imageUrl];
+  List<Object?> get props => [id, name, imageUrl, isDeleted];
 }
 
 /// One post in the Republic feed.

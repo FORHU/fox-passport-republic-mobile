@@ -114,8 +114,9 @@ class _CommentsState extends ConsumerState<_Comments> {
 
   @override
   void dispose() {
-    _field.removeListener(_typed);
-    _field.dispose();
+    _field
+      ..removeListener(_typed)
+      ..dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -341,7 +342,7 @@ class _CommentsState extends ConsumerState<_Comments> {
         isCreator: widget.creatorId != null && c.author.id == widget.creatorId,
         isPinnedRow: c.pinned && !isReply,
         // Their Voice card, over the comments.
-        onAuthor: voiceOn && widget.signedIn
+        onAuthor: voiceOn && widget.signedIn && !c.author.isDeleted
             ? () => context.push<void>(
                   RouteNames.voiceCard(c.author.id, widget.postId),
                 )
@@ -394,8 +395,9 @@ class _CommentsState extends ConsumerState<_Comments> {
                       ),
                     ),
                     IconButton(
-                      tooltip:
-                          MaterialLocalizations.of(context).closeButtonTooltip,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
                       onPressed: () => Navigator.maybePop(context),
                       icon: Icon(Icons.close_rounded, color: fox.ink),
                     ),
@@ -424,8 +426,9 @@ class _CommentsState extends ConsumerState<_Comments> {
                           style: AppTypography.bodyText(color: fox.muted),
                         ),
                         TextButton(
-                          onPressed: () => ref
-                              .invalidate(postCommentsProvider(widget.postId)),
+                          onPressed: () => ref.invalidate(
+                            postCommentsProvider(widget.postId),
+                          ),
                           child: Text(l10n.retry),
                         ),
                       ],
@@ -468,8 +471,9 @@ class _CommentsState extends ConsumerState<_Comments> {
                         ),
                         IconButton(
                           visualDensity: VisualDensity.compact,
-                          tooltip: MaterialLocalizations.of(context)
-                              .closeButtonTooltip,
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).closeButtonTooltip,
                           onPressed: () => setState(_clearMode),
                           icon: Icon(
                             Icons.close_rounded,
@@ -619,9 +623,9 @@ class _CommentsState extends ConsumerState<_Comments> {
                 open
                     ? l10n.commentsHideReplies
                     : l10n.commentsViewMore(replies.length - 1),
-                style: AppTypography.caption(color: fox.muted).copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTypography.caption(
+                  color: fox.muted,
+                ).copyWith(fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -669,9 +673,9 @@ class _CommentRow extends StatelessWidget {
     final fox = context.fox;
     final age = postAge(l10n, comment.createdAt, locale);
     final small = AppTypography.body(size: 12, color: fox.muted);
-    final action = AppTypography.caption(color: fox.muted).copyWith(
-      fontWeight: FontWeight.w700,
-    );
+    final action = AppTypography.caption(
+      color: fox.muted,
+    ).copyWith(fontWeight: FontWeight.w700);
     // Text buttons, not bare taps: focusable, announced as buttons, 32 tall.
     final actionButton = TextButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8),

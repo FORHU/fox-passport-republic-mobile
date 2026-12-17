@@ -19076,23 +19076,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Voice request · {length} hello'**
-  String voiceRequestTileSub(String length);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  String voiceRequestTileSub(Object length);
 
   /// No description provided for @launchSemantics.
   ///

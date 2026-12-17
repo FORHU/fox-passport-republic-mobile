@@ -11263,28 +11263,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String voiceRequestTileSub(String length) {
+  String voiceRequestTileSub(Object length) {
     return 'Voice request · $length hello';
   }
 
-
-
-
-
-
-
-
-      'Voice only between Citizens. Never send money to someone you met here.';
-
-
-
-
-
-
-
-
-      'This voice window has ended. Extend to keep talking.';
-
+  @override
   String get launchSemantics => 'FoxPassport is loading';
 
   @override
