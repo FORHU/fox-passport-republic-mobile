@@ -6550,11 +6550,23 @@ abstract class AppLocalizations {
   /// **'What\'s included'**
   String get eventIncluded;
 
-  /// No description provided for @eventIncludedLabel.
+  /// No description provided for @eventRequiredLabel.
   ///
   /// In en, this message translates to:
-  /// **'Included'**
-  String get eventIncludedLabel;
+  /// **'Required'**
+  String get eventRequiredLabel;
+
+  /// No description provided for @eventIncludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{included} of {total} included'**
+  String eventIncludedCount(int included, int total);
+
+  /// No description provided for @eventWhenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Free days shown next'**
+  String get eventWhenSub;
 
   /// No description provided for @eventOptionalHint.
   ///
@@ -8152,6 +8164,24 @@ abstract class AppLocalizations {
   /// **'Payment handled by Stripe.'**
   String get bookStripeNote;
 
+  /// No description provided for @bookCardOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Card only for now.'**
+  String get bookCardOnly;
+
+  /// No description provided for @bookSecuredByStripe.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured by Stripe'**
+  String get bookSecuredByStripe;
+
+  /// No description provided for @bookSeeBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'See the breakdown'**
+  String get bookSeeBreakdown;
+
   /// No description provided for @bookPayAmount.
   ///
   /// In en, this message translates to:
@@ -8185,7 +8215,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookBookedSub.
   ///
   /// In en, this message translates to:
-  /// **'Your ticket is in the Tickets tab.'**
+  /// **'Your ticket is in the Bookings tab.'**
   String get bookBookedSub;
 
   /// No description provided for @bookConfirmed.
@@ -8217,6 +8247,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View ticket'**
   String get bookViewTicket;
+
+  /// No description provided for @bookInviteGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite guests'**
+  String get bookInviteGuests;
+
+  /// No description provided for @bookSeeInBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'See it in Bookings'**
+  String get bookSeeInBookings;
 
   /// No description provided for @bookMessageOwner.
   ///
@@ -19076,23 +19118,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Voice request · {length} hello'**
-  String voiceRequestTileSub(String length);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  String voiceRequestTileSub(Object length);
 
   /// No description provided for @launchSemantics.
   ///

@@ -6,7 +6,7 @@ import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// "You're booked": the booking is paid and the ticket is in the Tickets tab.
+/// "You're booked": the booking is paid and the ticket is in the Bookings tab.
 class BookingConfirmedView extends StatelessWidget {
   const BookingConfirmedView({
     required this.selection,
@@ -14,6 +14,7 @@ class BookingConfirmedView extends StatelessWidget {
     required this.onViewTicket,
     required this.onMessageOwner,
     required this.onBackHome,
+    this.onInviteGuests,
     this.notice,
     super.key,
   });
@@ -24,6 +25,9 @@ class BookingConfirmedView extends StatelessWidget {
   final BookingSelection selection;
   final BookingReceipt receipt;
   final VoidCallback onViewTicket;
+
+  /// Opens the booking's guest list; null hides the button (a sample).
+  final VoidCallback? onInviteGuests;
   final VoidCallback onMessageOwner;
   final VoidCallback onBackHome;
 
@@ -120,6 +124,14 @@ class BookingConfirmedView extends StatelessWidget {
       ],
       actions: [
         _PrimaryButton(label: l10n.bookViewTicket, onTap: onViewTicket),
+        if (onInviteGuests case final invite?) ...[
+          const SizedBox(height: 10),
+          _OutlineButton(
+            label: l10n.bookInviteGuests,
+            icon: Icons.person_add_alt_1_rounded,
+            onTap: invite,
+          ),
+        ],
         const SizedBox(height: 10),
         _OutlineButton(
           label: l10n.bookMessageOwner,
@@ -290,7 +302,9 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
         if (notice != null) notice!,
       ],
       actions: [
-        _PrimaryButton(label: l10n.bookViewTicket, onTap: onViewBooking),
+        // Nothing is booked yet, so there is no ticket: the booking waits in
+        // the Bookings tab.
+        _PrimaryButton(label: l10n.bookSeeInBookings, onTap: onViewBooking),
         const SizedBox(height: 10),
         _OutlineButton(label: l10n.bookBackHome, onTap: onBackHome),
       ],

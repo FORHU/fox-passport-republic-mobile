@@ -207,6 +207,17 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     );
   }
 
+  /// After paying: the booking's own guest list, where invites go out.
+  void _inviteGuests() {
+    final id = _receipt?.id;
+    if (id == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BookingGuestsPage(bookingId: id),
+      ),
+    );
+  }
+
   /// The booking exists: its guest list and who can come can be saved. The
   /// booking stands whether or not this works; the result screen says, and can
   /// try again.
@@ -412,6 +423,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                             receipt: _receipt!,
                             notice: _guestNotice,
                             onViewTicket: () => context.go(RouteNames.tickets),
+                            onInviteGuests: _selection.venue.isSample
+                                ? null
+                                : _inviteGuests,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
                           ),
@@ -555,6 +569,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
           onTap: _pay,
+          onBreakdown: () => _go(_Step.review),
         ),
       _Step.done => const SizedBox.shrink(),
     };
@@ -1485,9 +1500,13 @@ class _Pay extends StatelessWidget {
     required this.locale,
     required this.formatter,
     required this.onTap,
+    required this.onBreakdown,
   });
 
   final MoneyFormatter formatter;
+
+  /// Back to Review, where each line of the price is.
+  final VoidCallback onBreakdown;
   final num total;
   final String currency;
   final String venue;
@@ -1535,7 +1554,15 @@ class _Pay extends StatelessWidget {
             style: AppTypography.body(),
           ),
         ),
-        const SizedBox(height: 24),
+        Center(
+          child: TextButton(
+            onPressed: onBreakdown,
+            child: Text(l10n.bookSeeBreakdown),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Center(child: _SecuredByStripe()),
+        const SizedBox(height: 16),
         _FieldTile(
           icon: Icons.credit_card_rounded,
           text: l10n.bookCardNumber,
@@ -1558,10 +1585,43 @@ class _Pay extends StatelessWidget {
               color: AppColors.textMuted,
             ),
             const SizedBox(width: 6),
-            Text(l10n.bookStripeNote, style: AppTypography.body(size: 12)),
+            Expanded(
+              child: Text(
+                '${l10n.bookStripeNote} ${l10n.bookCardOnly}',
+                style: AppTypography.body(size: 12),
+              ),
+            ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// A small "Secured by Stripe" pill above the card fields.
+class _SecuredByStripe extends StatelessWidget {
+  const _SecuredByStripe();
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: fox.line,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_rounded, size: 12, color: fox.muted),
+          const SizedBox(width: 4),
+          Text(
+            context.l10n.bookSecuredByStripe,
+            style: AppTypography.body(size: 11, color: fox.muted),
+          ),
+        ],
+      ),
     );
   }
 }

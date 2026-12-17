@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -14,12 +16,24 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/favorites/favorites_repository.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+/// Keeps the saved ids in memory, as the server would.
+class _Favorites extends Fake implements FavoritesRepository {
+  final saved = <String>{};
+
+  @override
+  Future<void> add(CatalogItem item) async => saved.add(item.id);
+
+  @override
+  Future<void> remove(CatalogItem item) async => saved.remove(item.id);
+}
 
 /// A signed-in Citizen: the page reads who is looking for the booking window
 /// (api#675).
@@ -79,6 +93,9 @@ const Map<String, Object> _json = {
 };
 
 void main() {
+  // The event page reads the config for its save and share buttons.
+  setUpAll(() => AppConfig.instance = const AppConfig.dev());
+
   group('EventPackage', () {
     final package = EventPackage.fromJson(_json);
 
@@ -184,7 +201,11 @@ void main() {
   });
 
   group('event detail', () {
-    Future<GoRouter> open(WidgetTester tester) async {
+    Future<GoRouter> open(
+      WidgetTester tester, {
+      _Favorites? favorites,
+    }) async {
+      final saved = favorites ?? _Favorites();
       tester.view
         ..physicalSize = const Size(800, 2000)
         ..devicePixelRatio = 1;
@@ -233,6 +254,8 @@ void main() {
             fxRatesProvider.overrideWith((ref) async => null),
             profileLocationProvider
                 .overrideWith((ref) async => const ProfileLocation()),
+            favoritesRepositoryProvider.overrideWithValue(saved),
+            favoriteIdsProvider.overrideWith((ref) async => {...saved.saved}),
           ],
           child: MaterialApp.router(
             routerConfig: router,
@@ -255,7 +278,12 @@ void main() {
       expect(find.text('40 spots left'), findsOneWidget);
       // In the Where fact and as the venue in the package.
       expect(find.text('Garden Hall'), findsNWidgets(2));
-      expect(find.text('INCLUDED'), findsOneWidget);
+      expect(find.text('REQUIRED'), findsOneWidget);
+      expect(find.text('3 of 3 included'), findsOneWidget);
+      // No date yet: the When fact says the free days come next, and the
+      // Where fact names the city under the venue.
+      expect(find.text('Free days shown next'), findsOneWidget);
+      expect(find.text('Cebu City, Cebu'), findsWidgets);
       expect(find.text('Sound system'), findsOneWidget);
       expect(find.text('₱5,000'), findsOneWidget);
       expect(find.text('₱21,000'), findsOneWidget);
@@ -272,6 +300,58 @@ void main() {
 
       expect(find.text('₱15,750'), findsOneWidget);
       expect(find.text('1 item left out'), findsOneWidget);
+      expect(find.text('2 of 3 included'), findsOneWidget);
+    });
+
+    testWidgets('the bookmark saves the event and unsaves it', (
+      tester,
+    ) async {
+      final favorites = _Favorites();
+      await open(tester, favorites: favorites);
+
+      expect(find.byIcon(Icons.bookmark_border_rounded), findsOneWidget);
+      await tester.tap(find.byKey(const Key('event-save')));
+      await tester.pumpAndSettle();
+      expect(favorites.saved, {'ev1'});
+      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('event-save')));
+      await tester.pumpAndSettle();
+      expect(favorites.saved, isEmpty);
+      expect(find.byIcon(Icons.bookmark_border_rounded), findsOneWidget);
+    });
+
+    testWidgets('share is hidden without a website address', (tester) async {
+      await open(tester);
+
+      expect(find.byKey(const Key('event-share')), findsNothing);
+    });
+
+    testWidgets('share copies the event link', (tester) async {
+      AppConfig.instance = const AppConfig.prod();
+      addTearDown(() => AppConfig.instance = const AppConfig.dev());
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await open(tester);
+
+      await tester.tap(find.byKey(const Key('event-share')));
+      await tester.pump();
+
+      expect(copied, 'https://dev.foxpassport.com/event/ev1');
+      expect(find.text('Event link copied.'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
     testWidgets('booking carries the items that were left out', (

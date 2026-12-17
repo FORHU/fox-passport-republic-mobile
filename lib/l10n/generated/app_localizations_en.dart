@@ -3696,7 +3696,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventIncluded => 'What\'s included';
 
   @override
-  String get eventIncludedLabel => 'Included';
+  String get eventRequiredLabel => 'Required';
+
+  @override
+  String eventIncludedCount(int included, int total) {
+    return '$included of $total included';
+  }
+
+  @override
+  String get eventWhenSub => 'Free days shown next';
 
   @override
   String get eventOptionalHint => 'Switch off what you do not need.';
@@ -4626,6 +4634,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookStripeNote => 'Payment handled by Stripe.';
 
   @override
+  String get bookCardOnly => 'Card only for now.';
+
+  @override
+  String get bookSecuredByStripe => 'Secured by Stripe';
+
+  @override
+  String get bookSeeBreakdown => 'See the breakdown';
+
+  @override
   String bookPayAmount(String amount) {
     return 'Pay $amount';
   }
@@ -4643,7 +4660,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookBookedTitle => 'You\'re booked';
 
   @override
-  String get bookBookedSub => 'Your ticket is in the Tickets tab.';
+  String get bookBookedSub => 'Your ticket is in the Bookings tab.';
 
   @override
   String get bookConfirmed => 'Confirmed';
@@ -4659,6 +4676,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookViewTicket => 'View ticket';
+
+  @override
+  String get bookInviteGuests => 'Invite guests';
+
+  @override
+  String get bookSeeInBookings => 'See it in Bookings';
 
   @override
   String get bookMessageOwner => 'Message the owner';
@@ -11263,28 +11286,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String voiceRequestTileSub(String length) {
+  String voiceRequestTileSub(Object length) {
     return 'Voice request · $length hello';
   }
 
-
-
-
-
-
-
-
-      'Voice only between Citizens. Never send money to someone you met here.';
-
-
-
-
-
-
-
-
-      'This voice window has ended. Extend to keep talking.';
-
+  @override
   String get launchSemantics => 'FoxPassport is loading';
 
   @override

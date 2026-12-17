@@ -68,6 +68,56 @@ void main() {
     );
 
     expect(find.text("You're booked"), findsOneWidget);
+    expect(find.text('Your ticket is in the Bookings tab.'), findsOneWidget);
     expect(find.textContaining('Show your ticket'), findsNothing);
+    // No guest list to open (a sample): no Invite guests.
+    expect(find.text('Invite guests'), findsNothing);
+  });
+
+  testWidgets('Invite guests opens the guest list when there is one', (
+    tester,
+  ) async {
+    var invited = false;
+    await pumpFox(
+      tester,
+      BookingConfirmedView(
+        selection: const BookingSelection(venue: _item),
+        receipt: _receipt,
+        onViewTicket: () {},
+        onInviteGuests: () => invited = true,
+        onMessageOwner: () {},
+        onBackHome: () {},
+      ),
+    );
+
+    await tester.ensureVisible(find.text('Invite guests'));
+    await tester.tap(find.text('Invite guests'));
+    expect(invited, isTrue);
+  });
+
+  testWidgets('waiting for Suppliers points to Bookings, not a ticket', (
+    tester,
+  ) async {
+    var opened = false;
+    await pumpFox(
+      tester,
+      BookingAwaitingSuppliersView(
+        receipt: const BookingReceipt(
+          id: 'b2',
+          reference: 'FOX-2413',
+          totalAmount: 350,
+          currency: 'PHP',
+          needsApproval: false,
+          awaitingSuppliers: 2,
+        ),
+        onViewBooking: () => opened = true,
+        onBackHome: () {},
+      ),
+    );
+
+    expect(find.text('View ticket'), findsNothing);
+    await tester.ensureVisible(find.text('See it in Bookings'));
+    await tester.tap(find.text('See it in Bookings'));
+    expect(opened, isTrue);
   });
 }
