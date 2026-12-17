@@ -11261,4 +11261,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String voiceYouAcceptedLine(String name, int tokens, String until) {
     return 'You accepted · $name used $tokens Tokens · voice open until $until';
   }
+
+  @override
+  String get launchSemantics => 'FoxPassport is loading';
+
+  @override
+  String get launchStillLoading => 'Still getting things ready';
+
+  @override
+  String get launchOfflineTitle => 'Can\'t reach FoxPassport';
+
+  @override
+  String get launchOfflineBody => 'Check your connection, then try again.';
+
+  @override
+  String get launchTryAgain => 'Try again';
 }

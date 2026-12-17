@@ -1,174 +1,295 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/widgets/brand_logo.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/spacing.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// Shared chrome for every auth screen (`docs/mobile-design.md` §5):
-/// `canvas` background and no card; a small centred "FoxPassport" wordmark at
-/// the top (with a back arrow when the screen isn't the first in the stack);
-/// then, pushed toward the thumb, a lime eyebrow, the hero headline, an
-/// optional line of body copy and the form. Scrolls when the keyboard is open.
+/// Which top an [AuthPageShell] shows.
+enum AuthHeaderStyle {
+  /// Log in (canvas "Log in options", option A): a large white fox centred
+  /// over a centred title.
+  hero,
+
+  /// The steps of Create account, Verify and password recovery (canvas
+  /// "Create account" and "Forgot password" rows): a back button and a small
+  /// fox in one row, then the title on the left.
+  flow,
+}
+
+/// Shared chrome for every sign-in screen (mobile#687): the moving Nightfall
+/// at the top with the white fox, the [title] and the [subtitle], and the
+/// form on a light sheet with rounded top corners. With the keyboard open the
+/// top shrinks to one slim row, so the sheet and its fields move up.
 class AuthPageShell extends StatelessWidget {
   const AuthPageShell({
-    required this.eyebrow,
-    required this.headline,
+    required this.title,
     required this.child,
-    this.body,
+    this.subtitle,
     this.onBack,
+    this.style = AuthHeaderStyle.flow,
+    this.contentKey,
     super.key,
   });
 
-  /// Small uppercase lime label above the headline ("Welcome back").
-  final String eyebrow;
+  /// The top's layout.
+  final AuthHeaderStyle style;
 
-  /// The one hero headline of the screen.
-  final String headline;
+  /// Changing it plays the form's entrance again, as when a screen moves to
+  /// its next step without changing route.
+  final Object? contentKey;
 
-  /// One short line under the headline, in `textSecondary`.
-  final String? body;
+  /// The screen's one heading ("Welcome back").
+  final String title;
 
-  /// Shows a back arrow beside the wordmark when set.
+  /// One short line under the title.
+  final String? subtitle;
+
+  /// Shows a back arrow at the top left when set.
   final VoidCallback? onBack;
 
   /// The form.
   final Widget child;
 
+  /// The sheet's top corners; Nightfall shows behind them.
+  static const sheetRadius = 28.0;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                AppSpacing.sm,
-                20,
-                AppSpacing.lg,
-              ),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 440,
-                    minHeight:
-                        constraints.maxHeight - AppSpacing.sm - AppSpacing.lg,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Wordmark(onBack: onBack),
-                        // The leftover height is split 1 : 2 above and below
-                        // the form, so it sits in the upper-middle of the
-                        // screen instead of being pushed to the bottom with
-                        // a big empty gap under the wordmark.
-                        const Spacer(),
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.lg),
-                          child: _Content(
-                            eyebrow: eyebrow,
-                            headline: headline,
-                            body: body,
-                            child: child,
-                          ),
-                        ),
-                        const Spacer(flex: 2),
-                      ],
+    final fox = context.fox;
+    final compact = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: fox.ink,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: NightfallBackground()),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _Header(
+                      title: title,
+                      subtitle: subtitle,
+                      onBack: onBack,
+                      compact: compact,
+                      style: style,
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+                Expanded(
+                  child: _Sheet(contentKey: contentKey, child: child),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _Wordmark extends StatelessWidget {
-  const _Wordmark({this.onBack});
-
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (onBack != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: onBack,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const FoxLogo(),
-              const SizedBox(width: 10),
-              Text(
-                context.l10n.authWordmark,
-                style: AppTypography.display(),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Content extends StatelessWidget {
-  const _Content({
-    required this.eyebrow,
-    required this.headline,
-    required this.child,
-    this.body,
+/// The white fox and the title on Nightfall; one slim row when [compact].
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.title,
+    required this.subtitle,
+    required this.onBack,
+    required this.compact,
+    required this.style,
   });
 
-  final String eyebrow;
-  final String headline;
-  final String? body;
-  final Widget child;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onBack;
+  final bool compact;
+  final AuthHeaderStyle style;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          eyebrow.toUpperCase(),
-          style: AppTypography.label(color: AppColors.accent),
+    final white = context.fox.onPrimary;
+    final hero = style == AuthHeaderStyle.hero;
+    final back = onBack == null
+        ? null
+        : hero || compact
+            ? IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: onBack,
+                icon: Icon(Icons.arrow_back_rounded, color: white),
+              )
+            : _BackPill(onBack: onBack!);
+    final heading = Semantics(
+      header: true,
+      child: Text(
+        title,
+        textAlign: compact || !hero ? TextAlign.start : TextAlign.center,
+        style: AppTypography.sheetTitle(
+          color: white,
+          size: compact
+              ? 20
+              : hero
+                  ? 30
+                  : 28,
         ),
-        const SizedBox(height: 10),
-        Semantics(
-          header: true,
-          child: Text(
-            headline.toUpperCase(),
-            style: AppTypography.hero(),
+      ),
+    );
+    final sub = subtitle == null
+        ? null
+        : Text(
+            subtitle!,
+            textAlign: hero ? TextAlign.center : TextAlign.start,
+            style: AppTypography.bodyText(
+              color: white.withValues(alpha: 0.9),
+              size: 15,
+            ),
+          );
+
+    if (compact) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(back == null ? 24 : 8, 8, 24, 16),
+        child: Row(
+          children: [
+            if (back != null) back,
+            FoxLogo(size: 34, color: white),
+            const SizedBox(width: 12),
+            Expanded(child: heading),
+          ],
+        ),
+      );
+    }
+
+    if (!hero) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 40,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (back != null)
+                    Align(alignment: Alignment.centerLeft, child: back),
+                  FoxLogo(size: 36, color: white),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            heading,
+            if (sub != null) ...[const SizedBox(height: 6), sub],
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 48,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: back == null
+                  ? null
+                  : Transform.translate(
+                      offset: const Offset(-16, 0),
+                      child: back,
+                    ),
+            ),
+          ),
+          FoxLogo(size: 72, color: white),
+          const SizedBox(height: 18),
+          heading,
+          if (sub != null) ...[const SizedBox(height: 6), sub],
+        ],
+      ),
+    );
+  }
+}
+
+/// The flow screens' back button: a white arrow on a soft glass square.
+class _BackPill extends StatelessWidget {
+  const _BackPill({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final white = context.fox.onPrimary;
+    return Tooltip(
+      message: MaterialLocalizations.of(context).backButtonTooltip,
+      child: Material(
+        color: white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onBack,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Icons.arrow_back_rounded, color: white, size: 20),
           ),
         ),
-        if (body != null) ...[
-          const SizedBox(height: 14),
-          Text(body!, style: AppTypography.body(size: 15)),
+      ),
+    );
+  }
+}
+
+/// The light sheet that holds the form; it scrolls when the form is taller
+/// than the room left.
+class _Sheet extends StatelessWidget {
+  const _Sheet({required this.child, this.contentKey});
+
+  final Widget child;
+  final Object? contentKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fox.ground,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AuthPageShell.sheetRadius),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: fox.ink.withValues(alpha: 0.12),
+            offset: const Offset(0, -10),
+            blurRadius: 30,
+          ),
         ],
-        const SizedBox(height: 22),
-        child,
-      ],
-    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.04, end: 0);
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          28,
+          24,
+          24 + bottom,
+        ),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: child,
+          ),
+        ),
+      )
+          // The only motion when moving between sign-in screens: the top
+          // and the sheet stay put while the form rises into place.
+          .animate(key: ValueKey(contentKey))
+          .fadeIn(duration: 280.ms, curve: Curves.easeOut)
+          .slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic),
+    );
   }
 }

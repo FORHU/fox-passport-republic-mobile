@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/validators.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_flow_widgets.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_page_shell.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/spacing.dart';
 import 'package:go_router/go_router.dart';
 
-/// Step 2 of password recovery: the emailed code plus a new password.
+/// Step 2 of password recovery: the emailed code plus a new password, its
+/// rules ticked off as they are met (design canvas "Reset password",
+/// mobile#687). Asks for the email only when the link did not bring it.
 class ResetPasswordPage extends ConsumerStatefulWidget {
   const ResetPasswordPage({this.email, super.key});
 
@@ -58,8 +59,22 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
         );
     if (!mounted) return;
     if (ok) {
-      showTopToast(context, context.l10n.authPasswordUpdated);
-      context.go(RouteNames.login);
+      // Log in says so itself, with the email filled in.
+      context.go(RouteNames.loginAfterReset(_emailController.text.trim()));
+    } else {
+      final error = ref.read(authControllerProvider).error;
+      if (error != null) showTopToast(context, error);
+    }
+  }
+
+  Future<void> _resend() async {
+    final email = _emailController.text.trim();
+    if (Validators.forgotEmail(email) != null) return;
+    final ok =
+        await ref.read(authControllerProvider.notifier).forgotPassword(email);
+    if (!mounted) return;
+    if (ok) {
+      showTopToast(context, context.l10n.authNewCodeSent);
     } else {
       final error = ref.read(authControllerProvider).error;
       if (error != null) showTopToast(context, error);
@@ -71,10 +86,21 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     final l10n = context.l10n;
     final state = ref.watch(authControllerProvider);
 
+    final fox = context.fox;
+    final email = widget.email ?? '';
+    final eye = IconButton(
+      tooltip: _obscure ? l10n.authShowPassword : l10n.authHidePassword,
+      icon: Icon(
+        _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        color: fox.muted,
+        size: 20,
+      ),
+      onPressed: () => setState(() => _obscure = !_obscure),
+    );
+
     return AuthPageShell(
-      eyebrow: l10n.resetEyebrow,
-      headline: l10n.resetHeadline,
-      body: l10n.resetBody,
+      title: l10n.resetHeadline,
+      subtitle: email.isEmpty ? l10n.resetBody : l10n.resetBodyFor(email),
       onBack: () => context.go(RouteNames.forgotPassword),
       child: Form(
         key: _formKey,
@@ -84,62 +110,55 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ModernTextField(
-              hint: l10n.authEmailAddress,
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              validator: Validators.forgotEmail,
-            ),
-            AppSpacing.md.v,
-            ModernTextField(
-              hint: l10n.resetCodeHint,
+            if (email.isEmpty) ...[
+              ModernTextField(
+                label: l10n.authEmailAddress,
+                hint: l10n.authEmailPlaceholder,
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                validator: Validators.forgotEmail,
+              ),
+              const SizedBox(height: 16),
+            ],
+            CodeBoxes(
+              label: l10n.resetCodeHint,
               controller: _codeController,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
               validator: Validators.otpCode,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ],
             ),
-            AppSpacing.md.v,
+            const SizedBox(height: 16),
             ModernTextField(
-              hint: l10n.resetNewPassword,
+              label: l10n.resetNewPassword,
               controller: _passwordController,
               obscureText: _obscure,
               autofillHints: const [AutofillHints.newPassword],
-              helperText:
-                  'At least 12 characters with upper and lower case letters, '
-                  'a number and a special character.',
               validator: Validators.resetNewPassword,
-              suffixIcon: IconButton(
-                tooltip: _obscure
-                    ? context.l10n.authShowPassword
-                    : context.l10n.authHidePassword,
-                icon: Icon(
-                  _obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: AppColors.textMuted,
-                  size: 20,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
-              ),
+              suffixIcon: eye,
             ),
-            AppSpacing.md.v,
+            PasswordRules(controller: _passwordController),
+            const SizedBox(height: 14),
             ModernTextField(
-              hint: l10n.resetConfirmPassword,
+              label: l10n.resetConfirmPassword,
+              hint: l10n.registerConfirmPlaceholder,
               controller: _confirmController,
               obscureText: _obscure,
               validator: (v) =>
                   Validators.resetConfirmPassword(v, _passwordController.text),
+              suffixIcon: PasswordMatchMark(
+                password: _passwordController,
+                confirm: _confirmController,
+              ),
             ),
-            AppSpacing.lg.v,
+            const SizedBox(height: 20),
             PrimaryButton(
               label: l10n.resetButton,
               isLoading: state.isLoading,
               onPressed: _submit,
+            ),
+            AuthSwitchLink(
+              prompt: l10n.resetDidntGet,
+              action: l10n.verifyResend,
+              onTap: state.isLoading ? null : _resend,
             ),
           ],
         ),

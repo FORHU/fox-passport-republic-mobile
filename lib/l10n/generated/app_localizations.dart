@@ -19053,6 +19053,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You accepted · {name} used {tokens} Tokens · voice open until {until}'**
   String voiceYouAcceptedLine(String name, int tokens, String until);
+
+  /// No description provided for @launchSemantics.
+
+  /// In en, this message translates to:
+  /// **'FoxPassport is loading'**
+  String get launchSemantics;
+
+  /// No description provided for @launchStillLoading.
+
+  /// In en, this message translates to:
+  /// **'Still getting things ready'**
+  String get launchStillLoading;
+
+  /// No description provided for @launchOfflineTitle.
+
+  /// In en, this message translates to:
+  /// **'Can\'t reach FoxPassport'**
+  String get launchOfflineTitle;
+
+  /// No description provided for @launchOfflineBody.
+
+  /// In en, this message translates to:
+  /// **'Check your connection, then try again.'**
+  String get launchOfflineBody;
+
+  /// No description provided for @launchTryAgain.
+
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get launchTryAgain;
 }
 
 class _AppLocalizationsDelegate

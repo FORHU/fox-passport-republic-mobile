@@ -4,11 +4,11 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/validators.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_page_shell.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/spacing.dart';
 import 'package:go_router/go_router.dart';
 
 /// Step 1 of password recovery: request a reset code by email.
@@ -53,9 +53,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     final state = ref.watch(authControllerProvider);
 
     return AuthPageShell(
-      eyebrow: l10n.forgotEyebrow,
-      headline: l10n.forgotHeadline,
-      body: l10n.forgotBody,
+      title: l10n.forgotHeadline,
+      subtitle: l10n.forgotBody,
       onBack: () => context.go(RouteNames.login),
       child: Form(
         key: _formKey,
@@ -66,17 +65,23 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ModernTextField(
-              hint: l10n.authEmailAddress,
+              label: l10n.authEmailAddress,
+              hint: l10n.authEmailPlaceholder,
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               validator: Validators.forgotEmail,
             ),
-            AppSpacing.lg.v,
+            const SizedBox(height: 20),
             PrimaryButton(
               label: l10n.forgotButton,
               isLoading: state.isLoading,
               onPressed: _submit,
+            ),
+            AuthSwitchLink(
+              prompt: l10n.forgotRemembered,
+              action: l10n.forgotBackToLogin,
+              onTap: () => context.go(RouteNames.login),
             ),
           ],
         ),
