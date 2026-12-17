@@ -6,9 +6,6 @@ enum VoiceRequestStatus { pending, accepted, declined, expired, cancelled }
 /// How long a request waits for an answer before the Tokens go back.
 const voiceRequestTtl = Duration(hours: 48);
 
-/// How long voice stays open after the recipient accepts, and per Extend.
-const voiceWindow = Duration(hours: 24);
-
 /// Requests one Citizen may send in a day. The server enforces it too.
 const voiceRequestsPerDay = 10;
 
@@ -26,7 +23,6 @@ class VoiceRequest extends Equatable {
     required this.heldTokens,
     this.status = VoiceRequestStatus.pending,
     this.answeredAt,
-    this.opensUntil,
     this.chargedTokens = 0,
   });
 
@@ -40,8 +36,6 @@ class VoiceRequest extends Equatable {
   final VoiceRequestStatus status;
   final DateTime? answeredAt;
 
-  /// The end of the voice window, once accepted.
-  final DateTime? opensUntil;
   final int chargedTokens;
 
   DateTime get expiresAt => sentAt.add(voiceRequestTtl);
@@ -58,18 +52,6 @@ class VoiceRequest extends Equatable {
       ? 0
       : heldTokens;
 
-  /// Time left in the voice window; zero when closed or not open.
-  Duration windowLeft(DateTime now) {
-    final end = opensUntil;
-    if (status != VoiceRequestStatus.accepted || end == null) {
-      return Duration.zero;
-    }
-    final left = end.difference(now);
-    return left.isNegative ? Duration.zero : left;
-  }
-
-  bool windowOpen(DateTime now) => windowLeft(now) > Duration.zero;
-
   /// Pending requests that passed 48 h become expired (Tokens released).
   VoiceRequest settle(DateTime now) =>
       isOverdue(now) ? _end(VoiceRequestStatus.expired, now) : this;
@@ -84,7 +66,6 @@ class VoiceRequest extends Equatable {
       heldTokens: heldTokens,
       status: VoiceRequestStatus.accepted,
       answeredAt: now,
-      opensUntil: now.add(voiceWindow),
       chargedTokens: heldTokens,
     );
   }
@@ -97,25 +78,6 @@ class VoiceRequest extends Equatable {
   VoiceRequest cancel(DateTime now) {
     _mustBePending(now);
     return _end(VoiceRequestStatus.cancelled, now);
-  }
-
-  /// Paid Extend: another 24 h from the later of now and the old end.
-  VoiceRequest extend(DateTime now) {
-    if (status != VoiceRequestStatus.accepted || opensUntil == null) {
-      throw StateError('Only an accepted request can be extended');
-    }
-    final from = opensUntil!.isAfter(now) ? opensUntil! : now;
-    return VoiceRequest(
-      id: id,
-      fromId: fromId,
-      toId: toId,
-      sentAt: sentAt,
-      heldTokens: heldTokens,
-      status: status,
-      answeredAt: answeredAt,
-      opensUntil: from.add(voiceWindow),
-      chargedTokens: chargedTokens,
-    );
   }
 
   void _mustBePending(DateTime now) {
@@ -146,7 +108,6 @@ class VoiceRequest extends Equatable {
         heldTokens,
         status,
         answeredAt,
-        opensUntil,
         chargedTokens,
       ];
 }

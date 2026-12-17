@@ -39,7 +39,6 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/private_voice_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/request_sent_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/top_up_page.dart';
@@ -547,12 +546,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.voiceRequestDetailPattern,
         builder: (context, state) => VoiceRequestPage(
           requestId: state.pathParameters['requestId']!,
-        ),
-      ),
-      GoRoute(
-        path: RouteNames.privateVoiceChatPattern,
-        builder: (context, state) => PrivateVoiceChatPage(
-          conversationId: state.pathParameters['conversationId']!,
         ),
       ),
       GoRoute(

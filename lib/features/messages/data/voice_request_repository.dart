@@ -29,8 +29,7 @@ final FutureProvider<List<IncomingVoiceRequest>> incomingVoiceRequestsProvider =
       );
 });
 
-/// [VoiceRequestRepository] over `/api/v1`, with the paths in the PR's
-/// contract.
+/// [VoiceRequestRepository] over `/api/v1`.
 class ApiVoiceRequestRepository implements VoiceRequestRepository {
   ApiVoiceRequestRepository(this._api, {required this.meId});
 
@@ -137,58 +136,6 @@ class ApiVoiceRequestRepository implements VoiceRequestRepository {
         await _api.post(ApiEndpoints.voiceRequestDecline(id));
         return unit;
       });
-
-  @override
-  Future<Either<Failure, PrivateVoiceChat>> chat(String conversationId) =>
-      _run(() async {
-        final data =
-            _map(await _api.get(ApiEndpoints.privateVoice(conversationId)));
-        final me = meId();
-        final other = data['other'];
-        return PrivateVoiceChat(
-          conversationId: conversationId,
-          other: VoiceCard.fromJson(
-            other is Map ? other.cast<String, dynamic>() : const {},
-          ),
-          request: voiceRequestFromJson(
-            (data['request'] as Map).cast<String, dynamic>(),
-          ),
-          notes: [
-            for (final n in data['notes'] as List? ?? const [])
-              if (n is Map) VoiceChatNote.fromJson(n.cast(), me),
-          ],
-        );
-      });
-
-  @override
-  Future<Either<Failure, Unit>> sendNote(
-    String conversationId,
-    VoiceRecording note,
-  ) =>
-      _run(() async {
-        await _api.upload(
-          ApiEndpoints.conversationVoice(conversationId),
-          _form(note),
-          timeout: const Duration(minutes: 1),
-        );
-        return unit;
-      });
-
-  @override
-  Future<Either<Failure, Unit>> heard(String conversationId, String noteId) =>
-      _run(() async {
-        await _api.post(ApiEndpoints.privateVoiceHeard(conversationId, noteId));
-        return unit;
-      });
-
-  @override
-  Future<Either<Failure, VoiceRequest>> extend(String conversationId) => _run(
-        () async => voiceRequestFromJson(
-          _map(
-            await _api.post(ApiEndpoints.privateVoiceExtend(conversationId)),
-          ),
-        ),
-      );
 
   @override
   Future<Either<Failure, VoiceRequestAudience>> audience() => _run(

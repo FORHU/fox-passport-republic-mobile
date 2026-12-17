@@ -117,15 +117,8 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
         ),
         voiceCardInAppProvider
             .overrideWithValue(AppConfig.instance.voiceCardInApp),
-        // Voice comments and private voice requests have no API yet: on with
-        // the mock backend only.
-        voiceRequestsOnProvider.overrideWithValue(AppConfig.instance.useMock),
-        voicePricesProvider.overrideWithValue(
-          (
-            request:
-                int.tryParse(dotenv.env['VOICE_REQUEST_PRICE'] ?? '') ?? 50,
-            extend: int.tryParse(dotenv.env['VOICE_EXTEND_PRICE'] ?? '') ?? 30,
-          ),
+        voiceRequestsOnProvider.overrideWithValue(
+          AppConfig.instance.voiceRequests || AppConfig.instance.useMock,
         ),
       ],
       child: const MyApp(),

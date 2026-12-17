@@ -9,7 +9,6 @@ import 'package:flutter_template/features/messages/data/voice_request_repository
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/domain/entities/voice_shop.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/private_voice_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_request_page.dart';
@@ -22,7 +21,6 @@ import 'package:flutter_template/shared/voice/domain/voice_request_repository.da
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
@@ -81,33 +79,6 @@ class _Repo implements VoiceRequestRepository {
     calls.add('decline $id');
     return right(unit);
   }
-
-  @override
-  Future<Either<Failure, PrivateVoiceChat>> chat(String conversationId) async {
-    final data = _get('/conversations/$conversationId/private-voice');
-    return right(
-      PrivateVoiceChat(
-        conversationId: conversationId,
-        other: VoiceCard.fromJson((data['other'] as Map).cast()),
-        request: voiceRequestFromJson((data['request'] as Map).cast()),
-        notes: [
-          for (final n in data['notes'] as List)
-            VoiceChatNote.fromJson((n as Map).cast(), voiceDemoMe),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Future<Either<Failure, Unit>> sendNote(String c, VoiceRecording n) async =>
-      right(unit);
-
-  @override
-  Future<Either<Failure, Unit>> heard(String c, String n) async => right(unit);
-
-  @override
-  Future<Either<Failure, VoiceRequest>> extend(String c) =>
-      throw UnimplementedError();
 
   @override
   Future<Either<Failure, VoiceRequestAudience>> audience() async =>
@@ -243,51 +214,10 @@ void main() {
 
       expect(repo.calls, ['accept vr-rina']);
       expect(
-        find.text('elsewhere /messages/private-voice/pv-rina'),
+        find.text('elsewhere /messages/pv-rina'),
         findsOneWidget,
       );
     });
-  });
-
-  testWidgets('a private voice chat has no text field', (tester) async {
-    await pump(
-      tester,
-      const PrivateVoiceChatPage(conversationId: 'pv-bianca'),
-    );
-
-    expect(find.text('Bianca'), findsWidgets);
-    expect(find.byType(TextField), findsNothing);
-  });
-
-  testWidgets('the system line says who accepted', (tester) async {
-    await pump(
-      tester,
-      const PrivateVoiceChatPage(conversationId: 'pv-bianca'),
-    );
-    expect(find.textContaining('Bianca accepted · 50 Tokens'), findsOneWidget);
-    // Her newest note has no transcript yet.
-    expect(find.text('Transcript not ready yet'), findsOneWidget);
-
-    repo.demo.answer('POST', '/voice-requests/vr-rina/accept', null);
-    await pump(tester, const PrivateVoiceChatPage(conversationId: 'pv-rina'));
-    expect(find.textContaining('You accepted · Rina used 50'), findsOneWidget);
-    expect(find.textContaining('tomorrow'), findsOneWidget);
-  });
-
-  testWidgets('after an Extend the line names the day', (tester) async {
-    final until = DateTime.now().add(const Duration(days: 2));
-    repo.demo.requests['vr-bianca']!['opensUntil'] =
-        until.toUtc().toIso8601String();
-    await pump(
-      tester,
-      const PrivateVoiceChatPage(conversationId: 'pv-bianca'),
-    );
-
-    expect(find.textContaining('tomorrow'), findsNothing);
-    expect(
-      find.textContaining(DateFormat.MMMEd('en').format(until)),
-      findsOneWidget,
-    );
   });
 
   test('the private voice chat is voice only; the venue inbox is not', () {

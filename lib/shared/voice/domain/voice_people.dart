@@ -162,54 +162,6 @@ class IncomingVoiceRequest extends Equatable {
   List<Object?> get props => [request, from, hello, foundIn, stamps];
 }
 
-/// One note in a private voice chat.
-class VoiceChatNote extends Equatable {
-  const VoiceChatNote({
-    required this.note,
-    required this.mine,
-    required this.sentAt,
-    this.heard = false,
-  });
-
-  factory VoiceChatNote.fromJson(Map<String, dynamic> json, String meId) =>
-      VoiceChatNote(
-        note: voiceNoteFromJson(json['voice'], id: '${json['id']}')!,
-        mine: json['senderId'] == meId,
-        sentAt: DateTime.parse('${json['createdAt']}').toLocal(),
-        heard: json['heardAt'] != null,
-      );
-
-  final VoiceNote note;
-  final bool mine;
-  final DateTime sentAt;
-
-  /// The other person played it.
-  final bool heard;
-
-  @override
-  List<Object?> get props => [note, mine, sentAt, heard];
-}
-
-/// A chat opened by an accepted private voice request.
-class PrivateVoiceChat extends Equatable {
-  const PrivateVoiceChat({
-    required this.conversationId,
-    required this.other,
-    required this.request,
-    required this.notes,
-  });
-
-  final String conversationId;
-  final VoiceCard other;
-
-  /// The accepted request: its window end and what was charged.
-  final VoiceRequest request;
-  final List<VoiceChatNote> notes;
-
-  @override
-  List<Object?> get props => [conversationId, other, request, notes];
-}
-
 /// A request as the API sends it.
 VoiceRequest voiceRequestFromJson(Map<String, dynamic> json) {
   DateTime? at(Object? v) => v is String ? DateTime.tryParse(v) : null;
@@ -224,7 +176,6 @@ VoiceRequest voiceRequestFromJson(Map<String, dynamic> json) {
       orElse: () => VoiceRequestStatus.pending,
     ),
     answeredAt: at(json['answeredAt']),
-    opensUntil: at(json['opensUntil']),
     chargedTokens: (json['chargedTokens'] as num?)?.toInt() ?? 0,
   );
 }

@@ -113,10 +113,6 @@ class RouteNames {
       '$messages/voice-request/${Uri.encodeComponent(id)}';
   static const String voiceRequestDetailPattern =
       '$messages/voice-request/:requestId';
-  static String privateVoiceChat(String conversationId) =>
-      '$messages/private-voice/${Uri.encodeComponent(conversationId)}';
-  static const String privateVoiceChatPattern =
-      '$messages/private-voice/:conversationId';
   static String chat(String conversationId) =>
       '$messages/${Uri.encodeComponent(conversationId)}';
   static const String passport = '/passport';

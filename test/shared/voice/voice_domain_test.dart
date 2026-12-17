@@ -40,16 +40,13 @@ void main() {
       expect(pending.chargedTokens, 0);
     });
 
-    test('accept charges the hold and opens 24 h', () {
+    test('accept charges the hold', () {
       final now = t0.add(const Duration(hours: 1));
       final r = pending.accept(now);
       expect(r.status, VoiceRequestStatus.accepted);
       expect(r.onHold, 0);
       expect(r.chargedTokens, 50);
       expect(r.refunded, 0);
-      expect(r.windowLeft(now), voiceWindow);
-      expect(r.windowOpen(now.add(const Duration(hours: 23))), isTrue);
-      expect(r.windowOpen(now.add(const Duration(hours: 24))), isFalse);
     });
 
     test('decline and cancel give the Tokens back', () {
@@ -75,17 +72,6 @@ void main() {
       final now = t0.add(const Duration(hours: 1));
       expect(() => pending.accept(now).decline(now), throwsStateError);
       expect(() => pending.accept(t0.add(voiceRequestTtl)), throwsStateError);
-    });
-
-    test('extend adds 24 h to the end of the window', () {
-      final now = t0.add(const Duration(hours: 1));
-      final open = pending.accept(now);
-      final more = open.extend(now.add(const Duration(hours: 20)));
-      expect(more.opensUntil, open.opensUntil!.add(voiceWindow));
-      // A closed window restarts from now.
-      final late = now.add(const Duration(hours: 30));
-      expect(open.extend(late).opensUntil, late.add(voiceWindow));
-      expect(() => pending.extend(now), throwsStateError);
     });
   });
 

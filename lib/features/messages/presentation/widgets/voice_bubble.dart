@@ -66,7 +66,10 @@ class _VoiceBubbleState extends State<VoiceBubble> {
     try {
       if (player == null) {
         setState(() => _loading = true);
-        player = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+        // Demo notes from the mock backend ship as assets.
+        player = widget.url.startsWith('asset:')
+            ? VideoPlayerController.asset(widget.url.substring(6))
+            : VideoPlayerController.networkUrl(Uri.parse(widget.url));
         await player.initialize();
         if (!mounted) {
           await player.dispose();

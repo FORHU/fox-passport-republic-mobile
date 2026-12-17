@@ -27,7 +27,7 @@ class MockHttpError implements Exception {
 /// their chats and the voice wallet, with the user@example.com demo data.
 ///
 /// [seed] writes every row by a fixed id, so running it twice leaves the
-/// same data. The API has none of these endpoints yet.
+/// same data. Offline stand-in for the API (api#810).
 class VoiceDemoBackend {
   VoiceDemoBackend({
     required this.conversations,
@@ -46,13 +46,11 @@ class VoiceDemoBackend {
   static const demoToken = 'mock-voice-demo-token';
 
   static const requestPrice = 50;
-  static const extendPrice = 30;
   static const _perDay = 10;
 
   final users = <String, Map<String, dynamic>>{};
   final comments = <String, Map<String, dynamic>>{};
   final requests = <String, Map<String, dynamic>>{};
-  final chats = <String, Map<String, dynamic>>{};
 
   /// Tokens the demo user has, before holds.
   int wallet = 20;
@@ -272,7 +270,7 @@ class VoiceDemoBackend {
       'stamps': 14,
     };
 
-    // Accepted an hour ago, so 23 h of voice are left.
+    // Accepted an hour ago.
     final accepted = ago(const Duration(hours: 1));
     requests['vr-bianca'] = {
       'id': 'vr-bianca',
@@ -282,48 +280,36 @@ class VoiceDemoBackend {
       'heldTokens': requestPrice,
       'status': 'accepted',
       'answeredAt': _iso(accepted),
-      'opensUntil': _iso(accepted.add(const Duration(hours: 24))),
       'chargedTokens': requestPrice,
       'hello': note('hello-paul', 12),
       'foundIn': 'Golden Hour Rooftop',
     };
-    chats['pv-bianca'] = {
-      'otherId': 'bianca',
-      'requestId': 'vr-bianca',
-      'notes': <Map<String, dynamic>>[
-        _chatNote(
-          'pvn-1',
-          voiceDemoMe,
-          accepted,
-          12,
-          'Hey! Heard your note about splitting a table Friday…',
-          heard: true,
-        ),
-        _chatNote(
-          'pvn-2',
-          'bianca',
-          accepted.add(const Duration(minutes: 9)),
-          9,
-          'Haha yes! Table for 4, my friend Kim is coming too.',
-          heard: true,
-        ),
-        _chatNote(
-          'pvn-3',
-          voiceDemoMe,
-          accepted.add(const Duration(minutes: 11)),
-          6,
-          'Perfect, see you at the bar at 5:30.',
-          heard: true,
-        ),
-        _chatNote(
-          'pvn-4',
-          'bianca',
-          ago(const Duration(minutes: 1)),
-          14,
-          null,
-        ),
-      ],
-    };
+    for (final m in [
+      _voiceMessage('pvn-1', 'pv-bianca', voiceDemoMe, accepted, 12),
+      _voiceMessage(
+        'pvn-2',
+        'pv-bianca',
+        'bianca',
+        accepted.add(const Duration(minutes: 9)),
+        9,
+      ),
+      _voiceMessage(
+        'pvn-3',
+        'pv-bianca',
+        voiceDemoMe,
+        accepted.add(const Duration(minutes: 11)),
+        6,
+      ),
+      _voiceMessage(
+        'pvn-4',
+        'pv-bianca',
+        'bianca',
+        ago(const Duration(minutes: 1)),
+        14,
+      ),
+    ]) {
+      _upsert(messages, m);
+    }
     _upsert(
       conversations,
       _privateConversation(
@@ -414,20 +400,23 @@ class VoiceDemoBackend {
         'pinnedAt': null,
       };
 
-  Map<String, dynamic> _chatNote(
+  /// A recording in a chat, as the API stores one: a message with its file.
+  Map<String, dynamic> _voiceMessage(
     String id,
+    String conversationId,
     String senderId,
     DateTime at,
-    int seconds,
-    String? transcript, {
-    bool heard = false,
+    int seconds, {
+    String? url,
   }) =>
       {
         'id': id,
+        'conversationId': conversationId,
         'senderId': senderId,
+        'content': '',
+        'readAt': null,
         'createdAt': _iso(at),
-        'heardAt': heard ? _iso(at.add(const Duration(minutes: 1))) : null,
-        'voice': note(id, seconds, transcript: transcript),
+        'attachmentUrls': [url ?? note(id, seconds)['url']],
       };
 
   Map<String, dynamic> _text(
@@ -728,26 +717,24 @@ class VoiceDemoBackend {
         r['status'] = 'declined';
         return ok(r);
       }
-      // Accept: the sender's hold is charged and voice opens for 24 h.
+      // Accept: the sender's hold is charged and the chat opens.
       r
         ..['status'] = 'accepted'
-        ..['opensUntil'] = _iso(now.add(const Duration(hours: 24)))
         ..['chargedTokens'] = r['heldTokens'];
       final fromId = r['fromId'] as String;
       final conversationId = 'pv-$fromId';
-      chats[conversationId] = {
-        'otherId': fromId,
-        'requestId': r['id'],
-        'notes': <Map<String, dynamic>>[
-          {
-            'id': 'pvn-${r['id']}',
-            'senderId': fromId,
-            'createdAt': r['sentAt'],
-            'heardAt': _iso(now),
-            'voice': r['hello'],
-          },
-        ],
-      };
+      final hello = r['hello'] as Map;
+      _upsert(
+        messages,
+        _voiceMessage(
+          'pvn-${r['id']}',
+          conversationId,
+          fromId,
+          DateTime.parse(r['sentAt'] as String),
+          0,
+          url: hello['url'] as String,
+        ),
+      );
       _upsert(
         conversations,
         _privateConversation(conversationId, users[fromId]!, at: now),
@@ -755,49 +742,14 @@ class VoiceDemoBackend {
       return ok({'conversationId': conversationId});
     }
 
-    // Private chats. Other conversations fall through to the mock's own.
-    final chatPath = RegExp(
-      '^/conversations/([^/]+)/'
-      r'(private-voice|voice|voice-window/extend|notes/([^/]+)/heard)$',
-    ).firstMatch(path);
-    final chat = chatPath == null ? null : chats[chatPath.group(1)];
-    if (chatPath != null && chat != null) {
-      final request = requests[chat['requestId']]!;
-      final notes = chat['notes'] as List<Map<String, dynamic>>;
-      final until = DateTime.parse(request['opensUntil'] as String);
-      switch (chatPath.group(2)) {
-        case 'private-voice':
-          return ok({
-            'conversationId': chatPath.group(1),
-            'other': _card(chat['otherId'] as String),
-            'request': request,
-            'notes': notes,
-          });
-        case 'voice':
-          if (!_now().isBefore(until)) {
-            throw const MockHttpError(403, 'This voice window has ended.');
-          }
-          final id = '${chatPath.group(1)}-${notes.length + 1}';
-          notes.add({
-            'id': id,
-            'senderId': voiceDemoMe,
-            'createdAt': _iso(_now()),
-            'heardAt': null,
-            'voice': _sentVoice(id, fields),
-          });
-          return ok({'id': id});
-        case 'voice-window/extend':
-          if (tokens < extendPrice) throw _short(extendPrice - tokens);
-          wallet -= extendPrice;
-          final from = until.isAfter(_now()) ? until : _now();
-          request['opensUntil'] = _iso(from.add(const Duration(hours: 24)));
-          return ok(request);
-        default:
-          for (final n in notes) {
-            if (n['id'] == chatPath.group(3)) n['heardAt'] = _iso(_now());
-          }
-          return ok(null);
-      }
+    // A note into a private chat. Others fall through to the mock's own.
+    final voice = RegExp(r'^/conversations/(pv-[^/]+)/voice$').firstMatch(path);
+    if (voice != null && method == 'POST') {
+      final conversationId = voice.group(1)!;
+      final id = '$conversationId-${messages.length + 1}';
+      final sent = _voiceMessage(id, conversationId, voiceDemoMe, _now(), 5);
+      messages.add(sent);
+      return ok(sent);
     }
 
     // Voice wallet, on the existing voice shop endpoints.
