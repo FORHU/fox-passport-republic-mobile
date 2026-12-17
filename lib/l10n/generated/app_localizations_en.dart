@@ -10935,6 +10935,402 @@ class AppLocalizationsEn extends AppLocalizations {
       'Payment received. Your balance updates in a moment.';
 
   @override
+  String voiceNoteLabel(String length) {
+    return 'Voice note, $length';
+  }
+
+  @override
+  String voiceSpeed(String speed) {
+    return 'Playback speed $speed';
+  }
+
+  @override
+  String get voiceTranscript => 'Transcript';
+
+  @override
+  String get voiceTranscriptPending => 'Transcript not ready yet';
+
+  @override
+  String get voiceShowTranscript => 'Show transcript';
+
+  @override
+  String voiceQuoted(String text) {
+    return '“$text”';
+  }
+
+  @override
+  String get voiceHoldToRecord => 'Hold to record a voice note';
+
+  @override
+  String get voiceHoldHint =>
+      'Hold the mic to record. Release to send, slide left to cancel.';
+
+  @override
+  String voiceRecordingAt(String time) {
+    return 'Recording, $time';
+  }
+
+  @override
+  String get voiceDelete => 'Delete recording';
+
+  @override
+  String get voiceSlideToCancel => 'Slide left to cancel';
+
+  @override
+  String get commentsPinnedByCreator => 'Pinned by creator';
+
+  @override
+  String get commentsLikedByCreator => 'Liked by creator';
+
+  @override
+  String commentsFilterAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String commentsFilterVoice(int count) {
+    return 'Voice $count';
+  }
+
+  @override
+  String commentsFilterText(int count) {
+    return 'Text $count';
+  }
+
+  @override
+  String get voiceAdultVerified => '18+ verified';
+
+  @override
+  String get voicePassportLink => 'Passport';
+
+  @override
+  String get voiceIntro => 'Voice intro';
+
+  @override
+  String get voiceNoIntro => 'No voice intro yet';
+
+  @override
+  String voiceBothGoing(String event) {
+    return 'You’re both going to $event';
+  }
+
+  @override
+  String voiceFriendsInCommon(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count friends in common',
+      one: '1 friend in common',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceAnd(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String voicePrivateButton(int price) {
+    return 'Private voice · $price';
+  }
+
+  @override
+  String voiceCardFootnote(String name) {
+    return '$name allows voice requests from adults with a verified age, and chooses whether to accept.';
+  }
+
+  @override
+  String get voiceNeedVerifiedMe =>
+      'Private voice is for adults with a verified age. Verify your ID in Profile to send a request.';
+
+  @override
+  String voiceNeedVerifiedThem(String name) {
+    return '$name hasn’t verified their age yet, so they can’t take private voice requests.';
+  }
+
+  @override
+  String voiceCitizensOnly(String name) {
+    return 'Private voice is between Citizens. Message $name in their inbox instead.';
+  }
+
+  @override
+  String voiceNotTakingRequests(String name) {
+    return '$name isn’t taking voice requests from you right now.';
+  }
+
+  @override
+  String voiceBlockName(String name) {
+    return 'Block $name';
+  }
+
+  @override
+  String voiceReportName(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get voiceReport => 'Report';
+
+  @override
+  String voiceOpenCard(String name) {
+    return 'Open $name’s voice card';
+  }
+
+  @override
+  String voiceAskToTalk(String name) {
+    return 'Ask $name to talk';
+  }
+
+  @override
+  String get voiceRecordHelloIntro =>
+      'Record a short hello. They hear it before deciding. Voice only between Citizens.';
+
+  @override
+  String voiceHelloClock(String elapsed, String max) {
+    return '$elapsed / $max';
+  }
+
+  @override
+  String get voiceStartRecording => 'Start recording your hello';
+
+  @override
+  String get voiceStopRecording => 'Stop recording';
+
+  @override
+  String get voicePrivateChat => 'Private voice chat';
+
+  @override
+  String voiceTokens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tokens',
+      one: '1 Token',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceRequestRules(String name, int price) {
+    return 'Opens 24 hours of voice notes with $name once they accept. If they decline or don’t answer in 48 hours, your $price Tokens come back.';
+  }
+
+  @override
+  String get voiceYourBalance => 'Your balance';
+
+  @override
+  String voiceBalanceShort(int balance, int short) {
+    return '$balance Tokens · need $short more';
+  }
+
+  @override
+  String get voiceTopUpAndSend => 'Top up and send';
+
+  @override
+  String get voiceSendRequest => 'Send request';
+
+  @override
+  String get voiceStillShort =>
+      'Your balance is still short. Try another pack.';
+
+  @override
+  String voiceDailyLimit(int count) {
+    return 'You’ve sent $count voice requests today. Try again tomorrow.';
+  }
+
+  @override
+  String get voiceSamplePrices => 'Sample prices';
+
+  @override
+  String get voiceBalance => 'Balance';
+
+  @override
+  String voiceNeed(int count) {
+    return 'Need $count';
+  }
+
+  @override
+  String get voiceNoPacks => 'Token packs aren’t on sale yet.';
+
+  @override
+  String voiceSave(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
+  String voicePayWithCard(String amount) {
+    return 'Pay $amount with card';
+  }
+
+  @override
+  String get voiceTopUpNote => 'Paid with your card through Stripe.';
+
+  @override
+  String get voiceTopUpOnWeb =>
+      'Token packs are sold on the FoxPassport website for now.';
+
+  @override
+  String get voiceRequestSent => 'Request sent';
+
+  @override
+  String voiceRequestSentBody(String name, String length) {
+    return '$name will hear your $length hello. You’ll get a notification when they answer.';
+  }
+
+  @override
+  String voiceTokensOnHold(int count) {
+    return '$count Tokens on hold';
+  }
+
+  @override
+  String get voiceOnHoldBody =>
+      'Charged only if they accept. Back in 48 hours if not.';
+
+  @override
+  String get voiceOnly => 'Voice only';
+
+  @override
+  String get voiceOnlyBody =>
+      'Text is off between Citizens. Keep it friendly: notes can be reported.';
+
+  @override
+  String get voiceSeeInMessages => 'See it in Messages';
+
+  @override
+  String get voiceBackToVideo => 'Back to the video';
+
+  @override
+  String get voiceRequestTitle => 'Voice request';
+
+  @override
+  String get voiceRequestSettings => 'Who can send you voice requests';
+
+  @override
+  String get voiceRequestSettingsTitle => 'Who can send you voice requests';
+
+  @override
+  String get voiceRequestNote =>
+      'Nothing is charged to you. They pay only if you accept.';
+
+  @override
+  String voiceStamps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stamps',
+      one: '1 stamp',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get voiceFoundYouIn => 'Found you in the comments on ';
+
+  @override
+  String voiceHelloFrom(String name) {
+    return '$name’s hello';
+  }
+
+  @override
+  String get voiceDecline => 'Decline';
+
+  @override
+  String get voiceAccept => 'Accept';
+
+  @override
+  String get voiceDeclined => 'Declined. Their Tokens go back to them.';
+
+  @override
+  String get voiceAudienceEveryone => 'Everyone';
+
+  @override
+  String get voiceAudienceFollowing => 'People you follow';
+
+  @override
+  String get voiceAudienceNobody => 'No one';
+
+  @override
+  String get voiceAudienceNote =>
+      'Only adults with a verified age can send voice requests.';
+
+  @override
+  String get voiceRequestsSection => 'Voice requests';
+
+  @override
+  String voiceRequestFrom(String name) {
+    return '$name wants to talk';
+  }
+
+  @override
+  String voiceRequestTileSub(String length) {
+    return 'Voice request · $length hello';
+  }
+
+  @override
+  String get voiceExtended => 'Voice is open for another 24 hours.';
+
+  @override
+  String get voiceMute => 'Mute';
+
+  @override
+  String get voiceMuted => 'Muted. You won’t get notifications from this chat.';
+
+  @override
+  String get voiceWindowClosed => 'closed';
+
+  @override
+  String voiceHoursLeft(int count) {
+    return '$count h left';
+  }
+
+  @override
+  String voiceMinutesLeft(int count) {
+    return '$count min left';
+  }
+
+  @override
+  String voicePrivateLeft(String left) {
+    return 'Private voice · $left';
+  }
+
+  @override
+  String get voiceSafetyBanner =>
+      'Voice only between Citizens. Never send money to someone you met here.';
+
+  @override
+  String get voiceToday => 'Today';
+
+  @override
+  String get voiceTomorrow => 'tomorrow';
+
+  @override
+  String voiceAcceptedLine(String name, int tokens, String until) {
+    return '$name accepted · $tokens Tokens used · voice open until $until';
+  }
+
+  @override
+  String get voiceHeard => 'Heard';
+
+  @override
+  String voiceExtend(int price) {
+    return 'Extend 24 h · $price';
+  }
+
+  @override
+  String get voiceHoldToTalk => 'Hold to talk';
+
+  @override
+  String get voiceNoTextHere => 'No text here. Notes up to 60 s.';
+
+  @override
+  String get voiceWindowEnded =>
+      'This voice window has ended. Extend to keep talking.';
+
+  @override
+  String voiceYouAcceptedLine(String name, int tokens, String until) {
+    return 'You accepted · $name used $tokens Tokens · voice open until $until';
+  }
   String get launchSemantics => 'FoxPassport is loading';
 
   @override

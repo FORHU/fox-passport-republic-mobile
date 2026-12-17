@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/services/mock/voice_demo_seed.dart';
 
 /// Serves canned responses so the template runs with **no backend**.
 ///
@@ -10,6 +11,13 @@ import 'package:flutter_template/core/constants/api_endpoints.dart';
 /// exercised — set `USE_MOCK=false` once your backend is ready and nothing
 /// else has to change.
 class MockInterceptor extends Interceptor {
+  MockInterceptor({Future<String?> Function()? readToken})
+      : _readToken = readToken;
+
+  /// The saved session token. The mock runs before the auth interceptor, so
+  /// it reads the token itself to know the demo user after a reload.
+  final Future<String?> Function()? _readToken;
+
   static const Duration _latency = Duration(milliseconds: 600);
 
   final _mockConversations = <Map<String, dynamic>>[
@@ -159,6 +167,20 @@ class MockInterceptor extends Interceptor {
     },
   ];
 
+  /// The user@example.com voice demo, which joins the lists above.
+  late final _voiceDemo = VoiceDemoBackend(
+    conversations: _mockConversations,
+    messages: _mockMessages,
+  );
+
+  /// The email the last sign-in used, so /profile can answer for the demo.
+  String? _email;
+
+  Future<bool> _isDemoUser() async =>
+      _email == voiceDemoEmail ||
+      (_email == null &&
+          await _readToken?.call() == VoiceDemoBackend.demoToken);
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -167,6 +189,26 @@ class MockInterceptor extends Interceptor {
     await Future<void>.delayed(_latency);
     final path = options.path;
     final body = _asMap(options.data);
+
+    try {
+      final demo = _voiceDemo.answer(
+        options.method,
+        path,
+        options.data,
+        options.queryParameters,
+      );
+      if (demo != null) {
+        handler.resolve(_ok(options, demo));
+        return;
+      }
+    } on MockHttpError catch (e) {
+      final error = _error(options, e.status, e.message);
+      if (e.code != null) {
+        (error.response!.data as Map<String, dynamic>)['code'] = e.code;
+      }
+      handler.reject(error);
+      return;
+    }
 
     if (path == ApiEndpoints.locationCountries) {
       handler.resolve(
@@ -243,6 +285,7 @@ class MockInterceptor extends Interceptor {
         _ok(options, {
           'success': true,
           'data': [
+            _voiceDemo.post(),
             {
               'id': 'p1',
               'content': 'Just wrapped our team offsite at a garden venue in '
@@ -712,19 +755,27 @@ class MockInterceptor extends Interceptor {
           );
           return;
         }
+        _email = email.toLowerCase();
         handler.resolve(
-          _ok(options, {
-            'id': '1',
-            'email': email,
-            'name': email.split('@').first,
-            'token': 'mock-access-token',
-          }),
+          _ok(
+            options,
+            _email == voiceDemoEmail
+                ? VoiceDemoBackend.profile()
+                : {
+                    'id': '1',
+                    'email': email,
+                    'name': email.split('@').first,
+                    'token': 'mock-access-token',
+                  },
+          ),
         );
       case ApiEndpoints.logout:
         handler.resolve(_ok(options, {'success': true}));
       case ApiEndpoints.me:
         if (options.method == 'PUT') {
           handler.resolve(_ok(options, {'success': true}));
+        } else if (await _isDemoUser()) {
+          handler.resolve(_ok(options, VoiceDemoBackend.profile()));
         } else {
           // Shape satisfies auth, profile, and onboarding data sources.
           handler.resolve(
@@ -889,6 +940,16 @@ class MockInterceptor extends Interceptor {
   }
 
   static const List<Map<String, Object?>> _mockEvents = [
+    // The voice demo's event (see voice_demo_seed.dart).
+    {
+      'id': 'golden-hour-rooftop',
+      'name': 'Golden Hour Rooftop',
+      'category': 'party',
+      'targetCity': 'Pasig',
+      'targetCountry': 'Philippines',
+      'lat': 14.5764,
+      'lng': 121.0851,
+    },
     {
       'id': 'mock-manila-1',
       'name': 'Debut Manila',

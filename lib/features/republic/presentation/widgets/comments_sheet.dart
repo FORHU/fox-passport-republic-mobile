@@ -8,10 +8,18 @@ import 'package:flutter_template/features/republic/data/republic_repository.dart
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/share_sheets.dart';
+import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/voice/data/voice_config.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/widgets/hold_to_record.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_transcript.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// What happened while the comments were open, so the post can follow: how
@@ -68,8 +76,12 @@ class _Comments extends ConsumerStatefulWidget {
   ConsumerState<_Comments> createState() => _CommentsState();
 }
 
+/// Which comments the chips under the title show.
+enum _Filter { all, voice, text }
+
 class _CommentsState extends ConsumerState<_Comments> {
   final _field = TextEditingController();
+  _Filter _filter = _Filter.all;
   final _focus = FocusNode();
   bool _busy = false;
   int _added = 0;
@@ -87,7 +99,22 @@ class _CommentsState extends ConsumerState<_Comments> {
   final _likes = <String, ({bool liked, int count})>{};
 
   @override
+  void initState() {
+    super.initState();
+    // The mic gives way to Send once something is typed.
+    _field.addListener(_typed);
+  }
+
+  bool _hasText = false;
+
+  void _typed() {
+    final has = _field.text.trim().isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
+  }
+
+  @override
   void dispose() {
+    _field.removeListener(_typed);
     _field.dispose();
     _focus.dispose();
     super.dispose();
@@ -120,6 +147,27 @@ class _CommentsState extends ConsumerState<_Comments> {
         _added++;
       }
       _clearMode();
+      ref.invalidate(postCommentsProvider(widget.postId));
+    } on Object catch (e) {
+      _fail(e, l10n.republicCommentFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Posts a voice comment, as a reply when one is being written.
+  Future<void> _sendVoice(VoiceRecording recording) async {
+    final l10n = context.l10n;
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _repo.addVoiceComment(
+        widget.postId,
+        recording,
+        parentId: _replyTo?.id,
+      );
+      _added++;
+      setState(_clearMode);
       ref.invalidate(postCommentsProvider(widget.postId));
     } on Object catch (e) {
       _fail(e, l10n.republicCommentFailed);
@@ -279,10 +327,9 @@ class _CommentsState extends ConsumerState<_Comments> {
     final locale = Localizations.localeOf(context).toString();
     final comments = ref.watch(postCommentsProvider(widget.postId));
     final me = ref.watch(authControllerProvider.select((s) => s.user));
-    final total = comments.asData?.value.fold<int>(
-      0,
-      (sum, c) => sum + 1 + c.replies.length,
-    );
+    final voiceOn = ref.watch(voiceRequestsOnProvider);
+    final counts = comments.asData?.value.counts;
+    final total = counts?.all;
 
     Widget row(PostComment c, PostComment parent, {required bool isReply}) {
       final isMine = me != null && me.id == c.author.id;
@@ -292,6 +339,13 @@ class _CommentsState extends ConsumerState<_Comments> {
         isReply: isReply,
         isMine: isMine,
         isCreator: widget.creatorId != null && c.author.id == widget.creatorId,
+        isPinnedRow: c.pinned && !isReply,
+        // Their Voice card, over the comments.
+        onAuthor: voiceOn && widget.signedIn
+            ? () => context.push<void>(
+                  RouteNames.voiceCard(c.author.id, widget.postId),
+                )
+            : null,
         likes: _likes[c.id] ?? (liked: c.isLikedByMe, count: c.likesCount),
         canReply: widget.signedIn,
         onLike: () => _like(c),
@@ -348,6 +402,14 @@ class _CommentsState extends ConsumerState<_Comments> {
                   ],
                 ),
               ),
+              if (counts != null && counts.voice > 0)
+                _FilterChips(
+                  counts: counts,
+                  filter: _filter,
+                  onPick: (f) => setState(() => _filter = f),
+                ),
+              if (counts != null && counts.voice > 0)
+                Divider(height: 1, color: fox.line),
               Expanded(
                 child: comments.when(
                   loading: () => Center(
@@ -369,7 +431,7 @@ class _CommentsState extends ConsumerState<_Comments> {
                       ],
                     ),
                   ),
-                  data: (list) => list.isEmpty
+                  data: (thread) => _shown(thread.comments).isEmpty
                       ? Center(
                           child: Text(
                             l10n.republicNoComments,
@@ -377,9 +439,9 @@ class _CommentsState extends ConsumerState<_Comments> {
                           ),
                         )
                       : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
+                          padding: const EdgeInsets.only(bottom: 12),
                           children: [
-                            for (final c in list) ...[
+                            for (final c in _shown(thread.comments)) ...[
                               row(c, c, isReply: false),
                               ..._replies(c, row),
                             ],
@@ -421,63 +483,71 @@ class _CommentsState extends ConsumerState<_Comments> {
                 SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                    child: Row(
-                      children: [
-                        FoxAvatar(
-                          name: me?.name,
-                          imageUrl: me?.imageUrl,
-                          size: 34,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _field,
-                            focusNode: _focus,
-                            maxLength: 1000,
-                            minLines: 1,
-                            maxLines: 4,
-                            buildCounter: (
-                              _, {
-                              required currentLength,
-                              required isFocused,
-                              maxLength,
-                            }) =>
-                                null,
-                            style: AppTypography.body(color: fox.ink),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: l10n.commentsAddHint,
-                              hintStyle: AppTypography.body(color: fox.muted),
-                              filled: true,
-                              fillColor: fox.ground,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    child: HoldToRecord(
+                      enabled: voiceOn && !_busy && _editing == null,
+                      onRecorded: _sendVoice,
+                      // Send takes the mic's place once something is typed,
+                      // and always where voice comments are off.
+                      action: _hasText || !voiceOn || _editing != null
+                          ? IconButton(
+                              tooltip: l10n.republicSend,
+                              onPressed: _busy ? null : _send,
+                              icon: const Icon(Icons.send_rounded),
+                              color: fox.primaryStrong,
+                            )
+                          : null,
+                      idle: Row(
+                        children: [
+                          FoxAvatar(
+                            name: me?.name,
+                            imageUrl: me?.imageUrl,
+                            size: 34,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _field,
+                              focusNode: _focus,
+                              maxLength: 1000,
+                              minLines: 1,
+                              maxLines: 4,
+                              buildCounter: (
+                                _, {
+                                required currentLength,
+                                required isFocused,
+                                maxLength,
+                              }) =>
+                                  null,
+                              style: AppTypography.body(color: fox.ink),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                hintText: l10n.commentsAddHint,
+                                hintStyle: AppTypography.body(color: fox.muted),
+                                filled: true,
+                                fillColor: fox.ground,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: AppRadius.brPill,
+                                  borderSide: BorderSide.none,
+                                ),
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: AppRadius.brPill,
-                                borderSide: BorderSide.none,
-                              ),
+                              onSubmitted: (_) => _send(),
                             ),
-                            onSubmitted: (_) => _send(),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.commentsMention,
-                          onPressed: _mention,
-                          icon: Icon(
-                            Icons.alternate_email_rounded,
-                            color: fox.ink,
+                          IconButton(
+                            tooltip: l10n.commentsMention,
+                            onPressed: _mention,
+                            icon: Icon(
+                              Icons.alternate_email_rounded,
+                              color: fox.ink,
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: l10n.republicSend,
-                          onPressed: _busy ? null : _send,
-                          icon: const Icon(Icons.send_rounded),
-                          color: fox.primaryStrong,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -499,6 +569,20 @@ class _CommentsState extends ConsumerState<_Comments> {
     );
   }
 
+  /// The top-level comments the filter lets through. A thread stays whole
+  /// under its comment.
+  List<PostComment> _shown(List<PostComment> all) => switch (_filter) {
+        _Filter.all => all,
+        _Filter.voice => [
+            for (final c in all)
+              if (c.isVoice) c,
+          ],
+        _Filter.text => [
+            for (final c in all)
+              if (!c.isVoice) c,
+          ],
+      };
+
   /// A comment's replies, one level in: the first shows, and "View N more
   /// replies" opens the rest.
   List<Widget> _replies(
@@ -519,7 +603,7 @@ class _CommentsState extends ConsumerState<_Comments> {
         ),
       if (replies.length > 1)
         Padding(
-          padding: const EdgeInsets.only(left: 46, bottom: 8),
+          padding: const EdgeInsets.only(left: 62, bottom: 8),
           child: Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -558,6 +642,8 @@ class _CommentRow extends StatelessWidget {
     required this.onLike,
     required this.onReply,
     required this.onMenu,
+    this.isPinnedRow = false,
+    this.onAuthor,
   });
 
   final PostComment comment;
@@ -566,6 +652,12 @@ class _CommentRow extends StatelessWidget {
   final bool isMine;
   final bool isCreator;
   final ({bool liked, int count}) likes;
+
+  /// The creator's pinned comment: tinted, under a "Pinned by creator" line.
+  final bool isPinnedRow;
+
+  /// Opens the author's Voice card; null where there is none.
+  final VoidCallback? onAuthor;
   final bool canReply;
   final VoidCallback onLike;
   final VoidCallback onReply;
@@ -589,24 +681,56 @@ class _CommentRow extends StatelessWidget {
       textStyle: action,
     );
 
+    final voice = comment.voice;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: onMenu,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        color: isPinnedRow ? fox.ground : null,
+        padding: EdgeInsets.fromLTRB(16, isPinnedRow ? 12 : 4, 4, 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FoxAvatar(
-              name: comment.author.name,
-              imageUrl: comment.author.imageUrl,
-              size: isReply ? 28 : 36,
+            Semantics(
+              // Its own node, so the row's text is not read as this button.
+              container: true,
+              button: onAuthor != null,
+              label: onAuthor == null
+                  ? null
+                  : l10n.voiceOpenCard(comment.author.name),
+              child: InkWell(
+                onTap: onAuthor,
+                customBorder: const CircleBorder(),
+                child: ExcludeSemantics(
+                  excluding: onAuthor != null,
+                  child: FoxAvatar(
+                    name: comment.author.name,
+                    imageUrl: comment.author.imageUrl,
+                    size: isReply ? 28 : 36,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isPinnedRow)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.push_pin_rounded,
+                            size: 14,
+                            color: fox.muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(l10n.commentsPinnedByCreator, style: small),
+                        ],
+                      ),
+                    ),
                   Row(
                     children: [
                       Flexible(
@@ -623,16 +747,43 @@ class _CommentRow extends StatelessWidget {
                         const SizedBox(width: 6),
                         StatusChip(
                           label: l10n.commentsCreator,
-                          colors: fox.statusLive,
+                          colors: FoxPair(fox.primarySoft, fox.primaryText),
+                        ),
+                      ],
+                      if (comment.likedByCreator) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.favorite_rounded,
+                          size: 14,
+                          color: fox.primaryStrong,
+                        ),
+                        const SizedBox(width: 2),
+                        Flexible(
+                          child: Text(
+                            l10n.commentsLikedByCreator,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption(
+                              color: fox.primaryText,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    comment.content,
-                    style: AppTypography.bodyText(color: fox.ink),
-                  ),
+                  const SizedBox(height: 4),
+                  if (voice != null) ...[
+                    VoicePill(note: voice, showSpeed: true),
+                    const SizedBox(height: 6),
+                    VoiceTranscript(
+                      note: voice,
+                      // A long transcript starts folded away.
+                      collapsed: (voice.transcript?.length ?? 0) > 80,
+                    ),
+                  ] else
+                    Text(
+                      comment.content,
+                      style: AppTypography.bodyText(color: fox.ink),
+                    ),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
@@ -865,6 +1016,47 @@ class _CommentMenuState extends ConsumerState<_CommentMenu> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// All · Voice · Text, with counts, under the sheet's title.
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({
+    required this.counts,
+    required this.filter,
+    required this.onPick,
+  });
+
+  final CommentCounts counts;
+  final _Filter filter;
+  final ValueChanged<_Filter> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget chip(_Filter f, String label, {IconData? icon}) => FoxChip(
+          label: label,
+          icon: icon,
+          selected: filter == f,
+          onTap: () => onPick(f),
+        );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Row(
+        children: [
+          chip(_Filter.all, l10n.commentsFilterAll(counts.all)),
+          const SizedBox(width: 8),
+          chip(
+            _Filter.voice,
+            l10n.commentsFilterVoice(counts.voice),
+            icon: Icons.mic_rounded,
+          ),
+          const SizedBox(width: 8),
+          chip(_Filter.text, l10n.commentsFilterText(counts.text)),
+        ],
+      ),
     );
   }
 }

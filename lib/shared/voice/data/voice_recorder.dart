@@ -24,6 +24,32 @@ abstract class VoiceRecorder {
   Future<void> cancel();
 
   Future<void> dispose();
+
+  /// Loudness while recording, 0 to 1, a few times a second. Drawn as the
+  /// live waveform and kept as the note's bars.
+  Stream<double> get levels;
+}
+
+/// A finished recording with its length and bars.
+class VoiceRecording {
+  const VoiceRecording({
+    required this.clip,
+    required this.duration,
+    required this.waveform,
+  });
+
+  final VoiceClip clip;
+  final Duration duration;
+  final List<double> waveform;
+}
+
+/// About [count] bars from the levels heard while recording.
+List<double> sampleWaveform(List<double> levels, {int count = 36}) {
+  if (levels.isEmpty) return List.filled(count, 0.1);
+  return [
+    for (var i = 0; i < count; i++)
+      levels[(i * levels.length / count).floor()].clamp(0.05, 1.0),
+  ];
 }
 
 class DeviceVoiceRecorder implements VoiceRecorder {
@@ -60,6 +86,12 @@ class DeviceVoiceRecorder implements VoiceRecorder {
 
   @override
   Future<void> cancel() => _recorder.cancel();
+
+  // dBFS runs from about -50 (quiet) to 0 (loudest).
+  @override
+  Stream<double> get levels => _recorder
+      .onAmplitudeChanged(const Duration(milliseconds: 120))
+      .map((a) => ((a.current + 50) / 50).clamp(0.0, 1.0));
 
   @override
   Future<void> dispose() => _recorder.dispose();

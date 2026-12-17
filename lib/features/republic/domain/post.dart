@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_template/features/republic/domain/post_extras.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/widgets/post_media.dart'
     show isVideoUrl;
 
@@ -287,6 +288,9 @@ class PostComment extends Equatable {
     this.likesCount = 0,
     this.isLikedByMe = false,
     this.edited = false,
+    this.voice,
+    this.pinned = false,
+    this.likedByCreator = false,
   });
 
   factory PostComment.fromJson(Map<String, dynamic> json) => PostComment(
@@ -302,6 +306,9 @@ class PostComment extends Equatable {
         isLikedByMe: json['isLikedByMe'] == true,
         edited:
             json['updatedAt'] != null && json['updatedAt'] != json['createdAt'],
+        voice: voiceNoteFromJson(json['voice'], id: '${json['id']}'),
+        pinned: json['pinned'] == true,
+        likedByCreator: json['likedByCreator'] == true,
       );
 
   final String id;
@@ -313,6 +320,15 @@ class PostComment extends Equatable {
   final bool isLikedByMe;
   final bool edited;
 
+  /// A voice comment's note; null for a text comment.
+  final VoiceNote? voice;
+
+  /// Pinned by the post's creator, one at a time.
+  final bool pinned;
+  final bool likedByCreator;
+
+  bool get isVoice => voice != null;
+
   @override
   List<Object?> get props => [
         id,
@@ -323,7 +339,66 @@ class PostComment extends Equatable {
         likesCount,
         isLikedByMe,
         edited,
+        voice,
+        pinned,
+        likedByCreator,
       ];
+}
+
+/// How many comments a post has in all, by kind. The server counts them all;
+/// only the first page is loaded.
+class CommentCounts extends Equatable {
+  const CommentCounts({
+    required this.all,
+    required this.voice,
+    required this.text,
+  });
+
+  /// Counted from the comments that were loaded, replies included.
+  factory CommentCounts.of(List<PostComment> comments) {
+    var all = 0;
+    var voice = 0;
+    for (final c in [
+      for (final c in comments) ...[c, ...c.replies],
+    ]) {
+      all++;
+      if (c.isVoice) voice++;
+    }
+    return CommentCounts(all: all, voice: voice, text: all - voice);
+  }
+
+  static CommentCounts? tryParse(Object? json) {
+    if (json is! Map) return null;
+    int n(Object? v) => (v as num?)?.toInt() ?? 0;
+    return CommentCounts(
+      all: n(json['all']),
+      voice: n(json['voice']),
+      text: n(json['text']),
+    );
+  }
+
+  final int all;
+  final int voice;
+  final int text;
+
+  @override
+  List<Object?> get props => [all, voice, text];
+}
+
+/// A post's comments, pinned first, with the counts for the filter chips.
+class CommentThread extends Equatable {
+  CommentThread(List<PostComment> comments, {CommentCounts? counts})
+      : comments = [
+          ...comments.where((c) => c.pinned),
+          ...comments.where((c) => !c.pinned),
+        ],
+        counts = counts ?? CommentCounts.of(comments);
+
+  final List<PostComment> comments;
+  final CommentCounts counts;
+
+  @override
+  List<Object?> get props => [comments, counts];
 }
 
 /// One page of the feed and where the next one starts (null at the end).

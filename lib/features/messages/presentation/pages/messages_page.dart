@@ -5,10 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/data/messages_realtime.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
+import 'package:flutter_template/features/messages/data/voice_request_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/new_chat_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/voice/data/voice_config.dart';
+import 'package:flutter_template/shared/voice/domain/voice_people.dart';
+import 'package:flutter_template/shared/voice/domain/voice_request.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -47,10 +52,18 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
     final l10n = context.l10n;
     final fox = context.fox;
     final conversations = ref.watch(conversationsProvider);
-    final requestCount = conversations.asData?.value
-            .where((item) => item.isIncomingRequest)
-            .length ??
-        0;
+    final voice = ref.watch(voiceRequestsOnProvider)
+        ? ref.watch(incomingVoiceRequestsProvider).asData?.value ?? const []
+        : const <IncomingVoiceRequest>[];
+    final pendingVoice = [
+      for (final v in voice)
+        if (v.request.status == VoiceRequestStatus.pending) v,
+    ];
+    final requestCount = (conversations.asData?.value
+                .where((item) => item.isIncomingRequest)
+                .length ??
+            0) +
+        pendingVoice.length;
     return Scaffold(
       backgroundColor: fox.ground,
       body: SafeArea(
@@ -169,6 +182,18 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
     final requests = onAll
         ? items.where((item) => item.isIncomingRequest).toList()
         : const <Conversation>[];
+    // Private voice requests sit at the top of All and Requests.
+    final voiceOn = ref.watch(voiceRequestsOnProvider);
+    final voice = voiceOn &&
+            _query.isEmpty &&
+            (onAll || _filter == _ConversationFilter.requests)
+        ? [
+            for (final v
+                in ref.watch(incomingVoiceRequestsProvider).asData?.value ??
+                    const <IncomingVoiceRequest>[])
+              if (v.request.status == VoiceRequestStatus.pending) v,
+          ]
+        : const <IncomingVoiceRequest>[];
     // On All, the requests sit in their own row at the top.
     final chats = onAll
         ? visible.where((item) => !item.isIncomingRequest).toList()
@@ -187,6 +212,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
             style: AppTypography.body(size: 12.5, color: fox.muted),
           ),
         ),
+      if (voice.isNotEmpty) ...[
+        _eyebrow(l10n.voiceRequestsSection),
+        for (final v in voice) _VoiceRequestTile(request: v),
+      ],
       if (requests.isNotEmpty)
         _RequestsRow(
           requests: requests,
@@ -200,7 +229,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
       for (final c in rest) _tile(c),
     ];
 
-    if (chats.isEmpty && requests.isEmpty) {
+    if (chats.isEmpty && requests.isEmpty && voice.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -238,7 +267,9 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
   Widget _tile(Conversation conversation) => _ConversationTile(
         conversation: conversation,
         onTap: () => context.push(
-          RouteNames.chat(conversation.id),
+          conversation.openedByVoiceRequest
+              ? RouteNames.privateVoiceChat(conversation.id)
+              : RouteNames.chat(conversation.id),
           extra: conversation,
         ),
       );
@@ -576,6 +607,35 @@ class _LoadError extends StatelessWidget {
           TextButton(onPressed: onRetry, child: Text(l10n.retry)),
         ],
       ),
+    );
+  }
+}
+
+/// A private voice request at the top of the inbox; opens the request.
+class _VoiceRequestTile extends StatelessWidget {
+  const _VoiceRequestTile({required this.request});
+
+  final IncomingVoiceRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final from = request.from;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: FoxAvatar(name: from.name, imageUrl: from.imageUrl, size: 48),
+      title: Text(
+        l10n.voiceRequestFrom(from.name),
+        style: AppTypography.cardTitle(color: fox.ink, size: 15),
+      ),
+      subtitle: Text(
+        l10n.voiceRequestTileSub(voicePillClock(request.hello.duration)),
+        style: AppTypography.body(size: 13, color: fox.primaryText),
+      ),
+      trailing: Icon(Icons.mic_rounded, color: fox.primaryStrong),
+      onTap: () =>
+          context.push<void>(RouteNames.voiceRequestDetail(request.request.id)),
     );
   }
 }
