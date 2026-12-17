@@ -295,6 +295,9 @@ void authValidationTests() {
         ),
       ),
     );
+    // Newer Flutter sends a system-fonts message while the first test runs;
+    // let it land and draw its frame now, not after the test has ended.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
   }
 
