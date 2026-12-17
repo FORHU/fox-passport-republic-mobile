@@ -344,9 +344,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeTicketOffline => 'Works offline';
 
   @override
-  String get authContinueWithApple => 'Continue with Apple';
-
-  @override
   String get authAppleSoon => 'Sign in with Apple is coming soon.';
 
   @override
@@ -381,10 +378,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.';
 
   @override
-  String get loginEyebrow => 'Welcome back';
+  String get loginTitle => 'Welcome back';
 
   @override
-  String get loginHeadline => 'Log in to your account';
+  String get loginSubtitle => 'Pick up where you left off.';
 
   @override
   String get loginButton => 'Log in';
@@ -399,10 +396,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginCreateAccountLink => 'Create an account';
 
   @override
-  String get registerEyebrow => 'Free to join';
+  String get registerTitle => 'Join FoxPassport';
 
   @override
-  String get registerHeadline => 'Create your account';
+  String get registerSubtitle => 'Plan, book and live your next event.';
 
   @override
   String get registerButton => 'Create account';
@@ -417,18 +414,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerLoginLink => 'Log in';
 
   @override
-  String get verifyEyebrow => 'Almost there';
-
-  @override
-  String get verifyHeadline => 'Verify your email';
+  String get verifyHeadline => 'Check your email';
 
   @override
   String verifyBody(String email) {
-    return 'Enter the 6-digit code sent to $email';
+    return 'We sent a 6-digit code to $email';
   }
 
   @override
-  String get verifyBodyNoEmail => 'Enter the 6-digit code we emailed you';
+  String get verifyBodyNoEmail => 'We emailed you a 6-digit code.';
 
   @override
   String get verifyCodeHint => 'Verification code';
@@ -440,24 +434,103 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyResend => 'Resend code';
 
   @override
-  String verifyResendIn(int seconds) {
-    return 'Resend code in ${seconds}s';
+  String verifyResendIn(String time) {
+    return 'Resend code in $time';
   }
 
   @override
-  String get forgotEyebrow => 'Account recovery';
+  String get authEmailPlaceholder => 'you@example.com';
+
+  @override
+  String get loginPasswordPlaceholder => 'Your password';
+
+  @override
+  String get loginPasswordUpdated =>
+      'Password updated. Log in with your new password.';
+
+  @override
+  String registerStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get registerSignUpWithGoogle => 'Sign up with Google';
+
+  @override
+  String get registerSignUpWithFacebook => 'Sign up with Facebook';
+
+  @override
+  String get registerOrWithEmail => 'or with email';
+
+  @override
+  String get registerUsernamePlaceholder => 'pick a name';
+
+  @override
+  String get registerUsernameHelp =>
+      '3–30 characters: letters, numbers, dots and underscores.';
+
+  @override
+  String get registerContinue => 'Continue';
+
+  @override
+  String get registerPasswordTitle => 'Set a password';
+
+  @override
+  String get registerPasswordSubtitle => 'Keep your bookings and tickets safe.';
+
+  @override
+  String get registerConfirmPlaceholder => 'Type it again';
+
+  @override
+  String get registerButtonHint =>
+      'Turns on when every rule is ticked and both passwords match.';
+
+  @override
+  String get passwordRuleLength => '12+ characters';
+
+  @override
+  String get passwordRuleUpper => 'An uppercase letter';
+
+  @override
+  String get passwordRuleLower => 'A lowercase letter';
+
+  @override
+  String get passwordRuleNumber => 'A number';
+
+  @override
+  String get passwordRuleSymbol => 'A symbol, like ! or #';
+
+  @override
+  String get passwordsMatch => 'Match';
+
+  @override
+  String get verifyPasteHint => 'It fills in by itself when you paste it.';
+
+  @override
+  String get verifyWrongEmail => 'Wrong email?';
+
+  @override
+  String get forgotRemembered => 'Remembered it?';
+
+  @override
+  String get forgotBackToLogin => 'Back to log in';
+
+  @override
+  String resetBodyFor(String email) {
+    return 'Enter the code we sent to $email';
+  }
+
+  @override
+  String get resetDidntGet => 'Didn\'t get it?';
 
   @override
   String get forgotHeadline => 'Forgot your password?';
 
   @override
-  String get forgotBody => 'Enter your email and we will send you a reset code';
+  String get forgotBody => 'No worries. We\'ll email you a reset code.';
 
   @override
   String get forgotButton => 'Send code';
-
-  @override
-  String get resetEyebrow => 'Almost done';
 
   @override
   String get resetHeadline => 'Reset your password';
@@ -9423,9 +9496,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get accountSetupEyebrow => 'Almost there';
-
-  @override
   String get accountSetupHeadline => 'Finish setting up your account';
 
   @override
@@ -11261,8 +11331,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String voiceYouAcceptedLine(String name, int tokens, String until) {
     return 'You accepted · $name used $tokens Tokens · voice open until $until';
   }
-
-  @override
   String get launchSemantics => 'FoxPassport is loading';
 
   @override
