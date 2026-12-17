@@ -11131,6 +11131,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceSendRequest => 'Send request';
 
   @override
+  String get voicePrivateButtonFree => 'Send voice request';
+
+  @override
+  String get voiceOpenChat => 'Open chat';
+
+  @override
+  String voiceRequestRulesFree(String name) {
+    return 'Opens a voice chat with $name once they accept. If they decline or don’t answer in 48 hours, the request closes. It’s free for now.';
+  }
+
+  @override
   String get voiceStillShort =>
       'Your balance is still short. Try another pack.';
 
@@ -11263,28 +11274,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String voiceRequestTileSub(String length) {
+  String voiceRequestTileSub(Object length) {
     return 'Voice request · $length hello';
   }
 
-
-
-
-
-
-
-
-      'Voice only between Citizens. Never send money to someone you met here.';
-
-
-
-
-
-
-
-
-      'This voice window has ended. Extend to keep talking.';
-
+  @override
   String get launchSemantics => 'FoxPassport is loading';
 
   @override

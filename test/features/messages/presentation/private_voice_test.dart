@@ -174,6 +174,40 @@ void main() {
     });
   });
 
+  group('free requests', () {
+    setUp(() => repo.demo.holdPrice = 0);
+
+    testWidgets('the card offers Send voice request with no price',
+        (tester) async {
+      await pump(tester, const VoiceCardSheet(userId: 'bianca'));
+
+      expect(find.text('Send voice request'), findsOneWidget);
+      expect(find.textContaining('Private voice'), findsNothing);
+    });
+
+    testWidgets('an existing chat is opened instead of a new request',
+        (tester) async {
+      repo.demo.chats['bianca'] = 'pv-bianca';
+      await pump(tester, const VoiceCardSheet(userId: 'bianca'));
+
+      expect(find.text('Open chat'), findsOneWidget);
+      expect(find.text('Send voice request'), findsNothing);
+    });
+
+    testWidgets('the record screen shows no Tokens or top-up', (tester) async {
+      await pump(
+        tester,
+        const RecordRequestPage(userId: 'bianca'),
+        tokens: 0,
+      );
+
+      expect(find.text('Send request'), findsOneWidget);
+      expect(find.text('Top up and send'), findsNothing);
+      expect(find.text('Your balance'), findsNothing);
+      expect(find.textContaining('free for now'), findsOneWidget);
+    });
+  });
+
   testWidgets('a short balance says how many more and offers Top up and send',
       (tester) async {
     await pump(tester, const RecordRequestPage(userId: 'bianca'));

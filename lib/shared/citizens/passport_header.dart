@@ -25,6 +25,7 @@ class PassportHeader extends ConsumerWidget {
     required this.stampCount,
     required this.onShare,
     this.onMessage,
+    this.messageLabel,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class PassportHeader extends ConsumerWidget {
   final int stampCount;
   final VoidCallback onShare;
   final VoidCallback? onMessage;
+
+  /// Words for the message button when it is not "Message".
+  final String? messageLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -200,7 +204,7 @@ class PassportHeader extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: FoxButton(
-                    label: l10n.citizenMessage,
+                    label: messageLabel ?? l10n.citizenMessage,
                     variant: FoxButtonVariant.secondary,
                     height: 40,
                     expand: true,

@@ -109,6 +109,7 @@ class _Card extends ConsumerWidget {
       meFoxer: hasFoxerRole(me?.roleType ?? const []),
       isMe: isMe,
     );
+    final chat = card.conversationId;
     final intro = card.intro;
     final shared = card.sharedEvent;
     final friends = card.friendsInCommon;
@@ -205,19 +206,30 @@ class _Card extends ConsumerWidget {
                 Expanded(
                   child: FollowButton(userId: card.userId, showCount: false),
                 ),
-                if (blocked == null) ...[
+                if (blocked == null || chat != null) ...[
                   const SizedBox(width: 12),
                   Expanded(
                     flex: 2,
                     child: FoxButton(
-                      label: l10n.voicePrivateButton(card.price),
-                      icon: Icons.mic_rounded,
+                      label: chat != null
+                          ? l10n.voiceOpenChat
+                          : card.price == 0
+                              ? l10n.voicePrivateButtonFree
+                              : l10n.voicePrivateButton(card.price),
+                      icon: chat != null
+                          ? Icons.chat_bubble_rounded
+                          : Icons.mic_rounded,
                       expand: true,
                       height: 52,
-                      onPressed: () => context.push(
-                        RouteNames.voiceRequestRecord(card.userId, postId),
-                        extra: card,
-                      ),
+                      onPressed: () => chat != null
+                          ? context.push(RouteNames.chat(chat))
+                          : context.push(
+                              RouteNames.voiceRequestRecord(
+                                card.userId,
+                                postId,
+                              ),
+                              extra: card,
+                            ),
                     ),
                   ),
                 ],
@@ -225,7 +237,8 @@ class _Card extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              blocked ?? l10n.voiceCardFootnote(card.name),
+              (chat != null ? null : blocked) ??
+                  l10n.voiceCardFootnote(card.name),
               style: sub,
             ),
             const SizedBox(height: 4),

@@ -18868,6 +18868,24 @@ abstract class AppLocalizations {
   /// **'Send request'**
   String get voiceSendRequest;
 
+  /// No description provided for @voicePrivateButtonFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice request'**
+  String get voicePrivateButtonFree;
+
+  /// No description provided for @voiceOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get voiceOpenChat;
+
+  /// No description provided for @voiceRequestRulesFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a voice chat with {name} once they accept. If they decline or don’t answer in 48 hours, the request closes. It’s free for now.'**
+  String voiceRequestRulesFree(String name);
+
   /// No description provided for @voiceStillShort.
   ///
   /// In en, this message translates to:
@@ -19076,23 +19094,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Voice request · {length} hello'**
-  String voiceRequestTileSub(String length);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  String voiceRequestTileSub(Object length);
 
   /// No description provided for @launchSemantics.
   ///

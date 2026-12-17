@@ -37,6 +37,7 @@ import 'package:flutter_template/features/match_requests/presentation/pages/matc
 import 'package:flutter_template/features/match_requests/presentation/pages/match_requests_page.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/presentation/open_chat.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
@@ -404,12 +405,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           userId: state.pathParameters['id']!,
           activityBuilder: (context, profile) =>
               ProfilePosts(authorId: profile.id),
-          onMessage: (context, profile) async {
-            final id = await ref
-                .read(messagesRepositoryProvider)
-                .startWithUser(profile.id);
-            if (context.mounted) await context.push<void>(RouteNames.chat(id));
-          },
+          onMessage: (context, profile) => openChatWithUser(
+            context,
+            ref.read(messagesRepositoryProvider),
+            profile.id,
+          ),
         ),
       ),
       GoRoute(
