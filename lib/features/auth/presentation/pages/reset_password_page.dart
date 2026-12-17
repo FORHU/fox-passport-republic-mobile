@@ -110,6 +110,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const AuthStepBar(step: 2, total: 2),
             if (email.isEmpty) ...[
               ModernTextField(
                 label: l10n.authEmailAddress,

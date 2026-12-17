@@ -458,6 +458,7 @@ void authValidationTests() {
       );
       expect(find.text('Send code'), findsOneWidget);
       expect(find.text('Back to log in'), findsOneWidget);
+      expect(find.text('STEP 1 OF 2'), findsOneWidget);
     });
 
     testWidgets('reset asks for the email only when the link lacks it',
@@ -469,6 +470,7 @@ void authValidationTests() {
       );
       expect(field('Email address'), findsNothing);
       expect(find.text('12+ characters'), findsOneWidget);
+      expect(find.text('STEP 2 OF 2'), findsOneWidget);
       expect(find.text('Resend code'), findsOneWidget);
 
       await show(tester, const ResetPasswordPage());

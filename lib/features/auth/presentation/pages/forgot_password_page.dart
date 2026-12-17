@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/validators.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_flow_widgets.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_page_shell.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -64,6 +65,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const AuthStepBar(step: 1, total: 2),
             ModernTextField(
               label: l10n.authEmailAddress,
               hint: l10n.authEmailPlaceholder,
