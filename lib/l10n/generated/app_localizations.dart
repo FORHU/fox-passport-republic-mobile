@@ -910,11 +910,11 @@ abstract class AppLocalizations {
   /// **'Resend code'**
   String get verifyResend;
 
-  /// No description provided for @verifyResendIn.
+  /// Before Resend code can be used again; time is m:ss, as 0:24.
   ///
   /// In en, this message translates to:
-  /// **'Resend code in {seconds}s'**
-  String verifyResendIn(int seconds);
+  /// **'Resend code in {time}'**
+  String verifyResendIn(String time);
 
   /// No description provided for @authEmailPlaceholder.
   ///

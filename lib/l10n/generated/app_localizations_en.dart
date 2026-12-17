@@ -434,8 +434,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyResend => 'Resend code';
 
   @override
-  String verifyResendIn(int seconds) {
-    return 'Resend code in ${seconds}s';
+  String verifyResendIn(String time) {
+    return 'Resend code in $time';
   }
 
   @override

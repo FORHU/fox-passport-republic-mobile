@@ -42,6 +42,28 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
       '';
 
   @override
+  void initState() {
+    super.initState();
+    // Signing up, or a log-in refused for an unverified email, has just
+    // emailed a code (the API's sendOnSignIn), so a new one waits.
+    if (_email.isNotEmpty) _startCooldown();
+  }
+
+  void _startCooldown() {
+    _timer?.cancel();
+    setState(() => _secondsLeft = _resendCooldown);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _secondsLeft--);
+      if (_secondsLeft <= 0) t.cancel();
+    });
+  }
+
+  /// [seconds] as m:ss, as 0:24.
+  static String _clock(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+  @override
   void dispose() {
     _timer?.cancel();
     _codeController.dispose();
@@ -71,13 +93,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
     if (!mounted) return;
     if (ok) {
       showTopToast(context, context.l10n.authNewCodeSent);
-      setState(() => _secondsLeft = _resendCooldown);
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-        if (!mounted) return t.cancel();
-        setState(() => _secondsLeft--);
-        if (_secondsLeft <= 0) t.cancel();
-      });
+      _startCooldown();
     } else {
       final error = ref.read(authControllerProvider).error;
       if (error != null) showTopToast(context, error);
@@ -123,14 +139,16 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
               onPressed: _submit,
             ),
             const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Side by side, or one under the other on a narrow phone.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton(
                   onPressed: canResend ? _resend : null,
                   child: Text(
                     _secondsLeft > 0
-                        ? l10n.verifyResendIn(_secondsLeft)
+                        ? l10n.verifyResendIn(_clock(_secondsLeft))
                         : l10n.verifyResend,
                     style: AppTypography.body(
                       weight: canResend ? FontWeight.w700 : FontWeight.w500,

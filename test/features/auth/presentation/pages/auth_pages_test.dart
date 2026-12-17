@@ -410,6 +410,33 @@ void authValidationTests() {
       expect(find.text('Code must be 6 digits'), findsOneWidget);
     });
 
+    testWidgets('resend waits out a countdown, since a code was just sent',
+        (tester) async {
+      await show(tester, const VerifyEmailPage(email: 'ada@example.com'));
+
+      expect(find.text('Resend code in 0:30'), findsOneWidget);
+      TextButton resend() => tester.widget<TextButton>(
+            find.ancestor(
+              of: find.textContaining('Resend code'),
+              matching: find.byType(TextButton),
+            ),
+          );
+      expect(resend().onPressed, isNull);
+
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Resend code in 0:24'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 24));
+      expect(find.text('Resend code'), findsOneWidget);
+      expect(resend().onPressed, isNotNull);
+    });
+
+    testWidgets('with no email to send to, there is no countdown',
+        (tester) async {
+      await show(tester, const VerifyEmailPage());
+      expect(find.textContaining('Resend code in'), findsNothing);
+    });
+
     testWidgets('a pasted code fills every box and drops anything else',
         (tester) async {
       await show(tester, const VerifyEmailPage(email: 'ada@example.com'));

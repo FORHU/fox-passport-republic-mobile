@@ -149,10 +149,11 @@
   "verifyCodeHint": "Verification code",
   "verifyButton": "Verify",
   "verifyResend": "Resend code",
-  "verifyResendIn": "Resend code in {seconds}s",
+  "verifyResendIn": "Resend code in {time}",
   "@verifyResendIn": {
+    "description": "Before Resend code can be used again; time is m:ss, as 0:24.",
     "placeholders": {
-      "seconds": {"type": "int"}
+      "time": {"type": "String"}
     }
   },
 
