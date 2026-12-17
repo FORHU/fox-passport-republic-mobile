@@ -22,6 +22,10 @@ abstract class AuthRemoteDataSource {
   Future<void> forgotPassword(String email);
   Future<void> resetPassword(String email, String otpCode, String newPassword);
 
+  /// Checks the emailed reset code without using it up (mobile#704); it is
+  /// sent again with the new password.
+  Future<void> checkResetCode(String email, String otpCode);
+
   /// Whether nobody else uses [username] (api#419).
   Future<bool> isUsernameAvailable(String username);
 
@@ -161,6 +165,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       'email': email.trim(),
       'otp': otpCode.trim(),
       'password': newPassword,
+    });
+  }
+
+  @override
+  Future<void> checkResetCode(String email, String otpCode) async {
+    await _api.post(ApiEndpoints.checkResetCode, {
+      'email': email.trim(),
+      'type': 'forget-password',
+      'otp': otpCode.trim(),
     });
   }
 }

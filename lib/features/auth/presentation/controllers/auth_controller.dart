@@ -272,6 +272,11 @@ class AuthController extends Notifier<AuthState> {
         () => ref.read(authRepositoryProvider).forgotPassword(email),
       );
 
+  /// Step 2 of 3 of password recovery: the code alone (mobile#704).
+  Future<bool> checkResetCode(String email, String otpCode) => _run(
+        () => ref.read(authRepositoryProvider).checkResetCode(email, otpCode),
+      );
+
   Future<bool> resetPassword(
     String email,
     String otpCode,

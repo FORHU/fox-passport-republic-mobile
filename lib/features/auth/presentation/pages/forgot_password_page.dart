@@ -12,7 +12,7 @@ import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
 
-/// Step 1 of password recovery: request a reset code by email.
+/// Step 1 of 3 of password recovery: request a reset code by email.
 class ForgotPasswordPage extends ConsumerStatefulWidget {
   const ForgotPasswordPage({super.key});
 
@@ -65,7 +65,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AuthStepBar(step: 1, total: 2),
+            const AuthStepBar(step: 1, total: 3),
             ModernTextField(
               label: l10n.authEmailAddress,
               hint: l10n.authEmailPlaceholder,
