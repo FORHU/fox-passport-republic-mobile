@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
+import 'package:flutter_template/core/utils/validators.dart';
 import 'package:flutter_template/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:flutter_template/features/auth/presentation/pages/login_page.dart';
 import 'package:flutter_template/features/auth/presentation/pages/register_page.dart';
 import 'package:flutter_template/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:flutter_template/features/auth/presentation/pages/verify_email_page.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_flow_widgets.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/widgets/brand_logo.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,7 +132,7 @@ void main() {
     expect(find.text('Join FoxPassport'), findsOneWidget);
     expect(find.text('Plan, book and live your next event.'), findsOneWidget);
     expect(find.text('Full name'), findsOneWidget);
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
   });
 
@@ -178,8 +181,15 @@ void authValidationTests() {
     await tester.pumpAndSettle();
   }
 
-  Finder field(String hint) =>
-      find.widgetWithText(TextFormField, hint, skipOffstage: false);
+  // A field by its label or its placeholder.
+  Finder field(String text) => find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is ModernTextField && (w.label == text || w.hint == text),
+          skipOffstage: false,
+        ),
+        matching: find.byType(TextFormField),
+        skipOffstage: false,
+      );
 
   Future<void> scrollTo(WidgetTester tester, Finder f) async {
     await tester.ensureVisible(f);
@@ -189,178 +199,163 @@ void authValidationTests() {
   const termsMessage =
       'Please accept the Terms of Service and Privacy Policy to continue';
 
-  group('Register validation (web signupSchema)', () {
-    testWidgets(
-        "has the web's fields: name, email, username, password, confirm",
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await scrollTo(tester, find.text(text));
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  /// Fills step 1 with valid details and moves on to step 2.
+  Future<void> toPasswordStep(WidgetTester tester) async {
+    await tester.enterText(field('Full name'), 'Ada Lovelace');
+    await tester.enterText(field('Email address'), 'ada@example.com');
+    await tester.enterText(field('Username'), 'ada_l');
+    await tapText(tester, 'Continue');
+  }
+
+  PrimaryButton createButton(WidgetTester tester) =>
+      tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'Create account'),
+      );
+
+  group('Create account in two steps (web signupSchema)', () {
+    testWidgets('step 1 asks for name, email and username, social first',
         (tester) async {
       await show(tester, const RegisterPage());
 
-      for (final hint in [
-        'Full name',
-        'Email address',
-        'Username',
-        'Password',
-        'Confirm password',
-      ]) {
-        expect(field(hint), findsOneWidget, reason: hint);
+      expect(find.text('STEP 1 OF 2'), findsOneWidget);
+      for (final label in ['Full name', 'Email address', 'Username']) {
+        expect(field(label), findsOneWidget, reason: label);
       }
-      expect(find.byType(Checkbox), findsOneWidget);
+      expect(field('Password'), findsNothing);
+      expect(find.text('Sign up with Google'), findsOneWidget);
+      expect(find.text('Sign up with Facebook'), findsOneWidget);
+      expect(find.text('OR WITH EMAIL'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Sign up with Google')).dy,
+        lessThan(tester.getTopLeft(field('Full name')).dy),
+      );
     });
 
-    testWidgets('submitting an empty form lists every problem', (tester) async {
+    testWidgets('Continue on an empty step 1 lists every problem',
+        (tester) async {
       await show(tester, const RegisterPage());
 
-      await scrollTo(tester, find.text('Create account'));
-      await tester.tap(find.text('Create account'));
-      await tester.pumpAndSettle();
+      await tapText(tester, 'Continue');
 
       expect(find.text('Name is required'), findsOneWidget);
       expect(find.text('Invalid email address'), findsOneWidget);
-      expect(
-        find.text('Username must be at least 3 characters'),
-        findsOneWidget,
-      );
-      expect(find.text('Password is required'), findsOneWidget);
-      expect(find.text(termsMessage), findsOneWidget);
+      expect(find.text('Username is required'), findsOneWidget);
+      expect(find.text('Set a password'), findsNothing);
     });
 
     testWidgets(
-        'stays quiet while the user types, and flags bad input on submit',
-        (tester) async {
+        'stays quiet while the user types, and flags bad input on '
+        'Continue', (tester) async {
       await show(tester, const RegisterPage());
 
       await tester.enterText(field('Full name'), 'R2D2');
       await tester.enterText(field('Email address'), 'not-an-email');
       await tester.enterText(field('Username'), 'ab');
-      await tester.enterText(field('Password'), 'short');
       await tester.pumpAndSettle();
 
-      // Nothing is flagged before the first attempt to submit.
       expect(find.text('Name can only contain letters'), findsNothing);
       expect(find.text('Invalid email address'), findsNothing);
-      expect(find.text('Username must be at least 3 characters'), findsNothing);
-      expect(
-        find.text('Password must be at least 12 characters'),
-        findsNothing,
-      );
+      expect(find.text('Usernames need 3–30 characters.'), findsNothing);
 
-      await scrollTo(tester, find.text('Create account'));
-      await tester.tap(find.text('Create account'));
-      await tester.pumpAndSettle();
+      await tapText(tester, 'Continue');
 
       expect(find.text('Name can only contain letters'), findsOneWidget);
       expect(find.text('Invalid email address'), findsOneWidget);
-      expect(
-        find.text('Username must be at least 3 characters'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Password must be at least 12 characters'),
-        findsOneWidget,
-      );
+      expect(find.text('Usernames need 3–30 characters.'), findsOneWidget);
     });
 
-    testWidgets("walks the password rules in the web's order", (tester) async {
+    testWidgets(
+        'valid details move on to the password step, and back keeps '
+        'them', (tester) async {
       await show(tester, const RegisterPage());
 
-      // After the first submit the rules follow the input as it is corrected.
-      await scrollTo(tester, find.text('Create account'));
-      await tester.tap(find.text('Create account'));
+      await toPasswordStep(tester);
+      expect(find.text('Set a password'), findsOneWidget);
+      expect(find.text('STEP 2 OF 2'), findsOneWidget);
+      expect(field('Password'), findsOneWidget);
+      expect(field('Confirm password'), findsOneWidget);
+      expect(find.byType(Checkbox), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-
-      Future<void> expectFor(String password, String message) async {
-        await tester.enterText(field('Password'), password);
-        await tester.pumpAndSettle();
-        expect(find.text(message), findsOneWidget, reason: password);
-      }
-
-      await expectFor(
-        'abcdefghijklmn1!',
-        'Password must contain at least one uppercase letter',
-      );
-      await expectFor(
-        'ABCDEFGHIJKLMN1!',
-        'Password must contain at least one lowercase letter',
-      );
-      await expectFor(
-        'Abcdefghijklmno!',
-        'Password must contain at least one digit',
-      );
-      await expectFor(
-        'Abcdefghijklmno1',
-        'Password must contain at least one special character',
-      );
+      expect(find.text('Join FoxPassport'), findsOneWidget);
+      expect(find.text('ada@example.com'), findsOneWidget);
     });
 
-    testWidgets('a mismatched confirmation is flagged on submit',
+    testWidgets('the rules tick off as the password meets them',
         (tester) async {
       await show(tester, const RegisterPage());
+      await toPasswordStep(tester);
+
+      bool ticked(String rule) => find
+          .descendant(
+            of: find
+                .ancestor(of: find.text(rule), matching: find.byType(Row))
+                .first,
+            matching: find.byIcon(Icons.check_rounded),
+          )
+          .evaluate()
+          .isNotEmpty;
+
+      await tester.enterText(field('Password'), 'abc');
+      await tester.pumpAndSettle();
+      expect(ticked('A lowercase letter'), isTrue);
+      expect(ticked('An uppercase letter'), isFalse);
+      expect(ticked('12+ characters'), isFalse);
+
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.pumpAndSettle();
+      for (final rule in [
+        '12+ characters',
+        'An uppercase letter',
+        'A lowercase letter',
+        'A number',
+        'A symbol, like ! or #',
+      ]) {
+        expect(ticked(rule), isTrue, reason: rule);
+      }
+    });
+
+    testWidgets('Create account turns on only with every rule and a match',
+        (tester) async {
+      await show(tester, const RegisterPage());
+      await toPasswordStep(tester);
+
+      expect(createButton(tester).onPressed, isNull);
+      expect(
+        find.text(
+          'Turns on when every rule is ticked and both passwords match.',
+        ),
+        findsOneWidget,
+      );
 
       await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
       await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1?');
       await tester.pumpAndSettle();
-      expect(find.text('Passwords do not match'), findsNothing);
+      expect(createButton(tester).onPressed, isNull);
+      expect(find.text('Match'), findsNothing);
 
-      await scrollTo(tester, find.text('Create account'));
-      await tester.tap(find.text('Create account'));
-      await tester.pumpAndSettle();
-      expect(find.text('Passwords do not match'), findsOneWidget);
-
-      // And it clears as soon as the confirmation is corrected.
       await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
       await tester.pumpAndSettle();
-      expect(find.text('Passwords do not match'), findsNothing);
-    });
-
-    testWidgets('shows no error on a fresh screen, nor after tapping through',
-        (tester) async {
-      await show(tester, const RegisterPage());
-
-      for (final hint in ['Full name', 'Email address', 'Username']) {
-        await tester.tap(field(hint));
-        await tester.pumpAndSettle();
-      }
-
-      for (final msg in [
-        'Name is required',
-        'Invalid email address',
-        'Username must be at least 3 characters',
-        'Passwords do not match',
-        termsMessage,
-      ]) {
-        expect(find.text(msg), findsNothing, reason: msg);
-      }
-    });
-
-    testWidgets('valid input shows no errors', (tester) async {
-      await show(tester, const RegisterPage());
-
-      await tester.enterText(field('Full name'), 'Ada Lovelace');
-      await tester.enterText(field('Email address'), 'ada@example.com');
-      await tester.enterText(field('Username'), 'ada_l');
-      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
-      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
-      await tester.pumpAndSettle();
-
-      for (final msg in [
-        'Name is required',
-        'Name can only contain letters',
-        'Invalid email address',
-        'Username must be at least 3 characters',
-        'Password must be at least 12 characters',
-        'Passwords do not match',
-      ]) {
-        expect(find.text(msg), findsNothing, reason: msg);
-      }
+      expect(createButton(tester).onPressed, isNotNull);
+      expect(find.text('Match'), findsOneWidget);
     });
 
     testWidgets('the terms checkbox is required and clears when ticked',
         (tester) async {
       await show(tester, const RegisterPage());
-
-      await scrollTo(tester, find.text('Create account'));
-      await tester.tap(find.text('Create account'));
+      await toPasswordStep(tester);
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
       await tester.pumpAndSettle();
+
+      await tapText(tester, 'Create account');
       expect(find.text(termsMessage), findsOneWidget);
 
       await tester.tap(find.byType(Checkbox));
@@ -368,10 +363,103 @@ void authValidationTests() {
       expect(find.text(termsMessage), findsNothing);
     });
 
-    testWidgets('tells the user the password rules up front', (tester) async {
-      await show(tester, const RegisterPage());
+    test('the checklist follows the password policy, rule by rule', () {
+      expect(PasswordRules.check('abcdefghijklmn1!'), [
+        true,
+        false,
+        true,
+        true,
+        true,
+      ]);
+      expect(PasswordRules.check('ABCDEFGHIJKLMN1!'), [
+        true,
+        true,
+        false,
+        true,
+        true,
+      ]);
+      expect(PasswordRules.allMet('Abcdefghijklmn1!'), isTrue);
+      for (final p in ['Abcdefghij1!', 'Abcdefghijklmno', 'Short1!a']) {
+        expect(
+          PasswordRules.allMet(p),
+          Validators.signupPassword(p) == null,
+          reason: p,
+        );
+      }
+    });
+  });
 
-      expect(find.textContaining('At least 12 characters'), findsOneWidget);
+  group('Verify and password recovery', () {
+    testWidgets('verify takes the code in six boxes', (tester) async {
+      await show(tester, const VerifyEmailPage(email: 'ada@example.com'));
+
+      expect(find.text('Check your email'), findsOneWidget);
+      expect(
+        find.text('We sent a 6-digit code to ada@example.com'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField), '4829');
+      await tester.pumpAndSettle();
+      for (final d in ['4', '8', '2', '9']) {
+        expect(find.text(d), findsOneWidget, reason: d);
+      }
+      expect(find.text('Wrong email?'), findsOneWidget);
+
+      await tester.tap(find.text('Verify'));
+      await tester.pumpAndSettle();
+      expect(find.text('Code must be 6 digits'), findsOneWidget);
+    });
+
+    testWidgets('a pasted code fills every box and drops anything else',
+        (tester) async {
+      await show(tester, const VerifyEmailPage(email: 'ada@example.com'));
+
+      await tester.enterText(find.byType(TextField), '48 29-13 77');
+      await tester.pumpAndSettle();
+      for (final d in ['4', '8', '2', '9', '1', '3']) {
+        expect(find.text(d), findsOneWidget, reason: d);
+      }
+      expect(find.text('7'), findsNothing);
+    });
+
+    testWidgets('forgot password links back to log in', (tester) async {
+      await show(tester, const ForgotPasswordPage());
+
+      expect(
+        find.text("No worries. We'll email you a reset code."),
+        findsOneWidget,
+      );
+      expect(find.text('Send code'), findsOneWidget);
+      expect(find.text('Back to log in'), findsOneWidget);
+    });
+
+    testWidgets('reset asks for the email only when the link lacks it',
+        (tester) async {
+      await show(tester, const ResetPasswordPage(email: 'ada@example.com'));
+      expect(
+        find.text('Enter the code we sent to ada@example.com'),
+        findsOneWidget,
+      );
+      expect(field('Email address'), findsNothing);
+      expect(find.text('12+ characters'), findsOneWidget);
+      expect(find.text('Resend code'), findsOneWidget);
+
+      await show(tester, const ResetPasswordPage());
+      expect(field('Email address'), findsOneWidget);
+    });
+
+    testWidgets('log in after a reset says so, with the email filled in',
+        (tester) async {
+      await show(
+        tester,
+        const LoginPage(email: 'ada@example.com', passwordUpdated: true),
+      );
+
+      expect(
+        find.text('Password updated. Log in with your new password.'),
+        findsOneWidget,
+      );
+      expect(find.text('ada@example.com'), findsOneWidget);
     });
   });
 

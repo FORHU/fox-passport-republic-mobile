@@ -6,7 +6,6 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,7 +22,12 @@ const bool kSocialSignInEnabled = true;
 /// When it is true, they sign in on Android and iOS (and explain themselves
 /// in a browser tab).
 class SocialAuthButtons extends ConsumerWidget {
-  const SocialAuthButtons({super.key});
+  const SocialAuthButtons({this.signUp = false, super.key});
+
+  /// Create account's version: "Sign up with …" first, then an "or with
+  /// email" divider leading into the form below. Log in's version has the
+  /// "or" divider first, under its form.
+  final bool signUp;
 
   Future<void> _signIn(
     BuildContext context,
@@ -65,20 +69,16 @@ class SocialAuthButtons extends ConsumerWidget {
     // Null `onPressed` makes the button render disabled.
     final loading = busy || !kSocialSignInEnabled;
 
+    final divider = _OrDivider(signUp ? l10n.registerOrWithEmail : l10n.authOr);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Center(
-            child: Text(
-              l10n.authOr.toUpperCase(),
-              style: AppTypography.label(color: AppColors.textFaint),
-            ),
-          ),
-        ),
+        if (!signUp) divider,
         SecondaryButton(
-          label: l10n.authContinueWithGoogle,
+          label: signUp
+              ? l10n.registerSignUpWithGoogle
+              : l10n.authContinueWithGoogle,
           icon: Icons.g_mobiledata_rounded,
           onPressed: loading
               ? null
@@ -86,13 +86,45 @@ class SocialAuthButtons extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         SecondaryButton(
-          label: l10n.authContinueWithFacebook,
+          label: signUp
+              ? l10n.registerSignUpWithFacebook
+              : l10n.authContinueWithFacebook,
           icon: Icons.facebook_rounded,
           onPressed: loading
               ? null
               : () => _signIn(context, ref, SocialProvider.facebook),
         ),
+        if (signUp) divider,
       ],
+    );
+  }
+}
+
+/// "OR" between two lines, as in the design canvas.
+class _OrDivider extends StatelessWidget {
+  const _OrDivider(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final line = Expanded(child: Container(height: 1, color: fox.line));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Row(
+        children: [
+          line,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              text.toUpperCase(),
+              style: AppTypography.label(color: fox.muted),
+            ),
+          ),
+          line,
+        ],
+      ),
     );
   }
 }

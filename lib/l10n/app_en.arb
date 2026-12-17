@@ -138,14 +138,14 @@
   "registerHaveAccount": "Already have an account?",
   "registerLoginLink": "Log in",
 
-  "verifyHeadline": "Verify your email",
-  "verifyBody": "Enter the 6-digit code sent to {email}",
+  "verifyHeadline": "Check your email",
+  "verifyBody": "We sent a 6-digit code to {email}",
   "@verifyBody": {
     "placeholders": {
       "email": {"type": "String"}
     }
   },
-  "verifyBodyNoEmail": "Enter the 6-digit code we emailed you",
+  "verifyBodyNoEmail": "We emailed you a 6-digit code.",
   "verifyCodeHint": "Verification code",
   "verifyButton": "Verify",
   "verifyResend": "Resend code",
@@ -156,8 +156,45 @@
     }
   },
 
+  "authEmailPlaceholder": "you@example.com",
+  "loginPasswordPlaceholder": "Your password",
+  "loginPasswordUpdated": "Password updated. Log in with your new password.",
+  "registerStep": "Step {step} of {total}",
+  "@registerStep": {
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "registerSignUpWithGoogle": "Sign up with Google",
+  "registerSignUpWithFacebook": "Sign up with Facebook",
+  "registerOrWithEmail": "or with email",
+  "registerUsernamePlaceholder": "pick a name",
+  "registerUsernameHelp": "3–30 characters: letters, numbers, dots and underscores.",
+  "registerContinue": "Continue",
+  "registerPasswordTitle": "Set a password",
+  "registerPasswordSubtitle": "Keep your bookings and tickets safe.",
+  "registerConfirmPlaceholder": "Type it again",
+  "registerButtonHint": "Turns on when every rule is ticked and both passwords match.",
+  "passwordRuleLength": "12+ characters",
+  "passwordRuleUpper": "An uppercase letter",
+  "passwordRuleLower": "A lowercase letter",
+  "passwordRuleNumber": "A number",
+  "passwordRuleSymbol": "A symbol, like ! or #",
+  "passwordsMatch": "Match",
+  "verifyPasteHint": "It fills in by itself when you paste it.",
+  "verifyWrongEmail": "Wrong email?",
+  "forgotRemembered": "Remembered it?",
+  "forgotBackToLogin": "Back to log in",
+  "resetBodyFor": "Enter the code we sent to {email}",
+  "@resetBodyFor": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "resetDidntGet": "Didn't get it?",
   "forgotHeadline": "Forgot your password?",
-  "forgotBody": "Enter your email and we will send you a reset code",
+  "forgotBody": "No worries. We'll email you a reset code.",
   "forgotButton": "Send code",
 
   "resetHeadline": "Reset your password",

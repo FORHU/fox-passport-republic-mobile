@@ -290,7 +290,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // (AuthPageShell, mobile#687).
       GoRoute(
         path: RouteNames.login,
-        pageBuilder: (context, state) => _authPage(state, const LoginPage()),
+        pageBuilder: (context, state) => _authPage(
+          state,
+          LoginPage(
+            email: state.uri.queryParameters['email'],
+            passwordUpdated: state.uri.queryParameters['updated'] == '1',
+          ),
+        ),
       ),
       GoRoute(
         path: RouteNames.register,

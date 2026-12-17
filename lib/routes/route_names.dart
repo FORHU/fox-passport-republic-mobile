@@ -18,6 +18,13 @@ class RouteNames {
   static String verifyEmailFor(String email) =>
       Uri(path: verifyEmail, queryParameters: {'email': email}).toString();
 
+  /// Builds `/login?email=...&updated=1`: Log in after a password reset, the
+  /// email filled in and a note that the password was updated.
+  static String loginAfterReset(String email) => Uri(
+        path: login,
+        queryParameters: {'email': email, 'updated': '1'},
+      ).toString();
+
   /// Builds `/reset-password?email=...`.
   static String resetPasswordFor(String email) =>
       Uri(path: resetPassword, queryParameters: {'email': email}).toString();

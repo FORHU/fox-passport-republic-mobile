@@ -877,19 +877,19 @@ abstract class AppLocalizations {
   /// No description provided for @verifyHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Verify your email'**
+  /// **'Check your email'**
   String get verifyHeadline;
 
   /// No description provided for @verifyBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code sent to {email}'**
+  /// **'We sent a 6-digit code to {email}'**
   String verifyBody(String email);
 
   /// No description provided for @verifyBodyNoEmail.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code we emailed you'**
+  /// **'We emailed you a 6-digit code.'**
   String get verifyBodyNoEmail;
 
   /// No description provided for @verifyCodeHint.
@@ -916,6 +916,162 @@ abstract class AppLocalizations {
   /// **'Resend code in {seconds}s'**
   String verifyResendIn(int seconds);
 
+  /// No description provided for @authEmailPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get authEmailPlaceholder;
+
+  /// No description provided for @loginPasswordPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get loginPasswordPlaceholder;
+
+  /// No description provided for @loginPasswordUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated. Log in with your new password.'**
+  String get loginPasswordUpdated;
+
+  /// No description provided for @registerStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String registerStep(int step, int total);
+
+  /// No description provided for @registerSignUpWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with Google'**
+  String get registerSignUpWithGoogle;
+
+  /// No description provided for @registerSignUpWithFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with Facebook'**
+  String get registerSignUpWithFacebook;
+
+  /// No description provided for @registerOrWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or with email'**
+  String get registerOrWithEmail;
+
+  /// No description provided for @registerUsernamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'pick a name'**
+  String get registerUsernamePlaceholder;
+
+  /// No description provided for @registerUsernameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'3–30 characters: letters, numbers, dots and underscores.'**
+  String get registerUsernameHelp;
+
+  /// No description provided for @registerContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get registerContinue;
+
+  /// No description provided for @registerPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a password'**
+  String get registerPasswordTitle;
+
+  /// No description provided for @registerPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your bookings and tickets safe.'**
+  String get registerPasswordSubtitle;
+
+  /// No description provided for @registerConfirmPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it again'**
+  String get registerConfirmPlaceholder;
+
+  /// No description provided for @registerButtonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns on when every rule is ticked and both passwords match.'**
+  String get registerButtonHint;
+
+  /// No description provided for @passwordRuleLength.
+  ///
+  /// In en, this message translates to:
+  /// **'12+ characters'**
+  String get passwordRuleLength;
+
+  /// No description provided for @passwordRuleUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'An uppercase letter'**
+  String get passwordRuleUpper;
+
+  /// No description provided for @passwordRuleLower.
+  ///
+  /// In en, this message translates to:
+  /// **'A lowercase letter'**
+  String get passwordRuleLower;
+
+  /// No description provided for @passwordRuleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A number'**
+  String get passwordRuleNumber;
+
+  /// No description provided for @passwordRuleSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'A symbol, like ! or #'**
+  String get passwordRuleSymbol;
+
+  /// No description provided for @passwordsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get passwordsMatch;
+
+  /// No description provided for @verifyPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It fills in by itself when you paste it.'**
+  String get verifyPasteHint;
+
+  /// No description provided for @verifyWrongEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email?'**
+  String get verifyWrongEmail;
+
+  /// No description provided for @forgotRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered it?'**
+  String get forgotRemembered;
+
+  /// No description provided for @forgotBackToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to log in'**
+  String get forgotBackToLogin;
+
+  /// No description provided for @resetBodyFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code we sent to {email}'**
+  String resetBodyFor(String email);
+
+  /// No description provided for @resetDidntGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t get it?'**
+  String get resetDidntGet;
+
   /// No description provided for @forgotHeadline.
   ///
   /// In en, this message translates to:
@@ -925,7 +1081,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter your email and we will send you a reset code'**
+  /// **'No worries. We\'ll email you a reset code.'**
   String get forgotBody;
 
   /// No description provided for @forgotButton.
