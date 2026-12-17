@@ -88,9 +88,10 @@ class AppConfig {
         baseUrl = 'https://dev.foxpassport.com/api/v1',
         enableLogging = false,
         useMock = false,
-        googleServerClientId = '818004697802-ol9gbqln2skakncn1t0ji5mjo9bs8a6s.'
+        googleServerClientId = '818004697802-1celre2bkuael4lnebsacunk0oai3osr.'
             'apps.googleusercontent.com',
-        googleClientId = '',
+        googleClientId = '818004697802-cegd37od4scofduq5o7jpk4erb8sig7c.'
+            'apps.googleusercontent.com',
         facebookNativeEnabled = false,
         socialRedirectOrigin = 'foxpassport://app',
         webAppUrl = 'https://dev.foxpassport.com',

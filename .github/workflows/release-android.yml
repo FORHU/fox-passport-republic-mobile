@@ -71,6 +71,8 @@ jobs:
       - name: Preflight
         env:
           ENV_PROD: ${{ secrets.ENV_PROD }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -78,6 +80,8 @@ jobs:
           # Checks for EMPTY values: a secret created empty reads exactly like a missing one.
           ok=1
           [ -n "$ENV_PROD" ]          || { echo "::error::ENV_PROD is missing or empty in the play-store environment."; ok=0; }
+          [ -n "$GOOGLE_SERVER_CLIENT_ID" ] || { echo "::error::GOOGLE_SERVER_CLIENT_ID is missing in the play-store environment."; ok=0; }
+          [ -n "$GOOGLE_CLIENT_ID" ]  || { echo "::error::GOOGLE_CLIENT_ID is missing in the play-store environment."; ok=0; }
           [ -n "$KEYSTORE_BASE64" ]   || { echo "::error::ANDROID_KEYSTORE_BASE64 is missing or empty. Play rejects a debug-signed bundle."; ok=0; }
           [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::ANDROID_KEYSTORE_PASSWORD is missing or empty."; ok=0; }
           [ -n "$PLAY_JSON" ]         || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is missing or empty."; ok=0; }
@@ -123,6 +127,8 @@ jobs:
       - name: Write the configuration and signing key
         env:
           ENV_PROD: ${{ secrets.ENV_PROD }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -130,6 +136,16 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$ENV_PROD" > .env.prod
+          if grep -q '^GOOGLE_SERVER_CLIENT_ID=' .env.prod; then
+            sed -i "s|^GOOGLE_SERVER_CLIENT_ID=.*|GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID|" .env.prod
+          else
+            printf 'GOOGLE_SERVER_CLIENT_ID=%s\n' "$GOOGLE_SERVER_CLIENT_ID" >> .env.prod
+          fi
+          if grep -q '^GOOGLE_CLIENT_ID=' .env.prod; then
+            sed -i "s|^GOOGLE_CLIENT_ID=.*|GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID|" .env.prod
+          else
+            printf 'GOOGLE_CLIENT_ID=%s\n' "$GOOGLE_CLIENT_ID" >> .env.prod
+          fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           {
             printf 'storeFile=%s\n' "$RUNNER_TEMP/upload.jks"

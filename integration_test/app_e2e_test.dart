@@ -18,10 +18,9 @@ const _testEmail = String.fromEnvironment(
   'E2E_EMAIL',
   defaultValue: 'admin@example.com',
 );
-const _testPassword = String.fromEnvironment(
-  'E2E_PASSWORD',
-  defaultValue: 'Password123!',
-);
+// No default: the account's password is given at run time and never
+// committed (--dart-define=E2E_PASSWORD=...).
+const _testPassword = String.fromEnvironment('E2E_PASSWORD');
 
 /// Pumps bounded frames so screens with live animations or spinners never hang.
 Future<void> _pumpFrames(
@@ -88,6 +87,11 @@ void main() {
   late SharedPreferences prefs;
 
   setUpAll(() async {
+    if (_testPassword.isEmpty) {
+      throw StateError(
+        'Set E2E_PASSWORD with --dart-define: the test signs in for real.',
+      );
+    }
     await dotenv.load(fileName: '.env.prod');
     AppConfig.instance = AppConfig.fromEnvironment();
     prefs = await SharedPreferences.getInstance();
