@@ -189,39 +189,32 @@ class _Card extends ConsumerWidget {
                     : null,
               ),
               const SizedBox(height: 12),
-              FollowButton(userId: card.userId, showCount: false),
+              FollowButton(userId: card.userId, showCount: false, large: true),
             ] else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: FollowButton(userId: card.userId, showCount: false),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FoxButton(
-                      label: chat != null
-                          ? l10n.voiceOpenChat
-                          : card.price == 0
-                              ? l10n.voicePrivateButtonFree
-                              : l10n.voicePrivateButton(card.price),
-                      icon: chat != null
-                          ? Icons.chat_bubble_rounded
-                          : Icons.mic_rounded,
-                      expand: true,
-                      height: 52,
-                      onPressed: () => chat != null
-                          ? context.push(RouteNames.chat(chat))
-                          : context.push(
-                              RouteNames.voiceRequestRecord(
-                                card.userId,
-                                postId,
-                              ),
-                              extra: card,
-                            ),
-                    ),
-                  ),
-                ],
+              _Actions(
+                follow: FollowButton(
+                  userId: card.userId,
+                  showCount: false,
+                  large: true,
+                ),
+                request: FoxButton(
+                  label: chat != null
+                      ? l10n.voiceOpenChat
+                      : card.price == 0
+                          ? l10n.voicePrivateButtonFree
+                          : l10n.voicePrivateButton(card.price),
+                  icon: chat != null
+                      ? Icons.chat_bubble_rounded
+                      : Icons.mic_rounded,
+                  expand: true,
+                  height: 52,
+                  onPressed: () => chat != null
+                      ? context.push(RouteNames.chat(chat))
+                      : context.push(
+                          RouteNames.voiceRequestRecord(card.userId, postId),
+                          extra: card,
+                        ),
+                ),
               ),
               if (chat == null) ...[
                 const SizedBox(height: 12),
@@ -233,6 +226,33 @@ class _Card extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Follow and the request, half and half; stacked on a narrow screen, where
+/// half a row would cut the request's label.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.follow, required this.request});
+
+  final Widget follow;
+  final Widget request;
+
+  static const _stackBelow = 340.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => box.maxWidth < _stackBelow
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [request, const SizedBox(height: 12), follow],
+              )
+            : Row(
+                children: [
+                  Expanded(child: follow),
+                  const SizedBox(width: 12),
+                  Expanded(child: request),
+                ],
+              ),
+      );
 }
 
 /// Three 52 high rows and their two dividers (`FoxPopoverMenu`).

@@ -195,13 +195,29 @@ void main() {
       expect(find.text('Follow'), findsOneWidget);
     });
 
+    testWidgets('Follow and the request share the row half and half',
+        (tester) async {
+      await pump(tester, const VoiceCardSheet(userId: 'bianca'));
+
+      final follow = tester.getRect(find.widgetWithText(TextButton, 'Follow'));
+      final request =
+          tester.getRect(find.widgetWithText(TextButton, 'Private voice · 50'));
+      expect(follow.width, request.width);
+      expect(follow.height, request.height);
+      expect(follow.top, request.top);
+    });
+
     testWidgets('fits a 320 px wide screen with no overflow', (tester) async {
       await pump(tester, const VoiceCardSheet(userId: 'bianca'));
       tester.view.physicalSize = const Size(320, 1800);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Private voice · 50'), findsOneWidget);
+      // Too narrow to share a row: the request first, Follow under it.
+      final follow = tester.getRect(find.widgetWithText(TextButton, 'Follow'));
+      final request =
+          tester.getRect(find.widgetWithText(TextButton, 'Private voice · 50'));
+      expect(request.top, lessThan(follow.top));
     });
 
     testWidgets('the ⋯ menu holds Passport, Block and Report', (tester) async {
