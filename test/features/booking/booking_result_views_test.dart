@@ -70,4 +70,60 @@ void main() {
     expect(find.text("You're booked"), findsOneWidget);
     expect(find.textContaining('Show your ticket'), findsNothing);
   });
+
+  testWidgets('a package booking offers to message its host', (tester) async {
+    await pumpFox(
+      tester,
+      BookingConfirmedView(
+        selection: const BookingSelection(
+          venue: _item,
+          package: EventPackage(
+            id: 'p1',
+            name: 'Golden Hour Rooftop',
+            estimatedTotal: 350,
+            platformFeeAmount: 0,
+            hostId: 'host-1',
+          ),
+        ),
+        receipt: _receipt,
+        onViewTicket: () {},
+        onMessageOwner: () {},
+        onBackHome: () {},
+      ),
+    );
+
+    expect(find.text('Message the host'), findsOneWidget);
+    expect(find.text('Message the owner'), findsNothing);
+  });
+
+  testWidgets('a venue booking messages the owner', (tester) async {
+    await pumpFox(
+      tester,
+      BookingConfirmedView(
+        selection: const BookingSelection(venue: _item),
+        receipt: _receipt,
+        onViewTicket: () {},
+        onMessageOwner: () {},
+        onBackHome: () {},
+      ),
+    );
+
+    expect(find.text('Message the owner'), findsOneWidget);
+  });
+
+  test("a package reads its host's id", () {
+    expect(
+      EventPackage.fromJson(const {
+        'id': 'p1',
+        'name': 'Golden Hour Rooftop',
+        'owner': {'id': 'host-1', 'name': 'Aya Mendoza'},
+      }).hostId,
+      'host-1',
+    );
+    expect(
+      EventPackage.fromJson(const {'id': 'p1', 'name': 'x', 'ownerId': 'h2'})
+          .hostId,
+      'h2',
+    );
+  });
 }

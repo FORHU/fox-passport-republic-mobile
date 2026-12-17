@@ -60,6 +60,7 @@ class EventPackage extends Equatable {
     this.lng,
     this.imageUrl,
     this.hostName,
+    this.hostId,
     this.placeName,
     this.maxAttendees,
     this.currentAttendees = 0,
@@ -135,6 +136,8 @@ class EventPackage extends Equatable {
       lng: coordinate(json['lng']),
       imageUrl: image,
       hostName: owner is Map ? owner['name']?.toString() : null,
+      hostId:
+          (owner is Map ? owner['id'] : null)?.toString() ?? text('ownerId'),
       maxAttendees: (json['maxAttendees'] as num?)?.toInt(),
       currentAttendees: (json['currentAttendees'] as num?)?.toInt() ?? 0,
       estimatedTotal: n(json['estimatedTotal']),
@@ -201,6 +204,9 @@ class EventPackage extends Equatable {
   final double? lng;
   final String? imageUrl;
   final String? hostName;
+
+  /// The host's (the Event Foxer's) user id, to message them.
+  final String? hostId;
   final int? maxAttendees;
   final int currentAttendees;
 
@@ -296,6 +302,7 @@ class EventPackage extends Equatable {
         lng,
         imageUrl,
         hostName,
+        hostId,
         maxAttendees,
         currentAttendees,
         estimatedTotal,

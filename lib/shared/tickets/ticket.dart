@@ -13,6 +13,7 @@ class Ticket extends Equatable {
     this.guestCount = 1,
     this.ticketCode,
     this.templateId,
+    this.hostId,
     this.hasReview = false,
     this.isSample = false,
     this.lat,
@@ -36,6 +37,7 @@ class Ticket extends Equatable {
       guestCount: (json['guestCount'] as num?)?.toInt() ?? 1,
       ticketCode: json['ticketCode']?.toString(),
       templateId: eventMap?['templateId']?.toString(),
+      hostId: eventMap?['organizerId']?.toString(),
       hasReview: json['hasReview'] == true,
       lat: (eventMap?['lat'] as num?)?.toDouble(),
       lng: (eventMap?['lng'] as num?)?.toDouble(),
@@ -57,6 +59,7 @@ class Ticket extends Equatable {
       guestCount: (json['guestCount'] as num?)?.toInt() ?? 1,
       ticketCode: json['ticketCode'] as String?,
       templateId: json['templateId'] as String?,
+      hostId: json['hostId'] as String?,
       hasReview: json['hasReview'] == true,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
@@ -95,6 +98,10 @@ class Ticket extends Equatable {
   /// The event package this booking was made from, so it can be booked again.
   /// Null for a booking made straight on a venue, gear or a service.
   final String? templateId;
+
+  /// The event's host (its Event Foxer), to ask about the booking. Null on a
+  /// sample and on a ticket saved before this was kept.
+  final String? hostId;
 
   /// The person already reviewed this booking.
   final bool hasReview;
@@ -146,6 +153,7 @@ class Ticket extends Equatable {
         'guestCount': guestCount,
         'ticketCode': ticketCode,
         'templateId': templateId,
+        'hostId': hostId,
         'hasReview': hasReview,
         'lat': lat,
         'lng': lng,
@@ -170,6 +178,7 @@ class Ticket extends Equatable {
         guestCount,
         ticketCode,
         templateId,
+        hostId,
         hasReview,
         isSample,
         lat,
