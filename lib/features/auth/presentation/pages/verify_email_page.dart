@@ -1,18 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/validators.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_flow_widgets.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_page_shell.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
-import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/spacing.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -45,6 +42,28 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
       '';
 
   @override
+  void initState() {
+    super.initState();
+    // Signing up, or a log-in refused for an unverified email, has just
+    // emailed a code (the API's sendOnSignIn), so a new one waits.
+    if (_email.isNotEmpty) _startCooldown();
+  }
+
+  void _startCooldown() {
+    _timer?.cancel();
+    setState(() => _secondsLeft = _resendCooldown);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _secondsLeft--);
+      if (_secondsLeft <= 0) t.cancel();
+    });
+  }
+
+  /// [seconds] as m:ss, as 0:24.
+  static String _clock(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+  @override
   void dispose() {
     _timer?.cancel();
     _codeController.dispose();
@@ -74,13 +93,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
     if (!mounted) return;
     if (ok) {
       showTopToast(context, context.l10n.authNewCodeSent);
-      setState(() => _secondsLeft = _resendCooldown);
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-        if (!mounted) return t.cancel();
-        setState(() => _secondsLeft--);
-        if (_secondsLeft <= 0) t.cancel();
-      });
+      _startCooldown();
     } else {
       final error = ref.read(authControllerProvider).error;
       if (error != null) showTopToast(context, error);
@@ -94,10 +107,12 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
     final canResend =
         _secondsLeft <= 0 && !state.isLoading && _email.isNotEmpty;
 
+    final fox = context.fox;
+
     return AuthPageShell(
-      eyebrow: l10n.verifyEyebrow,
-      headline: l10n.verifyHeadline,
-      body: _email.isEmpty ? l10n.verifyBodyNoEmail : l10n.verifyBody(_email),
+      title: l10n.verifyHeadline,
+      subtitle:
+          _email.isEmpty ? l10n.verifyBodyNoEmail : l10n.verifyBody(_email),
       onBack: () => context.go(RouteNames.login),
       child: Form(
         key: _formKey,
@@ -107,37 +122,51 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ModernTextField(
-              hint: l10n.verifyCodeHint,
+            CodeBoxes(
+              label: l10n.verifyCodeHint,
               controller: _codeController,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
               validator: Validators.otpCode,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ],
             ),
-            AppSpacing.lg.v,
+            const SizedBox(height: 10),
+            Text(
+              l10n.verifyPasteHint,
+              style: AppTypography.body(size: 13, color: fox.muted),
+            ),
+            const SizedBox(height: 22),
             PrimaryButton(
               label: l10n.verifyButton,
               isLoading: state.isLoading,
               onPressed: _submit,
             ),
-            AppSpacing.sm.v,
-            Center(
-              child: TextButton(
-                onPressed: canResend ? _resend : null,
-                child: Text(
-                  _secondsLeft > 0
-                      ? l10n.verifyResendIn(_secondsLeft)
-                      : l10n.verifyResend,
-                  style: AppTypography.body(
-                    weight: FontWeight.w700,
-                    color: canResend ? AppColors.accent : AppColors.textFaint,
+            const SizedBox(height: 6),
+            // Side by side, or one under the other on a narrow phone.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: canResend ? _resend : null,
+                  child: Text(
+                    _secondsLeft > 0
+                        ? l10n.verifyResendIn(_clock(_secondsLeft))
+                        : l10n.verifyResend,
+                    style: AppTypography.body(
+                      weight: canResend ? FontWeight.w700 : FontWeight.w500,
+                      color: canResend ? fox.primaryStrong : fox.muted,
+                    ),
                   ),
                 ),
-              ),
+                TextButton(
+                  onPressed: () => context.go(RouteNames.register),
+                  child: Text(
+                    l10n.verifyWrongEmail,
+                    style: AppTypography.body(
+                      weight: FontWeight.w700,
+                      color: fox.primaryStrong,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -285,27 +285,41 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.welcome,
         builder: (context, state) => const WelcomePage(),
       ),
+      // The sign-in screens swap without a page transition: Nightfall and
+      // the top stay put and only the form's sheet animates in
+      // (AuthPageShell, mobile#687).
       GoRoute(
         path: RouteNames.login,
-        builder: (context, state) => const LoginPage(),
+        pageBuilder: (context, state) => _authPage(
+          state,
+          LoginPage(
+            email: state.uri.queryParameters['email'],
+            passwordUpdated: state.uri.queryParameters['updated'] == '1',
+          ),
+        ),
       ),
       GoRoute(
         path: RouteNames.register,
-        builder: (context, state) => const RegisterPage(),
+        pageBuilder: (context, state) => _authPage(state, const RegisterPage()),
       ),
       GoRoute(
         path: RouteNames.verifyEmail,
-        builder: (context, state) =>
-            VerifyEmailPage(email: state.uri.queryParameters['email']),
+        pageBuilder: (context, state) => _authPage(
+          state,
+          VerifyEmailPage(email: state.uri.queryParameters['email']),
+        ),
       ),
       GoRoute(
         path: RouteNames.forgotPassword,
-        builder: (context, state) => const ForgotPasswordPage(),
+        pageBuilder: (context, state) =>
+            _authPage(state, const ForgotPasswordPage()),
       ),
       GoRoute(
         path: RouteNames.resetPassword,
-        builder: (context, state) =>
-            ResetPasswordPage(email: state.uri.queryParameters['email']),
+        pageBuilder: (context, state) => _authPage(
+          state,
+          ResetPasswordPage(email: state.uri.queryParameters['email']),
+        ),
       ),
       GoRoute(
         path: RouteNames.accountSetup,
@@ -1175,6 +1189,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// A sign-in screen, swapped in without a page transition.
+Page<void> _authPage(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(key: state.pageKey, child: child);
 
 /// The shell of a provider's space: Overview, Listings, Calendar, Earnings and
 /// More, for what [kind] supplies.

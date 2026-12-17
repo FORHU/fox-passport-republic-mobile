@@ -17,7 +17,13 @@ import 'package:go_router/go_router.dart';
 /// Email address, Password (show / hide), right-aligned "Forgot password?",
 /// the primary button, "OR", social buttons, then the switch-to-register link.
 class LoginForm extends ConsumerStatefulWidget {
-  const LoginForm({super.key});
+  const LoginForm({this.email, this.passwordUpdated = false, super.key});
+
+  /// Filled into the email field, as after a password reset.
+  final String? email;
+
+  /// Shows a green "Password updated" note above the fields.
+  final bool passwordUpdated;
 
   @override
   ConsumerState<LoginForm> createState() => _LoginFormState();
@@ -27,7 +33,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
   final _formKey = GlobalKey<FormState>();
   // No errors until the first submit; after that they follow the input.
   bool _submitted = false;
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(text: widget.email);
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
@@ -73,8 +79,10 @@ class _LoginFormState extends ConsumerState<LoginForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.passwordUpdated) const _PasswordUpdatedNote(),
           ModernTextField(
-            hint: l10n.authEmailAddress,
+            label: l10n.authEmailAddress,
+            hint: l10n.authEmailPlaceholder,
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
@@ -83,7 +91,8 @@ class _LoginFormState extends ConsumerState<LoginForm> {
           ),
           AppSpacing.md.v,
           ModernTextField(
-            hint: l10n.password,
+            label: l10n.password,
+            hint: l10n.loginPasswordPlaceholder,
             controller: _passwordController,
             obscureText: _obscurePassword,
             autofillHints: const [AutofillHints.password],
@@ -129,6 +138,40 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             prompt: l10n.loginNewHere,
             action: l10n.loginCreateAccountLink,
             onTap: () => context.go(RouteNames.register),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The green note on Log in after a password reset.
+class _PasswordUpdatedNote extends StatelessWidget {
+  const _PasswordUpdatedNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: fox.successSoft,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_rounded, size: 18, color: fox.success),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.l10n.loginPasswordUpdated,
+              style: AppTypography.body(
+                size: 13,
+                weight: FontWeight.w700,
+                color: fox.successText,
+              ),
+            ),
           ),
         ],
       ),

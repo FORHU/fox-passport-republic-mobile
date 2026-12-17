@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 
 /// Scenery colours for the welcome reel only. The brand colours come from
-/// [AppColors]; these are the per-scene backdrops and the props from the
+/// [AppColors] and the scenes play on Nightfall; these are the props from the
 /// "Onboarding UX Pass" design: the things you hold for each occasion, the
 /// split-flap board, and the passport page and its ticket.
 class ReelPalette {
@@ -10,18 +10,6 @@ class ReelPalette {
 
   /// The white highlight painted on glossy props. Stays white in any theme.
   static const sheen = Color(0xFFFFFFFF);
-
-  static const occasionGlow = Color(0xFF1B1430);
-  static const occasionMid = Color(0xFF0E0A1E);
-  static const occasionDeep = Color(0xFF06050F);
-
-  static const boardGlow = Color(0xFF111C40);
-  static const boardMid = Color(0xFF0A1230);
-  static const boardDeep = Color(0xFF060A1C);
-
-  static const passportGlow = Color(0xFF141A2E);
-  static const passportMid = Color(0xFF0A0F1F);
-  static const passportDeep = Color(0xFF05070F);
 
   /// The pill under the board: dark glass with a light edge.
   static const pillText = Color(0xFFCFE6FF);
@@ -98,15 +86,4 @@ class ReelPalette {
     AppColors.roleVenue,
     AppColors.roleTalent,
   ];
-
-  /// A scene's backdrop: a glow at the top fading into the canvas.
-  static BoxDecoration backdrop(Color glow, Color mid, Color deep) =>
-      BoxDecoration(
-        gradient: RadialGradient(
-          center: const Alignment(0, -0.88),
-          radius: 1.3,
-          colors: [glow, mid, deep, AppColors.canvas],
-          stops: const [0, 0.44, 0.74, 1],
-        ),
-      );
 }

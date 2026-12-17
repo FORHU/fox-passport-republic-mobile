@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
+import 'package:flutter_template/features/launch/presentation/widgets/launch_overlay.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/app_routes.dart';
 import 'package:flutter_template/shared/widgets/release_focus_on_background.dart';
@@ -24,8 +25,12 @@ class MyApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
-      builder: (context, child) =>
-          ReleaseFocusOnBackground(child: child ?? const SizedBox.shrink()),
+      // The launch animation opens onto whatever the router shows first
+      // (mobile#684).
+      builder: (context, child) => LaunchOverlay(
+        child:
+            ReleaseFocusOnBackground(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

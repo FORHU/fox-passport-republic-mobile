@@ -742,12 +742,6 @@ abstract class AppLocalizations {
   /// **'Works offline'**
   String get welcomeTicketOffline;
 
-  /// No description provided for @authContinueWithApple.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Apple'**
-  String get authContinueWithApple;
-
   /// No description provided for @authAppleSoon.
   ///
   /// In en, this message translates to:
@@ -808,17 +802,17 @@ abstract class AppLocalizations {
   /// **'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.'**
   String get registerLegalUnavailable;
 
-  /// No description provided for @loginEyebrow.
+  /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:
   /// **'Welcome back'**
-  String get loginEyebrow;
+  String get loginTitle;
 
-  /// No description provided for @loginHeadline.
+  /// No description provided for @loginSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Log in to your account'**
-  String get loginHeadline;
+  /// **'Pick up where you left off.'**
+  String get loginSubtitle;
 
   /// No description provided for @loginButton.
   ///
@@ -844,17 +838,17 @@ abstract class AppLocalizations {
   /// **'Create an account'**
   String get loginCreateAccountLink;
 
-  /// No description provided for @registerEyebrow.
+  /// No description provided for @registerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Free to join'**
-  String get registerEyebrow;
+  /// **'Join FoxPassport'**
+  String get registerTitle;
 
-  /// No description provided for @registerHeadline.
+  /// No description provided for @registerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your account'**
-  String get registerHeadline;
+  /// **'Plan, book and live your next event.'**
+  String get registerSubtitle;
 
   /// No description provided for @registerButton.
   ///
@@ -880,28 +874,22 @@ abstract class AppLocalizations {
   /// **'Log in'**
   String get registerLoginLink;
 
-  /// No description provided for @verifyEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost there'**
-  String get verifyEyebrow;
-
   /// No description provided for @verifyHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Verify your email'**
+  /// **'Check your email'**
   String get verifyHeadline;
 
   /// No description provided for @verifyBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code sent to {email}'**
+  /// **'We sent a 6-digit code to {email}'**
   String verifyBody(String email);
 
   /// No description provided for @verifyBodyNoEmail.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 6-digit code we emailed you'**
+  /// **'We emailed you a 6-digit code.'**
   String get verifyBodyNoEmail;
 
   /// No description provided for @verifyCodeHint.
@@ -922,17 +910,167 @@ abstract class AppLocalizations {
   /// **'Resend code'**
   String get verifyResend;
 
-  /// No description provided for @verifyResendIn.
+  /// Before Resend code can be used again; time is m:ss, as 0:24.
   ///
   /// In en, this message translates to:
-  /// **'Resend code in {seconds}s'**
-  String verifyResendIn(int seconds);
+  /// **'Resend code in {time}'**
+  String verifyResendIn(String time);
 
-  /// No description provided for @forgotEyebrow.
+  /// No description provided for @authEmailPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Account recovery'**
-  String get forgotEyebrow;
+  /// **'you@example.com'**
+  String get authEmailPlaceholder;
+
+  /// No description provided for @loginPasswordPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get loginPasswordPlaceholder;
+
+  /// No description provided for @loginPasswordUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated. Log in with your new password.'**
+  String get loginPasswordUpdated;
+
+  /// No description provided for @registerStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String registerStep(int step, int total);
+
+  /// No description provided for @registerSignUpWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with Google'**
+  String get registerSignUpWithGoogle;
+
+  /// No description provided for @registerSignUpWithFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with Facebook'**
+  String get registerSignUpWithFacebook;
+
+  /// No description provided for @registerOrWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or with email'**
+  String get registerOrWithEmail;
+
+  /// No description provided for @registerUsernamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'pick a name'**
+  String get registerUsernamePlaceholder;
+
+  /// No description provided for @registerUsernameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'3–30 characters: letters, numbers, dots and underscores.'**
+  String get registerUsernameHelp;
+
+  /// No description provided for @registerContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get registerContinue;
+
+  /// No description provided for @registerPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a password'**
+  String get registerPasswordTitle;
+
+  /// No description provided for @registerPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your bookings and tickets safe.'**
+  String get registerPasswordSubtitle;
+
+  /// No description provided for @registerConfirmPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it again'**
+  String get registerConfirmPlaceholder;
+
+  /// No description provided for @registerButtonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns on when every rule is ticked and both passwords match.'**
+  String get registerButtonHint;
+
+  /// No description provided for @passwordRuleLength.
+  ///
+  /// In en, this message translates to:
+  /// **'12+ characters'**
+  String get passwordRuleLength;
+
+  /// No description provided for @passwordRuleUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'An uppercase letter'**
+  String get passwordRuleUpper;
+
+  /// No description provided for @passwordRuleLower.
+  ///
+  /// In en, this message translates to:
+  /// **'A lowercase letter'**
+  String get passwordRuleLower;
+
+  /// No description provided for @passwordRuleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A number'**
+  String get passwordRuleNumber;
+
+  /// No description provided for @passwordRuleSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'A symbol, like ! or #'**
+  String get passwordRuleSymbol;
+
+  /// No description provided for @passwordsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get passwordsMatch;
+
+  /// No description provided for @verifyPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It fills in by itself when you paste it.'**
+  String get verifyPasteHint;
+
+  /// No description provided for @verifyWrongEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email?'**
+  String get verifyWrongEmail;
+
+  /// No description provided for @forgotRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered it?'**
+  String get forgotRemembered;
+
+  /// No description provided for @forgotBackToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to log in'**
+  String get forgotBackToLogin;
+
+  /// No description provided for @resetBodyFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code we sent to {email}'**
+  String resetBodyFor(String email);
+
+  /// No description provided for @resetDidntGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t get it?'**
+  String get resetDidntGet;
 
   /// No description provided for @forgotHeadline.
   ///
@@ -943,7 +1081,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter your email and we will send you a reset code'**
+  /// **'No worries. We\'ll email you a reset code.'**
   String get forgotBody;
 
   /// No description provided for @forgotButton.
@@ -951,12 +1089,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send code'**
   String get forgotButton;
-
-  /// No description provided for @resetEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost done'**
-  String get resetEyebrow;
 
   /// No description provided for @resetHeadline.
   ///
@@ -16204,12 +16336,6 @@ abstract class AppLocalizations {
   /// **'Your total goes down by {amount}, refunded to your card.'**
   String proposalRefundBack(String amount);
 
-  /// No description provided for @accountSetupEyebrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Almost there'**
-  String get accountSetupEyebrow;
-
   /// No description provided for @accountSetupHeadline.
   ///
   /// In en, this message translates to:
@@ -18471,6 +18597,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment received. Your balance updates in a moment.'**
   String get voiceShopPaid;
+
+  /// No description provided for @launchSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'FoxPassport is loading'**
+  String get launchSemantics;
+
+  /// No description provided for @launchStillLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Still getting things ready'**
+  String get launchStillLoading;
+
+  /// No description provided for @launchOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach FoxPassport'**
+  String get launchOfflineTitle;
+
+  /// No description provided for @launchOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection, then try again.'**
+  String get launchOfflineBody;
+
+  /// No description provided for @launchTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get launchTryAgain;
 }
 
 class _AppLocalizationsDelegate

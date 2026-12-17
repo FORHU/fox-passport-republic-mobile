@@ -8,7 +8,9 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/welcome/presentation/widgets/reel_scenes.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/launch/launch_providers.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -101,10 +103,13 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
     _syncAmbient();
     if (_still) {
       _progress.value = 1;
-    } else if (!_started) {
+      _started = true;
+    } else if (!_started && ref.read(launchRevealedProvider)) {
+      // The reel waits until the launch animation has opened onto it
+      // (mobile#684).
       _progress.forward();
+      _started = true;
     }
-    _started = true;
   }
 
   @override
@@ -177,7 +182,10 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
   }
 
   void _resume() {
-    if (_playing && !_progress.isCompleted && !_progress.isAnimating) {
+    if (_started &&
+        _playing &&
+        !_progress.isCompleted &&
+        !_progress.isAnimating) {
       _progress.forward();
     }
   }
@@ -236,6 +244,12 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(launchRevealedProvider, (_, revealed) {
+      if (revealed && !_started && !_still) {
+        _started = true;
+        _resume();
+      }
+    });
     final l10n = context.l10n;
     final copy = _copy(l10n);
     final width = MediaQuery.sizeOf(context).width;
@@ -306,18 +320,43 @@ class _WelcomePageState extends ConsumerState<WelcomePage>
     );
   }
 
-  /// The scene, fading as it changes, with a slow zoom while it plays. Each
-  /// scene carries its own fade into the words panel below.
-  Widget _stage(AppLocalizations l10n) => AnimatedSwitcher(
-        duration: _fade,
-        child: ScaleTransition(
-          key: ValueKey(_index),
-          scale: Tween<double>(
-            begin: 1.06,
-            end: 1,
-          ).chain(CurveTween(curve: Curves.easeOut)).animate(_progress),
-          child: ReelScene(index: _index, ambient: _ambient, l10n: l10n),
-        ),
+  /// The scene on the moving Nightfall, fading as it changes, with a slow
+  /// zoom while it plays. Nightfall stays put across scenes. Each scene
+  /// carries its own fade into the words panel below; the one under them
+  /// keeps it covered while two scenes cross-fade.
+  Widget _stage(AppLocalizations l10n) => Stack(
+        fit: StackFit.expand,
+        children: [
+          const NightfallBackground(),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: ReelScene.fadeHeight,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.canvasClear, AppColors.canvas],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: _fade,
+            child: ScaleTransition(
+              key: ValueKey(_index),
+              scale: Tween<double>(
+                begin: 1.06,
+                end: 1,
+              ).chain(CurveTween(curve: Curves.easeOut)).animate(_progress),
+              child: ReelScene(index: _index, ambient: _ambient, l10n: l10n),
+            ),
+          ),
+        ],
       );
 
   /// The words of every scene stacked, so the panel keeps the height of the

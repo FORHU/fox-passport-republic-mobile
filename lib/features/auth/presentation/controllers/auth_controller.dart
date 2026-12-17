@@ -116,11 +116,24 @@ class AuthController extends Notifier<AuthState> {
     // Hydrate state from local cache (instant startup, no flicker).
     final cachedUser = ref.read(storageServiceProvider).readUserModel();
     if (cachedUser != null) {
-      // Fire-and-forget background refresh to re-validate the cached user.
-      unawaited(Future.microtask(refreshAuth));
+      // Background refresh to re-validate the cached user. The launch
+      // animation waits for it (mobile#684).
+      _startupCheck = Future.microtask(refreshAuth);
+    } else {
+      _startupCheck = Future.value();
     }
     return AuthState(user: cachedUser);
   }
+
+  Future<Failure?> _startupCheck = Future.value();
+
+  /// The check of the saved session made when the app opens: null once it is
+  /// done (signed in or out), or a [NetworkFailure] when the server could
+  /// not be reached.
+  Future<Failure?> get startupCheck => _startupCheck;
+
+  /// Checks the saved session again, after the launch screen's Try again.
+  Future<Failure?> retryStartupCheck() => _startupCheck = refreshAuth();
 
   /// Called by the ApiService interceptor when a 401 cannot be recovered.
   Future<void> onUnauthenticated() async {
@@ -146,14 +159,25 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Silent background re-validation of the stored token.
-  Future<void> refreshAuth() async {
+  /// Silent background re-validation of the stored token. Returns a
+  /// [NetworkFailure] when the server could not be reached, and null
+  /// otherwise.
+  Future<Failure?> refreshAuth() async {
     final result = await ref.read(refreshAuthUseCaseProvider).execute();
     if (result.isRight()) await _markProfileSetUp();
-    result.fold(
-      // If failed (e.g. token expired), sign out silently.
-      (failure) => state = const AuthState(),
-      (user) => state = AuthState(user: user),
+    return result.fold(
+      (failure) {
+        // Offline is not signed out: the cached user stays, and the launch
+        // screen offers Try again (mobile#684).
+        if (failure is NetworkFailure) return failure;
+        // Otherwise (e.g. token expired), sign out silently.
+        state = const AuthState();
+        return null;
+      },
+      (user) {
+        state = AuthState(user: user);
+        return null;
+      },
     );
   }
 
