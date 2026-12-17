@@ -165,6 +165,7 @@ class ApiService {
               ? serverErrorMessage
               : _messageFrom(e) ?? serverErrorMessage,
           statusCode: status,
+          body: e.response?.data,
         );
     }
   }

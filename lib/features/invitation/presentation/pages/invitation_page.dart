@@ -126,8 +126,19 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
       );
     }
     if (status == 409) {
-      return AppStateView(
-        title: l10n.invitationStarted,
+      final started = AppStateView(title: l10n.invitationStarted);
+      // While the event is on the API still says who runs the door: the guest
+      // may be standing at it (api#802).
+      final body = error is ServerException ? error.body : null;
+      final team = parseDoorTeam(body is Map ? body['doorTeam'] : null);
+      if (team.isEmpty) return started;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          started,
+          const SizedBox(height: 8),
+          DoorTeamSection(team: team),
+        ],
       );
     }
     return AppStateView(
