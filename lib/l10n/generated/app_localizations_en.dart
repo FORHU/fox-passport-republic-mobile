@@ -11001,13 +11001,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceAdultVerified => '18+ verified';
 
   @override
-  String get voicePassportLink => 'Passport';
+  String get voiceViewPassport => 'View Passport';
+
+  @override
+  String voiceMoreFor(String name) {
+    return 'More for $name';
+  }
 
   @override
   String get voiceIntro => 'Voice intro';
-
-  @override
-  String get voiceNoIntro => 'No voice intro yet';
 
   @override
   String voiceBothGoing(String event) {

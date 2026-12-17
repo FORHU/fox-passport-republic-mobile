@@ -37,6 +37,17 @@ class _Me extends AuthController {
       );
 }
 
+class _UnverifiedMe extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+        user: UserEntity(
+          id: voiceDemoMe,
+          email: voiceDemoEmail,
+          name: 'Paul Santos',
+        ),
+      );
+}
+
 /// Answers from the demo seed, and remembers Accept and Decline.
 class _Repo implements VoiceRequestRepository {
   final demo = VoiceDemoBackend(conversations: [], messages: []);
@@ -99,6 +110,7 @@ void main() {
     Widget page, {
     int tokens = 20,
     bool routed = false,
+    bool verified = true,
   }) async {
     final api = _MockApi();
     when(() => api.get(any())).thenAnswer((_) async => <String, dynamic>{});
@@ -110,7 +122,8 @@ void main() {
       ProviderScope(
         overrides: [
           apiServiceProvider.overrideWithValue(api),
-          authControllerProvider.overrideWith(_Me.new),
+          authControllerProvider
+              .overrideWith(verified ? _Me.new : _UnverifiedMe.new),
           voiceRequestRepositoryProvider.overrideWithValue(repo),
           voiceRequestsOnProvider.overrideWithValue(true),
           voiceShopProvider.overrideWith(
@@ -161,10 +174,46 @@ void main() {
       expect(find.text('Private voice · 50'), findsOneWidget);
     });
 
-    testWidgets('without an intro it says so', (tester) async {
+    testWidgets('without an intro it shows no intro section', (tester) async {
       await pump(tester, const VoiceCardSheet(userId: 'jules'));
 
-      expect(find.text('No voice intro yet'), findsOneWidget);
+      expect(find.text('Jules'), findsOneWidget);
+      expect(find.text('VOICE INTRO'), findsNothing);
+    });
+
+    testWidgets('an unverified viewer gets the reason and a way to verify',
+        (tester) async {
+      await pump(
+        tester,
+        const VoiceCardSheet(userId: 'bianca'),
+        verified: false,
+      );
+
+      expect(find.textContaining('verified age'), findsOneWidget);
+      expect(find.text('Verify your identity'), findsOneWidget);
+      expect(find.text('Private voice · 50'), findsNothing);
+      expect(find.text('Follow'), findsOneWidget);
+    });
+
+    testWidgets('fits a 320 px wide screen with no overflow', (tester) async {
+      await pump(tester, const VoiceCardSheet(userId: 'bianca'));
+      tester.view.physicalSize = const Size(320, 1800);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Private voice · 50'), findsOneWidget);
+    });
+
+    testWidgets('the ⋯ menu holds Passport, Block and Report', (tester) async {
+      await pump(tester, const VoiceCardSheet(userId: 'bianca'));
+
+      expect(find.text('Block Bianca'), findsNothing);
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('View Passport'), findsOneWidget);
+      expect(find.text('Block Bianca'), findsOneWidget);
+      expect(find.text('Report'), findsOneWidget);
     });
 
     testWidgets('a Foxer gets no Private voice button', (tester) async {

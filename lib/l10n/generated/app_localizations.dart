@@ -18700,23 +18700,23 @@ abstract class AppLocalizations {
   /// **'18+ verified'**
   String get voiceAdultVerified;
 
-  /// No description provided for @voicePassportLink.
+  /// No description provided for @voiceViewPassport.
   ///
   /// In en, this message translates to:
-  /// **'Passport'**
-  String get voicePassportLink;
+  /// **'View Passport'**
+  String get voiceViewPassport;
+
+  /// No description provided for @voiceMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String voiceMoreFor(String name);
 
   /// No description provided for @voiceIntro.
   ///
   /// In en, this message translates to:
   /// **'Voice intro'**
   String get voiceIntro;
-
-  /// No description provided for @voiceNoIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'No voice intro yet'**
-  String get voiceNoIntro;
 
   /// No description provided for @voiceBothGoing.
   ///
