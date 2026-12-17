@@ -3,8 +3,8 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
-import 'package:flutter_template/shared/voice/widgets/hold_to_record.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_recorder_bar.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:intl/intl.dart';
@@ -154,12 +154,13 @@ class VoiceChatBubble extends StatelessWidget {
 /// The bottom of a private chat: what this is, and the mic to hold.
 class VoiceChatComposer extends StatelessWidget {
   const VoiceChatComposer({
-    required this.onRecorded,
+    required this.onSend,
     this.enabled = true,
     super.key,
   });
 
-  final ValueChanged<VoiceRecording> onRecorded;
+  /// Uploads the note. False keeps it in review, to try again.
+  final Future<bool> Function(VoiceRecording recording) onSend;
 
   /// Off when this chat takes no recording right now.
   final bool enabled;
@@ -173,26 +174,32 @@ class VoiceChatComposer extends StatelessWidget {
         color: fox.surface,
         border: Border(top: BorderSide(color: fox.line)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: HoldToRecord(
-          enabled: enabled,
-          onRecorded: onRecorded,
-          size: 64,
-          idle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.voiceChatHoldToTalk,
-                style: AppTypography.cardTitle(color: fox.ink, size: 16),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10n.voiceChatNoText,
-                style: AppTypography.caption(color: fox.muted, size: 13),
-              ),
-            ],
+      // The surface runs under the system bar, so the chat's ground never
+      // shows below the composer.
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          // Tap the mic to record hands-free, or hold it; either way the note
+          // waits in review until Send.
+          child: VoiceRecorderBar(
+            voiceEnabled: enabled,
+            onSend: onSend,
+            idle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.voiceChatTapToTalk,
+                  style: AppTypography.cardTitle(color: fox.ink, size: 16),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.voiceChatNoText,
+                  style: AppTypography.caption(color: fox.muted, size: 13),
+                ),
+              ],
+            ),
           ),
         ),
       ),

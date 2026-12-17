@@ -9883,7 +9883,7 @@ abstract class AppLocalizations {
   /// No description provided for @republicNoComments.
   ///
   /// In en, this message translates to:
-  /// **'No comments yet.'**
+  /// **'No comments yet'**
   String get republicNoComments;
 
   /// No description provided for @republicCommentHint.
@@ -18670,16 +18670,16 @@ abstract class AppLocalizations {
   /// **'You accepted {name}’s request'**
   String voiceChatAcceptedMine(String name);
 
-  /// No description provided for @voiceChatHoldToTalk.
+  /// No description provided for @voiceChatTapToTalk.
   ///
   /// In en, this message translates to:
-  /// **'Hold to talk'**
-  String get voiceChatHoldToTalk;
+  /// **'Tap to talk'**
+  String get voiceChatTapToTalk;
 
   /// No description provided for @voiceChatNoText.
   ///
   /// In en, this message translates to:
-  /// **'No text here. Notes up to 60 s.'**
+  /// **'Or hold the mic. No text here, notes up to 60 s.'**
   String get voiceChatNoText;
 
   /// No description provided for @voiceHeard.
@@ -18687,6 +18687,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Heard'**
   String get voiceHeard;
+
+  /// No description provided for @commentsRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice comment'**
+  String get commentsRecordVoice;
+
+  /// No description provided for @commentsSendVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice comment'**
+  String get commentsSendVoice;
+
+  /// No description provided for @commentsDiscardVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard voice comment?'**
+  String get commentsDiscardVoiceTitle;
+
+  /// No description provided for @commentsDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get commentsDiscard;
+
+  /// No description provided for @commentsKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get commentsKeep;
+
+  /// No description provided for @commentsEmptyVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Type below, or tap the mic to say it'**
+  String get commentsEmptyVoice;
+
+  /// No description provided for @commentsEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to say something'**
+  String get commentsEmptyText;
 
   /// No description provided for @voiceRecordingAt.
   ///

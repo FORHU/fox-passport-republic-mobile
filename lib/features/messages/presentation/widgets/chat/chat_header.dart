@@ -43,11 +43,11 @@ class ChatTopBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
           child: Row(
             children: [
-              FoxIconButton(
-                icon: Icons.arrow_back_rounded,
+              // Flat: the bar is a rectangle, so no round chips on it.
+              IconButton(
+                icon: Icon(Icons.arrow_back_rounded, color: fox.ink),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: onBack,
-                variant: FoxIconButtonVariant.floating,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -105,11 +105,10 @@ class ChatTopBar extends StatelessWidget {
                 ),
               ),
               Builder(
-                builder: (buttonContext) => FoxIconButton(
-                  icon: Icons.more_horiz_rounded,
+                builder: (buttonContext) => IconButton(
+                  icon: Icon(Icons.more_horiz_rounded, color: fox.ink),
                   tooltip: context.l10n.messageMore,
                   onPressed: () => onMenu(buttonContext),
-                  variant: FoxIconButtonVariant.floating,
                 ),
               ),
             ],

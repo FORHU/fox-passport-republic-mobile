@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
@@ -140,6 +141,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The clip is read off-thread, so give it real time as well as frames.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+    }
+    await tester.pump();
+  }
+
   Future<void> openChat(WidgetTester tester) => pump(
         tester,
         const MessagesChatPage(conversationId: 'c1', conversation: _chat),
@@ -203,11 +215,8 @@ void main() {
       attachments: const [],
     );
     expect(find.byType(TextField), findsNothing);
-    expect(
-      find.bySemanticsLabel('Hold to record a voice note'),
-      findsOneWidget,
-    );
-    expect(find.text('Hold to talk'), findsOneWidget);
+    expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+    expect(find.text('Tap to talk'), findsOneWidget);
     expect(find.text('Private voice'), findsOneWidget);
     expect(find.textContaining('Never send money'), findsOneWidget);
     expect(find.text('This chat closes when the event ends.'), findsNothing);
@@ -243,7 +252,7 @@ void main() {
     expect(find.byType(VoiceBubble), findsNothing);
     expect(find.byType(VoicePill), findsOneWidget);
     expect(find.text('You accepted Ben\u2019s request'), findsOneWidget);
-    expect(find.text('Hold to talk'), findsOneWidget);
+    expect(find.text('Tap to talk'), findsOneWidget);
 
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
@@ -251,6 +260,44 @@ void main() {
     expect(find.text('Report'), findsOneWidget);
     expect(find.text('Mute notifications'), findsOneWidget);
     expect(find.text('Pin chat'), findsOneWidget);
+  });
+
+  testWidgets('a private voice chat records by tap, and by hold', (
+    tester,
+  ) async {
+    final chat = Conversation.fromJson(const {
+      'id': 'c1',
+      'isGroup': false,
+      'voiceOnly': true,
+      'otherUser': {'id': 'u2', 'name': 'Ben'},
+      'createdAt': '2026-12-01T00:00:00Z',
+    });
+    await pump(
+      tester,
+      MessagesChatPage(conversationId: 'c1', conversation: chat),
+      chat: chat,
+    );
+
+    // Tap: hands-free, Stop ends it.
+    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.pump();
+    expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await settle(tester);
+    expect(find.byIcon(Icons.send_rounded), findsOneWidget);
+
+    // Throw it away, then hold: let go ends it, into review.
+    await tester.tap(find.byTooltip('Delete recording').last);
+    await settle(tester);
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.mic_rounded)),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+    await tester.pump(const Duration(seconds: 2));
+    await hold.up();
+    await settle(tester);
+    expect(find.byIcon(Icons.send_rounded), findsOneWidget);
   });
 
   testWidgets('a chat with a Foxer keeps text', (tester) async {

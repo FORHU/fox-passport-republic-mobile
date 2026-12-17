@@ -270,6 +270,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           ),
           SafeArea(
             top: false,
+            // The private voice composer fills the bottom inset itself.
+            bottom: !privateVoice || isRequest,
             child: isRequest
                 ? ChatRequestBar(
                     name: conversation.title,
@@ -291,7 +293,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                             ),
                           if (privateVoice)
                             VoiceChatComposer(
-                              onRecorded: _sendRecording,
+                              onSend: _sendRecording,
                               enabled: conversation.voice?.canSend ?? true,
                             )
                           else
@@ -434,10 +436,10 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     }
   }
 
-  Future<void> _sendRecording(VoiceRecording recording) =>
+  Future<bool> _sendRecording(VoiceRecording recording) =>
       _sendVoice(recording.clip, waveform: recording.waveform);
 
-  Future<void> _sendVoice(
+  Future<bool> _sendVoice(
     VoiceClip clip, {
     List<double> waveform = const [],
   }) async {
@@ -445,18 +447,20 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       await ref
           .read(messagesRepositoryProvider)
           .sendVoice(widget.conversationId, clip, waveform: waveform);
-      if (!mounted) return;
+      if (!mounted) return true;
       ref
         ..invalidate(chatMessagesProvider(widget.conversationId))
         ..invalidate(conversationsProvider);
+      return true;
     } on AppException catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       // A refusal means the chat's payment state changed under us.
       ref.invalidate(conversationsProvider);
       _showError(error.message);
     } on Object {
       if (mounted) _showError(context.l10n.voiceSendFailed);
     }
+    return false;
   }
 
   Future<void> _setVoicePayer(VoicePayerAction action) async {

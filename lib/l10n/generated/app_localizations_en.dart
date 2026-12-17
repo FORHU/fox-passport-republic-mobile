@@ -5614,7 +5614,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicComments => 'Comments';
 
   @override
-  String get republicNoComments => 'No comments yet.';
+  String get republicNoComments => 'No comments yet';
 
   @override
   String get republicCommentHint => 'Add a comment';
@@ -10983,13 +10983,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get voiceChatHoldToTalk => 'Hold to talk';
+  String get voiceChatTapToTalk => 'Tap to talk';
 
   @override
-  String get voiceChatNoText => 'No text here. Notes up to 60 s.';
+  String get voiceChatNoText =>
+      'Or hold the mic. No text here, notes up to 60 s.';
 
   @override
   String get voiceHeard => 'Heard';
+
+  @override
+  String get commentsRecordVoice => 'Record a voice comment';
+
+  @override
+  String get commentsSendVoice => 'Send voice comment';
+
+  @override
+  String get commentsDiscardVoiceTitle => 'Discard voice comment?';
+
+  @override
+  String get commentsDiscard => 'Discard';
+
+  @override
+  String get commentsKeep => 'Keep';
+
+  @override
+  String get commentsEmptyVoice => 'Type below, or tap the mic to say it';
+
+  @override
+  String get commentsEmptyText => 'Be the first to say something';
 
   @override
   String voiceRecordingAt(String time) {
