@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
-import 'package:flutter_template/features/favorites/data/favorites_repository.dart';
 import 'package:flutter_template/features/home/data/globe_stops_provider.dart';
 import 'package:flutter_template/features/map/presentation/widgets/places_globe.dart';
 import 'package:flutter_template/features/search/presentation/pages/search_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
+import 'package:flutter_template/shared/favorites/favorites_repository.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_test/flutter_test.dart';
 
