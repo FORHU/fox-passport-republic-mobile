@@ -235,6 +235,9 @@ class _Card extends ConsumerWidget {
   }
 }
 
+/// Three 52 high rows and their two dividers (`FoxPopoverMenu`).
+const double _menuHeight = 3 * 52 + 2;
+
 /// Avatar, name and chips, tapping through to the Passport, with the ⋯ menu.
 class _Header extends ConsumerWidget {
   const _Header({required this.card, required this.showMenu});
@@ -310,6 +313,7 @@ class _Header extends ConsumerWidget {
   void _showMenu(BuildContext buttonContext, WidgetRef ref) {
     final l10n = buttonContext.l10n;
     final box = buttonContext.findRenderObject()! as RenderBox;
+    final top = box.localToGlobal(Offset.zero).dy;
     final anchor = box.localToGlobal(box.size.bottomRight(Offset.zero));
     showGeneralDialog<void>(
       context: buttonContext,
@@ -319,7 +323,12 @@ class _Header extends ConsumerWidget {
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 120),
       pageBuilder: (dialogContext, _, __) {
-        final width = MediaQuery.sizeOf(dialogContext).width;
+        final size = MediaQuery.sizeOf(dialogContext);
+        final width = size.width;
+        // The card is a short sheet at the bottom of the screen: when the menu
+        // doesn't fit under the button, it opens above it.
+        final fitsBelow = anchor.dy + 6 + _menuHeight <=
+            size.height - MediaQuery.paddingOf(dialogContext).bottom - 8;
 
         // Closes the menu, then runs [action] from the card's own context.
         void choose(VoidCallback action) {
@@ -330,7 +339,8 @@ class _Header extends ConsumerWidget {
         return Stack(
           children: [
             Positioned(
-              top: anchor.dy + 6,
+              top: fitsBelow ? anchor.dy + 6 : null,
+              bottom: fitsBelow ? null : size.height - top + 6,
               right: (width - anchor.dx).clamp(8, width),
               child: FoxPopoverMenu(
                 items: [

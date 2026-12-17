@@ -216,6 +216,23 @@ void main() {
       expect(find.text('Report'), findsOneWidget);
     });
 
+    testWidgets('the menu stays on screen when the card is at the bottom',
+        (tester) async {
+      await pump(
+        tester,
+        const Align(
+          alignment: Alignment.bottomCenter,
+          child: VoiceCardSheet(userId: 'bianca'),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final report = tester.getBottomLeft(find.text('Report'));
+      expect(report.dy, lessThan(screen.height));
+    });
+
     testWidgets('a Foxer gets no Private voice button', (tester) async {
       await pump(tester, const VoiceCardSheet(userId: 'pasig-after-dark'));
 
