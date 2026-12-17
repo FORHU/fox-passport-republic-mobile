@@ -118,9 +118,8 @@ class _AccountSetupPageState extends ConsumerState<AccountSetupPage> {
     final needsPassword = user != null && !user.hasPassword;
 
     return AuthPageShell(
-      eyebrow: l10n.accountSetupEyebrow,
-      headline: l10n.accountSetupHeadline,
-      body: needsUsername && needsPassword
+      title: l10n.accountSetupHeadline,
+      subtitle: needsUsername && needsPassword
           ? l10n.accountSetupBodyBoth
           : needsUsername
               ? l10n.accountSetupBodyUsername

@@ -5,6 +5,7 @@ import 'package:flutter_template/app.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/welcome/presentation/widgets/reel_scenes.dart';
+import 'package:flutter_template/shared/widgets/nightfall_background.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -288,7 +289,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(prefs.getBool('welcome_seen'), isTrue);
-    expect(find.text('CREATE YOUR ACCOUNT'), findsOneWidget);
+    expect(find.text('Join FoxPassport'), findsOneWidget);
   });
 
   testWidgets('"Log in" marks it seen and opens login, from any scene', (
@@ -302,7 +303,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(prefs.getBool('welcome_seen'), isTrue);
-    expect(find.text('LOG IN TO YOUR ACCOUNT'), findsOneWidget);
+    expect(find.text('Pick up where you left off.'), findsOneWidget);
+  });
+
+  testWidgets('every scene plays on one Nightfall stage', (tester) async {
+    await boot(tester);
+
+    for (var scene = 0; scene < 3; scene++) {
+      expect(find.byType(NightfallBackground), findsOneWidget);
+      await tester.tapAt(right);
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('plays on its own and starts again after the last scene', (

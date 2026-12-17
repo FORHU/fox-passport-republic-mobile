@@ -34,17 +34,31 @@ void main() {
 
     expect(find.text('PLAN ANY'), findsOneWidget);
     expect(find.text('Create a free account'), findsOneWidget);
-    expect(find.text('LOG IN TO YOUR ACCOUNT'), findsNothing);
+    expect(find.text('Pick up where you left off.'), findsNothing);
   });
 
   testWidgets('shows the login page once the carousel has been seen',
       (tester) async {
     await _boot(tester, {'welcome_seen': true});
 
-    // Eyebrow and hero headline are rendered upper-case (docs/mobile-design.md).
-    expect(find.text('WELCOME BACK'), findsOneWidget);
-    expect(find.text('LOG IN TO YOUR ACCOUNT'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Pick up where you left off.'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
+  });
+
+  testWidgets('sign-in screens swap without sliding the page', (tester) async {
+    await _boot(tester, {'welcome_seen': true});
+
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pump();
+    await tester.pump();
+
+    // The next screen's top is in place straight away, with no page
+    // transition leaving the old one on screen; only the form animates.
+    expect(find.text('Forgot your password?'), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
+    await tester.pumpAndSettle();
   });
 }
