@@ -18,10 +18,12 @@ const usernameCheckDelay = Duration(milliseconds: 400);
 
 enum _Availability { idle, checking, available, taken }
 
-/// A Google account picks the username and password it lacks before using
-/// the app (api#419). Only the missing ones are asked; the username is
-/// checked as it is typed. The router keeps the account here until both are
-/// set, then moves on by itself.
+/// An account without a username picks one before using the app: every new
+/// email account, since sign-up no longer asks (api#817), and Google and
+/// Facebook ones. A Google account without a password sets one too
+/// (api#419). Only what is missing is asked; the username is checked as it
+/// is typed. The router keeps the account here until it is set, then moves
+/// on by itself.
 class AccountSetupPage extends ConsumerStatefulWidget {
   const AccountSetupPage({super.key});
 
@@ -92,7 +94,7 @@ class _AccountSetupPageState extends ConsumerState<AccountSetupPage> {
     if (needsUsername && _availability == _Availability.taken) return;
 
     final needsPassword =
-        !(ref.read(authControllerProvider).user?.hasPassword ?? true);
+        ref.read(authControllerProvider).user?.needsPasswordSetup ?? false;
     final ok = await ref.read(authControllerProvider.notifier).setUpCredentials(
           username: needsUsername
               ? _usernameController.text.trim().toLowerCase()
@@ -115,7 +117,7 @@ class _AccountSetupPageState extends ConsumerState<AccountSetupPage> {
     final state = ref.watch(authControllerProvider);
     final user = state.user;
     final needsUsername = user != null && user.username.trim().isEmpty;
-    final needsPassword = user != null && !user.hasPassword;
+    final needsPassword = user != null && user.needsPasswordSetup;
 
     return AuthPageShell(
       title: l10n.accountSetupHeadline,

@@ -60,6 +60,30 @@ class Validators {
     return null;
   }
 
+  /// The API's longest name part (`NAME_PART_MAX`, api#817).
+  static const namePartMax = 32;
+
+  /// First name at sign-up (api#817): required, letters as [signupName].
+  static String? firstName(String? value) =>
+      _namePart(value, required: 'First name is required');
+
+  /// Middle name: optional, the same letters when given.
+  static String? middleName(String? value) => _namePart(value);
+
+  /// Last name: required.
+  static String? lastName(String? value) =>
+      _namePart(value, required: 'Last name is required');
+
+  static String? _namePart(String? value, {String? required}) {
+    final v = (value ?? '').trim();
+    if (v.isEmpty) return required;
+    if (v.length > namePartMax) {
+      return 'Use $namePartMax characters or fewer';
+    }
+    if (!_nameLetters.hasMatch(v)) return 'Name can only contain letters';
+    return null;
+  }
+
   static String? signupEmail(String? value) =>
       _isEmail(value) ? null : 'Invalid email address';
 

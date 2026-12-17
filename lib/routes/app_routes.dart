@@ -237,8 +237,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             : RouteNames.login;
       }
 
-      // A Google account picks a username and a password before anything
-      // else, onboarding included (api#419).
+      // An account without a username (and a Google one without a
+      // password) sets it up before anything else, onboarding included
+      // (api#419, api#817).
       final mustSetUp =
           ref.read(authControllerProvider).user?.needsCredentialSetup ?? false;
       if (mustSetUp) {
