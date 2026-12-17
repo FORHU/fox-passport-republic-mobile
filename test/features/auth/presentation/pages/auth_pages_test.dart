@@ -147,6 +147,19 @@ void main() {
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
   });
 
+  testWidgets('Nightfall covers the top, ending just under the sheet',
+      (tester) async {
+    await pump(tester, const LoginPage(), size: large);
+
+    // Over the whole screen its dark end would sit behind the sheet and the
+    // top would read as flat coral.
+    final nightfall = tester.getRect(find.byType(NightfallBackground));
+    final field = tester.getRect(find.byType(TextField).first);
+    expect(nightfall.top, 0);
+    expect(nightfall.height, lessThan(large.height / 2));
+    expect(nightfall.bottom, lessThan(field.top));
+  });
+
   testWidgets('the Nightfall top shrinks to one row with the keyboard open',
       (tester) async {
     await pump(tester, const LoginPage(), size: large);
