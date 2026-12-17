@@ -54,6 +54,7 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
   static const _cancelDrag = 80.0;
   static const _minLength = Duration(milliseconds: 600);
   static const _step = Duration(milliseconds: 200);
+  static const _liveBars = 36;
   static const _iconCurve = Cubic(0.2, 0, 0, 1);
 
   /// Made on the first recording, so a sheet that never records opens no mic.
@@ -300,9 +301,14 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
           const SizedBox(width: 8),
           Expanded(
             child: WaveformBars(
-              levels: _heard.length > 36
-                  ? _heard.sublist(_heard.length - 36)
-                  : _heard,
+              // Fixed slots filled with silence, so bars keep their width
+              // and scroll left from the first sample.
+              levels: _heard.length >= _liveBars
+                  ? _heard.sublist(_heard.length - _liveBars)
+                  : [
+                      ...List<double>.filled(_liveBars - _heard.length, 0),
+                      ..._heard,
+                    ],
               progress: 1,
               played: fox.primaryStrong,
               idle: fox.lineStrong,
