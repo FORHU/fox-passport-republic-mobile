@@ -31,6 +31,10 @@ class _LiveWaveformState extends State<LiveWaveform>
   final _phase = ValueNotifier<double>(0);
   Duration _lastSample = Duration.zero;
 
+  /// The list is changed in place, so its length is kept here to spot a new
+  /// sample.
+  int _count = 0;
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +49,8 @@ class _LiveWaveformState extends State<LiveWaveform>
   @override
   void didUpdateWidget(LiveWaveform old) {
     super.didUpdateWidget(old);
-    if (old.levels.length != widget.levels.length) {
+    if (_count != widget.levels.length) {
+      _count = widget.levels.length;
       _lastSample = _clock.elapsed;
     }
   }
@@ -66,6 +71,7 @@ class _LiveWaveformState extends State<LiveWaveform>
               size: Size.infinite,
               painter: _LivePainter(
                 widget.levels,
+                _count,
                 widget.bars,
                 widget.color,
                 _phase,
@@ -77,10 +83,11 @@ class _LiveWaveformState extends State<LiveWaveform>
 }
 
 class _LivePainter extends CustomPainter {
-  _LivePainter(this.levels, this.bars, this.color, this.phase)
+  _LivePainter(this.levels, this.count, this.bars, this.color, this.phase)
       : super(repaint: phase);
 
   final List<double> levels;
+  final int count;
   final int bars;
   final Color color;
   final ValueNotifier<double> phase;
@@ -114,5 +121,5 @@ class _LivePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LivePainter old) =>
-      old.levels != levels || old.bars != bars || old.color != color;
+      old.count != count || old.bars != bars || old.color != color;
 }
