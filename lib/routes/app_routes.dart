@@ -37,7 +37,6 @@ import 'package:flutter_template/features/match_requests/presentation/pages/matc
 import 'package:flutter_template/features/match_requests/presentation/pages/match_requests_page.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
-import 'package:flutter_template/features/messages/presentation/open_chat.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
@@ -144,6 +143,7 @@ import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
 import 'package:go_router/go_router.dart';
@@ -407,7 +407,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ProfilePosts(authorId: profile.id),
           onMessage: (context, profile) => openChatWithUser(
             context,
-            ref.read(messagesRepositoryProvider),
+            ref.read(messagesRepositoryProvider).startWithUser,
             profile.id,
           ),
         ),

@@ -8,7 +8,6 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
-import 'package:flutter_template/features/messages/presentation/open_chat.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
@@ -22,6 +21,7 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/reports/report_sheet.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -91,7 +91,7 @@ class PostActions {
     try {
       await openChatWithUser(
         context,
-        ref.read(messagesRepositoryProvider),
+        ref.read(messagesRepositoryProvider).startWithUser,
         post.author.id,
       );
       ref.invalidate(conversationsProvider);

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
-import 'package:flutter_template/features/messages/presentation/open_chat.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -21,7 +21,8 @@ void main() {
               path: '/',
               builder: (context, _) => Scaffold(
                 body: TextButton(
-                  onPressed: () => openChatWithUser(context, repo, 'u1'),
+                  onPressed: () =>
+                      openChatWithUser(context, repo.startWithUser, 'u1'),
                   child: const Text('go'),
                 ),
               ),
