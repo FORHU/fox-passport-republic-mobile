@@ -6,8 +6,8 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/voice/data/local_clip.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
+import 'package:flutter_template/shared/voice/widgets/live_waveform.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
-import 'package:flutter_template/shared/voice/widgets/waveform_bars.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -54,7 +54,6 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
   static const _cancelDrag = 80.0;
   static const _minLength = Duration(milliseconds: 600);
   static const _step = Duration(milliseconds: 200);
-  static const _liveBars = 36;
   static const _iconCurve = Cubic(0.2, 0, 0, 1);
 
   /// Made on the first recording, so a sheet that never records opens no mic.
@@ -300,19 +299,9 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: WaveformBars(
-              // Fixed slots filled with silence, so bars keep their width
-              // and scroll left from the first sample.
-              levels: _heard.length >= _liveBars
-                  ? _heard.sublist(_heard.length - _liveBars)
-                  : [
-                      ...List<double>.filled(_liveBars - _heard.length, 0),
-                      ..._heard,
-                    ],
-              progress: 1,
-              played: fox.primaryStrong,
-              idle: fox.lineStrong,
-              height: 28,
+            child: LiveWaveform(
+              levels: _heard,
+              color: fox.primaryStrong,
             ),
           ),
           if (_hold) ...[
