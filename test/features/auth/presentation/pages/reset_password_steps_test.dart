@@ -72,6 +72,9 @@ void main() {
         ),
       ),
     );
+    // Newer Flutter sends a system-fonts message while the first test runs;
+    // let it land and draw its frame now, not after the test has ended.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
   }
 
@@ -84,6 +87,13 @@ void main() {
 
   Future<void> tapText(WidgetTester tester, String text) async {
     await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  // An error shows a top toast for 3 s; let it slide away before the test
+  // ends, or newer Flutter reports its animation as still running.
+  Future<void> letToastGo(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   }
 
@@ -106,6 +116,7 @@ void main() {
     expect(find.text('STEP 2 OF 3'), findsOneWidget);
     expect(field('New password'), findsNothing);
     verifyNever(() => repo.resetPassword(any(), any(), any()));
+    await letToastGo(tester);
   });
 
   testWidgets('an empty code is not sent', (tester) async {
@@ -157,6 +168,7 @@ void main() {
 
     expect(find.text('STEP 2 OF 3'), findsOneWidget);
     expect(field('New password'), findsNothing);
+    await letToastGo(tester);
   });
 
   testWidgets('back on the password step returns to the code', (tester) async {
