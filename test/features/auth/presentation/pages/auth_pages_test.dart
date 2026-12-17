@@ -219,7 +219,7 @@ void authValidationTests() {
       );
 
   group('Create account in two steps (web signupSchema)', () {
-    testWidgets('step 1 asks for name, email and username, social first',
+    testWidgets('step 1 asks for name, email and username, social below',
         (tester) async {
       await show(tester, const RegisterPage());
 
@@ -230,10 +230,10 @@ void authValidationTests() {
       expect(field('Password'), findsNothing);
       expect(find.text('Sign up with Google'), findsOneWidget);
       expect(find.text('Sign up with Facebook'), findsOneWidget);
-      expect(find.text('OR WITH EMAIL'), findsOneWidget);
+      expect(find.text('OR'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Sign up with Google')).dy,
-        lessThan(tester.getTopLeft(field('Full name')).dy),
+        greaterThan(tester.getTopLeft(find.text('Continue')).dy),
       );
     });
 

@@ -460,9 +460,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerSignUpWithFacebook => 'Sign up with Facebook';
 
   @override
-  String get registerOrWithEmail => 'or with email';
-
-  @override
   String get registerUsernamePlaceholder => 'pick a name';
 
   @override

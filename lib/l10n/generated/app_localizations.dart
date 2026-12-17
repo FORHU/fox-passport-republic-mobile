@@ -952,12 +952,6 @@ abstract class AppLocalizations {
   /// **'Sign up with Facebook'**
   String get registerSignUpWithFacebook;
 
-  /// No description provided for @registerOrWithEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'or with email'**
-  String get registerOrWithEmail;
-
   /// No description provided for @registerUsernamePlaceholder.
   ///
   /// In en, this message translates to:
