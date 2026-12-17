@@ -18646,6 +18646,48 @@ abstract class AppLocalizations {
   /// **'Hold the mic to record. Release to send, slide left to cancel.'**
   String get voiceHoldHint;
 
+  /// No description provided for @voicePrivateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice'**
+  String get voicePrivateSubtitle;
+
+  /// No description provided for @voiceChatBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only between Citizens. Never send money to someone you met here.'**
+  String get voiceChatBanner;
+
+  /// No description provided for @voiceChatAcceptedYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your request'**
+  String voiceChatAcceptedYours(String name);
+
+  /// No description provided for @voiceChatAcceptedMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted {name}’s request'**
+  String voiceChatAcceptedMine(String name);
+
+  /// No description provided for @voiceChatHoldToTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to talk'**
+  String get voiceChatHoldToTalk;
+
+  /// No description provided for @voiceChatNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No text here. Notes up to 60 s.'**
+  String get voiceChatNoText;
+
+  /// No description provided for @voiceHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard'**
+  String get voiceHeard;
+
   /// No description provided for @voiceRecordingAt.
   ///
   /// In en, this message translates to:

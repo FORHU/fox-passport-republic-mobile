@@ -18,6 +18,8 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/domain/voice_note.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -96,6 +98,7 @@ void main() {
     Conversation chat = _chat,
     String text = '',
     List<String> attachments = const ['https://x.test/voice/a.m4a'],
+    VoiceNote? voice,
   }) async {
     final storage = _MockStorage();
     when(storage.readUserModel).thenReturn(null);
@@ -122,6 +125,7 @@ void main() {
                 attachmentUrls: attachments,
                 isSystem: false,
                 isEdited: false,
+                voice: voice,
               ),
             ],
           ),
@@ -199,13 +203,52 @@ void main() {
       attachments: const [],
     );
     expect(find.byType(TextField), findsNothing);
-    expect(find.byTooltip('Record a voice message'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel('Hold to record a voice note'), findsOneWidget);
+    expect(find.text('Hold to talk'), findsOneWidget);
+    expect(find.text('Private voice'), findsOneWidget);
+    expect(find.textContaining('Never send money'), findsOneWidget);
     expect(find.text('This chat closes when the event ends.'), findsNothing);
 
     await tester.longPress(find.text('typed before'));
     await tester.pumpAndSettle();
     expect(find.text('👍'), findsOneWidget);
     expect(find.text('Reply'), findsNothing);
+  });
+
+  testWidgets('a private voice chat shows the timeline, and Block and Report',
+      (tester) async {
+    final chat = Conversation.fromJson(const {
+      'id': 'c1',
+      'isGroup': false,
+      'voiceOnly': true,
+      'openedByVoiceRequest': true,
+      'otherUser': {'id': 'u2', 'name': 'Ben'},
+      'createdAt': '2026-12-01T00:00:00Z',
+    });
+    await pump(
+      tester,
+      MessagesChatPage(conversationId: 'c1', conversation: chat),
+      chat: chat,
+      voice: const VoiceNote(
+        id: 'm1',
+        url: 'https://x.test/voice/a.m4a',
+        duration: Duration(seconds: 5),
+        waveform: [0.2, 0.8, 0.4],
+      ),
+    );
+
+    expect(find.byType(VoiceBubble), findsNothing);
+    expect(find.byType(VoicePill), findsOneWidget);
+    expect(find.text('You accepted Ben\u2019s request'), findsOneWidget);
+    expect(find.text('Hold to talk'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Block Ben'), findsOneWidget);
+    expect(find.text('Report'), findsOneWidget);
+    expect(find.text('Mute notifications'), findsOneWidget);
+    expect(find.text('Pin chat'), findsOneWidget);
   });
 
   testWidgets('a chat with a Foxer keeps text', (tester) async {

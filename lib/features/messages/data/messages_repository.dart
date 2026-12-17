@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
@@ -71,9 +73,17 @@ class MessagesRepository {
   }
 
   /// Records into a voice-only chat (api#645); the server makes the message.
-  Future<void> sendVoice(String conversationId, VoiceClip clip) async {
+  ///
+  /// [waveform] is the bars the recorder drew, kept so the note is drawn
+  /// before it is played.
+  Future<void> sendVoice(
+    String conversationId,
+    VoiceClip clip, {
+    List<double> waveform = const [],
+  }) async {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(clip.bytes, filename: clip.name),
+      if (waveform.isNotEmpty) 'waveform': jsonEncode(waveform),
     });
     // A recording sent again after a timeout is not charged again.
     await _api.postOnce(

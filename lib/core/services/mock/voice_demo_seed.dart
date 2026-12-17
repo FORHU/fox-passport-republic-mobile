@@ -423,6 +423,8 @@ class VoiceDemoBackend {
         'readAt': null,
         'createdAt': _iso(at),
         'attachmentUrls': [url ?? note(id, seconds)['url']],
+        'voiceDurationMs': seconds * 1000,
+        'voiceWaveform': waveform(id),
       };
 
   Map<String, dynamic> _text(

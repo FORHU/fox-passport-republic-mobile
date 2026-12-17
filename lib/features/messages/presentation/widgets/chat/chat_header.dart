@@ -15,11 +15,16 @@ class ChatTopBar extends StatelessWidget {
     required this.conversation,
     required this.onBack,
     required this.onMenu,
+    this.onOpenProfile,
     super.key,
   });
 
   final Conversation conversation;
   final VoidCallback onBack;
+
+  /// Tapping the avatar or name; null where there is no profile to open
+  /// (a group, a venue or event inbox).
+  final VoidCallback? onOpenProfile;
 
   /// Gets the ⋯ button's context, so the menu can sit under it.
   final ValueChanged<BuildContext> onMenu;
@@ -45,43 +50,58 @@ class ChatTopBar extends StatelessWidget {
                 variant: FoxIconButtonVariant.floating,
               ),
               const SizedBox(width: 6),
-              FoxAvatar(
-                name: conversation.isGroup ? null : conversation.title,
-                imageUrl: conversation.avatarUrl,
-                size: 40,
-                square: conversation.isInbox,
-                online: conversation.otherUserOnline,
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            conversation.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.cardTitle(color: fox.ink),
-                          ),
-                        ),
-                        if (conversation.otherUserVerified) ...[
-                          const SizedBox(width: 4),
-                          const VerifiedTick(size: 14),
-                        ],
-                      ],
-                    ),
-                    if (!conversation.isGroup && !conversation.isInbox)
-                      _Subtitle(conversation: conversation),
-                    if (conversation.isVoiceOnly)
-                      Text(
-                        context.l10n.eventChatVoiceOnly,
-                        style: AppTypography.body(size: 12, color: fox.muted),
+                child: InkWell(
+                  onTap: onOpenProfile,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  child: Row(
+                    children: [
+                      FoxAvatar(
+                        name: conversation.isGroup ? null : conversation.title,
+                        imageUrl: conversation.avatarUrl,
+                        size: 40,
+                        square: conversation.isInbox,
+                        online: conversation.otherUserOnline,
                       ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    conversation.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        AppTypography.cardTitle(color: fox.ink),
+                                  ),
+                                ),
+                                if (conversation.otherUserVerified) ...[
+                                  const SizedBox(width: 4),
+                                  const VerifiedTick(size: 14),
+                                ],
+                              ],
+                            ),
+                            if (!conversation.isGroup && !conversation.isInbox)
+                              _Subtitle(conversation: conversation),
+                            if (conversation.isVoiceOnly &&
+                                (conversation.isGroup || conversation.isInbox))
+                              Text(
+                                context.l10n.eventChatVoiceOnly,
+                                style: AppTypography.body(
+                                  size: 12,
+                                  color: fox.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Builder(
@@ -112,10 +132,14 @@ class _Subtitle extends ConsumerWidget {
     final l10n = context.l10n;
     final role = foxerRoleLabel(l10n, conversation.otherUserRoles);
     final typing = ref.watch(typingProvider).contains(conversation.id);
+    final privateVoice = conversation.isVoiceOnly;
     final text = typing
         ? l10n.messageTyping
         : [
-            if (role != null) role,
+            if (privateVoice)
+              l10n.voicePrivateSubtitle
+            else if (role != null)
+              role,
             if (conversation.otherUserOnline) l10n.messageOnline,
           ].join(' · ');
     if (text.isEmpty) return const SizedBox.shrink();
@@ -125,7 +149,7 @@ class _Subtitle extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: AppTypography.body(
         size: 12,
-        color: typing
+        color: typing || privateVoice
             ? fox.primaryText
             : conversation.otherUserOnline
                 ? fox.successText
@@ -192,7 +216,7 @@ class ChatBookingBanner extends StatelessWidget {
   }
 }
 
-enum ChatMenuChoice { mute, pin }
+enum ChatMenuChoice { mute, pin, block, report }
 
 /// The ⋯ popover (HANDOFF `FlowChatMenu`), under the button.
 Future<ChatMenuChoice?> showChatMenu(
@@ -239,6 +263,24 @@ Future<ChatMenuChoice?> showChatMenu(
                   onTap: () =>
                       Navigator.of(dialogContext).pop(ChatMenuChoice.pin),
                 ),
+                if (!conversation.isGroup &&
+                    !conversation.isInbox &&
+                    conversation.otherUserId != null) ...[
+                  FoxMenuItem(
+                    icon: Icons.block_rounded,
+                    label: l10n.voiceBlockName(conversation.title),
+                    destructive: true,
+                    onTap: () =>
+                        Navigator.of(dialogContext).pop(ChatMenuChoice.block),
+                  ),
+                  FoxMenuItem(
+                    icon: Icons.flag_outlined,
+                    label: l10n.voiceReport,
+                    destructive: true,
+                    onTap: () =>
+                        Navigator.of(dialogContext).pop(ChatMenuChoice.report),
+                  ),
+                ],
               ],
             ),
           ),

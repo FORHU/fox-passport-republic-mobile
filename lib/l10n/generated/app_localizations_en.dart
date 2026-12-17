@@ -10966,6 +10966,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hold the mic to record. Release to send, slide left to cancel.';
 
   @override
+  String get voicePrivateSubtitle => 'Private voice';
+
+  @override
+  String get voiceChatBanner =>
+      'Voice only between Citizens. Never send money to someone you met here.';
+
+  @override
+  String voiceChatAcceptedYours(String name) {
+    return '$name accepted your request';
+  }
+
+  @override
+  String voiceChatAcceptedMine(String name) {
+    return 'You accepted $name’s request';
+  }
+
+  @override
+  String get voiceChatHoldToTalk => 'Hold to talk';
+
+  @override
+  String get voiceChatNoText => 'No text here. Notes up to 60 s.';
+
+  @override
+  String get voiceHeard => 'Heard';
+
+  @override
   String voiceRecordingAt(String time) {
     return 'Recording, $time';
   }
