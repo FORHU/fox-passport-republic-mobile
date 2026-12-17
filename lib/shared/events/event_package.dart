@@ -12,6 +12,7 @@ class PackageItem extends Equatable {
     required this.name,
     required this.price,
     required this.isOptional,
+    this.charge,
   });
 
   /// The id of the link between the event and the item, which is what an
@@ -24,8 +25,54 @@ class PackageItem extends Equatable {
   /// An optional item can be left out of the booking.
   final bool isOptional;
 
+  /// What this item adds to the price, from the API's breakdown; null when
+  /// the response had none.
+  final PackageCharge? charge;
+
   @override
-  List<Object?> get props => [id, kind, name, price, isOptional];
+  List<Object?> get props => [id, kind, name, price, isOptional, charge];
+}
+
+/// One line of the API's price breakdown (api#264): the Supplier's price and
+/// what is added on top of it. Percentages are in percent.
+class PackageCharge extends Equatable {
+  const PackageCharge({
+    required this.price,
+    required this.commission,
+    required this.commissionPct,
+    required this.platformFee,
+    required this.processingFee,
+    required this.processingFeePct,
+    required this.total,
+  });
+
+  /// The Supplier's price for the line, paid to them in full.
+  final num price;
+
+  /// The Event Foxer's commission.
+  final num commission;
+  final num commissionPct;
+
+  /// What FoxPassport keeps.
+  final num platformFee;
+
+  /// What covers the card payment.
+  final num processingFee;
+  final num processingFeePct;
+
+  /// What the line costs the booker: all of the above.
+  final num total;
+
+  @override
+  List<Object?> get props => [
+        price,
+        commission,
+        commissionPct,
+        platformFee,
+        processingFee,
+        processingFeePct,
+        total,
+      ];
 }
 
 /// What the citizen pays for a package once some optional items are left out.
@@ -34,14 +81,53 @@ class PackageQuote extends Equatable {
     required this.package,
     required this.fee,
     required this.total,
+    this.breakdown,
   });
 
+  /// Everything but the FoxPassport fee.
   final num package;
   final num fee;
   final num total;
 
+  /// The parts of the price, when the API sent its breakdown; then the
+  /// amounts above are exact rather than an estimate.
+  final QuoteBreakdown? breakdown;
+
   @override
-  List<Object?> get props => [package, fee, total];
+  List<Object?> get props => [package, fee, total, breakdown];
+}
+
+/// The price of the items still in a package, split as the API splits it.
+class QuoteBreakdown extends Equatable {
+  const QuoteBreakdown({
+    required this.items,
+    required this.commission,
+    required this.commissionPct,
+    required this.platformFee,
+    required this.processingFee,
+    required this.processingFeePct,
+  });
+
+  /// Each included item and its price.
+  final List<({String name, num price})> items;
+  final num commission;
+
+  /// The rate, when every line has the same one (the API uses one per Event
+  /// Foxer); otherwise null.
+  final num? commissionPct;
+  final num platformFee;
+  final num processingFee;
+  final num? processingFeePct;
+
+  @override
+  List<Object?> get props => [
+        items,
+        commission,
+        commissionPct,
+        platformFee,
+        processingFee,
+        processingFeePct,
+      ];
 }
 
 /// An event an EventFoxer has put together (venue, gear and services) that a
@@ -74,6 +160,24 @@ class EventPackage extends Equatable {
   factory EventPackage.fromJson(Map<String, dynamic> json) {
     num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
 
+    // The breakdown's lines, by the template row they price.
+    final breakdown = json['breakdown'];
+    final lines = breakdown is Map ? breakdown['lines'] : null;
+    final charges = <String, PackageCharge>{
+      if (lines is List)
+        for (final line in lines)
+          if (line is Map && line['itemId'] != null)
+            '${line['itemId']}': PackageCharge(
+              price: n(line['price']),
+              commission: n(line['commission']),
+              commissionPct: n(line['commissionPct']),
+              platformFee: n(line['platformFee']),
+              processingFee: n(line['processingFee']),
+              processingFeePct: n(line['processingFeePct']),
+              total: n(line['lineTotal']),
+            ),
+    };
+
     List<PackageItem> read(String key, String nested, PackageItemKind kind) {
       final rows = json[key];
       if (rows is! List) return const [];
@@ -90,6 +194,7 @@ class EventPackage extends Equatable {
               // Every event has a venue (api#477): never optional.
               isOptional:
                   kind != PackageItemKind.venue && row['isOptional'] == true,
+              charge: charges['${row['id']}'],
             ),
       ];
     }
@@ -257,11 +362,44 @@ class EventPackage extends Equatable {
 
   /// The package price and fee with [excluded] item ids left out.
   ///
-  /// Follows the web app: the API's estimate already carries the fee, so it is
-  /// split out, the savings from left-out items come off the package, and the
-  /// fee is taken again at the same rate. The server computes the real total
-  /// when the booking is made; this is the preview.
+  /// When the API sent its breakdown, the included lines are added up.
+  /// Otherwise it follows the web app: the API's estimate already carries the
+  /// fee, so it is split out, the savings from left-out items come off the
+  /// package, and the fee is taken again at the same rate. The server
+  /// computes the real total when the booking is made; this is the preview.
   PackageQuote quote(Set<String> excluded) {
+    // With the API's breakdown for every item, add up the lines still in:
+    // the same sums the server charges (api#264), each line rounded alone.
+    if (items.isNotEmpty && items.every((i) => i.charge != null)) {
+      final kept = [
+        for (final i in items)
+          if (!(i.isOptional && excluded.contains(i.id))) i,
+      ];
+      num sum(num Function(PackageCharge c) f) =>
+          kept.fold<num>(0, (total, i) => total + f(i.charge!));
+      num? same(num Function(PackageCharge c) f) {
+        final rates = {for (final i in kept) f(i.charge!)};
+        return rates.length == 1 ? rates.first : null;
+      }
+
+      final fee = sum((c) => c.platformFee);
+      final total = sum((c) => c.total);
+      return PackageQuote(
+        package: total - fee,
+        fee: fee,
+        total: total,
+        breakdown: QuoteBreakdown(
+          items: [
+            for (final i in kept) (name: i.name, price: i.charge!.price),
+          ],
+          commission: sum((c) => c.commission),
+          commissionPct: same((c) => c.commissionPct),
+          platformFee: fee,
+          processingFee: sum((c) => c.processingFee),
+          processingFeePct: same((c) => c.processingFeePct),
+        ),
+      );
+    }
     final base = estimatedTotal - platformFeeAmount;
     final rate =
         platformFeeAmount > 0 && base > 0 ? platformFeeAmount / base : null;

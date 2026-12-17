@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -119,5 +120,70 @@ void main() {
     await tester.ensureVisible(find.text('See it in Bookings'));
     await tester.tap(find.text('See it in Bookings'));
     expect(opened, isTrue);
+  });
+
+  testWidgets('waiting for Suppliers lists who has answered', (tester) async {
+    await pumpFox(
+      tester,
+      BookingAwaitingSuppliersView(
+        receipt: BookingReceipt(
+          id: 'b2',
+          reference: 'FOX-2413',
+          totalAmount: 350,
+          currency: 'PHP',
+          needsApproval: false,
+          awaitingSuppliers: 1,
+          suppliers: [
+            const SupplierReply(
+              name: 'Capitol Rooftop',
+              kind: PackageItemKind.venue,
+              answer: SupplierAnswer.agreed,
+            ),
+            SupplierReply(
+              name: 'DJ set',
+              kind: PackageItemKind.service,
+              answer: SupplierAnswer.waiting,
+              deadline: DateTime.now().add(
+                const Duration(hours: 17, minutes: 30),
+              ),
+            ),
+            const SupplierReply(
+              name: 'Photo booth',
+              kind: PackageItemKind.gear,
+              answer: SupplierAnswer.declined,
+            ),
+          ],
+        ),
+        onViewBooking: () {},
+        onBackHome: () {},
+      ),
+    );
+
+    expect(find.text('1 of 3 agreed'), findsOneWidget);
+    expect(find.text('Capitol Rooftop'), findsOneWidget);
+    expect(find.text('Venue'), findsOneWidget);
+    expect(find.text('Agreed'), findsOneWidget);
+    expect(find.text('Waiting · 18 h left'), findsOneWidget);
+    expect(find.text('Declined'), findsOneWidget);
+  });
+
+  testWidgets('without the detail, no Supplier list', (tester) async {
+    await pumpFox(
+      tester,
+      BookingAwaitingSuppliersView(
+        receipt: const BookingReceipt(
+          id: 'b2',
+          reference: 'FOX-2413',
+          totalAmount: 350,
+          currency: 'PHP',
+          needsApproval: false,
+          awaitingSuppliers: 2,
+        ),
+        onViewBooking: () {},
+        onBackHome: () {},
+      ),
+    );
+
+    expect(find.byKey(const Key('booking-supplier-answers')), findsNothing);
   });
 }

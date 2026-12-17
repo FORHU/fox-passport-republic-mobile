@@ -9485,6 +9485,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookAmountToPay => 'To pay once confirmed';
 
   @override
+  String bookAgreedCount(int agreed, int total) {
+    return '$agreed of $total agreed';
+  }
+
+  @override
+  String get bookSupplierAgreed => 'Agreed';
+
+  @override
+  String get bookSupplierDeclined => 'Declined';
+
+  @override
+  String get bookSupplierWaiting => 'Waiting';
+
+  @override
+  String bookSupplierWaitingLeft(int hours) {
+    return 'Waiting · $hours h left';
+  }
+
+  @override
+  String get bookKindVenue => 'Venue';
+
+  @override
+  String get bookKindService => 'Service';
+
+  @override
+  String get bookKindGear => 'Gear';
+
+  @override
+  String get bookCommission => 'Event Foxer commission';
+
+  @override
+  String bookCommissionPct(String pct) {
+    return 'Event Foxer commission ($pct%)';
+  }
+
+  @override
+  String get bookFoxPassportFee => 'FoxPassport fee';
+
+  @override
+  String get bookProcessingFee => 'Processing fee';
+
+  @override
+  String bookProcessingFeePct(String pct) {
+    return 'Processing fee ($pct%)';
+  }
+
+  @override
+  String get bookStartTime => 'Start time';
+
+  @override
+  String bookRunsHours(int hours, String start, String end) {
+    return 'Runs $hours hours: $start to $end.';
+  }
+
+  @override
   String ticketAwaitingSuppliers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

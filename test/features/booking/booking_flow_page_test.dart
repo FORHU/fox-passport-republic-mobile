@@ -9,6 +9,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
@@ -63,6 +64,18 @@ void main() {
       expect(s.endAt, DateTime(2026, 10, 17, 23, 59, 59));
     });
 
+    test('keeps its start hour through date and guest changes', () {
+      final s = const BookingSelection(venue: _venue)
+          .withStartHour(15)
+          .withDates(DateTime(2026, 11, 20), null)
+          .copyWith(guests: 4);
+      expect(s.startHour, 15);
+      expect(
+        const BookingSelection(venue: _venue).startHour,
+        BookingSelection.defaultStartHour,
+      );
+    });
+
     test('a range runs from the first day to the end of the last', () {
       final s = const BookingSelection(venue: _venue)
           .withDates(DateTime(2026, 11, 20), DateTime(2026, 11, 22));
@@ -96,6 +109,91 @@ void main() {
       expect(p3.totalAmount, 31500);
       expect(p3.platformFeeAmount, 1500);
       expect(p3.days, 3);
+    });
+  });
+
+  group('a package with the API breakdown', () {
+    PackageItem item(String id, String name, num price, {bool opt = false}) =>
+        PackageItem(
+          id: id,
+          kind: opt ? PackageItemKind.gear : PackageItemKind.venue,
+          name: name,
+          price: price,
+          isOptional: opt,
+          charge: PackageCharge(
+            price: price,
+            commission: price * 0.1,
+            commissionPct: 10,
+            platformFee: price * 0.05,
+            processingFee: price * 0.03,
+            processingFeePct: 3,
+            total: price * 1.18,
+          ),
+        );
+    final package = EventPackage(
+      id: 'p1',
+      name: 'Social Night',
+      estimatedTotal: 14160,
+      platformFeeAmount: 600,
+      isSample: true,
+      items: [
+        item('v', 'Sky Hall', 10000),
+        item('g', 'Sound system', 2000, opt: true),
+      ],
+    );
+
+    Widget app() => ProviderScope(
+          overrides: [
+            bookingRepositoryProvider.overrideWithValue(
+              BookingRepository(_MockApi(), StubPaymentGateway()),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: BookingFlowPage(venue: _venue, package: package),
+          ),
+        );
+
+    testWidgets('picks a start time and shows every part of the price', (
+      tester,
+    ) async {
+      // The clock reads as intl writes it (a narrow space before PM).
+      String t(int hour) =>
+          DateFormat.jm('en').format(DateTime(2000, 1, 1, hour));
+      _bigScreen(tester);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Start time'), findsOneWidget);
+      expect(find.text('Runs 6 hours: ${t(18)} to ${t(0)}.'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('20').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('start-hour-15')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Runs 6 hours: ${t(15)} to ${t(21)}.'), findsOneWidget);
+      expect(find.text('${t(15)} · 1 day'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('· ${t(15)}'), findsOneWidget);
+      expect(find.text('Sky Hall'), findsWidgets);
+      expect(find.text('Sound system'), findsOneWidget);
+      expect(find.text('Event Foxer commission (10%)'), findsOneWidget);
+      expect(find.text('₱1,200'), findsOneWidget);
+      expect(find.text('FoxPassport fee'), findsOneWidget);
+      expect(find.text('₱600'), findsOneWidget);
+      expect(find.text('Processing fee (3%)'), findsOneWidget);
+      expect(find.text('₱360'), findsOneWidget);
+      expect(find.text('Service fee'), findsNothing);
+      expect(find.text('₱14,160'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 

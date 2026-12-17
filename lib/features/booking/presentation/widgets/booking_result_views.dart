@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -275,6 +278,10 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
           title: l10n.bookNotified,
           body: l10n.bookAwaitingNext,
         ),
+        if (receipt.suppliers.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _SupplierAnswers(suppliers: receipt.suppliers),
+        ],
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(16),
@@ -309,6 +316,94 @@ class BookingAwaitingSuppliersView extends StatelessWidget {
         _OutlineButton(label: l10n.bookBackHome, onTap: onBackHome),
       ],
     );
+  }
+}
+
+/// "1 of 3 agreed", then each Supplier with where they stand.
+class _SupplierAnswers extends StatelessWidget {
+  const _SupplierAnswers({required this.suppliers});
+
+  final List<SupplierReply> suppliers;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final agreed =
+        suppliers.where((s) => s.answer == SupplierAnswer.agreed).length;
+    final now = DateTime.now();
+    return Container(
+      key: const Key('booking-supplier-answers'),
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.bookAgreedCount(agreed, suppliers.length),
+            style: AppTypography.display(size: 15, color: fox.ink),
+          ),
+          for (final s in suppliers) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, color: fox.line),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.display(size: 14, color: fox.ink),
+                      ),
+                      Text(
+                        switch (s.kind) {
+                          PackageItemKind.venue => l10n.bookKindVenue,
+                          PackageItemKind.service => l10n.bookKindService,
+                          PackageItemKind.gear => l10n.bookKindGear,
+                        },
+                        style: AppTypography.body(size: 12, color: fox.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                switch (s.answer) {
+                  SupplierAnswer.agreed => StatusChip(
+                      label: l10n.bookSupplierAgreed,
+                      colors: fox.statusLive,
+                    ),
+                  SupplierAnswer.declined => StatusChip(
+                      label: l10n.bookSupplierDeclined,
+                      colors: FoxPair(fox.primarySoft, fox.primaryText),
+                    ),
+                  SupplierAnswer.waiting => StatusChip(
+                      label: _waitingLabel(l10n, s.deadline, now),
+                      colors: fox.statusPending,
+                    ),
+                },
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// "Waiting · 18 h left", rounded up so the last hour still shows 1 h.
+  static String _waitingLabel(
+    AppLocalizations l10n,
+    DateTime? deadline,
+    DateTime now,
+  ) {
+    if (deadline == null || !deadline.isAfter(now)) {
+      return l10n.bookSupplierWaiting;
+    }
+    final hours = (deadline.difference(now).inMinutes / 60).ceil();
+    return l10n.bookSupplierWaitingLeft(hours);
   }
 }
 

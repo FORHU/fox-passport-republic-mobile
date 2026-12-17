@@ -502,6 +502,148 @@ void main() {
       expect(receipt.awaitingSuppliers, 2);
     });
 
+    test('with the API breakdown, adds up the lines still in', () {
+      Map<String, Object> line(String id, num price) => {
+            'itemId': id,
+            'price': price,
+            'commission': price / 10,
+            'commissionPct': 10,
+            'platformFee': price / 20,
+            'processingFee': price * 3 / 100,
+            'processingFeePct': 3,
+            'lineTotal': price * 118 / 100,
+          };
+      final priced = EventPackage.fromJson({
+        ..._json,
+        'breakdown': {
+          'lines': [
+            line('tv1', 12000),
+            line('ta1', 5000),
+            line('ts1', 3000),
+          ],
+        },
+      });
+
+      final all = priced.quote({});
+      expect(all.total, 23600);
+      expect(all.fee, 1000);
+
+      final quote = priced.quote({'ta1'});
+      expect(quote.total, 17700);
+      expect(quote.fee, 750);
+      expect(quote.package, 16950);
+      final parts = quote.breakdown!;
+      expect(parts.items.map((i) => i.name), ['Garden Hall', 'Photographer']);
+      expect(parts.commission, 1500);
+      expect(parts.commissionPct, 10);
+      expect(parts.processingFee, 450);
+      expect(parts.processingFeePct, 3);
+      // Without it, the old estimate and no parts.
+      expect(package.quote({'ta1'}).breakdown, isNull);
+    });
+
+    test('starts at the picked hour and runs six hours', () async {
+      when(() => api.post(ApiEndpoints.bookingFromTemplate, any())).thenAnswer(
+        (_) async => {
+          'data': {
+            'booking': {'id': 'b1'},
+          },
+        },
+      );
+      when(() => api.get(ApiEndpoints.bookingById('b1'))).thenAnswer(
+        (_) async => {'data': <String, Object>{}},
+      );
+      final selection = BookingSelection(
+        venue: _item,
+        package: package,
+        date: DateTime(2026, 10, 20),
+      ).withStartHour(15);
+
+      await repository.create(selection, await repository.price(selection));
+
+      final sent = verify(
+        () => api.post(ApiEndpoints.bookingFromTemplate, captureAny()),
+      ).captured.single as Map<String, dynamic>;
+      expect(
+        sent['startAt'],
+        DateTime(2026, 10, 20, 15).toUtc().toIso8601String(),
+      );
+      expect(
+        sent['endAt'],
+        DateTime(2026, 10, 20, 21).toUtc().toIso8601String(),
+      );
+    });
+
+    test("reads each Supplier's answer from the booking", () async {
+      when(() => api.post(ApiEndpoints.bookingFromTemplate, any())).thenAnswer(
+        (_) async => {
+          'data': {
+            'booking': {'id': 'b1'},
+            'awaitingConfirmation': 1,
+          },
+        },
+      );
+      final deadline = DateTime.utc(2026, 10, 2, 12);
+      when(() => api.get(ApiEndpoints.bookingById('b1'))).thenAnswer(
+        (_) async => {
+          'data': {
+            'venueTransactions': [
+              {
+                'status': 'pending',
+                'venue': {'name': 'Garden Hall'},
+              },
+            ],
+            'serviceTransactions': [
+              {
+                'status': 'pending_provider_confirmation',
+                'confirmationDeadline': deadline.toIso8601String(),
+                'service': {'name': 'Photographer'},
+              },
+              {
+                'status': 'cancelled',
+                'service': {'name': 'Left out'},
+              },
+            ],
+            'assetTransactions': [
+              {
+                'status': 'rejected',
+                'asset': {'name': 'Sound system'},
+              },
+            ],
+          },
+        },
+      );
+      final selection = BookingSelection(
+        venue: _item,
+        package: package,
+        date: DateTime(2026, 10, 20),
+      );
+
+      final receipt = await repository.create(
+        selection,
+        await repository.price(selection),
+      );
+
+      expect(receipt.suppliers, [
+        const SupplierReply(
+          name: 'Garden Hall',
+          kind: PackageItemKind.venue,
+          answer: SupplierAnswer.agreed,
+        ),
+        SupplierReply(
+          name: 'Photographer',
+          kind: PackageItemKind.service,
+          answer: SupplierAnswer.waiting,
+          deadline: deadline.toLocal(),
+        ),
+        const SupplierReply(
+          name: 'Sound system',
+          kind: PackageItemKind.gear,
+          answer: SupplierAnswer.declined,
+        ),
+      ]);
+    });
+
     test(
         "a booking the API refuses for its window keeps the API's message "
         '(stale page, api#675)', () async {
