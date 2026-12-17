@@ -14,6 +14,7 @@ import 'package:flutter_template/shared/widgets/brand_logo.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/nightfall_background.dart';
+import 'package:flutter_template/shared/widgets/provider_logo.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,6 +99,16 @@ void main() {
     expect(find.text('Continue with Apple'), findsNothing);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Continue with Facebook'), findsOneWidget);
+    // Each shows its provider's real logo, not a stand-in Material icon.
+    for (final kind in ProviderLogoKind.values) {
+      expect(
+        find.byWidgetPredicate((w) => w is ProviderLogo && w.kind == kind),
+        findsOneWidget,
+        reason: kind.name,
+      );
+    }
+    expect(find.byIcon(Icons.g_mobiledata_rounded), findsNothing);
+    expect(find.byIcon(Icons.facebook_rounded), findsNothing);
     // The old white card and ink badge icon are gone; the brand mark is the
     // fox logo, not a placeholder paw icon.
     expect(find.byIcon(Icons.flutter_dash), findsNothing);
@@ -230,6 +241,7 @@ void authValidationTests() {
       expect(field('Password'), findsNothing);
       expect(find.text('Sign up with Google'), findsOneWidget);
       expect(find.text('Sign up with Facebook'), findsOneWidget);
+      expect(find.byType(ProviderLogo), findsNWidgets(2));
       expect(find.text('OR'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Sign up with Google')).dy,

@@ -5,6 +5,7 @@ import 'package:flutter_template/features/auth/data/datasources/social_credentia
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/provider_logo.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -76,7 +77,7 @@ class SocialAuthButtons extends ConsumerWidget {
           label: signUp
               ? l10n.registerSignUpWithGoogle
               : l10n.authContinueWithGoogle,
-          icon: Icons.g_mobiledata_rounded,
+          leading: const ProviderLogo(ProviderLogoKind.google),
           onPressed: loading
               ? null
               : () => _signIn(context, ref, SocialProvider.google),
@@ -86,7 +87,7 @@ class SocialAuthButtons extends ConsumerWidget {
           label: signUp
               ? l10n.registerSignUpWithFacebook
               : l10n.authContinueWithFacebook,
-          icon: Icons.facebook_rounded,
+          leading: const ProviderLogo(ProviderLogoKind.facebook),
           onPressed: loading
               ? null
               : () => _signIn(context, ref, SocialProvider.facebook),
