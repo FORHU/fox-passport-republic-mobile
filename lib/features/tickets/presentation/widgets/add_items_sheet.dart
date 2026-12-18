@@ -8,7 +8,7 @@ import 'package:flutter_template/shared/tickets/event_edit_proposals_repository.
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// Adds gear or a service to an unpaid booking. Each one waits for its
+/// Adds a Provider's listing to an unpaid booking. Each one waits for its
 /// Supplier to confirm; the booking is paid once they have all answered.
 Future<void> showAddItemsSheet(BuildContext context, String bookingId) =>
     showModalBottomSheet<void>(
@@ -28,7 +28,6 @@ class _AddItemsSheet extends ConsumerStatefulWidget {
 }
 
 class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
-  String _kind = 'asset';
   String? _adding;
   final _added = <String>{};
 
@@ -38,7 +37,7 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
     try {
       await ref
           .read(bookingItemsRepositoryProvider)
-          .add(widget.bookingId, _kind, item.id);
+          .add(widget.bookingId, item.kind, item.id);
       if (!mounted) return;
       setState(() => _added.add(item.id));
       showTopToast(context, l10n.addItemsAdded);
@@ -56,7 +55,7 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final items = ref.watch(addableItemsProvider(_kind));
+    final items = ref.watch(addableItemsProvider);
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.75,
       child: Padding(
@@ -75,25 +74,12 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
               style: AppTypography.body(color: fox.muted, size: 13),
             ),
             const SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'asset', label: Text(l10n.conflictGear)),
-                ButtonSegment(
-                  value: 'service',
-                  label: Text(l10n.conflictService),
-                ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (s) => setState(() => _kind = s.first),
-            ),
-            const SizedBox(height: 8),
             Expanded(
               child: items.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, __) => Center(
                   child: TextButton(
-                    onPressed: () =>
-                        ref.invalidate(addableItemsProvider(_kind)),
+                    onPressed: () => ref.invalidate(addableItemsProvider),
                     child: Text(l10n.retry),
                   ),
                 ),

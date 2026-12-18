@@ -57,7 +57,8 @@ void main() {
     expect(call.captured[1], {'kind': 'service', 'itemId': 's1'});
   });
 
-  testWidgets('the sheet adds gear, then services', (tester) async {
+  testWidgets('the sheet lists every Provider listing and adds by its kind',
+      (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, __) => null,
@@ -82,8 +83,16 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
+    // Services and gear in one list, no Gear / Service switch.
+    expect(find.text('Photographer'), findsOneWidget);
     expect(find.text('PA system'), findsOneWidget);
-    await tester.tap(find.text('Add'));
+    expect(find.text('Gear'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('add-item-a1')),
+        matching: find.text('Add'),
+      ),
+    );
     await tester.pumpAndSettle();
     verify(
       () => api.postOnce(ApiEndpoints.bookingItems('b1'), any(), {
@@ -98,9 +107,5 @@ void main() {
       ),
       findsOneWidget,
     );
-
-    await tester.tap(find.text('Service'));
-    await tester.pumpAndSettle();
-    expect(find.text('Photographer'), findsOneWidget);
   });
 }

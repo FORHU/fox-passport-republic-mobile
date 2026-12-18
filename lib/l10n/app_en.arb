@@ -3894,8 +3894,8 @@
   "conflictAndMore": ", and more",
   "conflictVenue": "Venue",
   "conflictEvent": "Event",
-  "conflictGear": "Gear",
-  "conflictService": "Service",
+  "conflictGear": "Provider",
+  "conflictService": "Provider",
   "cardSheetTitle": "Pay by card",
   "cardSheetPay": "Pay",
   "cardSheetPayAmount": "Pay {amount}",
@@ -3934,8 +3934,8 @@
       }
     }
   },
-  "itemPassGearArrived": "The gear arrived",
-  "itemPassServiceDone": "The service was done",
+  "itemPassGearArrived": "It arrived",
+  "itemPassServiceDone": "It was done",
   "itemPassArrivedDone": "Thanks, it's marked as received.",
   "itemPassReport": "Report a problem",
   "itemPassReportTitle": "What went wrong?",
@@ -4003,9 +4003,9 @@
       }
     }
   },
-  "itemBookingsTitle": "Gear & services",
+  "itemBookingsTitle": "Provider bookings",
   "itemBookingsReceivedTitle": "Bookings",
-  "itemBookingsReceivedEmpty": "No one has booked your gear or services yet.",
+  "itemBookingsReceivedEmpty": "No one has booked your listings yet.",
   "rescheduleTitle": "Change the date",
   "rescheduleBody": "Pick a new start. The event keeps its length and its price, and the citizen accepts or declines.",
   "reschedulePick": "Pick a new date and time",
@@ -4039,7 +4039,7 @@
     }
   },
   "proposalNewDateAccepted": "Accepted. Your event moves to the new date.",
-  "addItemsTitle": "Add gear or services",
+  "addItemsTitle": "Add from Providers",
   "addItemsBody": "Each one waits for its Supplier to confirm. You pay once they have all answered.",
   "addItemsAdd": "Add",
   "addItemsAdded": "Added. Waiting for the Supplier to confirm.",
