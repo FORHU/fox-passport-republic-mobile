@@ -16,6 +16,8 @@ import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'pay_steps.dart';
+
 class _MockGuests extends Mock implements GuestsRepository {}
 
 class _MockApi extends Mock implements ApiService {}
@@ -146,7 +148,7 @@ void main() {
 
     await tapAndSettle(tester, 'Next');
     await tapAndSettle(tester, 'Continue to payment');
-    await tapAndSettle(tester, 'Pay ₱105');
+    await payThrough(tester);
     expect(find.text("You're booked"), findsOneWidget);
     verify(() => guests.addAll('b1', [_jo])).called(1);
     expect(find.textContaining('saved yet'), findsNothing);
@@ -167,8 +169,7 @@ void main() {
     await addJo(tester);
     await tapAndSettle(tester, 'Next');
     await tapAndSettle(tester, 'Continue to payment');
-    await tester.tap(find.text('Pay ₱105'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await payThrough(tester);
     verifyNever(() => guests.addAll(any(), any()));
   });
 
@@ -180,7 +181,7 @@ void main() {
     await addJo(tester);
     await tapAndSettle(tester, 'Next');
     await tapAndSettle(tester, 'Continue to payment');
-    await tapAndSettle(tester, 'Pay ₱105');
+    await payThrough(tester);
     expect(find.text("You're booked"), findsOneWidget);
     expect(find.text("1 guest isn't saved yet"), findsOneWidget);
 

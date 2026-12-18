@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -102,6 +104,11 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
 
   /// A whole card is typed into the Pay screen's card field.
   bool _cardComplete = false;
+
+  /// The Terms of Service and cancellation policy are agreed to.
+  bool _agreed = false;
+
+  bool get _canPay => _agreed && (!_cardOnScreen || _cardComplete);
 
   /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
   /// sheet asks for it when Pay is tapped.
@@ -357,11 +364,36 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     }
   }
 
+  /// Asks once more, then pays.
+  Future<void> _confirmAndPay() async {
+    final price = _pricing;
+    if (price == null || _paying || !_canPay) return;
+    final locale = Localizations.localeOf(context).toString();
+    final ok = await showPayConfirmSheet(
+      context,
+      amount: formatMoney(
+        price.totalAmount,
+        _selection.venue.currency,
+        locale: locale,
+      ),
+      venue: _selection.venue.title,
+      when: _selection.dateLabel(locale) ?? '',
+    );
+    if (ok && mounted) await _pay();
+  }
+
+  Future<void> _openTerms() async {
+    final opened = await openWebApp('/terms');
+    if (!opened && mounted) {
+      showTopToast(context, context.l10n.registerLegalUnavailable);
+    }
+  }
+
   Future<void> _pay() async {
     final price = _pricing;
     if (price == null || _paying) return;
     final onScreen = _cardOnScreen;
-    if (onScreen && !_cardComplete) return;
+    if (!_canPay) return;
     final l10n = context.l10n;
     final repo = ref.read(bookingRepositoryProvider);
     setState(() => _paying = true);
@@ -379,6 +411,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) {
         await repo.pay(receipt, cardOnScreen: onScreen);
+        if (mounted) {
+          // Paid: the button stops spinning behind the dialog.
+          setState(() => _paying = false);
+          await showPaymentSuccessDialog(
+            context,
+            amount: formatMoney(
+              receipt.totalAmount,
+              receipt.currency,
+              locale: Localizations.localeOf(context).toString(),
+            ),
+            venue: _selection.venue.title,
+          );
+        }
       }
       if (mounted) {
         setState(() => _step = _Step.done);
@@ -596,8 +641,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           when: _selection.dateLabel(locale) ?? '',
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
-          onTap: _pay,
+          onTap: _confirmAndPay,
           onBreakdown: () => _go(_Step.review),
+          terms: PayTermsCheckbox(
+            value: _agreed,
+            onChanged: (v) => setState(() => _agreed = v),
+            onTerms: _openTerms,
+            onCancellation: () => _go(_Step.review),
+          ),
           card: _cardOnScreen
               ? StripeCardInput(
                   enabled: !_paying,
@@ -678,7 +729,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               locale: locale,
             ),
           ),
-          _cardOnScreen && !_cardComplete ? null : _pay,
+          _canPay ? _confirmAndPay : null,
           loading: _paying,
         ),
       _Step.done => const SizedBox.shrink(),
@@ -1645,8 +1696,12 @@ class _Pay extends StatelessWidget {
     required this.formatter,
     required this.onTap,
     required this.onBreakdown,
+    required this.terms,
     this.card,
   });
+
+  /// The Terms of Service checkbox, ticked before paying.
+  final Widget terms;
 
   final MoneyFormatter formatter;
 
@@ -1746,6 +1801,8 @@ class _Pay extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        terms,
       ],
     );
   }

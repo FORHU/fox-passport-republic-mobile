@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'pay_steps.dart';
+
 class _MockApi extends Mock implements ApiService {}
 
 const _venue = CatalogItem(
@@ -636,12 +638,42 @@ void stalePaymentTests() {
     return repo;
   }
 
+  testWidgets('pays only after agreeing to the terms and confirming', (
+    tester,
+  ) async {
+    final repo = await reachPayStep(tester);
+
+    // Not agreed yet: Pay does nothing.
+    await tester.tap(find.textContaining('Pay ₱'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pay-confirm-sheet')), findsNothing);
+    expect(repo.payAttempts, 0);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('pay-terms')));
+    await tester.tap(find.byKey(const ValueKey('pay-terms')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Pay ₱'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm your payment'), findsOneWidget);
+    expect(
+      find.text('Your card will be charged ₱26,250 now. Cancelling later '
+          'follows the cancellation policy.'),
+      findsOneWidget,
+    );
+
+    // "Not yet" closes it and charges nothing.
+    await tester.tap(find.byKey(const ValueKey('pay-confirm-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm your payment'), findsNothing);
+    expect(repo.created, isEmpty);
+    expect(repo.payAttempts, 0);
+  });
+
   testWidgets('closing the payment sheet says nothing was charged, no error',
       (tester) async {
     await reachPayStep(tester, failure: const PaymentCancelled());
 
-    await tester.tap(find.textContaining('Pay ₱'));
-    await tester.pumpAndSettle();
+    await payThrough(tester);
 
     expect(
       find.text('Payment cancelled. You were not charged.'),
@@ -660,10 +692,8 @@ void stalePaymentTests() {
   ) async {
     final repo = await reachPayStep(tester);
 
-    await tester.tap(find.textContaining('Pay ₱'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Pay ₱'));
-    await tester.pumpAndSettle();
+    await payThrough(tester);
+    await payThrough(tester);
 
     expect(repo.created, hasLength(1));
   });
@@ -673,8 +703,7 @@ void stalePaymentTests() {
   ) async {
     final repo = await reachPayStep(tester);
 
-    await tester.tap(find.textContaining('Pay ₱'));
-    await tester.pumpAndSettle();
+    await payThrough(tester);
     expect(repo.created.single.guests, 200);
 
     // Back to the guests step, take one off, and pay again.
@@ -688,8 +717,7 @@ void stalePaymentTests() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue to payment'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Pay ₱'));
-    await tester.pumpAndSettle();
+    await payThrough(tester);
 
     expect(repo.created, hasLength(2));
     expect(repo.created.last.guests, 199);
@@ -700,8 +728,7 @@ void stalePaymentTests() {
   ) async {
     final repo = await reachPayStep(tester, awaiting: 2);
 
-    await tester.tap(find.textContaining('Pay ₱'));
-    await tester.pumpAndSettle();
+    await payThrough(tester);
 
     expect(repo.created, hasLength(1));
     expect(repo.payAttempts, 0);
