@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your booking'), findsOneWidget);
-    expect(find.text('FXP-0000-SAMPLE'), findsOneWidget);
+    expect(find.text('Booking FXP-0000-SAMPLE'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Your pass'), findsOneWidget);
     expect(find.text('02'), findsOneWidget);
@@ -153,5 +153,85 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Bookings'), findsOneWidget);
     });
+  });
+
+  testWidgets('Next up has the three shortcuts and Manage booking', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(800, 1800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final soon = DateTime.now().add(const Duration(days: 2));
+    final ticket = Ticket(
+      id: 't1',
+      eventName: 'Golden Hour Rooftop',
+      startAt: soon,
+      endAt: soon.add(const Duration(hours: 4)),
+      status: 'confirmed',
+      city: 'Pasig',
+      guestCount: 2,
+      isSample: true,
+      templateId: 'tpl1',
+      venueName: 'Capitol Commons',
+    );
+    await tester.pumpWidget(_app(upcoming: [ticket]));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('next-up-card')), findsOneWidget);
+    expect(find.textContaining('Starts in'), findsOneWidget);
+    expect(find.textContaining('Capitol Commons'), findsOneWidget);
+    for (final key in [
+      'next-up-directions',
+      'next-up-guests',
+      'next-up-perks',
+      'next-up-manage',
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('History cards say Attended, with rate and book again', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(800, 1800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final then = DateTime.now().subtract(const Duration(days: 9));
+    final past = [
+      Ticket(
+        id: 'p1',
+        eventName: 'Lantern Night Market',
+        startAt: then,
+        endAt: then.add(const Duration(hours: 3)),
+        status: 'completed',
+        guestCount: 3,
+        templateId: 'tpl1',
+      ),
+      Ticket(
+        id: 'p2',
+        eventName: 'Indie Night Live',
+        startAt: then,
+        endAt: then.add(const Duration(hours: 3)),
+        status: 'cancelled',
+      ),
+    ];
+    await tester.pumpWidget(_app(past: past));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Attended'), findsOneWidget);
+    expect(find.text('Rate the night'), findsOneWidget);
+    expect(find.byKey(const Key('history-again-p1')), findsOneWidget);
+    // A cancelled booking can be opened, and has no package to book again.
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(find.byKey(const Key('history-primary-p2')), findsOneWidget);
+    expect(find.text('View booking'), findsOneWidget);
+    expect(find.byKey(const Key('history-again-p2')), findsNothing);
   });
 }

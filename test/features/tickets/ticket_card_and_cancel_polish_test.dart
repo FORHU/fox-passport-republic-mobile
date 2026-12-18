@@ -70,7 +70,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(QrImageView), findsOneWidget);
-      expect(find.text('FXP-1234'), findsOneWidget);
+      expect(find.text('Booking FXP-1234'), findsOneWidget);
     });
 
     testWidgets('is not drawn for a pending, cancelled, finished or past one', (
@@ -99,7 +99,7 @@ void main() {
       const note = 'Your QR appears once this booking is confirmed';
       expect(find.text(note), findsOneWidget);
       // The code stays under it, as a reference.
-      expect(find.text('FXP-1234'), findsOneWidget);
+      expect(find.text('Booking FXP-1234'), findsOneWidget);
       expect(find.byType(QrImageView), findsNothing);
     });
 
@@ -130,7 +130,7 @@ void main() {
       await tester.pumpWidget(_card(_ticket(status: 'cancelled')));
       await tester.pump();
 
-      expect(find.text('FXP-1234'), findsNothing);
+      expect(find.text('Booking FXP-1234'), findsNothing);
     });
 
     testWidgets('a pending booking keeps its code as a reference', (
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpWidget(_card(_ticket(status: 'pending')));
       await tester.pump();
 
-      expect(find.text('FXP-1234'), findsOneWidget);
+      expect(find.text('Booking FXP-1234'), findsOneWidget);
     });
 
     testWidgets('the sample ticket keeps its placeholder', (tester) async {

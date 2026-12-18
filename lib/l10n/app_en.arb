@@ -415,7 +415,7 @@
   "@bookingsShowAtDoor": {"placeholders":{"count":{"type":"int"}}},
   "bookingsGettingThere": "Getting there",
   "bookingsYourGroup": "Your group",
-  "bookingsPerks": "Perks included",
+  "bookingsPerks": "Perks",
   "bookingsManage": "Manage booking",
   "ticketsPast": "Past",
   "ticketsEmptyUpcoming": "No upcoming bookings yet",
@@ -3864,5 +3864,121 @@
   "launchStillLoading": "Still getting things ready",
   "launchOfflineTitle": "Can't reach FoxPassport",
   "launchOfflineBody": "Check your connection, then try again.",
-  "launchTryAgain": "Try again"
+  "launchTryAgain": "Try again",
+  "bookingsTonight": "Tonight",
+  "bookingsToday": "Today",
+  "bookingsTomorrow": "Tomorrow",
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "nextUpComing": "{coming} of {total} coming",
+  "@nextUpComing": {
+    "placeholders": {
+      "coming": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpGuests": "Guests",
+  "nextUpPerks": "Perks",
+  "nextUpPerksCount": "{count, plural, =0{None yet} =1{1 for this event} other{{count} for this event}}",
+  "@nextUpPerksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyAttended": "Attended",
+  "historyRate": "Rate the night",
+  "historyView": "View booking",
+  "passBookingCode": "Booking {code}",
+  "@passBookingCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "passAdmits": "{count, plural, =1{Admits 1} other{Admits {count}}}",
+  "@passAdmits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passShowHint": "Show this at the door.",
+  "passShowHintGroup": "Show this at the door for your whole group.",
+  "passOpen": "Open pass",
+  "getDirections": "Get directions",
+  "groupYou": "You",
+  "groupBookedByYou": "Booked by you",
+  "groupInvite": "Invite a friend",
+  "groupChat": "Group chat",
+  "groupComing": "Coming",
+  "groupInvited": "Invited",
+  "groupNotComing": "Can't come",
+  "perksCount": "{count, plural, =1{1 perk} other{{count} perks}}",
+  "@perksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "perkTokens": "{count, plural, =1{1 Token} other{{count} Tokens}}",
+  "@perkTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "manageContactHost": "Contact the host",
+  "areaSearchHint": "Search a place, mall or barangay",
+  "areaSearchNotFound": "We couldn't find that place. Try another name.",
+  "areaPinSearchHint": "Search a place",
+  "areaAddPlace": "Add place",
+  "areaAddPlaceHint": "Gym, school…",
+  "areaUsedToday": "Today",
+  "areaUsedYesterday": "Yesterday",
+  "areaUsedDaysAgo": "{count} days ago",
+  "@areaUsedDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "areaUsedLastWeek": "Last week",
+  "areaUsedWeeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
+  "@areaUsedWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "areaUsedMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
+  "@areaUsedMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "areaSaveAs": "Save as (optional)",
+  "areaSaveHome": "Home",
+  "areaSaveWork": "Work",
+  "areaSaveOther": "Other",
+  "areaSaveFailed": "We couldn't save this place, but your area is set."
 }
