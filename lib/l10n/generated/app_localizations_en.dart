@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -11558,6 +11559,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceBackToVideo => 'Back to the video';
+
+  @override
+  String get voiceSheetHeadline => 'Say hi in your own voice';
+
+  @override
+  String voiceSheetIntro(String name) {
+    return 'Up to 30 seconds. $name hears it first, then decides. Text is off between Citizens.';
+  }
+
+  @override
+  String get voiceHintWhere => 'Where you saw them';
+
+  @override
+  String get voiceHintEvent => 'The event you share';
+
+  @override
+  String get voiceHintWhy => 'Why you\'d like to talk';
+
+  @override
+  String get voiceOrHold => 'or hold, and let go to stop';
+
+  @override
+  String get voiceFreeForNow => 'Free for now';
+
+  @override
+  String voiceAlsoGoing(String event) {
+    return 'Also going to $event';
+  }
+
+  @override
+  String voiceReviewNote(String name) {
+    return 'Listen before you send. A transcript is made after sending. If $name doesn\'t answer in 48 hours, the request closes.';
+  }
+
+  @override
+  String get voiceRedo => 'Redo';
+
+  @override
+  String get voiceDone => 'Done';
+
+  @override
+  String get voiceCloseSheet => 'Close';
+
+  @override
+  String get voiceDiscardHelloTitle => 'Discard your hello?';
 
   @override
   String get voiceRequestTitle => 'Voice request';

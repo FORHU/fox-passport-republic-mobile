@@ -39,8 +39,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/request_sent_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/record_request_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/top_up_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_request_page.dart';
@@ -550,9 +549,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.voiceRequestRecordPattern,
-        builder: (context, state) => RecordRequestPage(
-          userId: state.pathParameters['userId']!,
-          postId: state.uri.queryParameters['post'],
+        pageBuilder: (context, state) => FoxSheetPage<void>(
+          key: state.pageKey,
+          child: RecordRequestSheet(
+            userId: state.pathParameters['userId']!,
+            postId: state.uri.queryParameters['post'],
+          ),
         ),
       ),
       GoRoute(
@@ -566,14 +568,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => VoiceRequestPage(
           requestId: state.pathParameters['requestId']!,
         ),
-      ),
-      GoRoute(
-        path: RouteNames.voiceRequestSent,
-        // Without its details (a stale link) there is nothing to show.
-        redirect: (context, state) =>
-            state.extra is RequestSent ? null : RouteNames.messages,
-        builder: (context, state) =>
-            RequestSentPage(sent: state.extra! as RequestSent),
       ),
       // A chat is full screen, outside the shell, so the bottom navigation is
       // not drawn over the composer.

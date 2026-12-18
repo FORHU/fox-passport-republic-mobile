@@ -210,7 +210,8 @@ class _Card extends ConsumerWidget {
                   height: 52,
                   onPressed: () => chat != null
                       ? context.push(RouteNames.chat(chat))
-                      : context.push(
+                      // Replaces the card, so one sheet is on screen.
+                      : context.pushReplacement(
                           RouteNames.voiceRequestRecord(card.userId, postId),
                           extra: card,
                         ),
