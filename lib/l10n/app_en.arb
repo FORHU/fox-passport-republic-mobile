@@ -3895,5 +3895,16 @@
   "conflictVenue": "Venue",
   "conflictEvent": "Event",
   "conflictGear": "Gear",
-  "conflictService": "Service"
+  "conflictService": "Service",
+  "cardSheetTitle": "Pay by card",
+  "cardSheetPay": "Pay",
+  "cardSheetPayAmount": "Pay {amount}",
+  "@cardSheetPayAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardSheetFailed": "The payment did not go through. Check the card and try again."
 }
