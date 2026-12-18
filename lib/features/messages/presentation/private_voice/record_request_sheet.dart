@@ -19,6 +19,7 @@ import 'package:flutter_template/shared/voice/widgets/live_waveform.dart';
 import 'package:flutter_template/shared/voice/widgets/verified_chips.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/route_settled.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -41,23 +42,28 @@ class RecordRequestSheet extends ConsumerWidget {
     final fox = context.fox;
     final l10n = context.l10n;
     final card = ref.watch(voiceCardProvider(userId));
-    return card.when(
-      loading: () => SizedBox(
-        height: 240,
-        child: Center(
-          child: CircularProgressIndicator(color: fox.primaryStrong),
-        ),
-      ),
-      error: (_, __) => SizedBox(
-        height: 200,
-        child: Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(voiceCardProvider(userId)),
-            child: Text(l10n.retry),
+    // The sheet slides in at its full height, empty; its steps are built once
+    // it has stopped.
+    return RouteSettled(
+      placeholder: const SizedBox(height: 500),
+      child: card.when(
+        loading: () => SizedBox(
+          height: 240,
+          child: Center(
+            child: CircularProgressIndicator(color: fox.primaryStrong),
           ),
         ),
+        error: (_, __) => SizedBox(
+          height: 200,
+          child: Center(
+            child: TextButton(
+              onPressed: () => ref.invalidate(voiceCardProvider(userId)),
+              child: Text(l10n.retry),
+            ),
+          ),
+        ),
+        data: (card) => _Sheet(card: card, postId: postId),
       ),
-      data: (card) => _Sheet(card: card, postId: postId),
     );
   }
 }
