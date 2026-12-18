@@ -231,10 +231,7 @@ class _MapPage extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTypography.display(
-                              size: 16,
-                              color: fox.ink,
-                            ),
+                            style: AppTypography.display(color: fox.ink),
                           ),
                           if (place.isNotEmpty)
                             Text(
