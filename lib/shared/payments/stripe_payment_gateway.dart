@@ -16,6 +16,11 @@ abstract class PaymentSheetDriver {
   /// [PaymentCancelled] when the person closed it, or an [AppException] with
   /// Stripe's own words when the card was refused.
   Future<void> present();
+
+  /// Pays [clientSecret] with the card typed into Stripe's own card field
+  /// on screen (no sheet). Stripe still shows the bank's check when the card
+  /// asks for one. Throws like [present].
+  Future<void> confirmCard({required String clientSecret});
 }
 
 /// Stripe's payment sheet, through `flutter_stripe`.
@@ -47,6 +52,28 @@ class FlutterStripeSheet implements PaymentSheetDriver {
     } on StripeException catch (e) {
       if (e.error.code == FailureCode.Canceled) throw const PaymentCancelled();
       throw ServerException(_words(e));
+    }
+  }
+
+  @override
+  Future<void> confirmCard({required String clientSecret}) async {
+    final PaymentIntent intent;
+    try {
+      intent = await Stripe.instance.confirmPayment(
+        paymentIntentClientSecret: clientSecret,
+        data: const PaymentMethodParams.card(
+          paymentMethodData: PaymentMethodData(),
+        ),
+      );
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) throw const PaymentCancelled();
+      throw ServerException(_words(e));
+    }
+    // Succeeded, or taken and still settling: either way the API checks it
+    // with Stripe before it confirms the booking.
+    if (intent.status != PaymentIntentsStatus.Succeeded &&
+        intent.status != PaymentIntentsStatus.Processing) {
+      throw const ServerException('The payment did not go through.');
     }
   }
 
@@ -83,6 +110,17 @@ class StripePaymentGateway implements PaymentGateway {
     }
     await sheet.prepare(clientSecret: secret, merchantName: merchantName);
     await sheet.present();
+    return paymentIntentIdOf(secret);
+  }
+
+  /// Like [pay], but takes the card already typed into a `CardField` on the
+  /// screen instead of opening the payment sheet.
+  Future<String> payWithCardField({required String? clientSecret}) async {
+    final secret = clientSecret;
+    if (secret == null || secret.isEmpty) {
+      throw const ServerException('The payment could not be started.');
+    }
+    await sheet.confirmCard(clientSecret: secret);
     return paymentIntentIdOf(secret);
   }
 

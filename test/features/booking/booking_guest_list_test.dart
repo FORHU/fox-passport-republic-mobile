@@ -63,7 +63,7 @@ class _FakeBookings extends BookingRepository {
       );
 
   @override
-  Future<void> pay(BookingReceipt booking) async {
+  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async {
     if (payError != null) throw payError!;
   }
 }

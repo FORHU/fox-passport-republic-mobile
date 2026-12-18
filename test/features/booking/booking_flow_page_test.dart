@@ -597,7 +597,7 @@ class _FailingPayRepository extends BookingRepository {
   }
 
   @override
-  Future<void> pay(BookingReceipt booking) async {
+  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async {
     payAttempts++;
     throw failure;
   }
