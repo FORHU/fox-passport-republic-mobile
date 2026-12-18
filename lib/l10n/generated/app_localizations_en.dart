@@ -3693,7 +3693,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventIncluded => 'What\'s included';
 
   @override
-  String get eventIncludedLabel => 'Included';
+  String get eventRequiredLabel => 'Required';
+
+  @override
+  String eventIncludedCount(int included, int total) {
+    return '$included of $total included';
+  }
+
+  @override
+  String get eventWhenSub => 'Free days shown next';
 
   @override
   String get eventOptionalHint => 'Switch off what you do not need.';
@@ -4623,6 +4631,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookStripeNote => 'Payment handled by Stripe.';
 
   @override
+  String get bookCardOnly => 'Card only for now.';
+
+  @override
+  String get bookSecuredByStripe => 'Secured by Stripe';
+
+  @override
+  String get bookSeeBreakdown => 'See the breakdown';
+
+  @override
   String bookPayAmount(String amount) {
     return 'Pay $amount';
   }
@@ -4640,7 +4657,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookBookedTitle => 'You\'re booked';
 
   @override
-  String get bookBookedSub => 'Your ticket is in the Tickets tab.';
+  String get bookBookedSub => 'Your ticket is in the Bookings tab.';
 
   @override
   String get bookConfirmed => 'Confirmed';
@@ -4656,6 +4673,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookViewTicket => 'View ticket';
+
+  @override
+  String get bookInviteGuests => 'Invite guests';
+
+  @override
+  String get bookSeeInBookings => 'See it in Bookings';
 
   @override
   String get bookMessageOwner => 'Message the owner';
@@ -9457,6 +9480,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookAmountToPay => 'To pay once confirmed';
+
+  @override
+  String bookAgreedCount(int agreed, int total) {
+    return '$agreed of $total agreed';
+  }
+
+  @override
+  String get bookSupplierAgreed => 'Agreed';
+
+  @override
+  String get bookSupplierDeclined => 'Declined';
+
+  @override
+  String get bookSupplierWaiting => 'Waiting';
+
+  @override
+  String bookSupplierWaitingLeft(int hours) {
+    return 'Waiting · $hours h left';
+  }
+
+  @override
+  String get bookKindVenue => 'Venue';
+
+  @override
+  String get bookKindService => 'Service';
+
+  @override
+  String get bookKindGear => 'Gear';
+
+  @override
+  String get bookCommission => 'Event Foxer commission';
+
+  @override
+  String bookCommissionPct(String pct) {
+    return 'Event Foxer commission ($pct%)';
+  }
+
+  @override
+  String get bookFoxPassportFee => 'FoxPassport fee';
+
+  @override
+  String get bookProcessingFee => 'Processing fee';
+
+  @override
+  String bookProcessingFeePct(String pct) {
+    return 'Processing fee ($pct%)';
+  }
+
+  @override
+  String get bookStartTime => 'Start time';
+
+  @override
+  String bookRunsHours(int hours, String start, String end) {
+    return 'Runs $hours hours: $start to $end.';
+  }
 
   @override
   String ticketAwaitingSuppliers(int count) {

@@ -27,12 +27,14 @@ import 'package:flutter_template/shared/visibility/unsaved_visibility_notice.dar
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/visibility/who_can_come_step.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 enum _Step { dates, guests, who, review, pay, done }
 
@@ -203,6 +205,17 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           capacity: _selection.guests,
           onChanged: (guests) => setState(() => _guestList = guests),
         ),
+      ),
+    );
+  }
+
+  /// After paying: the booking's own guest list, where invites go out.
+  void _inviteGuests() {
+    final id = _receipt?.id;
+    if (id == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BookingGuestsPage(bookingId: id),
       ),
     );
   }
@@ -412,6 +425,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                             receipt: _receipt!,
                             notice: _guestNotice,
                             onViewTicket: () => context.go(RouteNames.tickets),
+                            onInviteGuests: _selection.venue.isSample
+                                ? null
+                                : _inviteGuests,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
                           ),
@@ -484,6 +500,16 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                 style: AppTypography.body(size: 12),
               ),
             ),
+            if (_selection.package != null) ...[
+              const SizedBox(height: 12),
+              _StartTime(
+                hour: _selection.startHour,
+                locale: locale,
+                onPick: (h) => setState(
+                  () => _selection = _selection.withStartHour(h),
+                ),
+              ),
+            ],
           ],
         ),
       _Step.guests => ListView(
@@ -555,6 +581,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
           onTap: _pay,
+          onBreakdown: () => _go(_Step.review),
         ),
       _Step.done => const SizedBox.shrink(),
     };
@@ -570,7 +597,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     final body = switch (_step) {
       _Step.dates => _SummaryRow(
           title: shortDate ?? l10n.bookPickDate,
-          subtitle: date == null ? null : l10n.bookDayCount(_selection.days),
+          subtitle: date == null
+              ? null
+              : _selection.package == null
+                  ? l10n.bookDayCount(_selection.days)
+                  : '${_hourLabel(_selection.startHour, locale)} · '
+                      '${l10n.bookDayCount(_selection.days)}',
           button: _PillButton(
             label: l10n.bookNext,
             onTap: date == null ? null : () => _go(_Step.guests),
@@ -1236,7 +1268,11 @@ class _Review extends StatelessWidget {
             children: [
               _EditRow(
                 label: l10n.bookDate,
-                value: selection.dateLabel(locale, withYear: true) ?? '',
+                value: [
+                  selection.dateLabel(locale, withYear: true) ?? '',
+                  if (selection.package != null)
+                    _hourLabel(selection.startHour, locale),
+                ].join(' · '),
                 onEdit: onEditDate,
               ),
               const SizedBox(height: 4),
@@ -1272,26 +1308,30 @@ class _Review extends StatelessWidget {
                     )
                   : Column(
                       children: [
-                        _PriceLine(
-                          label: selection.package != null
-                              ? price.days > 1
-                                  ? l10n.bookRateLine(
-                                      money(price.itemsTotal / price.days),
-                                      l10n.bookDayCount(price.days),
-                                    )
-                                  : l10n.bookPackage
-                              : l10n.bookRateLine(
-                                  money(venue.price ?? price.itemsTotal),
-                                  l10n.bookDayCount(price.days),
-                                ),
-                          value: money(price.itemsTotal),
-                        ),
-                        const SizedBox(height: 10),
-                        _PriceLine(
-                          label: l10n.bookServiceFee,
-                          value: money(price.platformFeeAmount),
-                        ),
-                        const SizedBox(height: 10),
+                        if (price.breakdown case final parts?)
+                          ..._breakdownLines(l10n, parts, price.days, money)
+                        else ...[
+                          _PriceLine(
+                            label: selection.package != null
+                                ? price.days > 1
+                                    ? l10n.bookRateLine(
+                                        money(price.itemsTotal / price.days),
+                                        l10n.bookDayCount(price.days),
+                                      )
+                                    : l10n.bookPackage
+                                : l10n.bookRateLine(
+                                    money(venue.price ?? price.itemsTotal),
+                                    l10n.bookDayCount(price.days),
+                                  ),
+                            value: money(price.itemsTotal),
+                          ),
+                          const SizedBox(height: 10),
+                          _PriceLine(
+                            label: l10n.bookServiceFee,
+                            value: money(price.platformFeeAmount),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         if (price.discountAmount > 0)
                           _PriceLine(
                             label: l10n.bookDiscount,
@@ -1432,6 +1472,99 @@ class _EditRow extends StatelessWidget {
   }
 }
 
+/// A package's price in parts (api#264): each item, then the Event Foxer's
+/// commission and the two fees, each for every day booked.
+List<Widget> _breakdownLines(
+  AppLocalizations l10n,
+  QuoteBreakdown parts,
+  int days,
+  String Function(num v) money,
+) {
+  String pct(num v) => NumberFormat('0.##').format(v);
+  final lines = [
+    for (final item in parts.items)
+      _PriceLine(
+        label:
+            days > 1 ? '${item.name} · ${l10n.bookDayCount(days)}' : item.name,
+        value: money(item.price * days),
+      ),
+    _PriceLine(
+      label: parts.commissionPct == null
+          ? l10n.bookCommission
+          : l10n.bookCommissionPct(pct(parts.commissionPct!)),
+      value: money(parts.commission * days),
+    ),
+    _PriceLine(
+      label: l10n.bookFoxPassportFee,
+      value: money(parts.platformFee * days),
+    ),
+    _PriceLine(
+      label: parts.processingFeePct == null
+          ? l10n.bookProcessingFee
+          : l10n.bookProcessingFeePct(pct(parts.processingFeePct!)),
+      value: money(parts.processingFee * days),
+    ),
+  ];
+  return [
+    for (final line in lines) ...[line, const SizedBox(height: 10)],
+  ];
+}
+
+/// "6:00 PM", for a package's start hour.
+String _hourLabel(int hour, String locale) =>
+    DateFormat.jm(locale).format(DateTime(2000, 1, 1, hour));
+
+/// The start-time choice for a package booking, with when it ends.
+class _StartTime extends StatelessWidget {
+  const _StartTime({
+    required this.hour,
+    required this.locale,
+    required this.onPick,
+  });
+
+  final int hour;
+  final String locale;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    const length = BookingSelection.packageHours;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.bookStartTime, style: AppTypography.display()),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final h in BookingSelection.startHours)
+                FoxChip(
+                  key: Key('start-hour-$h'),
+                  label: _hourLabel(h, locale),
+                  selected: h == hour,
+                  style: FoxChipStyle.soft,
+                  onTap: () => onPick(h),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            l10n.bookRunsHours(
+              length,
+              _hourLabel(hour, locale),
+              _hourLabel((hour + length) % 24, locale),
+            ),
+            style: AppTypography.body(size: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PriceLine extends StatelessWidget {
   const _PriceLine({
     required this.label,
@@ -1485,9 +1618,13 @@ class _Pay extends StatelessWidget {
     required this.locale,
     required this.formatter,
     required this.onTap,
+    required this.onBreakdown,
   });
 
   final MoneyFormatter formatter;
+
+  /// Back to Review, where each line of the price is.
+  final VoidCallback onBreakdown;
   final num total;
   final String currency;
   final String venue;
@@ -1535,7 +1672,15 @@ class _Pay extends StatelessWidget {
             style: AppTypography.body(),
           ),
         ),
-        const SizedBox(height: 24),
+        Center(
+          child: TextButton(
+            onPressed: onBreakdown,
+            child: Text(l10n.bookSeeBreakdown),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Center(child: _SecuredByStripe()),
+        const SizedBox(height: 16),
         _FieldTile(
           icon: Icons.credit_card_rounded,
           text: l10n.bookCardNumber,
@@ -1558,10 +1703,43 @@ class _Pay extends StatelessWidget {
               color: AppColors.textMuted,
             ),
             const SizedBox(width: 6),
-            Text(l10n.bookStripeNote, style: AppTypography.body(size: 12)),
+            Expanded(
+              child: Text(
+                '${l10n.bookStripeNote} ${l10n.bookCardOnly}',
+                style: AppTypography.body(size: 12),
+              ),
+            ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// A small "Secured by Stripe" pill above the card fields.
+class _SecuredByStripe extends StatelessWidget {
+  const _SecuredByStripe();
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: fox.line,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_rounded, size: 12, color: fox.muted),
+          const SizedBox(width: 4),
+          Text(
+            context.l10n.bookSecuredByStripe,
+            style: AppTypography.body(size: 11, color: fox.muted),
+          ),
+        ],
+      ),
     );
   }
 }

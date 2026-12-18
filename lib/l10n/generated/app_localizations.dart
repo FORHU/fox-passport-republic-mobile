@@ -6544,11 +6544,23 @@ abstract class AppLocalizations {
   /// **'What\'s included'**
   String get eventIncluded;
 
-  /// No description provided for @eventIncludedLabel.
+  /// No description provided for @eventRequiredLabel.
   ///
   /// In en, this message translates to:
-  /// **'Included'**
-  String get eventIncludedLabel;
+  /// **'Required'**
+  String get eventRequiredLabel;
+
+  /// No description provided for @eventIncludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{included} of {total} included'**
+  String eventIncludedCount(int included, int total);
+
+  /// No description provided for @eventWhenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Free days shown next'**
+  String get eventWhenSub;
 
   /// No description provided for @eventOptionalHint.
   ///
@@ -8146,6 +8158,24 @@ abstract class AppLocalizations {
   /// **'Payment handled by Stripe.'**
   String get bookStripeNote;
 
+  /// No description provided for @bookCardOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Card only for now.'**
+  String get bookCardOnly;
+
+  /// No description provided for @bookSecuredByStripe.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured by Stripe'**
+  String get bookSecuredByStripe;
+
+  /// No description provided for @bookSeeBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'See the breakdown'**
+  String get bookSeeBreakdown;
+
   /// No description provided for @bookPayAmount.
   ///
   /// In en, this message translates to:
@@ -8179,7 +8209,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookBookedSub.
   ///
   /// In en, this message translates to:
-  /// **'Your ticket is in the Tickets tab.'**
+  /// **'Your ticket is in the Bookings tab.'**
   String get bookBookedSub;
 
   /// No description provided for @bookConfirmed.
@@ -8211,6 +8241,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View ticket'**
   String get bookViewTicket;
+
+  /// No description provided for @bookInviteGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite guests'**
+  String get bookInviteGuests;
+
+  /// No description provided for @bookSeeInBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'See it in Bookings'**
+  String get bookSeeInBookings;
 
   /// No description provided for @bookMessageOwner.
   ///
@@ -16293,6 +16335,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To pay once confirmed'**
   String get bookAmountToPay;
+
+  /// No description provided for @bookAgreedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{agreed} of {total} agreed'**
+  String bookAgreedCount(int agreed, int total);
+
+  /// No description provided for @bookSupplierAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get bookSupplierAgreed;
+
+  /// No description provided for @bookSupplierDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get bookSupplierDeclined;
+
+  /// No description provided for @bookSupplierWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get bookSupplierWaiting;
+
+  /// No description provided for @bookSupplierWaitingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting · {hours} h left'**
+  String bookSupplierWaitingLeft(int hours);
+
+  /// No description provided for @bookKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get bookKindVenue;
+
+  /// No description provided for @bookKindService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get bookKindService;
+
+  /// No description provided for @bookKindGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get bookKindGear;
+
+  /// No description provided for @bookCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer commission'**
+  String get bookCommission;
+
+  /// No description provided for @bookCommissionPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer commission ({pct}%)'**
+  String bookCommissionPct(String pct);
+
+  /// No description provided for @bookFoxPassportFee.
+  ///
+  /// In en, this message translates to:
+  /// **'FoxPassport fee'**
+  String get bookFoxPassportFee;
+
+  /// No description provided for @bookProcessingFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee'**
+  String get bookProcessingFee;
+
+  /// No description provided for @bookProcessingFeePct.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee ({pct}%)'**
+  String bookProcessingFeePct(String pct);
+
+  /// No description provided for @bookStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get bookStartTime;
+
+  /// No description provided for @bookRunsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs {hours} hours: {start} to {end}.'**
+  String bookRunsHours(int hours, String start, String end);
 
   /// No description provided for @ticketAwaitingSuppliers.
   ///

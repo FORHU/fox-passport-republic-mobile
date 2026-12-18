@@ -98,6 +98,7 @@ class BookingRepository {
         totalAmount: quote.total * days,
         days: days,
         isSample: package.isSample,
+        breakdown: quote.breakdown,
       );
     }
     final venue = s.venue;
@@ -171,11 +172,11 @@ class BookingRepository {
     final package = s.package!;
     final day = s.date!;
     final last = s.lastDate!;
-    // The web books evenings: from 18:00 on the first day to six hours after
-    // 18:00 on the last.
-    final start = DateTime(day.year, day.month, day.day, 18);
-    final end = DateTime(last.year, last.month, last.day, 18)
-        .add(const Duration(hours: 6));
+    // From the picked hour on the first day to six hours after that hour on
+    // the last (the web always starts at 18:00).
+    final start = DateTime(day.year, day.month, day.day, s.startHour);
+    final end = DateTime(last.year, last.month, last.day, s.startHour)
+        .add(const Duration(hours: BookingSelection.packageHours));
     final body = await _api.post(ApiEndpoints.bookingFromTemplate, {
       'templateId': package.id,
       'guestCount': s.guests,
@@ -199,6 +200,7 @@ class BookingRepository {
     // Charge what the server worked out, not the on-screen preview.
     var total = p.totalAmount;
     var reference = '${booking['ticketCode'] ?? id}';
+    var suppliers = const <SupplierReply>[];
     try {
       final detail = await _api.get(ApiEndpoints.bookingById(id));
       final row = detail is Map ? (detail['data'] ?? detail) : null;
@@ -209,6 +211,7 @@ class BookingRepository {
           total = num.parse(amount);
         }
         if (row['ticketCode'] != null) reference = '${row['ticketCode']}';
+        suppliers = SupplierReply.listFrom(row);
       }
     } on Object {
       // Keep the preview; payment re-checks the amount server-side.
@@ -220,6 +223,7 @@ class BookingRepository {
       currency: package.currency,
       needsApproval: false,
       awaitingSuppliers: awaiting,
+      suppliers: suppliers,
     );
   }
 
