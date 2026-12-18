@@ -47,11 +47,6 @@
 			</array>
 		</dict>
 	</dict>
-	<!-- The app is light only for now (ThemeMode.light): native views such as
-	     Stripe's card form follow it instead of the phone's Dark Mode, which
-	     drew light text on the light Pay screen. Remove with app dark mode. -->
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
