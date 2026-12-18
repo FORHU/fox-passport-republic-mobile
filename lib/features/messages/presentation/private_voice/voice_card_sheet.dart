@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_template/shared/voice/domain/voice_people.dart';
 import 'package:flutter_template/shared/voice/widgets/verified_chips.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/route_settled.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +24,11 @@ import 'package:go_router/go_router.dart';
 // ignore: specify_nonobvious_property_types
 final voiceCardProvider =
     FutureProvider.autoDispose.family<VoiceCard, String>((ref, userId) async {
+  // Kept for a minute, so the request sheet that replaces the card opens with
+  // the card already in hand instead of loading it again mid-slide.
+  final keep = ref.keepAlive();
+  final timer = Timer(const Duration(minutes: 1), keep.close);
+  ref.onDispose(timer.cancel);
   final result = await ref.watch(voiceRequestRepositoryProvider).card(userId);
   return result.fold((f) => throw Exception(f.message), (card) => card);
 });
@@ -71,32 +79,37 @@ class VoiceCardSheet extends ConsumerWidget {
     final card = ref.watch(voiceCardProvider(userId));
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: card.when(
-        loading: () => SizedBox(
-          height: 240,
-          child: Center(
-            child: CircularProgressIndicator(color: fox.primaryStrong),
-          ),
-        ),
-        error: (_, __) => SizedBox(
-          height: 200,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.apiLoadFailed,
-                  style: AppTypography.bodyText(color: fox.muted),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(voiceCardProvider(userId)),
-                  child: Text(l10n.retry),
-                ),
-              ],
+      // The sheet slides in at its final height with nothing in it; the card
+      // and its Follow button are built once it has stopped.
+      child: RouteSettled(
+        placeholder: const SizedBox(height: 320),
+        child: card.when(
+          loading: () => SizedBox(
+            height: 240,
+            child: Center(
+              child: CircularProgressIndicator(color: fox.primaryStrong),
             ),
           ),
+          error: (_, __) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.apiLoadFailed,
+                    style: AppTypography.bodyText(color: fox.muted),
+                  ),
+                  TextButton(
+                    onPressed: () => ref.invalidate(voiceCardProvider(userId)),
+                    child: Text(l10n.retry),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (card) => _Card(card: card, postId: postId),
         ),
-        data: (card) => _Card(card: card, postId: postId),
       ),
     );
   }
