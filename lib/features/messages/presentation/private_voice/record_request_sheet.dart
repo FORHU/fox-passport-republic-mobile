@@ -248,7 +248,9 @@ class _SheetState extends ConsumerState<_Sheet> {
         showTopToast(context, f.message);
       },
       (request) {
-        ref.invalidate(voiceShopProvider);
+        ref
+          ..invalidate(voiceShopProvider)
+          ..invalidate(outgoingVoiceRequestsProvider);
         setState(() {
           _sending = false;
           _held = request.heldTokens;

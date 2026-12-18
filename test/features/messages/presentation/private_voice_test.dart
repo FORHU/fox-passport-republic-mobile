@@ -112,6 +112,10 @@ class _Repo implements VoiceRequestRepository {
       right(const []);
 
   @override
+  Future<Either<Failure, List<OutgoingVoiceRequest>>> outgoing() async =>
+      right(const []);
+
+  @override
   Future<Either<Failure, IncomingVoiceRequest>> incomingOne(String id) async =>
       right(IncomingVoiceRequest.fromJson(_get('/voice-requests/$id')));
 
