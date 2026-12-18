@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/reviews/presentation/widgets/write_review_sheet.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/add_items_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/cancel_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/edit_request_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/replacement_proposal_card.dart';
@@ -66,8 +67,16 @@ class TicketCard extends ConsumerWidget {
   /// booking can too (a blocked day or a listing taken down).
   bool get _mayHaveProposal =>
       !ticket.isSample &&
-      ticket.templateId != null &&
+      // A venue booking still unpaid can wait on Suppliers it added too.
+      (ticket.templateId != null || ticket.status == 'pending') &&
       (ticket.status == 'pending' || ticket.status == 'confirmed') &&
+      ticket.startAt.isAfter(DateTime.now());
+
+  /// An unpaid booking that has not started can still take gear and
+  /// services (the web's "Add from marketplace").
+  bool get _canAddItems =>
+      !ticket.isSample &&
+      ticket.status == 'pending' &&
       ticket.startAt.isAfter(DateTime.now());
 
   /// A live booking still waiting to be confirmed has no QR yet; this says
@@ -222,6 +231,16 @@ class TicketCard extends ConsumerWidget {
           ReplacementProposalCard(
             bookingId: ticket.id,
             hostId: ticket.hostId,
+          ),
+        if (_canAddItems)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              key: const Key('ticket-add-items'),
+              onPressed: () => showAddItemsSheet(context, ticket.id),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addItemsTitle),
+            ),
           ),
         if (upcoming && (_canDirections || _showPendingQr))
           _Section(

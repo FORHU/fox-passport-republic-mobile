@@ -277,6 +277,9 @@ class ApiEndpoints {
   static const String bookingFromTemplate = '/bookings/from-template';
   static const String bookingsUpcoming = '/bookings/upcoming';
 
+  /// Gear or a service added to an unpaid booking (`Idempotency-Key` needed).
+  static String bookingItems(String bookingId) => '/bookings/$bookingId/items';
+
   /// What the signed-in person already has booked between `startDate` and
   /// `endDate`: events, venues, gear and services. A heads-up, never a block.
   static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';

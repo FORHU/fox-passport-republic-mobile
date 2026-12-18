@@ -4038,5 +4038,11 @@
       }
     }
   },
-  "proposalNewDateAccepted": "Accepted. Your event moves to the new date."
+  "proposalNewDateAccepted": "Accepted. Your event moves to the new date.",
+  "addItemsTitle": "Add gear or services",
+  "addItemsBody": "Each one waits for its Supplier to confirm. You pay once they have all answered.",
+  "addItemsAdd": "Add",
+  "addItemsAdded": "Added. Waiting for the Supplier to confirm.",
+  "addItemsFailed": "Couldn't add that. Try again.",
+  "addItemsEmpty": "Nothing to add here yet."
 }
