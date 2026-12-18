@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/widgets/fox/fox_buttons.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -10,7 +11,8 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// Where a venue or event is: a heading, the place, and a map with a lime pin,
 /// as the web draws it. The exact spot is only given after booking, so there
-/// is no way to open directions from here.
+/// is no way to open directions from here. Tapping the map opens it full
+/// screen, where it can be moved and zoomed (mobile#713).
 ///
 /// The map is Mapbox Standard at night, with 3D buildings, and needs the
 /// app's public token. With no coordinates, or no token, the map is a
@@ -77,9 +79,36 @@ class LocationCard extends StatelessWidget {
               ),
               child: Stack(
                 children: [
-                  if (_hasPin && token.isNotEmpty)
-                    _PinMap(lat: lat!, lng: lng!, token: token)
-                  else
+                  if (_hasPin && token.isNotEmpty) ...[
+                    _PinMap(lat: lat!, lng: lng!, token: token),
+                    Positioned.fill(
+                      child: Semantics(
+                        button: true,
+                        label: l10n.locationOpenMap,
+                        child: GestureDetector(
+                          key: const Key('location-open-map'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              fullscreenDialog: true,
+                              builder: (_) => _MapPage(
+                                title: title,
+                                place: place.trim(),
+                                lat: lat!,
+                                lng: lng!,
+                                token: token,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Positioned(
+                      top: 10,
+                      right: 10,
+                      child: IgnorePointer(child: _ExpandBadge()),
+                    ),
+                  ] else
                     const _NoPin(),
                   Align(
                     alignment: Alignment.bottomCenter,
@@ -99,16 +128,24 @@ class LocationCard extends StatelessWidget {
 }
 
 class _PinMap extends StatelessWidget {
-  const _PinMap({required this.lat, required this.lng, required this.token});
+  const _PinMap({
+    required this.lat,
+    required this.lng,
+    required this.token,
+    this.interactive = false,
+  });
 
   final double lat;
   final double lng;
   final String token;
 
+  /// Off for the preview inside a scrolling page, so one finger keeps
+  /// scrolling the page; on for the full-screen map.
+  final bool interactive;
+
   @override
   Widget build(BuildContext context) {
-    // A preview inside a scrolling page: no touch reaches the map, so one
-    // finger keeps scrolling the page. Mapbox draws its own logo and credit.
+    // Mapbox draws its own logo and credit.
     return FoxMap(
       token: token,
       centerLat: lat,
@@ -116,7 +153,7 @@ class _PinMap extends StatelessWidget {
       zoom: 15,
       pitch: 45,
       night: true,
-      interactive: false,
+      interactive: interactive,
       markers: [
         FoxMapMarker(
           lat: lat,
@@ -129,6 +166,94 @@ class _PinMap extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The map on its own screen, to move and zoom; the exact spot is still only
+/// given after booking.
+class _MapPage extends StatelessWidget {
+  const _MapPage({
+    required this.title,
+    required this.place,
+    required this.lat,
+    required this.lng,
+    required this.token,
+  });
+
+  final String title;
+  final String place;
+  final double lat;
+  final double lng;
+  final String token;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: _PinMap(lat: lat, lng: lng, token: token, interactive: true),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  FoxIconButton(
+                    key: const Key('location-close-map'),
+                    icon: Icons.close_rounded,
+                    tooltip: l10n.locationCloseMap,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title, style: AppTypography.display(size: 17)),
+                        if (place.isNotEmpty)
+                          Text(place, style: AppTypography.body(size: 13)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _Chip(text: l10n.locationAfterBooking),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The small "open full screen" mark on the preview.
+class _ExpandBadge extends StatelessWidget {
+  const _ExpandBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.canvas.withValues(alpha: 0.8),
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.borderStrong),
+        ),
+        child: const Icon(
+          Icons.open_in_full_rounded,
+          size: 16,
+          color: AppColors.textPrimary,
+        ),
+      );
 }
 
 /// Shown when the venue or event has no pin yet.

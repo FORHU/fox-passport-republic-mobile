@@ -131,4 +131,69 @@ void main() {
     expect(find.text('Location'), findsNothing);
     expect(find.byType(FoxMap), findsNothing);
   });
+
+  group('the full-screen map (mobile#713)', () {
+    Future<void> openPreview(WidgetTester tester) async {
+      await tester.pumpWidget(
+        _app(
+          const LocationCard(
+            title: "Where you'll be",
+            place: 'Quezon City, Metro Manila',
+            lat: 14.65,
+            lng: 121.05,
+            mapboxToken: 'pk.test-token',
+          ),
+        ),
+      );
+      // Newer Flutter sends a system-fonts message while the first test runs;
+      // let it land and draw its frame now, not after the test has ended.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+
+    testWidgets('opens on a tap, movable, with the pin and the note', (
+      tester,
+    ) async {
+      await openPreview(tester);
+      expect(
+        tester.widget<FoxMap>(find.byType(FoxMap)).interactive,
+        isFalse,
+      );
+
+      await tester.tap(find.byKey(const Key('location-open-map')));
+      await tester.pumpAndSettle();
+
+      final map = tester.widget<FoxMap>(find.byType(FoxMap).last);
+      expect(map.interactive, isTrue);
+      expect(map.centerLat, 14.65);
+      expect(map.markers, hasLength(1));
+      expect(find.byKey(const Key('location-close-map')), findsOneWidget);
+      // The page underneath is off screen: the note is the map's own.
+      expect(
+        find.text('Exact location provided after booking'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('closes back to the page', (tester) async {
+      await openPreview(tester);
+      await tester.tap(find.byKey(const Key('location-open-map')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('location-close-map')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('location-close-map')), findsNothing);
+      expect(find.byType(FoxMap), findsOneWidget);
+    });
+
+    testWidgets('a card with no pin has nothing to open', (tester) async {
+      await tester.pumpWidget(
+        _app(const LocationCard(title: 'Location', place: 'Baguio')),
+      );
+
+      expect(find.byKey(const Key('location-open-map')), findsNothing);
+    });
+  });
 }
