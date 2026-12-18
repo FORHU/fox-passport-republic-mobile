@@ -106,7 +106,6 @@ class RouteNames {
   /// Token packs, opened when a request needs more Tokens.
   static String voiceTopUp(int need) => '/voice/top-up?need=$need';
   static const String voiceTopUpPattern = '/voice/top-up';
-  static const String voiceRequestSent = '/voice/sent';
 
   /// A request someone sent me, and the private chat it opens.
   static String voiceRequestDetail(String id) =>
