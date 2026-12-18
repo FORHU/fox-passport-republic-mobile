@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
@@ -174,6 +175,30 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('names the place on a card in the theme colours', (
+      tester,
+    ) async {
+      await openPreview(tester);
+      await tester.tap(find.byKey(const Key('location-open-map')));
+      await tester.pumpAndSettle();
+
+      final card = find.byKey(const Key('location-map-heading'));
+      expect(
+        find.descendant(of: card, matching: find.text("Where you'll be")),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('Quezon City, Metro Manila'),
+        ),
+        findsOneWidget,
+      );
+      final box = tester.widget<Container>(card).decoration! as BoxDecoration;
+      final fox = tester.element(card).fox;
+      expect(box.color, fox.surface);
     });
 
     testWidgets('closes back to the page', (tester) async {

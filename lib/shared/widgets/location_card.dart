@@ -6,6 +6,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/widgets/fox/fox_buttons.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -188,6 +189,7 @@ class _MapPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     return Scaffold(
       body: Stack(
         children: [
@@ -205,16 +207,47 @@ class _MapPage extends StatelessWidget {
                     tooltip: l10n.locationCloseMap,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
+                  // On a card in the app's own colours, so it reads on any
+                  // map style and follows the app into dark mode.
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(title, style: AppTypography.display(size: 17)),
-                        if (place.isNotEmpty)
-                          Text(place, style: AppTypography.body(size: 13)),
-                      ],
+                    child: Container(
+                      key: const Key('location-map-heading'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: fox.surface,
+                        borderRadius: AppRadius.brCard,
+                        border: Border.all(color: fox.line),
+                        boxShadow: AppEffects.floatShadow,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.display(
+                              size: 16,
+                              color: fox.ink,
+                            ),
+                          ),
+                          if (place.isNotEmpty)
+                            Text(
+                              place,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.body(
+                                size: 13,
+                                color: fox.muted,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
