@@ -19246,6 +19246,36 @@ abstract class AppLocalizations {
   /// **'Voice requests'**
   String get voiceRequestsSection;
 
+  /// No description provided for @voiceSentRequestsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent requests'**
+  String get voiceSentRequestsSection;
+
+  /// No description provided for @voiceSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String voiceSentTo(String name);
+
+  /// No description provided for @voiceSentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting · closes in {time}'**
+  String voiceSentWaiting(String time);
+
+  /// No description provided for @voiceSentDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get voiceSentDeclined;
+
+  /// No description provided for @voiceSentNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get voiceSentNoAnswer;
+
   /// No description provided for @voiceRequestFrom.
   ///
   /// In en, this message translates to:
@@ -19314,9 +19344,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -11363,6 +11362,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceRequestsSection => 'Voice requests';
+
+  @override
+  String get voiceSentRequestsSection => 'Sent requests';
+
+  @override
+  String voiceSentTo(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String voiceSentWaiting(String time) {
+    return 'Waiting · closes in $time';
+  }
+
+  @override
+  String get voiceSentDeclined => 'Declined';
+
+  @override
+  String get voiceSentNoAnswer => 'No answer';
 
   @override
   String voiceRequestFrom(String name) {
