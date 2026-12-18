@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/tickets/event_edit_proposal.dart';
 import 'package:flutter_template/shared/tickets/event_edit_proposals_repository.dart';
@@ -15,17 +18,25 @@ import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 /// A booked event that lost a Supplier: the host's proposed replacement for
 /// the citizen to accept or decline, or, with none waiting, by when the host
 /// must replace it before a full-refund cancel opens. Shows nothing when
 /// nothing needs replacing, and stays out of the way while it loads or if it
-/// can't be read.
+/// can't be read. "Ask the host" opens a chat with [hostId] when it is known.
 class ReplacementProposalCard extends ConsumerStatefulWidget {
-  const ReplacementProposalCard({required this.bookingId, super.key});
+  const ReplacementProposalCard({
+    required this.bookingId,
+    this.hostId,
+    super.key,
+  });
 
   final String bookingId;
+
+  /// The event's host; null hides "Ask the host".
+  final String? hostId;
 
   @override
   ConsumerState<ReplacementProposalCard> createState() =>
@@ -35,6 +46,51 @@ class ReplacementProposalCard extends ConsumerStatefulWidget {
 class _ReplacementProposalCardState
     extends ConsumerState<ReplacementProposalCard> {
   bool _busy = false;
+  bool _opening = false;
+
+  /// The host to ask, unless unknown or the person looking is the host.
+  String? get _host {
+    final host = widget.hostId;
+    if (host == null || host.isEmpty) return null;
+    return host == ref.watch(currentUserIdProvider) ? null : host;
+  }
+
+  /// Opens (or finds) the one-to-one chat with the host.
+  Future<void> _askHost(String hostId) async {
+    final l10n = context.l10n;
+    setState(() => _opening = true);
+    try {
+      final id =
+          await ref.read(directChatRepositoryProvider).startWithUser(hostId);
+      if (mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on Object catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          e is AppException && e.message.isNotEmpty
+              ? e.message
+              : l10n.messageStartFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Widget? _askHostButton() {
+    final host = _host;
+    if (host == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: OutlinedButton.icon(
+        key: const ValueKey('replacementAskHost'),
+        onPressed: _opening ? null : () => unawaited(_askHost(host)),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+        label: Text(context.l10n.replacementAskHost),
+      ),
+    );
+  }
 
   void _refresh() => ref
     ..invalidate(openProposalProvider(widget.bookingId))
@@ -194,7 +250,16 @@ class _ReplacementProposalCardState
     final proposal = status.hasProposal
         ? ref.watch(openProposalProvider(widget.bookingId)).value
         : null;
-    if (proposal == null) return _ReplacementNotice(status: status);
+    final ask = _askHostButton();
+    if (proposal == null) {
+      return _ReplacementNotice(
+        status: status,
+        suppliers:
+            ref.watch(bookingSuppliersProvider(widget.bookingId)).value ??
+                const [],
+        askHost: ask,
+      );
+    }
 
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
@@ -263,6 +328,11 @@ class _ReplacementProposalCardState
               price,
               style: AppTypography.body(size: 13, color: AppColors.textMuted),
             ),
+            const SizedBox(height: 10),
+            _Explainer(
+              title: l10n.replacementIfAcceptTitle,
+              body: l10n.replacementIfAcceptBody,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -296,6 +366,7 @@ class _ReplacementProposalCardState
                 ),
               ],
             ),
+            if (ask != null) ask,
           ],
         ),
       ),
@@ -306,9 +377,20 @@ class _ReplacementProposalCardState
 /// A Supplier dropped out and no proposal is waiting: says by when the host
 /// must replace it, or that the citizen may now cancel for a full refund.
 class _ReplacementNotice extends StatelessWidget {
-  const _ReplacementNotice({required this.status});
+  const _ReplacementNotice({
+    required this.status,
+    this.suppliers = const [],
+    this.askHost,
+  });
 
   final ReplacementStatus status;
+
+  /// Every Supplier and where each stands; empty while it loads or if it
+  /// can't be read, and then the list is left out.
+  final List<SupplierLine> suppliers;
+
+  /// "Ask the host", when there is a host to ask.
+  final Widget? askHost;
 
   @override
   Widget build(BuildContext context) {
@@ -329,34 +411,133 @@ class _ReplacementNotice extends StatelessWidget {
           borderRadius: AppRadius.brMd,
           border: Border.all(color: color),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.schedule_rounded, size: 20, color: color),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.replacementNoticeTitle,
-                    style: AppTypography.display(size: 15),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.schedule_rounded, size: 20, color: color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.replacementNoticeTitle,
+                        style: AppTypography.display(size: 15),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        status.fullRefund || when == null
+                            ? l10n.replacementNoticeFullRefund
+                            : l10n.replacementNoticeBody(items, when),
+                        style: AppTypography.body(
+                          size: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    status.fullRefund || when == null
-                        ? l10n.replacementNoticeFullRefund
-                        : l10n.replacementNoticeBody(items, when),
-                    style: AppTypography.body(
-                      size: 13,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+            if (suppliers.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.replacementSuppliers,
+                style: AppTypography.display(size: 14),
+              ),
+              for (final line in suppliers) _SupplierRow(line: line),
+            ],
+            if (!status.fullRefund) ...[
+              const SizedBox(height: 12),
+              _Explainer(
+                title: l10n.replacementNextTitle,
+                body: l10n.replacementNextSteps,
+              ),
+            ],
+            if (askHost != null) askHost!,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One Supplier and where it stands: Agreed, Waiting or Can't make it.
+class _SupplierRow extends StatelessWidget {
+  const _SupplierRow({required this.line});
+
+  final SupplierLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (label, color) = switch (line.standing) {
+      SupplierStanding.agreed => (
+          l10n.replacementSupplierAgreed,
+          AppColors.success,
+        ),
+      SupplierStanding.waiting => (
+          l10n.replacementSupplierWaiting,
+          AppColors.warning,
+        ),
+      SupplierStanding.cantMakeIt => (
+          l10n.replacementSupplierOut,
+          AppColors.error,
+        ),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(line.name, style: AppTypography.body(size: 13)),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              label,
+              style: AppTypography.button(size: 11, color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A short "what this means" note in a tinted box.
+class _Explainer extends StatelessWidget {
+  const _Explainer({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: AppRadius.brMd,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTypography.display(size: 13)),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: AppTypography.body(size: 12.5, color: AppColors.textMuted),
+          ),
+        ],
       ),
     );
   }

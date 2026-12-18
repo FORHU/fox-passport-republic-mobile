@@ -321,7 +321,8 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     }
   }
 
-  /// Opens the venue's inbox chat, where the owner answers.
+  /// Opens the chat with whoever runs it: a package's host (its Event
+  /// Foxer), or the venue's inbox, where the owner answers.
   Future<void> _messageOwner() async {
     final l10n = context.l10n;
     final venue = _selection.venue;
@@ -329,10 +330,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       showTopToast(context, l10n.messageOwnerSample);
       return;
     }
+    final host = _selection.package?.hostId;
     try {
-      final id = await ref.read(messagesRepositoryProvider).startVenueInbox(
-            venue.id,
-          );
+      final messages = ref.read(messagesRepositoryProvider);
+      final id = host != null
+          ? await messages.startWithUser(host)
+          : await messages.startVenueInbox(venue.id);
       ref.invalidate(conversationsProvider);
       if (mounted) unawaited(context.push(RouteNames.chat(id)));
     } on Object catch (e) {

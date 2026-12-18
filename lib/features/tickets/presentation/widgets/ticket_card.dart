@@ -218,7 +218,11 @@ class TicketCard extends ConsumerWidget {
               ],
             ),
           ),
-        if (_mayHaveProposal) ReplacementProposalCard(bookingId: ticket.id),
+        if (_mayHaveProposal)
+          ReplacementProposalCard(
+            bookingId: ticket.id,
+            hostId: ticket.hostId,
+          ),
         if (upcoming && (_canDirections || _showPendingQr))
           _Section(
             number: next(),

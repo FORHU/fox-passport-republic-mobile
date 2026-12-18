@@ -137,7 +137,9 @@ class BookingConfirmedView extends StatelessWidget {
         ],
         const SizedBox(height: 10),
         _OutlineButton(
-          label: l10n.bookMessageOwner,
+          label: selection.package?.hostId != null
+              ? l10n.bookMessageHost
+              : l10n.bookMessageOwner,
           icon: Icons.chat_bubble_outline_rounded,
           onTap: onMessageOwner,
         ),
@@ -229,7 +231,12 @@ class BookingRequestSentView extends StatelessWidget {
         if (notice != null) notice!,
       ],
       actions: [
-        _PrimaryButton(label: l10n.bookMessageOwner, onTap: onMessageOwner),
+        _PrimaryButton(
+          label: selection.package?.hostId != null
+              ? l10n.bookMessageHost
+              : l10n.bookMessageOwner,
+          onTap: onMessageOwner,
+        ),
         const SizedBox(height: 10),
         _OutlineButton(label: l10n.bookBackHome, onTap: onBackHome),
       ],
