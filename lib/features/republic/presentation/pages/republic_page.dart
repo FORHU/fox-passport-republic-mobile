@@ -123,7 +123,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     if (!mounted) return;
     ref.read(feedControllerProvider(_tab).notifier).addFirst(post);
     if (_scroll.hasClients) {
-      _scroll.animateTo(
+      await _scroll.animateTo(
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
@@ -149,9 +149,9 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
 
   /// The sort chip toggles For you and Recent.
   void _toggleMode(FeedMode mode) {
-    ref.read(feedModeProvider.notifier).select(
-          mode == FeedMode.forYou ? FeedMode.recent : FeedMode.forYou,
-        );
+    ref
+        .read(feedModeProvider.notifier)
+        .select(mode == FeedMode.forYou ? FeedMode.recent : FeedMode.forYou);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -220,8 +220,10 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                             borderRadius: BorderRadius.circular(999),
                             borderSide: BorderSide.none,
                           ),
-                          prefixIcon:
-                              Icon(Icons.search_rounded, color: fox.muted),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: fox.muted,
+                          ),
                           hintText: l10n.republicSearchHint,
                           suffixIcon: IconButton(
                             tooltip: l10n.republicClearSearch,
@@ -243,8 +245,9 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                     if (Navigator.canPop(context)) ...[
                       FoxIconButton(
                         icon: Icons.chevron_left_rounded,
-                        tooltip:
-                            MaterialLocalizations.of(context).backButtonTooltip,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
                         onPressed: () => Navigator.pop(context),
                       ),
                       const SizedBox(width: 8),
@@ -388,9 +391,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                     state: state,
                     onRetry: () => unawaited(
                       ref
-                          .read(
-                            feedControllerProvider(_tab).notifier,
-                          )
+                          .read(feedControllerProvider(_tab).notifier)
                           .loadMore(),
                     ),
                   );
@@ -422,9 +423,11 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
             onLike: () => unawaited(_actions.like(post.id)),
             onComments: () => unawaited(_actions.comments(post.id)),
             onMore: () => unawaited(_actions.menu(post)),
-            onAuthor: () => unawaited(
-              context.push(RouteNames.citizen(post.author.id)),
-            ),
+            onAuthor: post.author.isDeleted
+                ? null
+                : () => unawaited(
+                      context.push(RouteNames.citizen(post.author.id)),
+                    ),
             onReact: (r) => unawaited(_actions.react(post.id, r)),
             onReactions: () => unawaited(_actions.reactions(post.id)),
             myUserId: ref.read(authControllerProvider).user?.id,
@@ -559,10 +562,7 @@ class _Footer extends StatelessWidget {
       );
     }
     if (state.loadMoreFailed) {
-      return TextButton(
-        onPressed: onRetry,
-        child: Text(context.l10n.retry),
-      );
+      return TextButton(onPressed: onRetry, child: Text(context.l10n.retry));
     }
     return const SizedBox(height: 8);
   }
