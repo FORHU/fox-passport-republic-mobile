@@ -243,9 +243,11 @@ class _RecordRequestPageState extends ConsumerState<RecordRequestPage> {
                         : l10n.voiceSendRequest,
                     expand: true,
                     height: 56,
-                    onPressed: _hello == null || _sending || balance == null
+                    onPressed: _hello == null ||
+                            _sending ||
+                            (card.price > 0 && balance == null)
                         ? null
-                        : () => _send(card, balance),
+                        : () => _send(card, balance ?? 0),
                   ),
                 ),
               ],
@@ -386,6 +388,7 @@ class _Rules extends StatelessWidget {
     final l10n = context.l10n;
     final fox = context.fox;
     final balance = this.balance;
+    final free = card.price == 0;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -404,40 +407,46 @@ class _Rules extends StatelessWidget {
                   style: AppTypography.cardTitle(color: fox.ink, size: 16),
                 ),
               ),
-              Icon(Icons.toll_rounded, size: 20, color: fox.gold),
-              const SizedBox(width: 6),
-              Text(
-                l10n.voiceTokens(card.price),
-                style: AppTypography.cardTitle(color: fox.ink, size: 16),
-              ),
+              if (!free) ...[
+                Icon(Icons.toll_rounded, size: 20, color: fox.gold),
+                const SizedBox(width: 6),
+                Text(
+                  l10n.voiceTokens(card.price),
+                  style: AppTypography.cardTitle(color: fox.ink, size: 16),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.voiceRequestRules(card.name, card.price),
+            free
+                ? l10n.voiceRequestRulesFree(card.name)
+                : l10n.voiceRequestRules(card.name, card.price),
             style: AppTypography.bodyText(color: fox.muted),
           ),
-          Divider(height: 24, color: fox.line),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.voiceYourBalance,
-                  style: AppTypography.bodyText(color: fox.muted),
-                ),
-              ),
-              if (balance != null)
-                Text(
-                  short > 0
-                      ? l10n.voiceBalanceShort(balance, short)
-                      : l10n.voiceTokens(balance),
-                  style: AppTypography.cardTitle(
-                    color: short > 0 ? fox.primaryText : fox.ink,
-                    size: 15,
+          if (!free) ...[
+            Divider(height: 24, color: fox.line),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.voiceYourBalance,
+                    style: AppTypography.bodyText(color: fox.muted),
                   ),
                 ),
-            ],
-          ),
+                if (balance != null)
+                  Text(
+                    short > 0
+                        ? l10n.voiceBalanceShort(balance, short)
+                        : l10n.voiceTokens(balance),
+                    style: AppTypography.cardTitle(
+                      color: short > 0 ? fox.primaryText : fox.ink,
+                      size: 15,
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

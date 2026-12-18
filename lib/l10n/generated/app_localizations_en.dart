@@ -5611,7 +5611,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get republicComments => 'Comments';
 
   @override
-  String get republicNoComments => 'No comments yet.';
+  String get republicNoComments => 'No comments yet';
 
   @override
   String get republicCommentHint => 'Add a comment';
@@ -10963,6 +10963,54 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hold the mic to record. Release to send, slide left to cancel.';
 
   @override
+  String get voicePrivateSubtitle => 'Private voice';
+
+  @override
+  String get voiceChatBanner =>
+      'Voice only between Citizens. Never send money to someone you met here.';
+
+  @override
+  String voiceChatAcceptedYours(String name) {
+    return '$name accepted your request';
+  }
+
+  @override
+  String voiceChatAcceptedMine(String name) {
+    return 'You accepted $name’s request';
+  }
+
+  @override
+  String get voiceChatTapToTalk => 'Tap to talk';
+
+  @override
+  String get voiceChatNoText =>
+      'Or hold the mic. No text here, notes up to 60 s.';
+
+  @override
+  String get voiceHeard => 'Heard';
+
+  @override
+  String get commentsRecordVoice => 'Record a voice comment';
+
+  @override
+  String get commentsSendVoice => 'Send voice comment';
+
+  @override
+  String get commentsDiscardVoiceTitle => 'Discard voice comment?';
+
+  @override
+  String get commentsDiscard => 'Discard';
+
+  @override
+  String get commentsKeep => 'Keep';
+
+  @override
+  String get commentsEmptyVoice => 'Type below, or tap the mic to say it';
+
+  @override
+  String get commentsEmptyText => 'Be the first to say something';
+
+  @override
   String voiceRecordingAt(String time) {
     return 'Recording, $time';
   }
@@ -10998,13 +11046,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceAdultVerified => '18+ verified';
 
   @override
-  String get voicePassportLink => 'Passport';
+  String get voiceViewPassport => 'View Passport';
+
+  @override
+  String voiceMoreFor(String name) {
+    return 'More for $name';
+  }
 
   @override
   String get voiceIntro => 'Voice intro';
-
-  @override
-  String get voiceNoIntro => 'No voice intro yet';
 
   @override
   String voiceBothGoing(String event) {
@@ -11126,6 +11176,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSendRequest => 'Send request';
+
+  @override
+  String get voicePrivateButtonFree => 'Send voice request';
+
+  @override
+  String get voiceOpenChat => 'Open chat';
+
+  @override
+  String voiceRequestRulesFree(String name) {
+    return 'Opens a voice chat with $name once they accept. If they decline or don’t answer in 48 hours, the request closes. It’s free for now.';
+  }
 
   @override
   String get voiceStillShort =>
@@ -11260,28 +11321,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String voiceRequestTileSub(String length) {
+  String voiceRequestTileSub(Object length) {
     return 'Voice request · $length hello';
   }
 
-
-
-
-
-
-
-
-      'Voice only between Citizens. Never send money to someone you met here.';
-
-
-
-
-
-
-
-
-      'This voice window has ended. Extend to keep talking.';
-
+  @override
   String get launchSemantics => 'FoxPassport is loading';
 
   @override

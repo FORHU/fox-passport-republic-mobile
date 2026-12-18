@@ -21,6 +21,7 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/reports/report_sheet.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -88,11 +89,12 @@ class PostActions {
     if (me != null && me.id == post.author.id) return;
     final l10n = context.l10n;
     try {
-      final id = await ref
-          .read(messagesRepositoryProvider)
-          .startWithUser(post.author.id);
+      await openChatWithUser(
+        context,
+        ref.read(messagesRepositoryProvider).startWithUser,
+        post.author.id,
+      );
       ref.invalidate(conversationsProvider);
-      if (context.mounted) unawaited(context.push(RouteNames.chat(id)));
     } on Object catch (e) {
       if (context.mounted) {
         showTopToast(

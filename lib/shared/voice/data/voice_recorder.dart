@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,11 +88,12 @@ class DeviceVoiceRecorder implements VoiceRecorder {
   @override
   Future<void> cancel() => _recorder.cancel();
 
-  // dBFS runs from about -50 (quiet) to 0 (loudest).
+  // dBFS: speech sits near -45 to -15, so that span fills 0 to 1, and a
+  // square root lifts quiet speech. 60 ms keeps the bars close to the voice.
   @override
   Stream<double> get levels => _recorder
-      .onAmplitudeChanged(const Duration(milliseconds: 120))
-      .map((a) => ((a.current + 50) / 50).clamp(0.0, 1.0));
+      .onAmplitudeChanged(const Duration(milliseconds: 60))
+      .map((a) => math.sqrt(((a.current + 45) / 30).clamp(0.0, 1.0)));
 
   @override
   Future<void> dispose() => _recorder.dispose();

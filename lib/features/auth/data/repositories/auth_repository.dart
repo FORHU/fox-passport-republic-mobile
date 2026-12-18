@@ -197,7 +197,8 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final user = await _remote.login(email, password);
       await _persistSession(user);
-      return Right(user);
+      // The sign-in payload leaves out identityVerifiedAt; /profile has it.
+      return Right(await _withProfile(user));
     } on UnauthorizedException catch (e) {
       // The API answers 403 for correct credentials on an unverified account.
       if (e.statusCode == 403) return Left(EmailNotVerifiedFailure(e.message));

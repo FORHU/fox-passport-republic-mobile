@@ -4,6 +4,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/follow/follow_repository.dart';
 import 'package:flutter_template/shared/follow/follow_status.dart';
+import 'package:flutter_template/shared/widgets/fox/fox_buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -16,6 +17,7 @@ class FollowButton extends ConsumerStatefulWidget {
     required this.userId,
     this.compact = false,
     this.showCount = true,
+    this.large = false,
     super.key,
   });
 
@@ -27,6 +29,10 @@ class FollowButton extends ConsumerStatefulWidget {
   /// Shows "N followers" beside the button. Off where the count is already on
   /// the page.
   final bool showCount;
+
+  /// Fills its width as a 52 high pill beside a primary [FoxButton], in the
+  /// secondary style whatever the state (the card's one primary is elsewhere).
+  final bool large;
 
   @override
   ConsumerState<FollowButton> createState() => _FollowButtonState();
@@ -74,6 +80,15 @@ class _FollowButtonState extends ConsumerState<FollowButton> {
       FollowState.pending => l10n.followRequested,
       FollowState.following => l10n.followFollowing,
     };
+    if (widget.large) {
+      return FoxButton(
+        label: label,
+        variant: FoxButtonVariant.secondary,
+        height: 52,
+        expand: true,
+        onPressed: _busy ? null : () => _toggle(status),
+      );
+    }
     final followers = widget.showCount ? status.followers : null;
     final height = widget.compact ? 32.0 : 40.0;
     final textStyle = widget.compact

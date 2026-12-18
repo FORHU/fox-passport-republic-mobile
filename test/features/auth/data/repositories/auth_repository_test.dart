@@ -47,6 +47,7 @@ void main() {
       ).thenAnswer((_) async => tUser);
       when(() => mockStorage.saveToken(any())).thenAnswer((_) async {});
       when(() => mockStorage.saveUserModel(any())).thenAnswer((_) async {});
+      when(() => mockRemote.checkAuth(any())).thenAnswer((_) async => tUser);
 
       // Act
       final result = await repository.login(tEmail, tPassword);
@@ -55,6 +56,46 @@ void main() {
       expect(result.isRight(), isTrue);
       expect(result.getRight().toNullable(), tUser);
       verify(() => mockStorage.saveToken('access-token')).called(1);
+    });
+
+    test('returns the /profile user, which knows the identity is verified',
+        () async {
+      const profile = UserModel(
+        id: '1',
+        email: tEmail,
+        name: 'Test',
+        token: '',
+        isIdentityVerified: true,
+      );
+      when(
+        () => mockRemote.login(tEmail, tPassword),
+      ).thenAnswer((_) async => tUser);
+      when(() => mockStorage.saveToken(any())).thenAnswer((_) async {});
+      when(() => mockStorage.saveUserModel(any())).thenAnswer((_) async {});
+      when(
+        () => mockRemote.checkAuth('access-token'),
+      ).thenAnswer((_) async => profile);
+
+      final user =
+          (await repository.login(tEmail, tPassword)).getRight().toNullable()!;
+
+      expect(user.isIdentityVerified, isTrue);
+      expect((user as UserModel).token, 'access-token');
+    });
+
+    test('keeps the sign-in user when /profile cannot be read', () async {
+      when(
+        () => mockRemote.login(tEmail, tPassword),
+      ).thenAnswer((_) async => tUser);
+      when(() => mockStorage.saveToken(any())).thenAnswer((_) async {});
+      when(() => mockStorage.saveUserModel(any())).thenAnswer((_) async {});
+      when(
+        () => mockRemote.checkAuth(any()),
+      ).thenThrow(const NetworkException('offline'));
+
+      final result = await repository.login(tEmail, tPassword);
+
+      expect(result.getRight().toNullable(), tUser);
     });
 
     test('maps UnauthorizedException to UnauthorizedFailure', () async {

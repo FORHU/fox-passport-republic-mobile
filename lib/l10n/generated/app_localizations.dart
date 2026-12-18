@@ -9877,7 +9877,7 @@ abstract class AppLocalizations {
   /// No description provided for @republicNoComments.
   ///
   /// In en, this message translates to:
-  /// **'No comments yet.'**
+  /// **'No comments yet'**
   String get republicNoComments;
 
   /// No description provided for @republicCommentHint.
@@ -18640,6 +18640,90 @@ abstract class AppLocalizations {
   /// **'Hold the mic to record. Release to send, slide left to cancel.'**
   String get voiceHoldHint;
 
+  /// No description provided for @voicePrivateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice'**
+  String get voicePrivateSubtitle;
+
+  /// No description provided for @voiceChatBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only between Citizens. Never send money to someone you met here.'**
+  String get voiceChatBanner;
+
+  /// No description provided for @voiceChatAcceptedYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your request'**
+  String voiceChatAcceptedYours(String name);
+
+  /// No description provided for @voiceChatAcceptedMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted {name}’s request'**
+  String voiceChatAcceptedMine(String name);
+
+  /// No description provided for @voiceChatTapToTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to talk'**
+  String get voiceChatTapToTalk;
+
+  /// No description provided for @voiceChatNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'Or hold the mic. No text here, notes up to 60 s.'**
+  String get voiceChatNoText;
+
+  /// No description provided for @voiceHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard'**
+  String get voiceHeard;
+
+  /// No description provided for @commentsRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice comment'**
+  String get commentsRecordVoice;
+
+  /// No description provided for @commentsSendVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice comment'**
+  String get commentsSendVoice;
+
+  /// No description provided for @commentsDiscardVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard voice comment?'**
+  String get commentsDiscardVoiceTitle;
+
+  /// No description provided for @commentsDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get commentsDiscard;
+
+  /// No description provided for @commentsKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get commentsKeep;
+
+  /// No description provided for @commentsEmptyVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Type below, or tap the mic to say it'**
+  String get commentsEmptyVoice;
+
+  /// No description provided for @commentsEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to say something'**
+  String get commentsEmptyText;
+
   /// No description provided for @voiceRecordingAt.
   ///
   /// In en, this message translates to:
@@ -18694,23 +18778,23 @@ abstract class AppLocalizations {
   /// **'18+ verified'**
   String get voiceAdultVerified;
 
-  /// No description provided for @voicePassportLink.
+  /// No description provided for @voiceViewPassport.
   ///
   /// In en, this message translates to:
-  /// **'Passport'**
-  String get voicePassportLink;
+  /// **'View Passport'**
+  String get voiceViewPassport;
+
+  /// No description provided for @voiceMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String voiceMoreFor(String name);
 
   /// No description provided for @voiceIntro.
   ///
   /// In en, this message translates to:
   /// **'Voice intro'**
   String get voiceIntro;
-
-  /// No description provided for @voiceNoIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'No voice intro yet'**
-  String get voiceNoIntro;
 
   /// No description provided for @voiceBothGoing.
   ///
@@ -18861,6 +18945,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send request'**
   String get voiceSendRequest;
+
+  /// No description provided for @voicePrivateButtonFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice request'**
+  String get voicePrivateButtonFree;
+
+  /// No description provided for @voiceOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get voiceOpenChat;
+
+  /// No description provided for @voiceRequestRulesFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a voice chat with {name} once they accept. If they decline or don’t answer in 48 hours, the request closes. It’s free for now.'**
+  String voiceRequestRulesFree(String name);
 
   /// No description provided for @voiceStillShort.
   ///
@@ -19070,23 +19172,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Voice request · {length} hello'**
-  String voiceRequestTileSub(String length);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  String voiceRequestTileSub(Object length);
 
   /// No description provided for @launchSemantics.
   ///

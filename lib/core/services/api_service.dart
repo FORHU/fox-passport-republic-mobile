@@ -142,6 +142,10 @@ class ApiService {
       return UnauthorizedException(
         _messageFrom(e) ?? 'Unauthorized access',
         statusCode: status,
+        code: switch (e.response?.data) {
+          {'code': final String code} => code,
+          _ => null,
+        },
       );
     }
 
