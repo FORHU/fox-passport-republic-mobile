@@ -166,6 +166,43 @@ void main() {
       verify(() => storage.remove('currency.choice')).called(1);
     });
 
+    test('going back to automatic clears a currency saved on the account',
+        () async {
+      // Picked USD earlier: the account still says USD.
+      var profile = const ProfileLocation(
+        country: 'Philippines',
+        preferredCurrency: 'USD',
+      );
+      final c = ProviderContainer(
+        overrides: [
+          storageServiceProvider.overrideWithValue(storage),
+          apiServiceProvider.overrideWithValue(api),
+          authControllerProvider.overrideWith(_SignedIn.new),
+          profileLocationProvider.overrideWith((ref) async => profile),
+          fxRatesProvider.overrideWith((ref) async => _rates),
+        ],
+      );
+      addTearDown(c.dispose);
+      when(() => api.put(ApiEndpoints.profile, {'preferredCurrency': 'PHP'}))
+          .thenAnswer((_) async {
+        profile = const ProfileLocation(
+          country: 'Philippines',
+          preferredCurrency: 'PHP',
+        );
+        return {};
+      });
+      await c.read(profileLocationProvider.future);
+      expect(c.read(displayCurrencyProvider), 'USD');
+
+      await c.read(currencyChoiceProvider.notifier).useAutomatic();
+      await c.read(profileLocationProvider.future);
+
+      verify(
+        () => api.put(ApiEndpoints.profile, {'preferredCurrency': 'PHP'}),
+      ).called(1);
+      expect(c.read(displayCurrencyProvider), 'PHP');
+    });
+
     test('the formatter converts with the fetched rates', () async {
       final c = make(profile: const ProfileLocation(country: 'US'));
       await c.read(profileLocationProvider.future);
