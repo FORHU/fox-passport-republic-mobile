@@ -125,7 +125,11 @@ class _ReplacementProposalCardState
       if (!mounted) return;
       showTopToast(
         context,
-        accept ? l10n.proposalAccepted : l10n.proposalDeclined,
+        accept
+            ? (p.isReschedule
+                ? l10n.proposalNewDateAccepted
+                : l10n.proposalAccepted)
+            : l10n.proposalDeclined,
       );
     } on PaymentsUnavailable {
       _refresh();
@@ -195,7 +199,12 @@ class _ReplacementProposalCardState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (status.needsReplacement) _replacement(status),
+        if (status.needsReplacement)
+          _replacement(status)
+        // A new date can be proposed when nothing needs replacing.
+        else if (ref.watch(openProposalProvider(widget.bookingId)).value
+            case final p? when p.isReschedule)
+          _proposalView(status, p, null),
         // ADR 0010: Suppliers asked first answer before the citizen can pay.
         if (status.unpaid && status.awaitingConfirmation > 0)
           Padding(
@@ -260,7 +269,15 @@ class _ReplacementProposalCardState
         askHost: ask,
       );
     }
+    return _proposalView(status, proposal, ask);
+  }
 
+  /// A proposal waiting for the citizen: a replacement Supplier or a new date.
+  Widget _proposalView(
+    ReplacementStatus status,
+    EventEditProposal proposal,
+    Widget? ask,
+  ) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final delta = proposal.priceDelta;
@@ -294,15 +311,19 @@ class _ReplacementProposalCardState
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.swap_horiz_rounded,
+                Icon(
+                  proposal.isReschedule
+                      ? Icons.edit_calendar_outlined
+                      : Icons.swap_horiz_rounded,
                   size: 20,
                   color: AppColors.warning,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    l10n.proposalTitle,
+                    proposal.isReschedule
+                        ? l10n.proposalNewDateTitle
+                        : l10n.proposalTitle,
                     style: AppTypography.display(size: 15),
                   ),
                 ),
@@ -310,7 +331,13 @@ class _ReplacementProposalCardState
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.proposalBody(proposal.replacesName, proposal.itemName),
+              proposal.isReschedule
+                  ? l10n.proposalNewDateBody(
+                      _when(proposal.proposedStartAt, locale),
+                      _when(proposal.previousStartAt, locale),
+                    )
+                  : l10n.proposalBody(proposal.replacesName, proposal.itemName),
+              key: const Key('proposal-body'),
               style: AppTypography.body(),
             ),
             if (proposal.note != null) ...[
@@ -542,3 +569,7 @@ class _Explainer extends StatelessWidget {
     );
   }
 }
+
+/// "Sat, Mar 9, 2030, 6:00 PM", or a dash when the API sent no date.
+String _when(DateTime? at, String locale) =>
+    at == null ? '–' : DateFormat.yMMMEd(locale).add_jm().format(at);

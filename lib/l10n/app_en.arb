@@ -4005,5 +4005,38 @@
   },
   "itemBookingsTitle": "Gear & services",
   "itemBookingsReceivedTitle": "Bookings",
-  "itemBookingsReceivedEmpty": "No one has booked your gear or services yet."
+  "itemBookingsReceivedEmpty": "No one has booked your gear or services yet.",
+  "rescheduleTitle": "Change the date",
+  "rescheduleBody": "Pick a new start. The event keeps its length and its price, and the citizen accepts or declines.",
+  "reschedulePick": "Pick a new date and time",
+  "rescheduleFree": "Free",
+  "rescheduleFreeReconfirm": "Free, will confirm",
+  "rescheduleBusy": "Busy then",
+  "rescheduleSkipped": "Already out of the event, so not moved: {names}",
+  "@rescheduleSkipped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleNotFree": "Not every Supplier is free then. Pick another time.",
+  "rescheduleNote": "Why the new date? (optional)",
+  "rescheduleSend": "Propose this date",
+  "rescheduleSent": "Sent. The citizen will answer.",
+  "rescheduleCheckFailed": "Couldn't check that date. Try again.",
+  "rescheduleSendFailed": "Couldn't propose that date. Try again.",
+  "proposalNewDateTitle": "New date proposed",
+  "proposalNewDateBody": "The host wants to move your event to {when}. It's now on {was}.",
+  "@proposalNewDateBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "was": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalNewDateAccepted": "Accepted. Your event moves to the new date."
 }
