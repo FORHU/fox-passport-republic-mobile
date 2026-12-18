@@ -269,6 +269,10 @@ class ApiEndpoints {
   static const String bookingDraft = '/bookings/draft';
   static const String bookingFromTemplate = '/bookings/from-template';
   static const String bookingsUpcoming = '/bookings/upcoming';
+
+  /// What the signed-in person already has booked between `startDate` and
+  /// `endDate`: events, venues, gear and services. A heads-up, never a block.
+  static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';
   static const String bookingsAvailability = '/bookings/availability';
   static const String venuePricePreview = '/bookings/venue-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
