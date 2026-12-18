@@ -156,13 +156,13 @@ class _PinMap extends StatelessWidget {
       night: true,
       interactive: interactive,
       markers: [
-        FoxMapMarker(
+        FoxMapMarker.painted(
           lat: lat,
           lng: lng,
           width: 28,
           height: 36,
           anchor: Alignment.bottomCenter,
-          child: const CustomPaint(painter: _PinPainter()),
+          painter: const _PinPainter(),
         ),
       ],
     );

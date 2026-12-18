@@ -168,6 +168,10 @@ void main() {
       expect(map.interactive, isTrue);
       expect(map.centerLat, 14.65);
       expect(map.markers, hasLength(1));
+      // Painted, so the native map draws the pin and it stays on its spot
+      // while the map is dragged.
+      expect(map.markers.single.painter, isNotNull);
+      expect(map.markers.single.anchor, Alignment.bottomCenter);
       expect(find.byKey(const Key('location-close-map')), findsOneWidget);
       // The page underneath is off screen: the note is the map's own.
       expect(
