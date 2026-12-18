@@ -1,4 +1,5 @@
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/data/datasources/social_credential_source.dart';
 import 'package:flutter_template/features/auth/data/models/user_model.dart';
@@ -6,13 +7,21 @@ import 'package:flutter_template/features/auth/data/models/user_model.dart';
 /// Talks to the remote API. Knows nothing about storage or UI.
 abstract class AuthRemoteDataSource {
   Future<UserModel> login(String email, String password);
-  Future<void> register(
-    String email,
-    String password, {
-    String? name,
-    String? username,
-    String? countryCode,
-    String roleName,
+
+  /// Mails a sign-up code to [email]; no account exists yet (api#817).
+  Future<void> startSignUp(String email);
+
+  /// Trades the emailed code for the one-time token [completeSignUp] takes.
+  Future<String> verifySignUpEmail(String email, String otpCode);
+
+  /// Creates the account, its email verified, and signs in.
+  Future<UserModel> completeSignUp({
+    required String email,
+    required String token,
+    required String firstName,
+    required String lastName,
+    required String password,
+    String? middleName,
   });
   Future<void> logout();
   Future<UserModel> checkAuth(String token);
@@ -21,6 +30,10 @@ abstract class AuthRemoteDataSource {
   Future<void> resendVerificationOtp(String email);
   Future<void> forgotPassword(String email);
   Future<void> resetPassword(String email, String otpCode, String newPassword);
+
+  /// Checks the emailed reset code without using it up (mobile#704); it is
+  /// sent again with the new password.
+  Future<void> checkResetCode(String email, String otpCode);
 
   /// Whether nobody else uses [username] (api#419).
   Future<bool> isUsernameAvailable(String username);
@@ -45,31 +58,42 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> register(
-    String email,
-    String password, {
-    String? name,
-    String? username,
-    String? countryCode,
-    String roleName = 'CITIZEN',
-  }) async {
-    final computedName = (name != null && name.trim().isNotEmpty)
-        ? name.trim()
-        : email.split('@').first;
-    // The web sign-up form asks for a username; fall back to the email
-    // local-part only for callers that don't supply one.
-    final computedUsername = (username != null && username.trim().isNotEmpty)
-        ? username.trim()
-        : email.split('@').first;
+  Future<void> startSignUp(String email) async {
+    await _api.post(ApiEndpoints.signUpStart, {'email': email.trim()});
+  }
 
-    final payload = <String, dynamic>{
+  @override
+  Future<String> verifySignUpEmail(String email, String otpCode) async {
+    final data = await _api.post(ApiEndpoints.signUpVerifyEmail, {
       'email': email.trim(),
-      'password': password,
-      'name': computedName,
-      'username': computedUsername,
-    };
+      'otp': otpCode.trim(),
+    });
+    final token = data is Map ? data['token'] : null;
+    if (token is! String || token.isEmpty) {
+      throw const ServerException('The server sent no sign-up token.');
+    }
+    return token;
+  }
 
-    await _api.post(ApiEndpoints.register, payload);
+  @override
+  Future<UserModel> completeSignUp({
+    required String email,
+    required String token,
+    required String firstName,
+    required String lastName,
+    required String password,
+    String? middleName,
+  }) async {
+    final middle = middleName?.trim() ?? '';
+    final data = await _api.post(ApiEndpoints.signUpComplete, {
+      'email': email.trim(),
+      'token': token,
+      'firstName': firstName.trim(),
+      if (middle.isNotEmpty) 'middleName': middle,
+      'lastName': lastName.trim(),
+      'password': password,
+    });
+    return UserModel.fromJson((data as Map).cast<String, dynamic>());
   }
 
   @override
@@ -161,6 +185,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       'email': email.trim(),
       'otp': otpCode.trim(),
       'password': newPassword,
+    });
+  }
+
+  @override
+  Future<void> checkResetCode(String email, String otpCode) async {
+    await _api.post(ApiEndpoints.checkResetCode, {
+      'email': email.trim(),
+      'type': 'forget-password',
+      'otp': otpCode.trim(),
     });
   }
 }

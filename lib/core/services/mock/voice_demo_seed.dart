@@ -46,6 +46,12 @@ class VoiceDemoBackend {
   static const demoToken = 'mock-voice-demo-token';
 
   static const requestPrice = 50;
+
+  /// What a request holds; 0 is the free state the API has now.
+  int holdPrice = requestPrice;
+
+  /// The chat the demo user already has with a person, by their id.
+  final chats = <String, String>{};
   static const _perDay = 10;
 
   final users = <String, Map<String, dynamic>>{};
@@ -258,7 +264,7 @@ class VoiceDemoBackend {
       'fromId': 'rina',
       'toId': voiceDemoMe,
       'sentAt': _iso(ago(const Duration(hours: 3))),
-      'heldTokens': requestPrice,
+      'heldTokens': holdPrice,
       'status': 'pending',
       'hello': note(
         'hello-rina',
@@ -277,10 +283,10 @@ class VoiceDemoBackend {
       'fromId': voiceDemoMe,
       'toId': 'bianca',
       'sentAt': _iso(ago(const Duration(hours: 2))),
-      'heldTokens': requestPrice,
+      'heldTokens': holdPrice,
       'status': 'accepted',
       'answeredAt': _iso(accepted),
-      'chargedTokens': requestPrice,
+      'chargedTokens': holdPrice,
       'hello': note('hello-paul', 12),
       'foundIn': 'Golden Hour Rooftop',
     };
@@ -417,6 +423,8 @@ class VoiceDemoBackend {
         'readAt': null,
         'createdAt': _iso(at),
         'attachmentUrls': [url ?? note(id, seconds)['url']],
+        'voiceDurationMs': seconds * 1000,
+        'voiceWaveform': waveform(id),
       };
 
   Map<String, dynamic> _text(
@@ -524,7 +532,8 @@ class VoiceDemoBackend {
     final u = users[id] ?? _user(id, 'Citizen', verified: false);
     return {
       ...u,
-      'price': requestPrice,
+      'price': holdPrice,
+      'conversationId': chats[id],
       'following': following.contains(id),
       'canRequest': id != voiceDemoMe &&
           u['verified'] == true &&
@@ -687,14 +696,14 @@ class VoiceDemoBackend {
           'RATE_LIMITED',
         );
       }
-      if (tokens < requestPrice) throw _short(requestPrice - tokens);
+      if (tokens < holdPrice) throw _short(holdPrice - tokens);
       final id = 'vr-${requests.length + 1}';
       requests[id] = {
         'id': id,
         'fromId': voiceDemoMe,
         'toId': toId,
         'sentAt': _iso(_now()),
-        'heldTokens': requestPrice,
+        'heldTokens': holdPrice,
         'status': 'pending',
         'hello': _sentVoice('hello-$id', fields),
         'foundIn':

@@ -467,7 +467,10 @@ void main() {
 
       await show(tester);
 
-      expect(find.textContaining('to confirm'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^Pay .* to confirm$')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('confirms without charging again when it was already paid', (
@@ -493,7 +496,7 @@ void main() {
       ).thenAnswer((_) async => {'success': true});
 
       await show(tester);
-      await tester.tap(find.textContaining('to confirm'));
+      await tester.tap(find.textContaining(RegExp(r'^Pay .* to confirm$')));
       await tester.pumpAndSettle();
 
       expect(gateway.calls, isEmpty);

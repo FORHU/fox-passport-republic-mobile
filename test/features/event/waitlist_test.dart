@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -93,6 +94,9 @@ Map<String, Object> _json({required int current}) => {
     };
 
 void main() {
+  // The event page reads the config for its save and share buttons.
+  setUpAll(() => AppConfig.instance = const AppConfig.dev());
+
   late _MockApi api;
 
   setUp(() {

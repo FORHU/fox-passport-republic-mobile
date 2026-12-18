@@ -952,12 +952,6 @@ abstract class AppLocalizations {
   /// **'Sign up with Facebook'**
   String get registerSignUpWithFacebook;
 
-  /// No description provided for @registerOrWithEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'or with email'**
-  String get registerOrWithEmail;
-
   /// No description provided for @registerUsernamePlaceholder.
   ///
   /// In en, this message translates to:
@@ -6550,11 +6544,23 @@ abstract class AppLocalizations {
   /// **'What\'s included'**
   String get eventIncluded;
 
-  /// No description provided for @eventIncludedLabel.
+  /// No description provided for @eventRequiredLabel.
   ///
   /// In en, this message translates to:
-  /// **'Included'**
-  String get eventIncludedLabel;
+  /// **'Required'**
+  String get eventRequiredLabel;
+
+  /// No description provided for @eventIncludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{included} of {total} included'**
+  String eventIncludedCount(int included, int total);
+
+  /// No description provided for @eventWhenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Free days shown next'**
+  String get eventWhenSub;
 
   /// No description provided for @eventOptionalHint.
   ///
@@ -8152,6 +8158,24 @@ abstract class AppLocalizations {
   /// **'Payment handled by Stripe.'**
   String get bookStripeNote;
 
+  /// No description provided for @bookCardOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Card only for now.'**
+  String get bookCardOnly;
+
+  /// No description provided for @bookSecuredByStripe.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured by Stripe'**
+  String get bookSecuredByStripe;
+
+  /// No description provided for @bookSeeBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'See the breakdown'**
+  String get bookSeeBreakdown;
+
   /// No description provided for @bookPayAmount.
   ///
   /// In en, this message translates to:
@@ -8185,7 +8209,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookBookedSub.
   ///
   /// In en, this message translates to:
-  /// **'Your ticket is in the Tickets tab.'**
+  /// **'Your ticket is in the Bookings tab.'**
   String get bookBookedSub;
 
   /// No description provided for @bookConfirmed.
@@ -8217,6 +8241,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View ticket'**
   String get bookViewTicket;
+
+  /// No description provided for @bookInviteGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite guests'**
+  String get bookInviteGuests;
+
+  /// No description provided for @bookSeeInBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'See it in Bookings'**
+  String get bookSeeInBookings;
 
   /// No description provided for @bookMessageOwner.
   ///
@@ -9883,7 +9919,7 @@ abstract class AppLocalizations {
   /// No description provided for @republicNoComments.
   ///
   /// In en, this message translates to:
-  /// **'No comments yet.'**
+  /// **'No comments yet'**
   String get republicNoComments;
 
   /// No description provided for @republicCommentHint.
@@ -16300,6 +16336,96 @@ abstract class AppLocalizations {
   /// **'To pay once confirmed'**
   String get bookAmountToPay;
 
+  /// No description provided for @bookAgreedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{agreed} of {total} agreed'**
+  String bookAgreedCount(int agreed, int total);
+
+  /// No description provided for @bookSupplierAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get bookSupplierAgreed;
+
+  /// No description provided for @bookSupplierDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get bookSupplierDeclined;
+
+  /// No description provided for @bookSupplierWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get bookSupplierWaiting;
+
+  /// No description provided for @bookSupplierWaitingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting · {hours} h left'**
+  String bookSupplierWaitingLeft(int hours);
+
+  /// No description provided for @bookKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get bookKindVenue;
+
+  /// No description provided for @bookKindService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get bookKindService;
+
+  /// No description provided for @bookKindGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get bookKindGear;
+
+  /// No description provided for @bookCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer commission'**
+  String get bookCommission;
+
+  /// No description provided for @bookCommissionPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxer commission ({pct}%)'**
+  String bookCommissionPct(String pct);
+
+  /// No description provided for @bookFoxPassportFee.
+  ///
+  /// In en, this message translates to:
+  /// **'FoxPassport fee'**
+  String get bookFoxPassportFee;
+
+  /// No description provided for @bookProcessingFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee'**
+  String get bookProcessingFee;
+
+  /// No description provided for @bookProcessingFeePct.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee ({pct}%)'**
+  String bookProcessingFeePct(String pct);
+
+  /// No description provided for @bookStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get bookStartTime;
+
+  /// No description provided for @bookRunsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs {hours} hours: {start} to {end}.'**
+  String bookRunsHours(int hours, String start, String end);
+
   /// No description provided for @ticketAwaitingSuppliers.
   ///
   /// In en, this message translates to:
@@ -18646,6 +18772,90 @@ abstract class AppLocalizations {
   /// **'Hold the mic to record. Release to send, slide left to cancel.'**
   String get voiceHoldHint;
 
+  /// No description provided for @voicePrivateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Private voice'**
+  String get voicePrivateSubtitle;
+
+  /// No description provided for @voiceChatBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice only between Citizens. Never send money to someone you met here.'**
+  String get voiceChatBanner;
+
+  /// No description provided for @voiceChatAcceptedYours.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your request'**
+  String voiceChatAcceptedYours(String name);
+
+  /// No description provided for @voiceChatAcceptedMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted {name}’s request'**
+  String voiceChatAcceptedMine(String name);
+
+  /// No description provided for @voiceChatTapToTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to talk'**
+  String get voiceChatTapToTalk;
+
+  /// No description provided for @voiceChatNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'Or hold the mic. No text here, notes up to 60 s.'**
+  String get voiceChatNoText;
+
+  /// No description provided for @voiceHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard'**
+  String get voiceHeard;
+
+  /// No description provided for @commentsRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice comment'**
+  String get commentsRecordVoice;
+
+  /// No description provided for @commentsSendVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice comment'**
+  String get commentsSendVoice;
+
+  /// No description provided for @commentsDiscardVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard voice comment?'**
+  String get commentsDiscardVoiceTitle;
+
+  /// No description provided for @commentsDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get commentsDiscard;
+
+  /// No description provided for @commentsKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get commentsKeep;
+
+  /// No description provided for @commentsEmptyVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Type below, or tap the mic to say it'**
+  String get commentsEmptyVoice;
+
+  /// No description provided for @commentsEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to say something'**
+  String get commentsEmptyText;
+
   /// No description provided for @voiceRecordingAt.
   ///
   /// In en, this message translates to:
@@ -18700,23 +18910,23 @@ abstract class AppLocalizations {
   /// **'18+ verified'**
   String get voiceAdultVerified;
 
-  /// No description provided for @voicePassportLink.
+  /// No description provided for @voiceViewPassport.
   ///
   /// In en, this message translates to:
-  /// **'Passport'**
-  String get voicePassportLink;
+  /// **'View Passport'**
+  String get voiceViewPassport;
+
+  /// No description provided for @voiceMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String voiceMoreFor(String name);
 
   /// No description provided for @voiceIntro.
   ///
   /// In en, this message translates to:
   /// **'Voice intro'**
   String get voiceIntro;
-
-  /// No description provided for @voiceNoIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'No voice intro yet'**
-  String get voiceNoIntro;
 
   /// No description provided for @voiceBothGoing.
   ///
@@ -18867,6 +19077,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send request'**
   String get voiceSendRequest;
+
+  /// No description provided for @voicePrivateButtonFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice request'**
+  String get voicePrivateButtonFree;
+
+  /// No description provided for @voiceOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get voiceOpenChat;
+
+  /// No description provided for @voiceRequestRulesFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a voice chat with {name} once they accept. If they decline or don’t answer in 48 hours, the request closes. It’s free for now.'**
+  String voiceRequestRulesFree(String name);
 
   /// No description provided for @voiceStillShort.
   ///

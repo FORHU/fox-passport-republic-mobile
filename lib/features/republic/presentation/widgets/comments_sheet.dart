@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +13,8 @@ import 'package:flutter_template/features/republic/presentation/widgets/share_sh
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/voice/data/voice_config.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
-import 'package:flutter_template/shared/voice/widgets/hold_to_record.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_recorder_bar.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_transcript.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -87,6 +89,9 @@ class _CommentsState extends ConsumerState<_Comments> {
   int _added = 0;
   bool _removed = false;
 
+  /// A voice comment is being recorded or waits to be sent.
+  final _voiceDraft = ValueNotifier<bool>(false);
+
   /// The top-level comment being replied to, or the one being edited.
   PostComment? _replyTo;
   PostComment? _editing;
@@ -118,6 +123,7 @@ class _CommentsState extends ConsumerState<_Comments> {
       ..removeListener(_typed)
       ..dispose();
     _focus.dispose();
+    _voiceDraft.dispose();
     super.dispose();
   }
 
@@ -156,10 +162,11 @@ class _CommentsState extends ConsumerState<_Comments> {
     }
   }
 
-  /// Posts a voice comment, as a reply when one is being written.
-  Future<void> _sendVoice(VoiceRecording recording) async {
+  /// Posts a voice comment, as a reply when one is being written. False
+  /// keeps the recording in review, to send again.
+  Future<bool> _sendVoice(VoiceRecording recording) async {
     final l10n = context.l10n;
-    if (_busy) return;
+    if (_busy) return false;
     setState(() => _busy = true);
     try {
       await _repo.addVoiceComment(
@@ -168,13 +175,40 @@ class _CommentsState extends ConsumerState<_Comments> {
         parentId: _replyTo?.id,
       );
       _added++;
-      setState(_clearMode);
+      if (mounted) setState(_clearMode);
       ref.invalidate(postCommentsProvider(widget.postId));
+      return true;
     } on Object catch (e) {
       _fail(e, l10n.republicCommentFailed);
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Closes the sheet, asking first when a voice comment would be lost.
+  Future<void> _close() async {
+    if (_voiceDraft.value) {
+      final l10n = context.l10n;
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.commentsDiscardVoiceTitle),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commentsKeep),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.commentsDiscard),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    Navigator.pop(context, CommentsResult(added: _added, removed: _removed));
   }
 
   Future<void> _like(PostComment c) async {
@@ -364,12 +398,7 @@ class _CommentsState extends ConsumerState<_Comments> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          Navigator.pop(
-            context,
-            CommentsResult(added: _added, removed: _removed),
-          );
-        }
+        if (!didPop) unawaited(_close());
       },
       child: Padding(
         padding: EdgeInsets.only(
@@ -410,8 +439,6 @@ class _CommentsState extends ConsumerState<_Comments> {
                   filter: _filter,
                   onPick: (f) => setState(() => _filter = f),
                 ),
-              if (counts != null && counts.voice > 0)
-                Divider(height: 1, color: fox.line),
               Expanded(
                 child: comments.when(
                   loading: () => Center(
@@ -436,13 +463,37 @@ class _CommentsState extends ConsumerState<_Comments> {
                   ),
                   data: (thread) => _shown(thread.comments).isEmpty
                       ? Center(
-                          child: Text(
-                            l10n.republicNoComments,
-                            style: AppTypography.bodyText(color: fox.muted),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  l10n.republicNoComments,
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.cardTitle(
+                                    color: fox.ink,
+                                    size: 16,
+                                  ),
+                                ),
+                                if (widget.signedIn) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    voiceOn
+                                        ? l10n.commentsEmptyVoice
+                                        : l10n.commentsEmptyText,
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.bodyText(
+                                      color: fox.muted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         )
                       : ListView(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.only(top: 4, bottom: 12),
                           children: [
                             for (final c in _shown(thread.comments)) ...[
                               row(c, c, isReply: false),
@@ -455,58 +506,65 @@ class _CommentsState extends ConsumerState<_Comments> {
               Divider(height: 1, color: fox.line),
               if (widget.signedIn) ...[
                 if (banner != null)
-                  Container(
-                    color: fox.ground,
-                    padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            banner,
-                            style: AppTypography.body(
-                              size: 12,
-                              color: fox.primaryText,
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 0),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        height: 40,
+                        padding:
+                            const EdgeInsetsDirectional.only(start: 14, end: 2),
+                        decoration: BoxDecoration(
+                          color: fox.ground,
+                          borderRadius: AppRadius.brPill,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                banner,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(
+                                  size: 12,
+                                  color: fox.ink,
+                                ),
+                              ),
                             ),
-                          ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: MaterialLocalizations.of(context)
+                                  .closeButtonTooltip,
+                              onPressed: () => setState(_clearMode),
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: fox.muted,
+                              ),
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).closeButtonTooltip,
-                          onPressed: () => setState(_clearMode),
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: fox.muted,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                    child: HoldToRecord(
-                      enabled: voiceOn && !_busy && _editing == null,
-                      onRecorded: _sendVoice,
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                    child: VoiceRecorderBar(
+                      voiceEnabled: voiceOn && !_busy && _editing == null,
+                      onSend: _sendVoice,
+                      hasDraft: _voiceDraft,
                       // Send takes the mic's place once something is typed,
                       // and always where voice comments are off.
-                      action: _hasText || !voiceOn || _editing != null
-                          ? IconButton(
-                              tooltip: l10n.republicSend,
-                              onPressed: _busy ? null : _send,
-                              icon: const Icon(Icons.send_rounded),
-                              color: fox.primaryStrong,
-                            )
-                          : null,
+                      showTextSend: _hasText || !voiceOn || _editing != null,
+                      onTextSend: _busy ? null : _send,
                       idle: Row(
                         children: [
                           FoxAvatar(
                             name: me?.name,
                             imageUrl: me?.imageUrl,
-                            size: 34,
+                            size: 32,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -530,9 +588,26 @@ class _CommentsState extends ConsumerState<_Comments> {
                                 hintStyle: AppTypography.body(color: fox.muted),
                                 filled: true,
                                 fillColor: fox.ground,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
+                                contentPadding:
+                                    const EdgeInsetsDirectional.only(
+                                  start: 16,
+                                  top: 12,
+                                  bottom: 12,
+                                ),
+                                // @ sits inside the field, so the field keeps
+                                // its width on a narrow phone.
+                                suffixIcon: IconButton(
+                                  tooltip: l10n.commentsMention,
+                                  onPressed: _mention,
+                                  icon: Icon(
+                                    Icons.alternate_email_rounded,
+                                    size: 20,
+                                    color: fox.muted,
+                                  ),
+                                ),
+                                suffixIconConstraints: const BoxConstraints(
+                                  minWidth: 44,
+                                  minHeight: 44,
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: AppRadius.brPill,
@@ -540,14 +615,6 @@ class _CommentsState extends ConsumerState<_Comments> {
                                 ),
                               ),
                               onSubmitted: (_) => _send(),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: l10n.commentsMention,
-                            onPressed: _mention,
-                            icon: Icon(
-                              Icons.alternate_email_rounded,
-                              color: fox.ink,
                             ),
                           ),
                         ],
@@ -691,7 +758,7 @@ class _CommentRow extends StatelessWidget {
       onLongPress: onMenu,
       child: Container(
         color: isPinnedRow ? fox.ground : null,
-        padding: EdgeInsets.fromLTRB(16, isPinnedRow ? 12 : 4, 4, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 4, 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -715,7 +782,7 @@ class _CommentRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,7 +809,7 @@ class _CommentRow extends StatelessWidget {
                           comment.author.name,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.cardTitle(
-                            color: fox.muted,
+                            color: fox.ink,
                             size: 13,
                           ),
                         ),
@@ -752,24 +819,6 @@ class _CommentRow extends StatelessWidget {
                         StatusChip(
                           label: l10n.commentsCreator,
                           colors: FoxPair(fox.primarySoft, fox.primaryText),
-                        ),
-                      ],
-                      if (comment.likedByCreator) ...[
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.favorite_rounded,
-                          size: 14,
-                          color: fox.primaryStrong,
-                        ),
-                        const SizedBox(width: 2),
-                        Flexible(
-                          child: Text(
-                            l10n.commentsLikedByCreator,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.caption(
-                              color: fox.primaryText,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
                         ),
                       ],
                     ],
@@ -807,6 +856,20 @@ class _CommentRow extends StatelessWidget {
                         style: actionButton,
                         child: Text(l10n.republicShare),
                       ),
+                      // The heart keeps its colour; the words stay quiet.
+                      if (comment.likedByCreator)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.favorite_rounded,
+                              size: 14,
+                              color: fox.primaryStrong,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(l10n.commentsLikedByCreator, style: small),
+                          ],
+                        ),
                     ],
                   ),
                 ],
@@ -951,12 +1014,18 @@ class _CommentMenuState extends ConsumerState<_CommentMenu> {
                       c.author.name,
                       style: AppTypography.label(color: fox.muted),
                     ),
-                    Text(
-                      c.content,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(color: fox.ink),
-                    ),
+                    if (c.voice != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: VoicePill(note: c.voice!),
+                      )
+                    else
+                      Text(
+                        c.content,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(color: fox.ink),
+                      ),
                   ],
                 ),
               ),
@@ -1001,17 +1070,20 @@ class _CommentMenuState extends ConsumerState<_CommentMenu> {
             label: l10n.republicReply,
             onTap: () => pick(_CommentPick.reply),
           ),
-        SheetRow(
-          icon: Icons.copy_rounded,
-          label: l10n.commentsCopyText,
-          onTap: () => pick(_CommentPick.copyText),
-        ),
-        if (widget.isMine) ...[
+        // A voice comment has no text to copy or edit.
+        if (c.voice == null)
           SheetRow(
-            icon: Icons.edit_outlined,
-            label: l10n.republicEditComment,
-            onTap: () => pick(_CommentPick.edit),
+            icon: Icons.copy_rounded,
+            label: l10n.commentsCopyText,
+            onTap: () => pick(_CommentPick.copyText),
           ),
+        if (widget.isMine) ...[
+          if (c.voice == null)
+            SheetRow(
+              icon: Icons.edit_outlined,
+              label: l10n.republicEditComment,
+              onTap: () => pick(_CommentPick.edit),
+            ),
           SheetRow(
             icon: Icons.delete_outline_rounded,
             label: l10n.republicDeleteComment,

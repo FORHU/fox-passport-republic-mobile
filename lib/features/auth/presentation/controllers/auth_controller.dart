@@ -15,7 +15,6 @@ import 'package:flutter_template/features/auth/data/repositories/auth_repository
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_template/features/auth/domain/usecases/login_usecase.dart';
 import 'package:flutter_template/features/auth/domain/usecases/refresh_auth_usecase.dart';
-import 'package:flutter_template/features/auth/domain/usecases/register_usecase.dart';
 import 'package:fpdart/fpdart.dart';
 
 // --- Dependency wiring (Riverpod providers) ---
@@ -47,10 +46,6 @@ final socialSignInSupportedProvider = Provider<bool>(
 
 final loginUseCaseProvider = Provider<LoginUseCase>(
   (ref) => LoginUseCase(ref.watch(authRepositoryProvider)),
-);
-
-final registerUseCaseProvider = Provider<RegisterUseCase>(
-  (ref) => RegisterUseCase(ref.watch(authRepositoryProvider)),
 );
 
 final refreshAuthUseCaseProvider = Provider<RefreshAuthUseCase>(
@@ -230,29 +225,57 @@ class AuthController extends Notifier<AuthState> {
     );
   }
 
-  Future<bool> register(
-    String email,
-    String password, {
-    String? name,
-    String? username,
-  }) async {
-    state = state.copyWith(isLoading: true);
+  /// Sign-up step 1 (api#817): mails a code to [email]. No account exists
+  /// until [completeSignUp]. Also sends a new code.
+  Future<bool> startSignUp(String email) => _run(
+        () => ref.read(authRepositoryProvider).startSignUp(email.trim()),
+      );
 
-    final result = await ref.read(registerUseCaseProvider)(
-      email,
-      password,
-      name: name,
-      username: username,
+  /// Sign-up step 2: the token [completeSignUp] takes, or null when the code
+  /// was refused (the reason in [AuthState.error]).
+  Future<String?> verifySignUpEmail(String email, String otpCode) async {
+    state = const AuthState(isLoading: true);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .verifySignUpEmail(email.trim(), otpCode);
+    return result.fold(
+      (failure) {
+        state = AuthState(error: failure.message);
+        return null;
+      },
+      (token) {
+        state = const AuthState();
+        return token;
+      },
     );
+  }
 
+  /// Sign-up step 3: creates the account and signs in. It has no username
+  /// yet, so the router opens account setup next.
+  Future<bool> completeSignUp({
+    required String email,
+    required String token,
+    required String firstName,
+    required String lastName,
+    required String password,
+    String? middleName,
+  }) async {
+    state = const AuthState(isLoading: true);
+    final result = await ref.read(authRepositoryProvider).completeSignUp(
+          email: email.trim(),
+          token: token,
+          firstName: firstName,
+          middleName: middleName,
+          lastName: lastName,
+          password: password,
+        );
     return result.fold(
       (failure) {
         state = AuthState(error: failure.message);
         return false;
       },
-      (_) {
-        // The account exists but must verify its email before it can sign in.
-        state = AuthState(pendingVerificationEmail: email.trim());
+      (user) {
+        state = AuthState(user: user);
         return true;
       },
     );
@@ -270,6 +293,11 @@ class AuthController extends Notifier<AuthState> {
 
   Future<bool> forgotPassword(String email) => _run(
         () => ref.read(authRepositoryProvider).forgotPassword(email),
+      );
+
+  /// Step 2 of 3 of password recovery: the code alone (mobile#704).
+  Future<bool> checkResetCode(String email, String otpCode) => _run(
+        () => ref.read(authRepositoryProvider).checkResetCode(email, otpCode),
       );
 
   Future<bool> resetPassword(

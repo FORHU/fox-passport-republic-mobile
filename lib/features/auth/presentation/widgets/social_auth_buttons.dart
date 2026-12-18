@@ -5,6 +5,7 @@ import 'package:flutter_template/features/auth/data/datasources/social_credentia
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/provider_logo.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -24,9 +25,8 @@ const bool kSocialSignInEnabled = true;
 class SocialAuthButtons extends ConsumerWidget {
   const SocialAuthButtons({this.signUp = false, super.key});
 
-  /// Create account's version: "Sign up with …" first, then an "or with
-  /// email" divider leading into the form below. Log in's version has the
-  /// "or" divider first, under its form.
+  /// Create account's version says "Sign up with …" instead of "Continue
+  /// with …". Both sit under their form, after the "or" divider.
   final bool signUp;
 
   Future<void> _signIn(
@@ -69,17 +69,15 @@ class SocialAuthButtons extends ConsumerWidget {
     // Null `onPressed` makes the button render disabled.
     final loading = busy || !kSocialSignInEnabled;
 
-    final divider = _OrDivider(signUp ? l10n.registerOrWithEmail : l10n.authOr);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!signUp) divider,
+        _OrDivider(l10n.authOr),
         SecondaryButton(
           label: signUp
               ? l10n.registerSignUpWithGoogle
               : l10n.authContinueWithGoogle,
-          icon: Icons.g_mobiledata_rounded,
+          leading: const ProviderLogo(ProviderLogoKind.google),
           onPressed: loading
               ? null
               : () => _signIn(context, ref, SocialProvider.google),
@@ -89,12 +87,11 @@ class SocialAuthButtons extends ConsumerWidget {
           label: signUp
               ? l10n.registerSignUpWithFacebook
               : l10n.authContinueWithFacebook,
-          icon: Icons.facebook_rounded,
+          leading: const ProviderLogo(ProviderLogoKind.facebook),
           onPressed: loading
               ? null
               : () => _signIn(context, ref, SocialProvider.facebook),
         ),
-        if (signUp) divider,
       ],
     );
   }

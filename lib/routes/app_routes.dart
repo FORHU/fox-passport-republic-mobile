@@ -143,6 +143,7 @@ import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
 import 'package:go_router/go_router.dart';
@@ -237,8 +238,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             : RouteNames.login;
       }
 
-      // A Google account picks a username and a password before anything
-      // else, onboarding included (api#419).
+      // An account without a username (and a Google one without a
+      // password) sets it up before anything else, onboarding included
+      // (api#419, api#817).
       final mustSetUp =
           ref.read(authControllerProvider).user?.needsCredentialSetup ?? false;
       if (mustSetUp) {
@@ -404,12 +406,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           userId: state.pathParameters['id']!,
           activityBuilder: (context, profile) =>
               ProfilePosts(authorId: profile.id),
-          onMessage: (context, profile) async {
-            final id = await ref
-                .read(messagesRepositoryProvider)
-                .startWithUser(profile.id);
-            if (context.mounted) await context.push<void>(RouteNames.chat(id));
-          },
+          onMessage: (context, profile) => openChatWithUser(
+            context,
+            ref.read(messagesRepositoryProvider).startWithUser,
+            profile.id,
+          ),
         ),
       ),
       GoRoute(

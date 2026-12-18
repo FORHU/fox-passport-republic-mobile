@@ -14,8 +14,12 @@ class UserEntity extends Equatable {
     this.imageUrl,
     this.hasPassword = true,
     this.needsCredentialSetup = false,
+    this.needsPasswordSetup = false,
     this.isEventCoordinator,
     this.isIdentityVerified = false,
+    this.firstName,
+    this.middleName,
+    this.lastName,
   });
 
   final String id;
@@ -38,9 +42,20 @@ class UserEntity extends Equatable {
   /// Whether email and password sign-in works for this account.
   final bool hasPassword;
 
-  /// A Google account still without a username or a password (api#419): the
-  /// router keeps it on account setup until both are set.
+  /// An account still without a username (api#817), or a Google one still
+  /// without a password (api#419): the router keeps it on account setup
+  /// until what is missing is set.
   final bool needsCredentialSetup;
+
+  /// Whether account setup asks for a password too, not only a username.
+  final bool needsPasswordSetup;
+
+  /// The parts of [name], asked separately at sign-up (api#817). Null on
+  /// accounts made before, and on Google and Facebook ones; [name] is always
+  /// the whole name.
+  final String? firstName;
+  final String? middleName;
+  final String? lastName;
 
   /// A Provider with the event_coordinators specialty (api#527), sent by
   /// /profile. Null until /profile has answered.
@@ -74,8 +89,12 @@ class UserEntity extends Equatable {
         imageUrl: imageUrl ?? this.imageUrl,
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
+        needsPasswordSetup: needsPasswordSetup,
         isEventCoordinator: isEventCoordinator,
         isIdentityVerified: isIdentityVerified,
+        firstName: firstName,
+        middleName: middleName,
+        lastName: lastName,
       );
 
   /// A Citizen holds no RoleType.
@@ -107,7 +126,11 @@ class UserEntity extends Equatable {
         imageUrl,
         hasPassword,
         needsCredentialSetup,
+        needsPasswordSetup,
         isEventCoordinator,
         isIdentityVerified,
+        firstName,
+        middleName,
+        lastName,
       ];
 }

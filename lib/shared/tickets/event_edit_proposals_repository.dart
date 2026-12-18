@@ -38,6 +38,21 @@ class EventEditProposalsRepository {
     return ReplacementStatus.fromJson(data.cast<String, dynamic>());
   }
 
+  /// Every Supplier on [bookingId] and where each stands; see
+  /// [SupplierLine.fromBooking].
+  Future<List<SupplierLine>> suppliers(
+    String bookingId,
+    Set<String> needsReplacing,
+  ) async {
+    final body = await _api.get(ApiEndpoints.bookingById(bookingId));
+    final data = body is Map ? body['data'] : null;
+    if (data is! Map) throw const FormatException('Booking has no data');
+    return SupplierLine.fromBooking(
+      data.cast<String, dynamic>(),
+      needsReplacing,
+    );
+  }
+
   /// The new Supplier is asked to confirm; the old one is let go. On a paid
   /// booking whose total goes up, nothing changes yet: the result carries
   /// what is needed to pay the difference, then [confirmPayment] applies it.
@@ -106,6 +121,22 @@ final replacementStatusProvider =
     ref.watch(currentUserIdProvider);
     return ref.watch(eventEditProposalsRepositoryProvider).status(bookingId);
   },
+);
+
+/// The Suppliers of a booking that lost one, for the replacement notice.
+/// Not retried: the list just stays away when it can't be read.
+// The family type is long and adds nothing here, so it is left inferred.
+// ignore: specify_nonobvious_property_types
+final bookingSuppliersProvider =
+    FutureProvider.autoDispose.family<List<SupplierLine>, String>(
+  (ref, bookingId) async {
+    final status = await ref.watch(replacementStatusProvider(bookingId).future);
+    return ref.watch(eventEditProposalsRepositoryProvider).suppliers(
+      bookingId,
+      {for (final i in status.items) i.itemName},
+    );
+  },
+  retry: (_, __) => null,
 );
 
 /// The proposal on a booking still waiting for an answer, if any.

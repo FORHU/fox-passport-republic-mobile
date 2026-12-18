@@ -246,6 +246,9 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
     final l10n = context.l10n;
     final async = ref.watch(citizenProfileProvider(widget.userId));
     final me = ref.watch(currentUserIdProvider);
+    final viewerIsCitizen = ref.watch(
+      authControllerProvider.select((s) => s.user?.isCitizen ?? false),
+    );
     final media = MediaQuery.of(context);
 
     return MediaQuery(
@@ -325,6 +328,10 @@ class _CitizenProfileViewState extends ConsumerState<CitizenProfileView> {
                   onMessage: widget.onMessage == null
                       ? null
                       : () => unawaited(_message(profile)),
+                  // Two citizens talk by voice request, not by typing.
+                  messageLabel: viewerIsCitizen && profile.roles.isEmpty
+                      ? l10n.voicePrivateButtonFree
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 UnderlineTabBar(

@@ -55,6 +55,10 @@ class AuthPageShell extends StatelessWidget {
   /// The sheet's top corners; Nightfall shows behind them.
   static const sheetRadius = 28.0;
 
+  /// How far Nightfall runs under the sheet, so its dark end fills the
+  /// rounded corners (the canvas draws it to the sheet's top + 40).
+  static const nightfallUnderSheet = 40.0;
+
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
@@ -63,12 +67,22 @@ class AuthPageShell extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: fox.ink,
-        body: Stack(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Positioned.fill(child: NightfallBackground()),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Nightfall covers the top only, not the screen: drawn over the
+            // whole screen its coral-to-ink fade ends behind the sheet, and
+            // the top shows flat coral (mobile#690).
+            Stack(
+              clipBehavior: Clip.none,
               children: [
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: -nightfallUnderSheet,
+                  child: NightfallBackground(),
+                ),
                 SafeArea(
                   bottom: false,
                   child: AnimatedSize(
@@ -84,10 +98,10 @@ class AuthPageShell extends StatelessWidget {
                     ),
                   ),
                 ),
-                Expanded(
-                  child: _Sheet(contentKey: contentKey, child: child),
-                ),
               ],
+            ),
+            Expanded(
+              child: _Sheet(contentKey: contentKey, child: child),
             ),
           ],
         ),
