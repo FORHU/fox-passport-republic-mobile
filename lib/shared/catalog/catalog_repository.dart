@@ -34,6 +34,7 @@ class CatalogRepository {
     DateTime? toDate,
     String? sortBy,
     String? specialty,
+    String? category,
   }) async {
     var page = await _fetch(
       kind,
@@ -49,6 +50,7 @@ class CatalogRepository {
       toDate: toDate,
       sortBy: sortBy,
       specialty: specialty,
+      category: category,
     );
     // Venues whose service area covers the position. When none do, fall back
     // to the city so "near you" is not empty for no reason.
@@ -65,6 +67,7 @@ class CatalogRepository {
         toDate: toDate,
         sortBy: sortBy,
         specialty: specialty,
+        category: category,
       );
     }
     // A narrowed search that finds nothing is an honest answer; only an
@@ -77,7 +80,8 @@ class CatalogRepository {
         minCapacity != null ||
         fromDate != null ||
         toDate != null ||
-        specialty != null;
+        specialty != null ||
+        category != null;
     if (page.items.isNotEmpty || narrowed || !AppConfig.instance.useMock) {
       return page;
     }
@@ -99,6 +103,7 @@ class CatalogRepository {
     DateTime? toDate,
     String? sortBy,
     String? specialty,
+    String? category,
   }) async {
     final byPoint = kind == CatalogKind.venues && lat != null && lng != null;
     final params = <String, dynamic>{
@@ -109,6 +114,9 @@ class CatalogRepository {
       if (query.isNotEmpty && kind == CatalogKind.foxers) 'q': query,
       if (specialty != null && kind == CatalogKind.foxers)
         'specialty': specialty,
+      if (category != null &&
+          (kind == CatalogKind.gear || kind == CatalogKind.services))
+        'category': category,
       if (city != null && !byPoint && query.isEmpty) ...{
         if (kind == CatalogKind.venues || kind == CatalogKind.events)
           'city': city,
@@ -150,7 +158,8 @@ class CatalogRepository {
         fromDate == null &&
         toDate == null &&
         sortBy == null &&
-        specialty == null;
+        specialty == null &&
+        category == null;
     final answer = await ResponseCache.get(
       _api,
       plain ? _cache : null,
@@ -460,6 +469,7 @@ class CatalogQuery extends Equatable {
     this.toDate,
     this.sortBy,
     this.specialty,
+    this.category,
   });
 
   final CatalogKind kind;
@@ -482,6 +492,29 @@ class CatalogQuery extends Equatable {
   /// Narrow Foxers to those who declared this specialty (a catalog slug).
   final String? specialty;
 
+  /// Narrow a Provider's gear or services to one listing category (the API's
+  /// name for it, e.g. `photography` or `sound_system`).
+  final String? category;
+
+  /// The same query for another kind: Providers list gear and services side
+  /// by side.
+  CatalogQuery withKind(CatalogKind kind) => CatalogQuery(
+        kind,
+        query: query,
+        limit: limit,
+        city: city,
+        lat: lat,
+        lng: lng,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        minCapacity: minCapacity,
+        fromDate: fromDate,
+        toDate: toDate,
+        sortBy: sortBy,
+        specialty: specialty,
+        category: category,
+      );
+
   @override
   List<Object?> get props => [
         kind,
@@ -497,6 +530,7 @@ class CatalogQuery extends Equatable {
         toDate,
         sortBy,
         specialty,
+        category,
       ];
 }
 
@@ -518,8 +552,52 @@ final catalogProvider =
         toDate: q.toDate,
         sortBy: q.sortBy,
         specialty: q.specialty,
+        category: q.category,
       ),
 );
+
+/// Every Provider listing for [CatalogQuery]: gear and services, which the API
+/// keeps apart, read together and taken in turn so neither crowds the other
+/// out. One kind failing still shows the other; both failing is an error.
+// The family type is long and adds nothing here, so it is left inferred.
+// ignore: specify_nonobvious_property_types
+final providerListingsProvider =
+    FutureProvider.autoDispose.family<CatalogPage, CatalogQuery>(
+  (ref, q) async {
+    final results = await Future.wait([
+      for (final kind in const [CatalogKind.services, CatalogKind.gear])
+        ref
+            .watch(catalogProvider(q.withKind(kind)).future)
+            .then<CatalogPage?>((p) => p, onError: (Object _) => null),
+    ]);
+    final pages = results.whereType<CatalogPage>().toList();
+    if (pages.isEmpty) {
+      throw StateError('Provider listings could not be read');
+    }
+    return mergeCatalogPages(pages);
+  },
+);
+
+/// Takes one row from each page in turn; the total is their sum.
+CatalogPage mergeCatalogPages(List<CatalogPage> pages) {
+  final items = <CatalogItem>[];
+  final longest = pages.fold<int>(
+    0,
+    (n, p) => p.items.length > n ? p.items.length : n,
+  );
+  for (var i = 0; i < longest; i++) {
+    for (final p in pages) {
+      if (i < p.items.length) items.add(p.items[i]);
+    }
+  }
+  final saved = pages.map((p) => p.savedAt).whereType<DateTime>();
+  return CatalogPage(
+    items: items,
+    total: pages.fold(0, (n, p) => n + p.total),
+    savedAt:
+        saved.isEmpty ? null : saved.reduce((a, b) => a.isBefore(b) ? a : b),
+  );
+}
 
 /// What to open by id: the kind of page and the id from the link.
 typedef CatalogRef = ({CatalogKind kind, String id});
