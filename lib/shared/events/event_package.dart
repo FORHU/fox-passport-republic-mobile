@@ -151,6 +151,7 @@ class EventPackage extends Equatable {
     this.maxAttendees,
     this.currentAttendees = 0,
     this.items = const [],
+    this.unavailableItemCount = 0,
     this.currency = kBaseCurrency,
     this.isSample = false,
     this.priorityOpenAt,
@@ -184,7 +185,9 @@ class EventPackage extends Equatable {
       if (rows is! List) return const [];
       return [
         for (final row in rows)
-          if (row is Map && row['id'] != null)
+          if (row is Map &&
+              row['id'] != null &&
+              row['supplierWithdrawnAt'] == null)
             PackageItem(
               id: '${row['id']}',
               kind: kind,
@@ -199,6 +202,17 @@ class EventPackage extends Equatable {
             ),
       ];
     }
+
+    int unavailableIn(Object? value) {
+      if (value is! List<dynamic>) return 0;
+      return value
+          .where((row) => row is Map && row['supplierWithdrawnAt'] != null)
+          .length;
+    }
+
+    final unavailableItemCount = unavailableIn(json['templateAssets']) +
+        unavailableIn(json['templateServices']) +
+        unavailableIn(json['templateVenues']);
 
     String? text(String key) {
       final v = json[key];
@@ -254,6 +268,7 @@ class EventPackage extends Equatable {
         ...read('templateAssets', 'asset', PackageItemKind.gear),
         ...read('templateServices', 'service', PackageItemKind.service),
       ],
+      unavailableItemCount: unavailableItemCount,
     );
   }
 
@@ -319,6 +334,7 @@ class EventPackage extends Equatable {
   final num estimatedTotal;
   final num platformFeeAmount;
   final List<PackageItem> items;
+  final int unavailableItemCount;
   final String currency;
   final bool isSample;
 
@@ -446,6 +462,7 @@ class EventPackage extends Equatable {
         estimatedTotal,
         platformFeeAmount,
         items,
+        unavailableItemCount,
         currency,
         isSample,
         priorityOpenAt,

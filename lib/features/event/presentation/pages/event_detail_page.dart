@@ -418,6 +418,14 @@ class _Loaded extends ConsumerWidget {
                     ],
                     const SizedBox(height: 18),
                     _FactGrid(facts: facts),
+                    if (package.unavailableItemCount > 0) ...[
+                      const SizedBox(height: 12),
+                      _Notice(
+                        text: l10n.eventUnavailableItems(
+                          package.unavailableItemCount,
+                        ),
+                      ),
+                    ],
                     LocationCard(
                       title: l10n.whereYoullBe,
                       place: place,

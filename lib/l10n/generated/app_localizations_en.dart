@@ -108,9 +108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authEmailAddress => 'Email address';
 
   @override
-  String get authFullName => 'Full name';
-
-  @override
   String get authOr => 'or';
 
   @override
@@ -460,14 +457,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerSignUpWithFacebook => 'Sign up with Facebook';
 
   @override
-  String get registerUsernamePlaceholder => 'pick a name';
-
-  @override
-  String get registerUsernameHelp =>
-      '3–30 characters: letters, numbers, dots and underscores.';
-
-  @override
   String get registerContinue => 'Continue';
+
+  @override
+  String get authFirstName => 'First name';
+
+  @override
+  String get authMiddleName => 'Middle name (optional)';
+
+  @override
+  String get authLastName => 'Last name';
+
+  @override
+  String get registerCodeBack => 'Change email';
 
   @override
   String get registerPasswordTitle => 'Set a password';
@@ -533,8 +535,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetHeadline => 'Reset your password';
 
   @override
-  String get resetBody =>
-      'Enter the code from your email and choose a new password';
+  String get resetBody => 'Enter your email and the code we sent to it.';
 
   @override
   String get resetCodeHint => 'Reset code';
@@ -547,6 +548,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetButton => 'Update password';
+
+  @override
+  String get resetPasswordHeadline => 'Choose a new password';
+
+  @override
+  String get resetPasswordBody => 'Code checked. Now pick your new password.';
+
+  @override
+  String get resetChangeEmail => 'Change email';
 
   @override
   String get onboardingWebNotConfigured =>
@@ -1236,8 +1246,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPasswordUpdated => 'Password updated. Please log in.';
 
   @override
-  String get authAccountCreated =>
-      'Account created! Check your email for a code.';
+  String get authAccountCreated => 'Account created! Now pick a username.';
 
   @override
   String get authEmailVerified => 'Email verified. You can now log in.';
@@ -3793,6 +3802,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String eventUnavailableItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count package items are no longer available. The price reflects the current items.',
+      one:
+          '1 package item is no longer available. The price reflects the current items.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get eventSampleNote => 'Sample event';
 
   @override
@@ -4682,6 +4704,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookMessageOwner => 'Message the owner';
+
+  @override
+  String get bookMessageHost => 'Message the host';
 
   @override
   String get bookRequestSentTitle => 'Request sent';
@@ -9457,6 +9482,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get replacementAskHost => 'Ask the host';
+
+  @override
+  String get replacementSuppliers => 'Suppliers';
+
+  @override
+  String get replacementSupplierAgreed => 'Agreed';
+
+  @override
+  String get replacementSupplierWaiting => 'Waiting';
+
+  @override
+  String get replacementSupplierOut => 'Can\'t make it';
+
+  @override
+  String get replacementNextTitle => 'What happens next';
+
+  @override
+  String get replacementNextSteps =>
+      '1. Your host picks someone free on your date.\n2. You accept or decline their pick.\n3. The new Supplier confirms, then you\'re set.';
+
+  @override
+  String get replacementIfAcceptTitle => 'If you accept';
+
+  @override
+  String get replacementIfAcceptBody =>
+      'The new Supplier is asked to confirm. Nothing changes until you accept. If you decline, your host can pick someone else before the deadline.';
+
+  @override
   String get replacementNoticeFullRefund =>
       'Your host didn\'t find a replacement in time. You can cancel this booking for a full refund.';
 
@@ -11417,4 +11471,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchTryAgain => 'Try again';
+
+  @override
+  String get supplierWithdrawalReviewTitle =>
+      'A Supplier can no longer provide this item';
+
+  @override
+  String supplierWithdrawalReviewBody(String itemName) {
+    return '$itemName was removed. Review and accept the updated booking price to continue.';
+  }
+
+  @override
+  String supplierWithdrawalReviewPrice(String amount) {
+    return 'Updated total: $amount';
+  }
+
+  @override
+  String get supplierWithdrawalReviewManual =>
+      'The updated price needs to be checked by the host before you can continue.';
+
+  @override
+  String get supplierWithdrawalReviewAccept => 'Accept updated price';
+
+  @override
+  String get supplierWithdrawalReviewAccepted =>
+      'Updated booking price accepted.';
 }
