@@ -4,7 +4,9 @@ import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:flutter_template/features/auth/data/models/user_model.dart';
 import 'package:flutter_template/features/auth/data/repositories/auth_repository.dart';
+import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockAuthRemoteDataSource extends Mock implements AuthRemoteDataSource {}
@@ -157,5 +159,102 @@ void main() {
         expect(result.getLeft().toNullable(), isA<CacheFailure>());
       },
     );
+  });
+
+  // api#817: sign-up confirms the email before the password.
+  group('AuthRepositoryImpl sign-up', () {
+    const signedUp = UserModel(
+      id: 'u1',
+      email: 'ada@example.com',
+      name: 'Ada Lovelace',
+      token: 'session',
+    );
+    const profile = UserModel(
+      id: 'u1',
+      email: 'ada@example.com',
+      name: 'Ada Lovelace',
+      token: '',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      needsCredentialSetup: true,
+    );
+
+    Future<Either<Failure, UserEntity>> complete() => repository.completeSignUp(
+          email: 'ada@example.com',
+          token: 'sign-up-token',
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          password: 'Abcdefghijklmn1!',
+        );
+
+    void stubComplete() => when(
+          () => mockRemote.completeSignUp(
+            email: any(named: 'email'),
+            token: any(named: 'token'),
+            firstName: any(named: 'firstName'),
+            middleName: any(named: 'middleName'),
+            lastName: any(named: 'lastName'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => signedUp);
+
+    test('the code answers with its token', () async {
+      when(() => mockRemote.verifySignUpEmail('ada@example.com', '123456'))
+          .thenAnswer((_) async => 'sign-up-token');
+
+      final result =
+          await repository.verifySignUpEmail('ada@example.com', '123456');
+
+      expect(result.getRight().toNullable(), 'sign-up-token');
+    });
+
+    test("a refused code is the API's message", () async {
+      when(() => mockRemote.verifySignUpEmail(any(), any())).thenThrow(
+        const ServerException("That code isn't right. Check it and try again."),
+      );
+
+      final result =
+          await repository.verifySignUpEmail('ada@example.com', '000000');
+
+      expect(
+        result.getLeft().toNullable()?.message,
+        "That code isn't right. Check it and try again.",
+      );
+    });
+
+    test('completing keeps the session and reads setup from /profile',
+        () async {
+      stubComplete();
+      when(() => mockStorage.saveToken(any())).thenAnswer((_) async {});
+      when(() => mockStorage.saveUserModel(any())).thenAnswer((_) async {});
+      when(() => mockRemote.checkAuth('session'))
+          .thenAnswer((_) async => profile);
+
+      final result = await complete();
+
+      verify(() => mockStorage.saveToken('session')).called(1);
+      final user = result.getRight().toNullable()! as UserModel;
+      expect(user.token, 'session');
+      expect(user.needsCredentialSetup, isTrue);
+      expect(user.firstName, 'Ada');
+    });
+
+    test('a refused sign-up keeps no session', () async {
+      when(
+        () => mockRemote.completeSignUp(
+          email: any(named: 'email'),
+          token: any(named: 'token'),
+          firstName: any(named: 'firstName'),
+          middleName: any(named: 'middleName'),
+          lastName: any(named: 'lastName'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const ServerException('This sign-up has expired.'));
+
+      final result = await complete();
+
+      expect(result.isLeft(), isTrue);
+      verifyNever(() => mockStorage.saveToken(any()));
+    });
   });
 }

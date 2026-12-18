@@ -7,7 +7,11 @@ class ApiEndpoints {
 
   // ── Auth (Better Auth) ─────────────────────────────────────────────────
   static const String login = '/auth/sign-in/email';
-  static const String register = '/auth/sign-up/email';
+  // Sign-up, email confirmed before the password (api#817): start mails a
+  // code, verify-email trades it for a token, complete creates the account.
+  static const String signUpStart = '/auth/sign-up/start';
+  static const String signUpVerifyEmail = '/auth/sign-up/verify-email';
+  static const String signUpComplete = '/auth/sign-up/complete';
   static const String logout = '/auth/sign-out';
   // Email codes: Better Auth's emailOTP plugin.
   static const String verifyEmail = '/auth/email-otp/verify-email';

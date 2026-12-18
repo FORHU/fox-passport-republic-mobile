@@ -25,6 +25,7 @@ class ModernTextField extends StatelessWidget {
     this.inputFormatters,
     this.autofillHints,
     this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
     super.key,
   });
 
@@ -43,6 +44,7 @@ class ModernTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +70,7 @@ class ModernTextField extends StatelessWidget {
           inputFormatters: inputFormatters,
           autofillHints: autofillHints,
           textInputAction: textInputAction,
+          textCapitalization: textCapitalization,
           style: AppTypography.body(
             size: 15,
             color: AppColors.textPrimary,
