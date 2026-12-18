@@ -151,6 +151,7 @@ void main() {
     int tokens = 20,
     bool routed = false,
     bool verified = true,
+    bool still = true,
   }) async {
     final api = _MockApi();
     when(() => api.get(any())).thenAnswer((_) async => <String, dynamic>{});
@@ -483,6 +484,38 @@ void main() {
 
       expect(find.text('Send request'), findsOneWidget);
       expect(find.byType(VoicePill), findsOneWidget);
+    });
+
+    testWidgets('with animations on, steps change without layout errors',
+        (tester) async {
+      await pump(
+        tester,
+        const RecordRequestSheet(userId: 'bianca'),
+        tokens: 80,
+        still: false,
+      );
+      final top = tester.getTopLeft(find.text('Ask Bianca to talk')).dy;
+
+      await tester.tap(find.byIcon(Icons.mic_rounded).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.getTopLeft(find.text('Ask Bianca to talk')).dy, top);
+      final mic = tester.getCenter(find.byIcon(Icons.stop_rounded));
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Send request'), findsOneWidget);
+      // The header never moves, whatever step it is.
+      expect(tester.getTopLeft(find.text('Ask Bianca to talk')).dy, top);
+      expect(mic.dy, greaterThan(0));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('closing with a recording asks first', (tester) async {

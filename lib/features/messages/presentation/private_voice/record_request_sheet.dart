@@ -76,7 +76,11 @@ class _SheetState extends ConsumerState<_Sheet> {
   static const _cancelDrag = 80.0;
   static const _minLength = Duration(milliseconds: 600);
   static const _stepEvery = Duration(milliseconds: 200);
+
+  /// Every step has the same two boxes, so nothing changes height between
+  /// steps: the content above and the controls below.
   static const _bodyHeight = 372.0;
+  static const _controlsHeight = 150.0;
 
   VoiceRecorder? _mic;
   VoiceRecorder get _recorder => _mic ??= ref.read(voiceRecorderProvider)();
@@ -310,7 +314,7 @@ class _SheetState extends ConsumerState<_Sheet> {
     };
 
     final body = sent
-        ? _fade(content, _step, motion)
+        ? _fade(content, _step, motion, fill: false)
         : SizedBox(
             height: _bodyHeight,
             child: Column(
@@ -320,51 +324,61 @@ class _SheetState extends ConsumerState<_Sheet> {
                     child: _fade(content, _step, motion),
                   ),
                 ),
-                _controls(context, short: short, balance: balance),
+                SizedBox(
+                  height: _controlsHeight,
+                  child: _controls(
+                    context,
+                    short: short,
+                    balance: balance,
+                    motion: motion,
+                  ),
+                ),
               ],
             ),
           );
+
+    final column = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(
+          title: sent ? l10n.voiceRequestSent : l10n.voiceAskToTalk(card.name),
+          price: sent ? null : card.price,
+          onClose: _sending ? null : _close,
+        ),
+        if (!sent) ...[
+          const SizedBox(height: 16),
+          _PersonRow(card: card),
+        ],
+        const SizedBox(height: 8),
+        body,
+      ],
+    );
 
     return PopScope(
       canPop: !_hasDraft,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_close());
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Header(
-            title:
-                sent ? l10n.voiceRequestSent : l10n.voiceAskToTalk(card.name),
-            price: sent ? null : card.price,
-            onClose: _sending ? null : _close,
-          ),
-          if (!sent) ...[
-            const SizedBox(height: 16),
-            _PersonRow(card: card),
-          ],
-          const SizedBox(height: 8),
-          // AnimatedSize with no duration re-lays itself out while laying out.
-          if (still)
-            body
-          else
-            AnimatedSize(
-              duration: motion(200),
-              curve: Curves.easeOut,
+      // The sheet itself eases to the Sent height. AnimatedSize with no
+      // duration re-lays itself out while laying out, so it is skipped then.
+      child: still
+          ? column
+          : AnimatedSize(
+              duration: motion(220),
+              curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
-              child: body,
+              child: column,
             ),
-        ],
-      ),
     );
   }
 
   Widget _fade(
     Widget content,
     _Step step,
-    Duration Function(int ms) motion,
-  ) =>
+    Duration Function(int ms) motion, {
+    bool fill = true,
+  }) =>
       AnimatedSwitcher(
         duration: motion(200),
         reverseDuration: motion(120),
@@ -382,6 +396,8 @@ class _SheetState extends ConsumerState<_Sheet> {
         ),
         layoutBuilder: (current, previous) => Stack(
           alignment: Alignment.topCenter,
+          // Filling keeps the box one size while two steps cross-fade.
+          fit: fill ? StackFit.expand : StackFit.loose,
           children: [...previous, if (current != null) current],
         ),
         child: KeyedSubtree(key: ValueKey(step), child: content),
@@ -391,13 +407,43 @@ class _SheetState extends ConsumerState<_Sheet> {
     BuildContext context, {
     required int short,
     required int? balance,
+    required Duration Function(int ms) motion,
+  }) {
+    final review = _step == _Step.review;
+    return AnimatedSwitcher(
+      duration: motion(180),
+      reverseDuration: motion(120),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeOut,
+      layoutBuilder: (current, previous) => Stack(
+        fit: StackFit.expand,
+        children: [...previous, if (current != null) current],
+      ),
+      // Idle and recording share one key: the big button stays one widget, so
+      // a hold keeps its gesture when the recording starts.
+      child: review
+          ? KeyedSubtree(
+              key: const ValueKey('review'),
+              child: _reviewControls(context, short: short, balance: balance),
+            )
+          : KeyedSubtree(
+              key: const ValueKey('record'),
+              child: _recordControls(),
+            ),
+    );
+  }
+
+  Widget _reviewControls(
+    BuildContext context, {
+    required int short,
+    required int? balance,
   }) {
     final l10n = context.l10n;
     final card = widget.card;
-    if (_step == _Step.review) {
+    {
       final waiting = _sending || (card.price > 0 && balance == null);
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
+      return Align(
+        alignment: Alignment.bottomCenter,
         child: Row(
           children: [
             _RoundAction(
@@ -426,39 +472,43 @@ class _SheetState extends ConsumerState<_Sheet> {
         ),
       );
     }
-    return _RecordControls(
-      recording: _step == _Step.recording,
-      hold: _hold,
-      elapsed: _elapsed,
-      dx: _dx,
-      fingerDown: _fingerDown,
-      level: _heard.isEmpty ? 0 : _heard.last,
-      onDelete: () => unawaited(_discard()),
-      onTap: () {
-        if (_step == _Step.idle) {
-          unawaited(_start(hold: false));
-        } else if (!_hold) {
-          unawaited(_stop());
-        }
-      },
-      onHoldStart: () {
-        _fingerDown = true;
-        unawaited(_start(hold: true));
-      },
-      onHoldMove: (dx) {
-        if (_step != _Step.recording) return;
-        setState(() => _dx = dx.clamp(-_cancelDrag, 0.0));
-        if (dx <= -_cancelDrag) unawaited(_discard());
-      },
-      onHoldEnd: () {
-        setState(() {
-          _fingerDown = false;
-          _dx = 0;
-        });
-        unawaited(_stop());
-      },
-    );
   }
+
+  Widget _recordControls() => Align(
+        alignment: Alignment.topCenter,
+        child: _RecordControls(
+          recording: _step == _Step.recording,
+          hold: _hold,
+          elapsed: _elapsed,
+          dx: _dx,
+          fingerDown: _fingerDown,
+          level: _heard.isEmpty ? 0 : _heard.last,
+          onDelete: () => unawaited(_discard()),
+          onTap: () {
+            if (_step == _Step.idle) {
+              unawaited(_start(hold: false));
+            } else if (!_hold) {
+              unawaited(_stop());
+            }
+          },
+          onHoldStart: () {
+            _fingerDown = true;
+            unawaited(_start(hold: true));
+          },
+          onHoldMove: (dx) {
+            if (_step != _Step.recording) return;
+            setState(() => _dx = dx.clamp(-_cancelDrag, 0.0));
+            if (dx <= -_cancelDrag) unawaited(_discard());
+          },
+          onHoldEnd: () {
+            setState(() {
+              _fingerDown = false;
+              _dx = 0;
+            });
+            unawaited(_stop());
+          },
+        ),
+      );
 }
 
 /// Title, the price pill and Close. Not part of the step change.
@@ -476,16 +526,27 @@ class _Header extends StatelessWidget {
     final l10n = context.l10n;
     final fox = context.fox;
     final price = this.price;
+    final still = MediaQuery.disableAnimationsOf(context);
     return Row(
       children: [
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.sheetTitle(color: fox.ink, size: 20),
+            // The title changes once, at Sent: a quick fade, not a cut.
+            child: AnimatedSwitcher(
+              duration:
+                  still ? Duration.zero : const Duration(milliseconds: 150),
+              layoutBuilder: (current, previous) => Stack(
+                alignment: AlignmentDirectional.centerStart,
+                children: [...previous, if (current != null) current],
+              ),
+              child: Text(
+                title,
+                key: ValueKey(title),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.sheetTitle(color: fox.ink, size: 20),
+              ),
             ),
           ),
         ),
