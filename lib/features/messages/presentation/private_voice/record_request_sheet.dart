@@ -732,7 +732,11 @@ class _ReviewView extends StatelessWidget {
         children: [
           const SizedBox(height: 28),
           if (playback != null)
-            VoicePill(note: playback, tone: VoicePillTone.theirs),
+            VoicePill(
+              note: playback,
+              tone: VoicePillTone.theirs,
+              expand: true,
+            ),
           const SizedBox(height: 14),
           Text(
             free
