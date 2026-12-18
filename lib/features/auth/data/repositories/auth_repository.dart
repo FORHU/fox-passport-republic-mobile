@@ -49,6 +49,9 @@ abstract class AuthRepository {
     String newPassword,
   );
 
+  /// Checks the reset code before the new password is asked (mobile#704).
+  Future<Either<Failure, void>> checkResetCode(String email, String otpCode);
+
   /// Whether nobody else uses [username] (api#419).
   Future<Either<Failure, bool>> isUsernameAvailable(String username);
 
@@ -294,6 +297,10 @@ class AuthRepositoryImpl implements AuthRepository {
     String newPassword,
   ) =>
       _guard(() => _remote.resetPassword(email, otpCode, newPassword));
+
+  @override
+  Future<Either<Failure, void>> checkResetCode(String email, String otpCode) =>
+      _guard(() => _remote.checkResetCode(email, otpCode));
 
   /// Runs a void remote call and maps the data layer's exceptions to Failures.
   Future<Either<Failure, void>> _guard(Future<void> Function() call) =>

@@ -19,6 +19,8 @@ class ApiEndpoints {
       '/auth/email-otp/send-verification-otp';
   static const String forgotPassword = '/auth/email-otp/request-password-reset';
   static const String resetPassword = '/auth/email-otp/reset-password';
+  // Checks a code without using it up; wrong tries count as on reset.
+  static const String checkResetCode = '/auth/email-otp/check-verification-otp';
 
   // Social sign-in: a provider token minted on-device, verified by Better Auth.
   static const String socialSignIn = '/auth/sign-in/social';

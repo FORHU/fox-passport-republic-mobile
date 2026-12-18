@@ -701,7 +701,7 @@ void authValidationTests() {
       );
       expect(find.text('Send code'), findsOneWidget);
       expect(find.text('Back to log in'), findsOneWidget);
-      expect(find.text('STEP 1 OF 2'), findsOneWidget);
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
     });
 
     testWidgets('reset asks for the email only when the link lacks it',
@@ -712,8 +712,9 @@ void authValidationTests() {
         findsOneWidget,
       );
       expect(field('Email address'), findsNothing);
-      expect(find.text('12+ characters'), findsOneWidget);
-      expect(find.text('STEP 2 OF 2'), findsOneWidget);
+      // The code alone: the password comes on step 3 (mobile#704).
+      expect(find.text('12+ characters'), findsNothing);
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
       expect(find.text('Resend code'), findsOneWidget);
 
       await show(tester, const ResetPasswordPage());
