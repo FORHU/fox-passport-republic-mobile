@@ -12,6 +12,8 @@ class EditRequest {
     this.reason,
     this.declineReason,
     this.canWithdraw = false,
+    this.canApprove = false,
+    this.deltaClientSecret,
     this.applied = false,
   });
 
@@ -34,6 +36,8 @@ class EditRequest {
       reason: text('reason'),
       declineReason: text('declineReason'),
       canWithdraw: json['canWithdraw'] == true,
+      canApprove: json['canApprove'] == true,
+      deltaClientSecret: text('deltaClientSecret'),
       applied: json['appliedAt'] != null,
     );
   }
@@ -50,6 +54,13 @@ class EditRequest {
   final String? reason;
   final String? declineReason;
   final bool canWithdraw;
+
+  /// The signed-in person is the host who answers it.
+  final bool canApprove;
+
+  /// For the citizen, while the difference is still to pay: the payment
+  /// Stripe takes it with.
+  final String? deltaClientSecret;
 
   /// The change has taken effect on the booking.
   final bool applied;

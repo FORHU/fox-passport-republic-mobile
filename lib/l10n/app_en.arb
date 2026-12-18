@@ -3906,5 +3906,104 @@
       }
     }
   },
-  "cardSheetFailed": "The payment did not go through. Check the card and try again."
+  "cardSheetFailed": "The payment did not go through. Check the card and try again.",
+  "apiActionFailed": "That didn't go through. Try again.",
+  "itemPassTitle": "Your booking",
+  "itemPassNotFound": "We couldn't find this booking.",
+  "itemPassBookedBy": "Booked by {name}",
+  "@itemPassBookedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassReported": "Problem reported: {reason}",
+  "@itemPassReported": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassSupplierCancelled": "Cancelled by the Supplier: {reason}",
+  "@itemPassSupplierCancelled": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassGearArrived": "The gear arrived",
+  "itemPassServiceDone": "The service was done",
+  "itemPassArrivedDone": "Thanks, it's marked as received.",
+  "itemPassReport": "Report a problem",
+  "itemPassReportTitle": "What went wrong?",
+  "itemPassReportDone": "Reported. We'll look into it and get back to you.",
+  "itemPassCancel": "I can't deliver this",
+  "itemPassCancelTitle": "Cancel this booking?",
+  "itemPassCancelBody": "The citizen gets all their money back. Tell them why.",
+  "itemPassCancelDone": "Cancelled. The citizen gets a full refund.",
+  "itemPassDeclineTitle": "Why are you saying no?",
+  "itemPassChangeApproved": "Change approved.",
+  "itemPassChangeDeclined": "Change declined.",
+  "itemPassDifferencePaid": "Paid. The change is on your booking.",
+  "itemPassReasonHint": "Tell them why",
+  "itemPassReasonBack": "Back",
+  "itemPassReasonSend": "Send",
+  "itemStatusPending": "Waiting for payment",
+  "itemStatusConfirmed": "Confirmed",
+  "itemStatusActive": "Under way",
+  "itemStatusCompleted": "Done",
+  "itemStatusCancelled": "Cancelled",
+  "itemStatusDisputed": "Problem reported",
+  "itemChangeTitle": "Change request",
+  "itemChangePending": "Waiting for the Supplier's answer",
+  "itemChangeAwaitsPayment": "Approved. Pay the difference to make the change.",
+  "itemChangeApproved": "Approved",
+  "itemChangeDeclined": "Declined",
+  "itemChangeClosed": "Closed",
+  "itemChangeDates": "New dates: {from} – {to}",
+  "@itemChangeDates": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeTotal": "Total: {from} → {to}",
+  "@itemChangeTotal": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeDeclineReason": "Why: {reason}",
+  "@itemChangeDeclineReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeApprove": "Approve",
+  "itemChangeDecline": "Decline",
+  "itemChangePay": "Pay {amount}",
+  "@itemChangePay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBookingsTitle": "Gear & services",
+  "itemBookingsReceivedTitle": "Bookings",
+  "itemBookingsReceivedEmpty": "No one has booked your gear or services yet."
 }
