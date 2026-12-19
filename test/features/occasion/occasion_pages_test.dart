@@ -167,7 +167,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Everything you can book'), findsOneWidget);
-      for (final heading in ['OCCASIONS', 'PEOPLE', 'GEAR', 'VENUES']) {
+      for (final heading in ['OCCASIONS', 'PROVIDERS', 'VENUES']) {
         expect(find.text(heading), findsOneWidget, reason: heading);
       }
       // An occasion with no data yet still lists, as "None yet".

@@ -39,11 +39,13 @@ class RouteNames {
     String? city,
     int? minCapacity,
     DateTime? date,
+    String? category,
   }) =>
       Uri(
         path: search,
         queryParameters: {
           'kind': kind,
+          if (category != null) 'category': category,
           if (city != null) 'city': city,
           if (minCapacity != null) 'capacity': '$minCapacity',
           if (date != null) 'date': date.toIso8601String().split('T').first,
@@ -332,6 +334,11 @@ class RouteNames {
 
   /// One booked event of the Event Foxer's, with its Suppliers and any that
   /// need replacing. Pushed from Overview and from a notification.
+  /// One gear (`asset`) or service booking, for its citizen or Supplier.
+  static const String itemBookingPass = '/bookings/item';
+  static String itemBookingPassOf(String kind, String id) =>
+      '$itemBookingPass/$kind/$id';
+
   static String bookedEvent(String eventId) =>
       '/space/event/booked/${Uri.encodeComponent(eventId)}';
   static String spaceEventStudioEdit(String eventId) =>

@@ -536,4 +536,82 @@ void main() {
       expect(find.text("I can't run this event"), findsNothing);
     });
   });
+
+  group('changing the date (ADR 0010 decision 6)', () {
+    testWidgets('is offered while the booking can change, and opens the sheet',
+        (tester) async {
+      when(() => api.get(ApiEndpoints.bookedEvent('e1'))).thenAnswer(
+        (_) async =>
+            _event([_supplier('asset', 'Sound system')], editable: 'b1'),
+      );
+
+      await show(tester);
+      await tester.tap(find.byKey(const Key('booked-event-change-date')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('reschedule-sheet')), findsOneWidget);
+      final send = find.byKey(const Key('reschedule-send'));
+      expect(
+        tester.widget<FilledButton>(send).onPressed,
+        isNull,
+        reason: 'nothing to send before a date is picked and checked',
+      );
+    });
+
+    testWidgets('is not offered when the booking can no longer change',
+        (tester) async {
+      when(() => api.get(ApiEndpoints.bookedEvent('e1'))).thenAnswer(
+        (_) async => _event([_supplier('asset', 'Sound system')]),
+      );
+
+      await show(tester);
+
+      expect(find.byKey(const Key('booked-event-change-date')), findsNothing);
+    });
+
+    test('previews a new start and proposes it', () async {
+      final repo = SpacesRepository(api, 'u1');
+      final start = DateTime.utc(2030, 3, 9, 10);
+      when(
+        () => api.get(
+          ApiEndpoints.eventReschedulePreview('e1'),
+          query: {'startAt': '2030-03-09T10:00:00.000Z'},
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'data': {
+            'available': false,
+            'lines': [
+              {
+                'itemName': 'Sound system',
+                'available': true,
+                'reconfirm': true,
+              },
+              {'itemName': 'Sky Hall', 'available': false, 'reconfirm': false},
+            ],
+            'skipped': [
+              {'itemName': 'Photographer'},
+            ],
+          },
+        },
+      );
+      when(() => api.post(any(), any())).thenAnswer((_) async => {});
+
+      final preview = await repo.previewReschedule('e1', start);
+      expect(preview.available, isFalse);
+      expect(
+        preview.lines.map((l) => '${l.name}:${l.free}:${l.reconfirm}'),
+        ['Sound system:true:true', 'Sky Hall:false:false'],
+      );
+      expect(preview.skipped, ['Photographer']);
+
+      await repo.proposeReschedule('e1', start, note: ' Rain ');
+      verify(
+        () => api.post(ApiEndpoints.eventReschedule('e1'), {
+          'startAt': '2030-03-09T10:00:00.000Z',
+          'note': 'Rain',
+        }),
+      ).called(1);
+    });
+  });
 }

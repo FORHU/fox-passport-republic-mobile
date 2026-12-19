@@ -80,4 +80,32 @@ void main() {
     expect(tapped?.lat, closeTo(10, 1e-6));
     expect(tapped?.lng, closeTo(120, 1e-6));
   });
+
+  test('a painted marker keeps its painter and draws it as its child', () {
+    const painter = _Dot();
+    final marker = FoxMapMarker.painted(
+      lat: 14.6,
+      lng: 121,
+      width: 28,
+      height: 36,
+      anchor: Alignment.bottomCenter,
+      painter: painter,
+    );
+    expect(marker.painter, same(painter));
+    expect((marker.child as CustomPaint).painter, same(painter));
+    expect(
+      const FoxMapMarker(lat: 0, lng: 0, child: SizedBox()).painter,
+      isNull,
+    );
+  });
+}
+
+class _Dot extends CustomPainter {
+  const _Dot();
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(_Dot oldDelegate) => false;
 }

@@ -1,5 +1,6 @@
 /// The event's host proposes a replacement for a Supplier that can no longer
-/// be part of a booked event. Nothing changes until the citizen accepts.
+/// be part of a booked event, or a new date for it. Nothing changes until the
+/// citizen accepts.
 class EventEditProposal {
   const EventEditProposal({
     required this.id,
@@ -12,6 +13,9 @@ class EventEditProposal {
     this.note,
     this.expiresAt,
     this.awaitingPayment = false,
+    this.type = 'swap',
+    this.proposedStartAt,
+    this.previousStartAt,
   });
 
   factory EventEditProposal.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,11 @@ class EventEditProposal {
       note: note == null || note.isEmpty ? null : note,
       expiresAt: DateTime.tryParse('${json['expiresAt']}')?.toLocal(),
       awaitingPayment: json['awaitingPayment'] == true,
+      type: json['type'] == 'reschedule' ? 'reschedule' : 'swap',
+      proposedStartAt:
+          DateTime.tryParse('${json['proposedStartAt']}')?.toLocal(),
+      previousStartAt:
+          DateTime.tryParse('${json['previousStartAt']}')?.toLocal(),
     );
   }
 
@@ -49,6 +58,15 @@ class EventEditProposal {
 
   /// Accepted on a paid booking, with the difference still to pay.
   final bool awaitingPayment;
+
+  /// `swap` (a replacement Supplier) or `reschedule` (a new date).
+  final String type;
+
+  /// For a new date: when it would start, and when it starts now.
+  final DateTime? proposedStartAt;
+  final DateTime? previousStartAt;
+
+  bool get isReschedule => type == 'reschedule';
 
   num get priceDelta => proposedPrice - currentPrice;
 

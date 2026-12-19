@@ -5,6 +5,7 @@ import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 
@@ -123,6 +124,28 @@ class ItemBookingRepository {
         for (final d in data[key] as List? ?? const [])
           if (DateTime.tryParse('$d') case final parsed?) _day(parsed),
     };
+  }
+
+  /// What the person already has booked over [r]'s days; empty when nothing
+  /// overlaps or the check fails (it is only a heads-up).
+  Future<List<ScheduleConflict>> conflicts(ItemBookingRequest r) async {
+    if (_offline(r.item)) return const [];
+    try {
+      final body = await _api.get(
+        ApiEndpoints.bookingScheduleConflicts,
+        query: {
+          'startDate': r.startAt.toUtc().toIso8601String(),
+          'endDate': r.endAt.toUtc().toIso8601String(),
+        },
+      );
+      final data = body is Map ? body['data'] : body;
+      return [
+        for (final c in data is List ? data : const [])
+          if (c is Map<String, dynamic>) ScheduleConflict.fromJson(c),
+      ];
+    } on Object {
+      return const [];
+    }
   }
 
   Future<VenuePricing> price(ItemBookingRequest r) async {

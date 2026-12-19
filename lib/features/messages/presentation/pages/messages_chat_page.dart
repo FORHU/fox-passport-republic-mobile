@@ -53,6 +53,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   bool _changingPayer = false;
   bool _requestResolved = false;
 
+  /// Their voice notes that were new when first shown, the ones I have
+  /// played since, and the one set to start by itself.
+  final _freshVoice = <String>{};
+  final _playedVoice = <String>{};
+  String? _autoplayVoice;
+
   /// The message being replied to, or edited, shown above the composer.
   ChatMessage? _replyTo;
   ChatMessage? _editing;
@@ -73,6 +79,27 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// One of their notes ended: the next new one from them starts by itself.
+  void _voicePlayed(ChatMessage message, List<ChatMessage> sorted) {
+    final from = sorted.indexWhere((m) => m.id == message.id);
+    final next = from < 0
+        ? null
+        : sorted
+            .skip(from + 1)
+            .where(
+              (m) =>
+                  m.senderId == message.senderId &&
+                  m.voice != null &&
+                  _freshVoice.contains(m.id) &&
+                  !_playedVoice.contains(m.id),
+            )
+            .firstOrNull;
+    setState(() {
+      _playedVoice.add(message.id);
+      _autoplayVoice = next?.id;
+    });
   }
 
   Future<void> _markRead() async {
@@ -214,10 +241,17 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                       message.content.isEmpty &&
                       !message.isSystem;
                   if (voiceBubble) {
+                    if (!mine && !message.isRead) _freshVoice.add(message.id);
                     children.add(
                       VoiceChatBubble(
                         message: message,
                         isMine: mine,
+                        unheard: !mine &&
+                            _freshVoice.contains(message.id) &&
+                            !_playedVoice.contains(message.id),
+                        autoplay: _autoplayVoice == message.id,
+                        onPlayed:
+                            mine ? null : () => _voicePlayed(message, sorted),
                       ),
                     );
                     previousDate = date;
