@@ -84,7 +84,7 @@ class _LaunchOverlayState extends ConsumerState<LaunchOverlay>
 
   @override
   void dispose() {
-    _ticker.dispose();
+    if (_on) _ticker.dispose();
     super.dispose();
   }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,9 +116,11 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
     final async = ref.watch(eventPackageProvider(widget.item));
     final saved = AppConfig.instance.useMock
         ? _mockSaved
-        : ref.watch(favoriteIdsProvider).asData?.value.contains(
-                  widget.item.id,
-                ) ??
+        : ref
+                .watch(favoriteIdsProvider)
+                .asData
+                ?.value
+                .contains(widget.item.id) ??
             false;
 
     return Scaffold(
@@ -268,14 +272,14 @@ class _Loaded extends ConsumerWidget {
             .firstOrNull
             ?.name ??
         package.placeName;
-    final city = [package.city, package.state]
-        .whereType<String>()
-        .where((p) => p.isNotEmpty)
-        .join(', ');
-    final place = [venueName, city]
-        .whereType<String>()
-        .where((p) => p.isNotEmpty)
-        .join(' · ');
+    final city = [
+      package.city,
+      package.state,
+    ].whereType<String>().where((p) => p.isNotEmpty).join(', ');
+    final place = [
+      venueName,
+      city,
+    ].whereType<String>().where((p) => p.isNotEmpty).join(' · ');
     final category = package.category;
     final required = package.items.where((i) => !i.isOptional).toList();
     final optional = package.optionalItems;
@@ -332,187 +336,167 @@ class _Loaded extends ConsumerWidget {
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: PhotoBox(
-                      url: package.imageUrl ?? item.imageUrl,
-                      height: 300,
-                      radius: 0,
+          child: CustomScrollView(
+            slivers: [
+              _Header(
+                title: package.name.isEmpty ? item.title : package.name,
+                photoUrl: package.imageUrl ?? item.imageUrl,
+                actions: [
+                  if (onShare case final share?)
+                    FoxIconButton(
+                      key: const Key('event-share'),
+                      icon: Icons.ios_share_rounded,
+                      tooltip: l10n.publicEventShare,
+                      variant: FoxIconButtonVariant.onMedia,
+                      onPressed: share,
                     ),
-                  ),
-                  SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          FoxIconButton(
-                            icon: Icons.arrow_back_rounded,
-                            tooltip: l10n.bookBack,
-                            variant: FoxIconButtonVariant.onMedia,
-                            onPressed: () => context.pop(),
-                          ),
-                          const Spacer(),
-                          if (onShare case final share?)
-                            FoxIconButton(
-                              key: const Key('event-share'),
-                              icon: Icons.ios_share_rounded,
-                              tooltip: l10n.publicEventShare,
-                              variant: FoxIconButtonVariant.onMedia,
-                              onPressed: share,
-                            ),
-                          if (onSave case final save?) ...[
-                            const SizedBox(width: 8),
-                            FoxIconButton(
-                              key: const Key('event-save'),
-                              icon: saved
-                                  ? Icons.bookmark_rounded
-                                  : Icons.bookmark_border_rounded,
-                              tooltip: saved
-                                  ? l10n.searchRemoveSavedItem
-                                  : l10n.searchSaveItem,
-                              variant: FoxIconButtonVariant.onMedia,
-                              onPressed: save,
-                            ),
-                          ],
-                        ],
-                      ),
+                  if (onSave case final save?)
+                    FoxIconButton(
+                      key: const Key('event-save'),
+                      icon: saved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      tooltip: saved
+                          ? l10n.searchRemoveSavedItem
+                          : l10n.searchSaveItem,
+                      variant: FoxIconButtonVariant.onMedia,
+                      onPressed: save,
                     ),
-                  ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (eyebrow.isNotEmpty) ...[
-                      EyebrowLabel(eyebrow, color: fox.primaryStrong),
-                      const SizedBox(height: 6),
-                    ],
-                    Text(
-                      package.name.isEmpty ? item.title : package.name,
-                      style: AppTypography.display(size: 26, color: fox.ink),
-                    ),
-                    if (package.description != null) ...[
-                      const SizedBox(height: 6),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (eyebrow.isNotEmpty) ...[
+                        EyebrowLabel(eyebrow, color: fox.primaryStrong),
+                        const SizedBox(height: 6),
+                      ],
                       Text(
-                        package.description!,
-                        style: AppTypography.body(color: fox.muted),
+                        package.name.isEmpty ? item.title : package.name,
+                        style: AppTypography.display(size: 26, color: fox.ink),
                       ),
-                    ],
-                    if (package.hostName != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.eventHostedBy(package.hostName!),
-                        style: AppTypography.body(size: 13, color: fox.muted),
-                      ),
-                    ],
-                    if (package.isSample) ...[
-                      const SizedBox(height: 10),
-                      EyebrowLabel(l10n.eventSampleNote),
-                    ],
-                    const SizedBox(height: 18),
-                    _FactGrid(facts: facts),
-                    if (package.unavailableItemCount > 0) ...[
-                      const SizedBox(height: 12),
-                      _Notice(
-                        text: l10n.eventUnavailableItems(
-                          package.unavailableItemCount,
+                      if (package.description != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          package.description!,
+                          style: AppTypography.body(color: fox.muted),
                         ),
+                      ],
+                      if (package.hostName != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.eventHostedBy(package.hostName!),
+                          style: AppTypography.body(size: 13, color: fox.muted),
+                        ),
+                      ],
+                      if (package.isSample) ...[
+                        const SizedBox(height: 10),
+                        EyebrowLabel(l10n.eventSampleNote),
+                      ],
+                      const SizedBox(height: 18),
+                      _FactGrid(facts: facts),
+                      if (package.unavailableItemCount > 0) ...[
+                        const SizedBox(height: 12),
+                        _Notice(
+                          text: l10n.eventUnavailableItems(
+                            package.unavailableItemCount,
+                          ),
+                        ),
+                      ],
+                      LocationCard(
+                        title: l10n.whereYoullBe,
+                        place: place,
+                        lat: package.lat,
+                        lng: package.lng,
                       ),
-                    ],
-                    LocationCard(
-                      title: l10n.whereYoullBe,
-                      place: place,
-                      lat: package.lat,
-                      lng: package.lng,
-                    ),
-                    if (package.items.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.eventIncluded,
-                              style: AppTypography.display(
-                                size: 18,
-                                color: fox.ink,
+                      if (package.items.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.eventIncluded,
+                                style: AppTypography.display(
+                                  size: 18,
+                                  color: fox.ink,
+                                ),
                               ),
                             ),
-                          ),
-                          Text(
-                            l10n.eventIncludedCount(
-                              includedCount,
-                              package.items.length,
+                            Text(
+                              l10n.eventIncludedCount(
+                                includedCount,
+                                package.items.length,
+                              ),
+                              style: AppTypography.body(
+                                size: 12,
+                                color: fox.muted,
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        for (final it in required)
+                          _ItemRow(
+                            item: it,
+                            included: true,
+                            price: null,
+                            trailing: EyebrowLabel(l10n.eventRequiredLabel),
+                          ),
+                        if (optional.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.eventOptionalHint,
                             style: AppTypography.body(
                               size: 12,
                               color: fox.muted,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      for (final it in required)
-                        _ItemRow(
-                          item: it,
-                          included: true,
-                          price: null,
-                          trailing: EyebrowLabel(l10n.eventRequiredLabel),
-                        ),
-                      if (optional.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.eventOptionalHint,
-                          style: AppTypography.body(size: 12, color: fox.muted),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final it in optional)
-                          _ItemRow(
-                            item: it,
-                            included: !excluded.contains(it.id),
-                            price: format(it.price),
-                            trailing: Switch(
-                              value: !excluded.contains(it.id),
-                              activeThumbColor: fox.onPrimary,
-                              activeTrackColor: fox.primaryStrong,
-                              onChanged: (v) => onToggle(it.id, included: v),
+                          const SizedBox(height: 8),
+                          for (final it in optional)
+                            _ItemRow(
+                              item: it,
+                              included: !excluded.contains(it.id),
+                              price: format(it.price),
+                              trailing: Switch(
+                                value: !excluded.contains(it.id),
+                                activeThumbColor: fox.onPrimary,
+                                activeTrackColor: fox.primaryStrong,
+                                onChanged: (v) => onToggle(it.id, included: v),
+                              ),
                             ),
-                          ),
+                        ],
+                      ],
+                      if (package.isFull) ...[
+                        const SizedBox(height: 16),
+                        _Notice(
+                          text: !waiting
+                              ? l10n.eventFull
+                              : waitlist.isOnWaitlist
+                                  ? (waitlist.position == null
+                                      ? l10n.eventWaitlistOnNoPlace
+                                      : l10n.eventWaitlistOn(
+                                          waitlist.position!,
+                                          waitlist.totalWaiting,
+                                        ))
+                                  : l10n.eventWaitlistFull,
+                        ),
+                      ] else if (waitlist.isOnWaitlist) ...[
+                        const SizedBox(height: 16),
+                        _Notice(text: l10n.eventWaitlistOpened),
+                      ] else if (!package.isPriced) ...[
+                        const SizedBox(height: 16),
+                        _Notice(text: l10n.eventNotPriced),
+                      ] else if (openingNotice != null) ...[
+                        const SizedBox(height: 16),
+                        _Notice(text: openingNotice),
                       ],
                     ],
-                    if (package.isFull) ...[
-                      const SizedBox(height: 16),
-                      _Notice(
-                        text: !waiting
-                            ? l10n.eventFull
-                            : waitlist.isOnWaitlist
-                                ? (waitlist.position == null
-                                    ? l10n.eventWaitlistOnNoPlace
-                                    : l10n.eventWaitlistOn(
-                                        waitlist.position!,
-                                        waitlist.totalWaiting,
-                                      ))
-                                : l10n.eventWaitlistFull,
-                      ),
-                    ] else if (waitlist.isOnWaitlist) ...[
-                      const SizedBox(height: 16),
-                      _Notice(text: l10n.eventWaitlistOpened),
-                    ] else if (!package.isPriced) ...[
-                      const SizedBox(height: 16),
-                      _Notice(text: l10n.eventNotPriced),
-                    ] else if (openingNotice != null) ...[
-                      const SizedBox(height: 16),
-                      _Notice(text: openingNotice),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -547,6 +531,98 @@ class _Loaded extends ConsumerWidget {
                   : null,
         ),
       ],
+    );
+  }
+}
+
+/// The package photo with back, share and save on it. As the page scrolls it
+/// shrinks into a bar that keeps them, and the package name, on screen
+/// (mobile#713).
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.title,
+    required this.photoUrl,
+    required this.actions,
+  });
+
+  static const double photoHeight = 300;
+  static const double barHeight = 64;
+
+  final String title;
+  final String? photoUrl;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final top = MediaQuery.paddingOf(context).top;
+    return SliverAppBar(
+      pinned: true,
+      automaticallyImplyLeading: false,
+      toolbarHeight: barHeight,
+      expandedHeight: math.max(barHeight, photoHeight - top),
+      backgroundColor: fox.ground,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      leadingWidth: 64,
+      leading: Center(
+        child: FoxIconButton(
+          icon: Icons.arrow_back_rounded,
+          tooltip: l10n.bookBack,
+          variant: FoxIconButtonVariant.onMedia,
+          onPressed: () => context.pop(),
+        ),
+      ),
+      actions: [
+        for (final action in actions) ...[action, const SizedBox(width: 8)],
+        const SizedBox(width: 4),
+      ],
+      flexibleSpace: LayoutBuilder(
+        builder: (context, box) {
+          // The name joins the bar once the photo is mostly gone.
+          final min = top + barHeight;
+          final max = top + math.max(barHeight, photoHeight - top);
+          final collapsed = box.maxHeight <= min + (max - min) * 0.25;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              FlexibleSpaceBar(
+                background: PhotoBox(
+                  url: photoUrl,
+                  height: photoHeight,
+                  radius: 0,
+                ),
+              ),
+              Positioned(
+                left: 72,
+                right: 72 + 52.0 * actions.length,
+                top: top,
+                height: barHeight,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 150),
+                  child: collapsed
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            key: const Key('event-header-title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.display(
+                              size: 17,
+                              color: fox.ink,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -780,18 +856,10 @@ class _BottomBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (note != null) ...[
-              Text(
-                note,
-                style: AppTypography.body(size: 12, color: fox.muted),
-              ),
+              Text(note, style: AppTypography.body(size: 12, color: fox.muted)),
               const SizedBox(height: 8),
             ],
-            FoxButton(
-              label: cta,
-              onPressed: onTap,
-              height: 52,
-              expand: true,
-            ),
+            FoxButton(label: cta, onPressed: onTap, height: 52, expand: true),
           ],
         ),
       ),

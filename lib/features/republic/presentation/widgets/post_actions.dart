@@ -68,13 +68,18 @@ class PostActions {
     }
   }
 
-  /// Opens the venue, gear, service or event a post advertises.
+  /// Opens the venue, gear, service or event a post advertises. An event made
+  /// from a public package opens that package, where I'm in leads to its
+  /// dates (mobile#708); without one, the event's own read-only page.
   void openListing(Post post) {
     final item = post.listing;
     if (item == null) return;
+    final packageId = post.packageId;
     unawaited(
       switch (item.kind) {
         CatalogKind.venues => context.push(RouteNames.venueDetail, extra: item),
+        CatalogKind.events when packageId != null =>
+          context.push(RouteNames.eventById(packageId)),
         CatalogKind.events =>
           context.push(RouteNames.scheduledEventDetail, extra: item),
         _ => context.push(RouteNames.itemBooking, extra: item),

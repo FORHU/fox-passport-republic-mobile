@@ -176,6 +176,13 @@ class ApiEndpoints {
   static String eventReplace(String transactionId) =>
       '/event-transactions/${Uri.encodeComponent(transactionId)}/replace';
   static const String eventEditProposals = '/event-transactions/proposals';
+
+  /// Moving a booked event (ADR 0010 decision 6): what a new start would
+  /// mean, then proposing it to the citizen.
+  static String eventReschedulePreview(String eventId) =>
+      '/event-transactions/event/${Uri.encodeComponent(eventId)}/reschedule-preview';
+  static String eventReschedule(String eventId) =>
+      '/event-transactions/event/${Uri.encodeComponent(eventId)}/reschedule';
   static String bookingReplacement(String bookingId) =>
       '/event-transactions/booking/${Uri.encodeComponent(bookingId)}/replacement';
   static String eventEditProposalAnswer(String proposalId, String action) =>
@@ -273,6 +280,13 @@ class ApiEndpoints {
       '/bookings/$id/supplier-withdrawal-price-review';
   static String bookingSupplierWithdrawalPriceReviewAccept(String id) =>
       '/bookings/$id/supplier-withdrawal-price-review/accept';
+
+  /// Gear or a service added to an unpaid booking (`Idempotency-Key` needed).
+  static String bookingItems(String bookingId) => '/bookings/$bookingId/items';
+
+  /// What the signed-in person already has booked between `startDate` and
+  /// `endDate`: events, venues, gear and services. A heads-up, never a block.
+  static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';
   static const String bookingsAvailability = '/bookings/availability';
   static const String venuePricePreview = '/bookings/venue-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';

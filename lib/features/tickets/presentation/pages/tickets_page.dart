@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/calendar/presentation/pages/calendar_page.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/booking_detail_page.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/history_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/match_request_card.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/next_up_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/offline_note.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/ticket_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/tickets_skeleton.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/item_bookings/item_booking_tile.dart';
+import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/matches/match_request_tile.dart';
@@ -149,6 +153,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
             ref
               ..invalidate(upcomingTicketsProvider)
               ..invalidate(pastTicketsProvider)
+              ..invalidate(myItemBookingsProvider)
               ..invalidate(myMatchRequestsProvider)
               ..invalidate(myMatchRequestsV2Provider);
           },
@@ -265,11 +270,39 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                     ];
                   },
                 ),
+              // Gear and services the person booked, each with its own page.
+              if (_segment != _Segment.requests) ..._itemBookings(l10n),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// The person's gear and service bookings that are still to come
+  /// (Upcoming) or over (History). Nothing while loading or on an error: the
+  /// event tickets above carry the page.
+  List<Widget> _itemBookings(AppLocalizations l10n) {
+    final all = ref.watch(myItemBookingsProvider).asData?.value ?? const [];
+    final upcoming = _segment == _Segment.upcoming;
+    final shown = [
+      for (final b in all)
+        if (upcoming ==
+            (b.isOpen && !b.end.isBefore(DateUtils.dateOnly(DateTime.now()))))
+          b,
+    ];
+    if (shown.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 4),
+        child: Text(
+          l10n.itemBookingsTitle.toUpperCase(),
+          style: AppTypography.label(),
+        ),
+      ),
+      for (final b in upcoming ? shown : shown.reversed)
+        ItemBookingTile(booking: b),
+    ];
   }
 
   /// A match request the Citizen must act on: answer a quotation, or pay.
@@ -337,7 +370,11 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
 
   /// The next booking as the "Next up" card, then the rest under "Later".
   List<Widget> _upcoming(List<Ticket> tickets) => [
-        _NextUpCard(ticket: tickets.first, onOpen: () => _open(tickets.first)),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: EyebrowLabel(context.l10n.bookingsNextUp),
+        ),
+        NextUpCard(ticket: tickets.first, onOpen: () => _open(tickets.first)),
         if (tickets.length > 1) ...[
           const SizedBox(height: 20),
           Padding(
@@ -372,7 +409,12 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
         ),
       );
       for (final t in entry.value) {
-        widgets.add(_item(t));
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HistoryCard(ticket: t, onOpen: () => _open(t)),
+          ),
+        );
       }
     }
     return widgets;
@@ -593,100 +635,6 @@ class _BookingRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The next booking, large: how soon it starts, what and where, and the two
-/// things to do on the way (the pass, directions).
-class _NextUpCard extends StatelessWidget {
-  const _NextUpCard({required this.ticket, required this.onOpen});
-
-  final Ticket ticket;
-  final VoidCallback onOpen;
-
-  /// "Starts in 3 h 20 min", "Starts in 2 days", or "Happening now".
-  static String startsIn(AppLocalizations l10n, Ticket ticket, DateTime now) {
-    final left = ticket.startAt.difference(now);
-    if (left.isNegative) return l10n.bookingsHappeningNow;
-    if (left.inDays >= 1) {
-      return l10n.bookingsStartsIn(l10n.bookingsDays(left.inDays));
-    }
-    return l10n.bookingsStartsIn(
-      l10n.bookingsHoursMinutes(left.inHours, left.inMinutes.remainder(60)),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final fox = context.fox;
-    final locale = Localizations.localeOf(context).toString();
-    final when = [
-      ticket.dateLabel(locale),
-      DateFormat.jm(locale).format(ticket.startAt),
-      if (ticket.city != null && ticket.city!.isNotEmpty) ticket.city!,
-    ].join(' · ');
-    // Directions only once the place is shared: a confirmed booking.
-    final directions = ticket.isSample ||
-        (ticket.status == 'confirmed' && ticket.endAt.isAfter(DateTime.now()));
-    return InkCard(
-      onTap: onOpen,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          EyebrowLabel(l10n.bookingsNextUp, color: fox.primarySoft),
-          const SizedBox(height: 8),
-          Text(
-            startsIn(l10n, ticket, DateTime.now()),
-            style: AppTypography.label(color: fox.onMedia),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            ticket.eventName,
-            style: AppTypography.display(size: 22, color: fox.onMedia),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            when,
-            style: AppTypography.body(size: 13, color: fox.onMedia),
-          ),
-          const SizedBox(height: 8),
-          StatusChip(
-            label: [
-              TicketCard.statusLabel(l10n, ticket.status),
-              l10n.guestsCount(ticket.guestCount),
-            ].join(' · '),
-            colors: TicketCard.statusColors(fox, ticket.status),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: FoxButton(
-                  label: l10n.bookingsShowPass,
-                  icon: Icons.qr_code_2_rounded,
-                  onPressed: onOpen,
-                  expand: true,
-                ),
-              ),
-              if (directions) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FoxButton(
-                    label: l10n.ticketDirections,
-                    icon: Icons.location_on_outlined,
-                    variant: FoxButtonVariant.secondary,
-                    expand: true,
-                    onPressed: () =>
-                        unawaited(openTicketDirections(context, ticket)),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
       ),
     );
   }

@@ -15,7 +15,8 @@ class EventEditProposalsRepository {
   Future<List<EventEditProposal>> forBooking(String bookingId) async {
     final body = await _api.get(
       ApiEndpoints.eventEditProposals,
-      query: {'bookingId': bookingId},
+      // New dates come back only when asked for (api reschedule proposals).
+      query: {'bookingId': bookingId, 'include': 'reschedule'},
     );
     final data = body is Map ? body['data'] : null;
     if (data is! List) {

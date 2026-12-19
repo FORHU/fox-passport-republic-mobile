@@ -4,17 +4,22 @@ import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/shared/tickets/edit_request.dart';
 
-/// Asking a venue to change a booking you hold.
+/// Asking the host to change a booking you hold, and the host's answer.
+///
+/// The kind is `booking` (an event or venue booking), `asset` or `service`.
 class EditRequestsRepository {
   EditRequestsRepository(this._api);
 
   final ApiService _api;
 
   /// The latest request on [bookingId], or null when there never was one.
-  Future<EditRequest?> latest(String bookingId) async {
+  Future<EditRequest?> latest(
+    String bookingId, {
+    String kind = 'booking',
+  }) async {
     final body = await _api.get(
       ApiEndpoints.bookingEditRequests,
-      query: {'bookingKind': 'booking', 'bookingId': bookingId},
+      query: {'bookingKind': kind, 'bookingId': bookingId},
     );
     final data = body is Map ? body['data'] : null;
     return data is Map
@@ -48,6 +53,21 @@ class EditRequestsRepository {
   Future<void> withdraw(String requestId) async {
     await _api.patch(ApiEndpoints.bookingEditRequestWithdraw(requestId));
   }
+
+  /// The host agrees. A dearer change then waits for the citizen to pay the
+  /// difference; a cheaper one is refunded.
+  Future<void> approve(String requestId) =>
+      _api.patch('${ApiEndpoints.bookingEditRequests}/$requestId/approve');
+
+  Future<void> decline(String requestId, String reason) => _api.patch(
+        '${ApiEndpoints.bookingEditRequests}/$requestId/decline',
+        {if (reason.trim().isNotEmpty) 'declineReason': reason.trim()},
+      );
+
+  /// After the citizen paid the difference: the change takes effect.
+  Future<void> confirmDeltaPayment(String requestId) => _api.post(
+        '${ApiEndpoints.bookingEditRequests}/$requestId/confirm-delta-payment',
+      );
 }
 
 final editRequestsRepositoryProvider = Provider<EditRequestsRepository>(
@@ -60,4 +80,13 @@ final editRequestProvider =
     FutureProvider.autoDispose.family<EditRequest?, String>((ref, bookingId) {
   ref.watch(currentUserIdProvider);
   return ref.watch(editRequestsRepositoryProvider).latest(bookingId);
+});
+
+/// The latest change request on a gear or service booking, keyed by
+/// (kind, booking id).
+// ignore: specify_nonobvious_property_types
+final itemEditRequestProvider = FutureProvider.autoDispose
+    .family<EditRequest?, (String, String)>((ref, key) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(editRequestsRepositoryProvider).latest(key.$2, kind: key.$1);
 });

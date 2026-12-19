@@ -4,6 +4,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/reschedule_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
@@ -76,6 +77,18 @@ class BookedEventPage extends ConsumerWidget {
                         ),
                       ),
                     ),
+            onChangeDate: e.editableBookingId == null
+                ? null
+                : () async {
+                    final sent = await showRescheduleSheet(
+                      context,
+                      eventId: eventId,
+                      currentStart: e.startAt,
+                    );
+                    if (!sent || !context.mounted) return;
+                    showTopToast(context, context.l10n.rescheduleSent);
+                    ref.invalidate(bookedEventProvider(eventId));
+                  },
             onDecline: e.declinableBookingId == null
                 ? null
                 : () => _declineAsHost(
@@ -387,6 +400,7 @@ class _Body extends StatelessWidget {
     this.onReplace,
     this.onGuests,
     this.onDecline,
+    this.onChangeDate,
   });
 
   final BookedEvent event;
@@ -400,8 +414,11 @@ class _Body extends StatelessWidget {
   /// Takes back a replacement still waiting for the citizen.
   final void Function(String proposalId) onWithdraw;
 
-  /// Set while the booking is unpaid and the host may still leave it.
+  /// Set while the host may still leave it.
   final VoidCallback? onDecline;
+
+  /// Set while the booking can still change: proposes a new date.
+  final VoidCallback? onChangeDate;
 
   @override
   Widget build(BuildContext context) {
@@ -423,6 +440,16 @@ class _Body extends StatelessWidget {
             style: AppTypography.body(color: AppColors.textMuted),
           ),
         ],
+        if (onChangeDate != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('booked-event-change-date'),
+              onPressed: onChangeDate,
+              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+              label: Text(l10n.rescheduleTitle),
+            ),
+          ),
         if (event.needsReplacement) ...[
           const SizedBox(height: 16),
           Container(

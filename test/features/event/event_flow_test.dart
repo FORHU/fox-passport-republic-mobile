@@ -340,6 +340,31 @@ void main() {
       expect(find.byIcon(Icons.bookmark_border_rounded), findsOneWidget);
     });
 
+    testWidgets('back and save stay on screen at the bottom (mobile#713)', (
+      tester,
+    ) async {
+      final router = await open(tester);
+      // A phone-sized screen, so the page has room to scroll.
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('event-header-title')), findsNothing);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('event-save')).hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Back').hitTestable(), findsOneWidget);
+      expect(find.byKey(const Key('event-header-title')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/start');
+      // Newer Flutter sends a system-fonts message during the test; let it
+      // land and draw its frame now, not after the test has ended.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('share is hidden without a website address', (tester) async {
       await open(tester);
 

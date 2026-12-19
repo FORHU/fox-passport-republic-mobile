@@ -51,9 +51,24 @@ class CurrencyChoiceController extends Notifier<String?> {
   }
 
   /// Goes back to deriving the currency from the user's location.
+  ///
+  /// The account's currency goes back to the platform default too: a currency
+  /// picked earlier was saved there, and a non-default account currency beats
+  /// the location ([displayCurrencyProvider]), so it would otherwise keep
+  /// showing (USD in the Philippines). Best effort, like [choose].
   Future<void> useAutomatic() async {
     state = null;
     await ref.read(storageServiceProvider).remove(_choiceKey);
+    if (!ref.read(authControllerProvider).isAuthenticated) return;
+    try {
+      await ref
+          .read(apiServiceProvider)
+          .put(ApiEndpoints.profile, {'preferredCurrency': kBaseCurrency});
+      ref.invalidate(profileLocationProvider);
+    } on Object {
+      // The account keeps its currency; this device still shows automatic
+      // once the profile no longer has one.
+    }
   }
 }
 

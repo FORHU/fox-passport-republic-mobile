@@ -43,6 +43,17 @@ IconData categoryIcon(String name) => switch (name) {
       'decorations' => Icons.celebration_outlined,
       'furnitures' => Icons.chair_outlined,
       'equipment' => Icons.build_outlined,
+      'lighting' => Icons.lightbulb_outline_rounded,
+      'led_screens' => Icons.tv_outlined,
+      'tents' => Icons.holiday_village_outlined,
+      'photo_booth' => Icons.camera_front_outlined,
+      'cakes_desserts' => Icons.cake_outlined,
+      'mobile_bar' => Icons.local_bar_outlined,
+      'food_carts' => Icons.storefront_outlined,
+      'flowers' => Icons.local_florist_outlined,
+      'balloons' => Icons.bubble_chart_outlined,
+      'event_coordinators' => Icons.assignment_ind_outlined,
+      'security' => Icons.shield_outlined,
       _ => Icons.category_outlined,
     };
 

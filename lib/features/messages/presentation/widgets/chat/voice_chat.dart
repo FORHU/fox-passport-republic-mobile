@@ -73,14 +73,26 @@ class VoiceAcceptedLine extends StatelessWidget {
 }
 
 /// A voice message in a private chat: the note (mine in the primary colour,
-/// theirs white), the time under it and "Heard" once the other citizen has
-/// played my note.
+/// theirs white), the time under it and "Sent", or "Heard" once the other
+/// citizen has played my note.
 class VoiceChatBubble extends StatelessWidget {
   const VoiceChatBubble({
     required this.message,
     required this.isMine,
+    this.unheard = false,
+    this.autoplay = false,
+    this.onPlayed,
     super.key,
   });
+
+  /// Theirs, and I have not played it: a red dot and grey bars.
+  final bool unheard;
+
+  /// Starts the note by itself, after the one before it ended.
+  final bool autoplay;
+
+  /// Their note played to its end.
+  final VoidCallback? onPlayed;
 
   /// The bars drawn for a note sent before the API kept them.
   static final _plainBars = List<double>.filled(24, 0.35);
@@ -111,6 +123,12 @@ class VoiceChatBubble extends StatelessWidget {
             children: [
               VoicePill(
                 key: ValueKey(message.id),
+                bubble: true,
+                showSpeed: true,
+                heard: heard,
+                unheard: unheard,
+                autoplay: autoplay,
+                onPlayed: onPlayed,
                 tone: isMine ? VoicePillTone.mine : VoicePillTone.theirs,
                 note: note.waveform.isEmpty
                     ? VoiceNote(
@@ -129,14 +147,18 @@ class VoiceChatBubble extends StatelessWidget {
                     style: caption,
                     children: [
                       TextSpan(text: time),
-                      if (heard) ...[
+                      if (isMine) ...[
                         const TextSpan(text: ' · '),
                         TextSpan(
-                          text: context.l10n.voiceHeard,
-                          style: caption.copyWith(
-                            color: fox.ink,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          text: heard
+                              ? context.l10n.voiceHeard
+                              : context.l10n.voiceSent,
+                          style: heard
+                              ? caption.copyWith(
+                                  color: fox.ink,
+                                  fontWeight: FontWeight.w700,
+                                )
+                              : null,
                         ),
                       ],
                     ],
