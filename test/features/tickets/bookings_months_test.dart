@@ -93,7 +93,7 @@ void main() {
     expect(find.text('Your booking'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
     expect(find.text('Your pass'), findsOneWidget);
-    expect(find.text('FXP-2'), findsOneWidget);
+    expect(find.text('Booking FXP-2'), findsOneWidget);
   });
 
   testWidgets('the same month of two years is two groups', (tester) async {

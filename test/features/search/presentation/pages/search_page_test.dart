@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
-import 'package:flutter_template/features/favorites/data/favorites_repository.dart';
 import 'package:flutter_template/features/home/data/globe_stops_provider.dart';
 import 'package:flutter_template/features/map/presentation/widgets/places_globe.dart';
 import 'package:flutter_template/features/search/presentation/pages/search_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
+import 'package:flutter_template/shared/favorites/favorites_repository.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,13 +55,20 @@ const _gear = [
   ),
 ];
 
-Widget _app({CatalogKind kind = CatalogKind.venues, bool autofocus = false}) {
+Widget _app({
+  CatalogKind kind = CatalogKind.venues,
+  bool autofocus = false,
+  String? category,
+  List<CatalogQuery>? asked,
+}) {
   return ProviderScope(
     overrides: [
       catalogProvider.overrideWith((ref, q) async {
+        asked?.add(q);
         final items = switch (q.kind) {
           CatalogKind.events => _events,
           CatalogKind.gear => _gear,
+          CatalogKind.services => const <CatalogItem>[],
           _ => _venues,
         };
         return CatalogPage(items: items, total: items.length);
@@ -71,7 +78,11 @@ Widget _app({CatalogKind kind = CatalogKind.venues, bool autofocus = false}) {
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: SearchPage(initialKind: kind, autofocus: autofocus),
+      home: SearchPage(
+        initialKind: kind,
+        initialCategory: category,
+        autofocus: autofocus,
+      ),
     ),
   );
 }
@@ -142,7 +153,7 @@ void main() {
     expect(find.text('Sky Hall'), findsOneWidget);
   });
 
-  testWidgets('offers three choices, with gear and services under Foxers', (
+  testWidgets('offers three choices, with Providers under Foxers', (
     tester,
   ) async {
     await tester.pumpWidget(_app());
@@ -163,17 +174,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('People'), findsOneWidget);
-    expect(find.text('Gear'), findsOneWidget);
-    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('Providers'), findsOneWidget);
+    expect(find.text('Gear'), findsNothing);
+    expect(find.text('Services'), findsNothing);
 
-    await tester.tap(find.text('Gear'));
+    await tester.tap(find.text('Providers'));
     await tester.pumpAndSettle();
+
+    // All lists gear and services together.
+    expect(find.byKey(const Key('provider-category-chips')), findsOneWidget);
 
     expect(find.text('Sound system'), findsOneWidget);
     expect(find.text('₱3,500/day'), findsOneWidget);
   });
 
-  testWidgets('a deep link to gear opens Foxers on its Gear scope', (
+  testWidgets('a deep link to gear opens Foxers on Providers', (
     tester,
   ) async {
     await tester.pumpWidget(_app(kind: CatalogKind.gear));
@@ -181,6 +196,29 @@ void main() {
 
     expect(find.text('Sound system'), findsOneWidget);
     expect(find.text('People'), findsOneWidget);
+    expect(find.text('2 PROVIDERS'), findsNothing, reason: 'services empty');
+    expect(find.text('1 PROVIDERS'), findsOneWidget);
+  });
+
+  testWidgets('a category opens Providers narrowed to it', (tester) async {
+    final asked = <CatalogQuery>[];
+    await tester.pumpWidget(_app(category: 'sound_system', asked: asked));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sound system'), findsOneWidget);
+    // Gear categories are read from the gear browse, with the category.
+    expect(
+      asked.where(
+        (q) => q.kind == CatalogKind.gear && q.category == 'sound_system',
+      ),
+      isNotEmpty,
+    );
+    expect(asked.where((q) => q.kind == CatalogKind.services), isEmpty);
+    expect(
+      find.byKey(const Key('provider-category-sound_system')),
+      findsOneWidget,
+      reason: 'the chosen category shows even before the list arrives',
+    );
   });
 
   testWidgets('an unpriced event shows its category and host, not ₱0', (

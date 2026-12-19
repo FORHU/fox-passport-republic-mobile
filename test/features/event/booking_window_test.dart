@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/data/models/user_model.dart';
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
@@ -62,6 +63,9 @@ EventPackage _package({DateTime? priority, DateTime? public}) =>
     });
 
 void main() {
+  // The event page reads the config for its save and share buttons.
+  setUpAll(() => AppConfig.instance = const AppConfig.dev());
+
   group('EventPackage.fromJson', () {
     test('reads both opening dates in UTC', () {
       final p = _package(priority: _priority, public: _public);

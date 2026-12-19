@@ -34,7 +34,6 @@
 
   "authWordmark": "FoxPassport",
   "authEmailAddress": "Email address",
-  "authFullName": "Full name",
   "authOr": "or",
   "authContinueWithGoogle": "Continue with Google",
   "authContinueWithFacebook": "Continue with Facebook",
@@ -169,10 +168,11 @@
   },
   "registerSignUpWithGoogle": "Sign up with Google",
   "registerSignUpWithFacebook": "Sign up with Facebook",
-  "registerOrWithEmail": "or with email",
-  "registerUsernamePlaceholder": "pick a name",
-  "registerUsernameHelp": "3–30 characters: letters, numbers, dots and underscores.",
   "registerContinue": "Continue",
+  "authFirstName": "First name",
+  "authMiddleName": "Middle name (optional)",
+  "authLastName": "Last name",
+  "registerCodeBack": "Change email",
   "registerPasswordTitle": "Set a password",
   "registerPasswordSubtitle": "Keep your bookings and tickets safe.",
   "registerConfirmPlaceholder": "Type it again",
@@ -199,11 +199,14 @@
   "forgotButton": "Send code",
 
   "resetHeadline": "Reset your password",
-  "resetBody": "Enter the code from your email and choose a new password",
+  "resetBody": "Enter your email and the code we sent to it.",
   "resetCodeHint": "Reset code",
   "resetNewPassword": "New password",
   "resetConfirmPassword": "Confirm password",
   "resetButton": "Update password",
+  "resetPasswordHeadline": "Choose a new password",
+  "resetPasswordBody": "Code checked. Now pick your new password.",
+  "resetChangeEmail": "Change email",
 
   "onboardingWebNotConfigured": "This opens on the FoxPassport web app, which is not configured yet.",
   "onboardingFriend": "Friend",
@@ -320,8 +323,6 @@
   "searchEvents": "Events",
   "searchVenues": "Venues",
   "searchFoxers": "Foxers",
-  "searchGear": "Gear",
-  "searchServices": "Services",
   "searchNoMatches": "Nothing matches “{query}”",
   "@searchNoMatches": {"placeholders": {"query": {"type": "String"}}},
   "searchMap": "Map",
@@ -423,7 +424,7 @@
   "loadingLabel": "Loading",
   "authResetCodeSent": "If that email exists, a code has been sent.",
   "authPasswordUpdated": "Password updated. Please log in.",
-  "authAccountCreated": "Account created! Check your email for a code.",
+  "authAccountCreated": "Account created! Now pick a username.",
   "authEmailVerified": "Email verified. You can now log in.",
   "authNewCodeSent": "A new code is on its way.",
   "authShowPassword": "Show password",
@@ -1224,7 +1225,10 @@
   "joinYoureGoing": "You're going",
   "joinShowAtDoor": "Show your ticket at the door.",
   "eventIncluded": "What's included",
-  "eventIncludedLabel": "Included",
+  "eventRequiredLabel": "Required",
+  "eventIncludedCount": "{included} of {total} included",
+  "@eventIncludedCount": {"placeholders": {"included": {"type": "int"}, "total": {"type": "int"}}},
+  "eventWhenSub": "Free days shown next",
   "eventOptionalHint": "Switch off what you do not need.",
   "eventPackage": "Package",
   "eventHostedBy": "Hosted by {name}",
@@ -1545,19 +1549,25 @@
   "bookExpiry": "MM / YY",
   "bookCvc": "CVC",
   "bookStripeNote": "Payment handled by Stripe.",
+  "bookCardOnly": "Card only for now.",
+  "bookSecuredByStripe": "Secured by Stripe",
+  "bookSeeBreakdown": "See the breakdown",
   "bookPayAmount": "Pay {amount}",
   "@bookPayAmount": {"placeholders": {"amount": {"type": "String"}}},
   "bookPaymentsSoon": "Card payments in the app are coming soon.",
   "bookPaymentCancelled": "Payment cancelled. You were not charged.",
   "bookFailed": "We couldn't complete the booking. Try again.",
   "bookBookedTitle": "You're booked",
-  "bookBookedSub": "Your ticket is in the Tickets tab.",
+  "bookBookedSub": "Your ticket is in the Bookings tab.",
   "bookConfirmed": "Confirmed",
   "bookReference": "Reference",
   "bookTotalCharged": "Total charged",
   "bookAttendHint": "Attend to earn a passport stamp.",
   "bookViewTicket": "View ticket",
+  "bookInviteGuests": "Invite guests",
+  "bookSeeInBookings": "See it in Bookings",
   "bookMessageOwner": "Message the owner",
+  "bookMessageHost": "Message the host",
   "bookRequestSentTitle": "Request sent",
   "bookRequestSentSub": "Waiting for the owner to confirm.",
   "bookReqDelivered": "Request delivered",
@@ -1808,8 +1818,6 @@
   "allCategoriesTitle": "Everything you can book",
   "allCategoriesFind": "Find a category",
   "allCategoriesOccasions": "Occasions",
-  "allCategoriesPeople": "People",
-  "allCategoriesGear": "Gear",
   "allCategoriesVenues": "Venues",
   "allCategoriesNone": "None yet",
   "itemBookDays": "How many days?",
@@ -1894,7 +1902,7 @@
   "republicPostFailed": "We couldn't post that. Try again.",
   "republicLikeFailed": "We couldn't save your like.",
   "republicComments": "Comments",
-  "republicNoComments": "No comments yet.",
+  "republicNoComments": "No comments yet",
   "republicCommentHint": "Add a comment",
   "republicSend": "Send",
   "republicCommentFailed": "We couldn't post your comment.",
@@ -3228,12 +3236,41 @@
   "replacementNoticeTitle": "A Supplier can't make it",
   "replacementNoticeBody": "{items} can't be part of your event. Your host has until {when} to find a replacement. If they don't, you can cancel for a full refund.",
   "@replacementNoticeBody": {"placeholders": {"items": {"type": "String"}, "when": {"type": "String"}}},
+  "replacementAskHost": "Ask the host",
+  "replacementSuppliers": "Suppliers",
+  "replacementSupplierAgreed": "Agreed",
+  "replacementSupplierWaiting": "Waiting",
+  "replacementSupplierOut": "Can't make it",
+  "replacementNextTitle": "What happens next",
+  "replacementNextSteps": "1. Your host picks someone free on your date.\n2. You accept or decline their pick.\n3. The new Supplier confirms, then you're set.",
+  "replacementIfAcceptTitle": "If you accept",
+  "replacementIfAcceptBody": "The new Supplier is asked to confirm. Nothing changes until you accept. If you decline, your host can pick someone else before the deadline.",
   "replacementNoticeFullRefund": "Your host didn't find a replacement in time. You can cancel this booking for a full refund.",
   "bookAwaitingTitle": "Waiting for Suppliers",
   "bookAwaitingSub": "{count, plural, =1{1 Supplier in this package confirms first} other{{count} Suppliers in this package confirm first}}. Nothing has been charged yet.",
   "@bookAwaitingSub": {"placeholders": {"count": {"type": "int"}}},
   "bookAwaitingNext": "Each has 24 hours to answer, and you'll be told. Once they confirm, pay from your booking in Bookings.",
   "bookAmountToPay": "To pay once confirmed",
+  "bookAgreedCount": "{agreed} of {total} agreed",
+  "@bookAgreedCount": {"placeholders": {"agreed": {"type": "int"}, "total": {"type": "int"}}},
+  "bookSupplierAgreed": "Agreed",
+  "bookSupplierDeclined": "Declined",
+  "bookSupplierWaiting": "Waiting",
+  "bookSupplierWaitingLeft": "Waiting · {hours} h left",
+  "@bookSupplierWaitingLeft": {"placeholders": {"hours": {"type": "int"}}},
+  "bookKindVenue": "Venue",
+  "bookKindService": "Service",
+  "bookKindGear": "Gear",
+  "bookCommission": "Event Foxer commission",
+  "bookCommissionPct": "Event Foxer commission ({pct}%)",
+  "@bookCommissionPct": {"placeholders": {"pct": {"type": "String"}}},
+  "bookFoxPassportFee": "FoxPassport fee",
+  "bookProcessingFee": "Processing fee",
+  "bookProcessingFeePct": "Processing fee ({pct}%)",
+  "@bookProcessingFeePct": {"placeholders": {"pct": {"type": "String"}}},
+  "bookStartTime": "Start time",
+  "bookRunsHours": "Runs {hours} hours: {start} to {end}.",
+  "@bookRunsHours": {"placeholders": {"hours": {"type": "int"}, "start": {"type": "String"}, "end": {"type": "String"}}},
   "ticketAwaitingSuppliers": "{count, plural, =1{Waiting for 1 Supplier to confirm} other{Waiting for {count} Suppliers to confirm}}. You can pay once they do.",
   "@ticketAwaitingSuppliers": {"placeholders": {"count": {"type": "int"}}},
   "ticketPayNow": "Pay {amount}",
@@ -3697,6 +3734,22 @@
   "@voiceQuoted": {"placeholders":{"text":{"type":"String"}}},
   "voiceHoldToRecord": "Hold to record a voice note",
   "voiceHoldHint": "Hold the mic to record. Release to send, slide left to cancel.",
+  "voicePrivateSubtitle": "Private voice",
+  "voiceChatBanner": "Voice only between Citizens. Never send money to someone you met here.",
+  "voiceChatAcceptedYours": "{name} accepted your request",
+  "@voiceChatAcceptedYours": {"placeholders":{"name":{"type":"String"}}},
+  "voiceChatAcceptedMine": "You accepted {name}’s request",
+  "@voiceChatAcceptedMine": {"placeholders":{"name":{"type":"String"}}},
+  "voiceChatTapToTalk": "Tap to talk",
+  "voiceChatNoText": "Or hold the mic. No text here, notes up to 60 s.",
+  "voiceHeard": "Heard",
+  "commentsRecordVoice": "Record a voice comment",
+  "commentsSendVoice": "Send voice comment",
+  "commentsDiscardVoiceTitle": "Discard voice comment?",
+  "commentsDiscard": "Discard",
+  "commentsKeep": "Keep",
+  "commentsEmptyVoice": "Type below, or tap the mic to say it",
+  "commentsEmptyText": "Be the first to say something",
   "voiceRecordingAt": "Recording, {time}",
   "@voiceRecordingAt": {"placeholders":{"time":{"type":"String"}}},
   "voiceDelete": "Delete recording",
@@ -3710,9 +3763,10 @@
   "commentsFilterText": "Text {count}",
   "@commentsFilterText": {"placeholders":{"count":{"type":"int"}}},
   "voiceAdultVerified": "18+ verified",
-  "voicePassportLink": "Passport",
+  "voiceViewPassport": "View Passport",
+  "voiceMoreFor": "More for {name}",
+  "@voiceMoreFor": {"placeholders":{"name":{"type":"String"}}},
   "voiceIntro": "Voice intro",
-  "voiceNoIntro": "No voice intro yet",
   "voiceBothGoing": "You’re both going to {event}",
   "@voiceBothGoing": {"placeholders":{"event":{"type":"String"}}},
   "voiceFriendsInCommon": "{count, plural, =1{1 friend in common} other{{count} friends in common}}",
@@ -3754,6 +3808,10 @@
   "@voiceBalanceShort": {"placeholders":{"balance":{"type":"int"},"short":{"type":"int"}}},
   "voiceTopUpAndSend": "Top up and send",
   "voiceSendRequest": "Send request",
+  "voicePrivateButtonFree": "Send voice request",
+  "voiceOpenChat": "Open chat",
+  "voiceRequestRulesFree": "Opens a voice chat with {name} once they accept. If they decline or don’t answer in 48 hours, the request closes. It’s free for now.",
+  "@voiceRequestRulesFree": {"placeholders":{"name":{"type":"String"}}},
   "voiceStillShort": "Your balance is still short. Try another pack.",
   "voiceDailyLimit": "You’ve sent {count} voice requests today. Try again tomorrow.",
   "@voiceDailyLimit": {"placeholders":{"count":{"type":"int"}}},
@@ -3802,5 +3860,347 @@
   "launchStillLoading": "Still getting things ready",
   "launchOfflineTitle": "Can't reach FoxPassport",
   "launchOfflineBody": "Check your connection, then try again.",
-  "launchTryAgain": "Try again"
+  "launchTryAgain": "Try again",
+  "bookingsTonight": "Tonight",
+  "bookingsToday": "Today",
+  "bookingsTomorrow": "Tomorrow",
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "nextUpComing": "{coming} of {total} coming",
+  "@nextUpComing": {
+    "placeholders": {
+      "coming": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "nextUpGuests": "Guests",
+  "nextUpPerks": "Perks",
+  "nextUpPerksCount": "{count, plural, =0{None yet} =1{1 for this event} other{{count} for this event}}",
+  "@nextUpPerksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyAttended": "Attended",
+  "historyRate": "Rate the night",
+  "historyView": "View booking",
+  "passBookingCode": "Booking {code}",
+  "@passBookingCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "passAdmits": "{count, plural, =1{Admits 1} other{Admits {count}}}",
+  "@passAdmits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passShowHint": "Show this at the door.",
+  "passShowHintGroup": "Show this at the door for your whole group.",
+  "passOpen": "Open pass",
+  "getDirections": "Get directions",
+  "groupYou": "You",
+  "groupBookedByYou": "Booked by you",
+  "groupInvite": "Invite a friend",
+  "groupChat": "Group chat",
+  "groupComing": "Coming",
+  "groupInvited": "Invited",
+  "groupNotComing": "Can't come",
+  "perksCount": "{count, plural, =1{1 perk} other{{count} perks}}",
+  "@perksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "perkTokens": "{count, plural, =1{1 Token} other{{count} Tokens}}",
+  "@perkTokens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "manageContactHost": "Contact the host",
+  "areaSearchHint": "Search a place, mall or barangay",
+  "areaSearchNotFound": "We couldn't find that place. Try another name.",
+  "areaPinSearchHint": "Search a place",
+  "areaAddPlace": "Add place",
+  "areaAddPlaceHint": "Gym, school…",
+  "areaUsedToday": "Today",
+  "areaUsedYesterday": "Yesterday",
+  "areaUsedDaysAgo": "{count} days ago",
+  "@areaUsedDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "areaUsedLastWeek": "Last week",
+  "areaUsedWeeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
+  "@areaUsedWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "areaUsedMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
+  "@areaUsedMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "areaSaveAs": "Save as (optional)",
+  "areaSaveHome": "Home",
+  "areaSaveWork": "Work",
+  "areaSaveOther": "Other",
+  "areaSaveFailed": "We couldn't save this place, but your area is set.",
+  "locationOpenMap": "Open the map",
+  "@locationOpenMap": {
+    "description": "Tooltip and label on the small map preview; opens a full-screen map that can be moved."
+  },
+  "locationCloseMap": "Close the map",
+  "@locationCloseMap": {
+    "description": "Tooltip on the close button of the full-screen map."
+  },
+  "ticketPersonalQrTitle": "Your personal QR",
+  "ticketPersonalQrNote": "This is the QR on your profile, not one made for this event. The same code checks you in at every event.",
+  "payAgreePrefix": "I agree to the",
+  "payAgreeTerms": "Terms of Service",
+  "payAgreeAnd": "and the",
+  "payAgreeCancellation": "cancellation policy",
+  "payConfirmTitle": "Confirm your payment",
+  "payConfirmBody": "Your card will be charged {amount} now. Cancelling later follows the cancellation policy.",
+  "@payConfirmBody": {"placeholders": {"amount": {"type": "String"}}},
+  "payConfirmNotYet": "Not yet",
+  "paySuccessTitle": "Payment successful",
+  "paySuccessBody": "{amount} paid for {venue}. Your booking is confirmed.",
+  "@paySuccessBody": {"placeholders": {"amount": {"type": "String"}, "venue": {"type": "String"}}},
+  "paySuccessDone": "See my booking",
+  "voiceSent": "Sent",
+  "searchProviders": "Providers",
+  "homeShortcutMore": "More",
+  "allCategoriesProviders": "Providers",
+  "conflictNote": "You already have {count, plural, =1{something} other{{count} things}} on these days: {names}{more}. This won't stop the booking, it's just a heads-up.",
+  "@conflictNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictAndMore": ", and more",
+  "conflictVenue": "Venue",
+  "conflictEvent": "Event",
+  "conflictGear": "Provider",
+  "conflictService": "Provider",
+  "cardSheetTitle": "Pay by card",
+  "cardSheetPay": "Pay",
+  "cardSheetPayAmount": "Pay {amount}",
+  "@cardSheetPayAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardSheetFailed": "The payment did not go through. Check the card and try again.",
+  "apiActionFailed": "That didn't go through. Try again.",
+  "itemPassTitle": "Your booking",
+  "itemPassNotFound": "We couldn't find this booking.",
+  "itemPassBookedBy": "Booked by {name}",
+  "@itemPassBookedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassReported": "Problem reported: {reason}",
+  "@itemPassReported": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassSupplierCancelled": "Cancelled by the Supplier: {reason}",
+  "@itemPassSupplierCancelled": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassGearArrived": "It arrived",
+  "itemPassServiceDone": "It was done",
+  "itemPassArrivedDone": "Thanks, it's marked as received.",
+  "itemPassReport": "Report a problem",
+  "itemPassReportTitle": "What went wrong?",
+  "itemPassReportDone": "Reported. We'll look into it and get back to you.",
+  "itemPassCancel": "I can't deliver this",
+  "itemPassCancelTitle": "Cancel this booking?",
+  "itemPassCancelBody": "The citizen gets all their money back. Tell them why.",
+  "itemPassCancelDone": "Cancelled. The citizen gets a full refund.",
+  "itemPassDeclineTitle": "Why are you saying no?",
+  "itemPassChangeApproved": "Change approved.",
+  "itemPassChangeDeclined": "Change declined.",
+  "itemPassDifferencePaid": "Paid. The change is on your booking.",
+  "itemPassReasonHint": "Tell them why",
+  "itemPassReasonBack": "Back",
+  "itemPassReasonSend": "Send",
+  "itemStatusPending": "Waiting for payment",
+  "itemStatusConfirmed": "Confirmed",
+  "itemStatusActive": "Under way",
+  "itemStatusCompleted": "Done",
+  "itemStatusCancelled": "Cancelled",
+  "itemStatusDisputed": "Problem reported",
+  "itemChangeTitle": "Change request",
+  "itemChangePending": "Waiting for the Supplier's answer",
+  "itemChangeAwaitsPayment": "Approved. Pay the difference to make the change.",
+  "itemChangeApproved": "Approved",
+  "itemChangeDeclined": "Declined",
+  "itemChangeClosed": "Closed",
+  "itemChangeDates": "New dates: {from} – {to}",
+  "@itemChangeDates": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeTotal": "Total: {from} → {to}",
+  "@itemChangeTotal": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeDeclineReason": "Why: {reason}",
+  "@itemChangeDeclineReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeApprove": "Approve",
+  "itemChangeDecline": "Decline",
+  "itemChangePay": "Pay {amount}",
+  "@itemChangePay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBookingsTitle": "Provider bookings",
+  "itemBookingsReceivedTitle": "Bookings",
+  "itemBookingsReceivedEmpty": "No one has booked your listings yet.",
+  "rescheduleTitle": "Change the date",
+  "rescheduleBody": "Pick a new start. The event keeps its length and its price, and the citizen accepts or declines.",
+  "reschedulePick": "Pick a new date and time",
+  "rescheduleFree": "Free",
+  "rescheduleFreeReconfirm": "Free, will confirm",
+  "rescheduleBusy": "Busy then",
+  "rescheduleSkipped": "Already out of the event, so not moved: {names}",
+  "@rescheduleSkipped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleNotFree": "Not every Supplier is free then. Pick another time.",
+  "rescheduleNote": "Why the new date? (optional)",
+  "rescheduleSend": "Propose this date",
+  "rescheduleSent": "Sent. The citizen will answer.",
+  "rescheduleCheckFailed": "Couldn't check that date. Try again.",
+  "rescheduleSendFailed": "Couldn't propose that date. Try again.",
+  "proposalNewDateTitle": "New date proposed",
+  "proposalNewDateBody": "The host wants to move your event to {when}. It's now on {was}.",
+  "@proposalNewDateBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "was": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalNewDateAccepted": "Accepted. Your event moves to the new date.",
+  "addItemsTitle": "Add from Providers",
+  "addItemsBody": "Each one waits for its Supplier to confirm. You pay once they have all answered.",
+  "addItemsAdd": "Add",
+  "addItemsAdded": "Added. Waiting for the Supplier to confirm.",
+  "addItemsFailed": "Couldn't add that. Try again.",
+  "addItemsEmpty": "Nothing to add here yet.",
+  "searchGear": "Gear",
+  "searchServices": "Services",
+  "eventUnavailableItems": "{count, plural, =1{1 package item is no longer available. The price reflects the current items.} other{{count} package items are no longer available. The price reflects the current items.}}",
+  "@eventUnavailableItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allCategoriesPeople": "People",
+  "allCategoriesGear": "Gear",
+  "supplierWithdrawalReviewTitle": "A Supplier can no longer provide this item",
+  "supplierWithdrawalReviewBody": "{itemName} was removed. Review and accept the updated booking price to continue.",
+  "@supplierWithdrawalReviewBody": {
+    "placeholders": {
+      "itemName": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierWithdrawalReviewPrice": "Updated total: {amount}",
+  "@supplierWithdrawalReviewPrice": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierWithdrawalReviewManual": "The updated price needs to be checked by the host before you can continue.",
+  "supplierWithdrawalReviewAccept": "Accept updated price",
+  "supplierWithdrawalReviewAccepted": "Updated booking price accepted."
 }

@@ -18,7 +18,20 @@ class FoxMapMarker {
     this.width = 48,
     this.height = 48,
     this.anchor = Alignment.center,
-  });
+  }) : painter = null;
+
+  /// A marker drawn by [painter]. The native map draws it itself, so it
+  /// stays on its spot while the map is dragged (mobile#713); a widget
+  /// marker is placed after each camera change and trails a frame behind.
+  /// Use it for a still pin with nothing to tap.
+  FoxMapMarker.painted({
+    required this.lat,
+    required this.lng,
+    required CustomPainter this.painter,
+    this.width = 48,
+    this.height = 48,
+    this.anchor = Alignment.center,
+  }) : child = CustomPaint(painter: painter);
 
   final double lat;
   final double lng;
@@ -26,6 +39,9 @@ class FoxMapMarker {
   final double height;
   final Alignment anchor;
   final Widget child;
+
+  /// Set for a [FoxMapMarker.painted] marker.
+  final CustomPainter? painter;
 }
 
 /// A line on the map, such as a route. Lines draw in list order, the first

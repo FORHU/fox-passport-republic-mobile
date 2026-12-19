@@ -21,10 +21,14 @@ class UnauthorizedException extends AppException {
   const UnauthorizedException(
     super.message, {
     this.statusCode,
+    this.code,
   });
 
   /// 401 or 403 — the API uses 403 on login for an unverified email.
   final int? statusCode;
+
+  /// The server's error code, such as `VOICE_REQUEST_REQUIRED`, if it sent one.
+  final String? code;
 }
 
 /// Any other non-success response (4xx/5xx) or an unexpected server error.

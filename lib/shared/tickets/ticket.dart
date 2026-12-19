@@ -13,10 +13,14 @@ class Ticket extends Equatable {
     this.guestCount = 1,
     this.ticketCode,
     this.templateId,
+    this.hostId,
     this.hasReview = false,
     this.isSample = false,
     this.lat,
     this.lng,
+    this.imageUrl,
+    this.venueName,
+    this.venueAddress,
     this.cachedAt,
   });
 
@@ -36,9 +40,13 @@ class Ticket extends Equatable {
       guestCount: (json['guestCount'] as num?)?.toInt() ?? 1,
       ticketCode: json['ticketCode']?.toString(),
       templateId: eventMap?['templateId']?.toString(),
+      hostId: eventMap?['organizerId']?.toString(),
       hasReview: json['hasReview'] == true,
       lat: (eventMap?['lat'] as num?)?.toDouble(),
       lng: (eventMap?['lng'] as num?)?.toDouble(),
+      imageUrl: _text(eventMap?['imageUrl']),
+      venueName: _text(eventMap?['venueName']),
+      venueAddress: _text(eventMap?['venueAddress']),
     );
   }
 
@@ -57,9 +65,13 @@ class Ticket extends Equatable {
       guestCount: (json['guestCount'] as num?)?.toInt() ?? 1,
       ticketCode: json['ticketCode'] as String?,
       templateId: json['templateId'] as String?,
+      hostId: json['hostId'] as String?,
       hasReview: json['hasReview'] == true,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
+      imageUrl: _text(json['imageUrl']),
+      venueName: _text(json['venueName']),
+      venueAddress: _text(json['venueAddress']),
       cachedAt: cachedAt,
     );
   }
@@ -96,6 +108,10 @@ class Ticket extends Equatable {
   /// Null for a booking made straight on a venue, gear or a service.
   final String? templateId;
 
+  /// The event's host (its Event Foxer), to ask about the booking. Null on a
+  /// sample and on a ticket saved before this was kept.
+  final String? hostId;
+
   /// The person already reviewed this booking.
   final bool hasReview;
   final bool isSample;
@@ -104,6 +120,20 @@ class Ticket extends Equatable {
   /// confirmed booking; null before that, and null on an older API.
   final double? lat;
   final double? lng;
+
+  /// The event's photo (the venue's, else the package's); null when it has
+  /// none or on an older API.
+  final String? imageUrl;
+
+  /// The booked venue's name and "address, city". The API gives them only for
+  /// a confirmed booking, like [lat] and [lng].
+  final String? venueName;
+  final String? venueAddress;
+
+  static String? _text(Object? value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
+  }
 
   /// Both coordinates are known.
   bool get hasPin => lat != null && lng != null;
@@ -146,9 +176,13 @@ class Ticket extends Equatable {
         'guestCount': guestCount,
         'ticketCode': ticketCode,
         'templateId': templateId,
+        'hostId': hostId,
         'hasReview': hasReview,
         'lat': lat,
         'lng': lng,
+        'imageUrl': imageUrl,
+        'venueName': venueName,
+        'venueAddress': venueAddress,
       };
 
   /// Whole calendar days from [now] to the start; 0 is today.
@@ -170,10 +204,14 @@ class Ticket extends Equatable {
         guestCount,
         ticketCode,
         templateId,
+        hostId,
         hasReview,
         isSample,
         lat,
         lng,
+        imageUrl,
+        venueName,
+        venueAddress,
         cachedAt,
       ];
 }

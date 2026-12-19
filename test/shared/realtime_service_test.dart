@@ -4,6 +4,8 @@ import 'package:flutter_template/features/messages/data/messages_realtime.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeConnection implements RealtimeConnection {
@@ -147,6 +149,50 @@ void main() {
 
       container.read(typingProvider.notifier).mark('c2');
       expect(container.read(typingProvider), {'c1', 'c2'});
+    });
+  });
+
+  group('ticketsRealtimeProvider', () {
+    test('a booking invalidation refreshes open price-review state', () async {
+      service.start();
+      var upcomingLoads = 0;
+      var reviewLoads = 0;
+      final container = ProviderContainer(
+        overrides: [
+          realtimeServiceProvider.overrideWithValue(service),
+          upcomingTicketsProvider.overrideWith((ref) async {
+            upcomingLoads++;
+            return const <Ticket>[];
+          }),
+          supplierWithdrawalPriceReviewProvider
+              .overrideWith((ref, bookingId) async {
+            reviewLoads++;
+            return null;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+        ..listen(ticketsRealtimeProvider, (_, __) {})
+        ..listen(upcomingTicketsProvider, (_, __) {})
+        ..listen(supplierWithdrawalPriceReviewProvider('b1'), (_, __) {});
+      await container.read(upcomingTicketsProvider.future);
+      await container.read(supplierWithdrawalPriceReviewProvider('b1').future);
+      expect(upcomingLoads, 1);
+      expect(reviewLoads, 1);
+
+      connection.receive(RealtimeEvents.dataInvalidate, {'topic': 'identity'});
+      await Future<void>.delayed(Duration.zero);
+      expect(reviewLoads, 1);
+
+      connection.receive(RealtimeEvents.dataInvalidate, {'topic': 'bookings'});
+      await Future<void>.delayed(Duration.zero);
+      await container.read(upcomingTicketsProvider.future);
+      await container.read(supplierWithdrawalPriceReviewProvider('b1').future);
+
+      expect(upcomingLoads, 2);
+      expect(reviewLoads, 2);
     });
   });
 }

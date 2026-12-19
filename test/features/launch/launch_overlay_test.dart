@@ -141,6 +141,9 @@ void main() {
     final container = await _pump(tester, enabled: false);
     expect(container.read(launchRevealedProvider), isTrue);
     expect(_curtain, findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Nightfall moves behind the fox, and keeps moving on an error',

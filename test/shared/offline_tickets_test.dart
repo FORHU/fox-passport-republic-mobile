@@ -284,7 +284,7 @@ void main() {
       // The pass, with its code, is one tap away on the Next up card.
       await tester.tap(find.text('Show pass'));
       await tester.pumpAndSettle();
-      expect(find.text('FXP-1'), findsOneWidget);
+      expect(find.text('Booking FXP-1'), findsOneWidget);
     });
 
     testWidgets('says nothing when the tickets are fresh', (tester) async {

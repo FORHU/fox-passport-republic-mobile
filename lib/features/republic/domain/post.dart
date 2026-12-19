@@ -11,7 +11,12 @@ String? _text(Object? v) =>
 
 /// Who wrote a post or a comment.
 class PostAuthor extends Equatable {
-  const PostAuthor({required this.id, required this.name, this.imageUrl});
+  const PostAuthor({
+    required this.id,
+    required this.name,
+    this.imageUrl,
+    this.isDeleted = false,
+  });
 
   factory PostAuthor.fromJson(Object? json) {
     final m =
@@ -20,15 +25,17 @@ class PostAuthor extends Equatable {
       id: '${m['id'] ?? ''}',
       name: _text(m['name']) ?? _text(m['username']) ?? '',
       imageUrl: _text(m['imgId']),
+      isDeleted: m['isDeleted'] == true,
     );
   }
 
   final String id;
   final String name;
   final String? imageUrl;
+  final bool isDeleted;
 
   @override
-  List<Object?> get props => [id, name, imageUrl];
+  List<Object?> get props => [id, name, imageUrl, isDeleted];
 }
 
 /// One post in the Republic feed.
@@ -80,6 +87,7 @@ class Post extends Equatable {
     this.isFeatured,
     this.poll,
     this.listing,
+    this.packageId,
     this.review,
     this.stamp,
     this.original,
@@ -115,6 +123,9 @@ class Post extends Equatable {
             json['isFeatured'] is bool ? json['isFeatured'] as bool : null,
         poll: PostPoll.tryParse(json['poll']),
         listing: listingOf(_text(json['type']) ?? '', json),
+        packageId: json['event'] is Map
+            ? _text((json['event'] as Map)['templateId'])
+            : null,
         review: PostReview.tryParse(json['review']),
         stamp: PostStamp.tryParse(json['stamp']),
         original: OriginalPost.tryParse(json['originalPost']),
@@ -193,6 +204,10 @@ class Post extends Equatable {
 
   /// The venue, gear, service or event a marketplace post points at.
   final CatalogItem? listing;
+
+  /// The public package an event post was made from (api#824), so I'm in
+  /// opens the package and its dates. Null for anything else.
+  final String? packageId;
   final PostReview? review;
   final PostStamp? stamp;
 
@@ -240,6 +255,7 @@ class Post extends Equatable {
         isFeatured: isFeatured,
         poll: poll ?? this.poll,
         listing: listing,
+        packageId: packageId,
         review: review,
         stamp: stamp,
         original: original,
@@ -270,6 +286,7 @@ class Post extends Equatable {
         isFeatured,
         poll,
         listing,
+        packageId,
         review,
         stamp,
         original,

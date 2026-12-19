@@ -55,6 +55,7 @@ class VoiceCard extends Equatable {
     this.acceptsFrom = VoiceRequestAudience.everyone,
     this.canRequest = false,
     this.following = false,
+    this.conversationId,
   });
 
   factory VoiceCard.fromJson(Map<String, dynamic> json, {int price = 50}) {
@@ -79,6 +80,7 @@ class VoiceCard extends Equatable {
       canRequest: json['canRequest'] == true,
       price: (json['price'] as num?)?.toInt() ?? price,
       following: json['following'] == true,
+      conversationId: json['conversationId'] as String?,
     );
   }
 
@@ -102,6 +104,9 @@ class VoiceCard extends Equatable {
   final int price;
   final bool following;
 
+  /// The chat the two already have, when there is one.
+  final String? conversationId;
+
   @override
   List<Object?> get props => [
         userId,
@@ -117,6 +122,7 @@ class VoiceCard extends Equatable {
         canRequest,
         price,
         following,
+        conversationId,
       ];
 }
 

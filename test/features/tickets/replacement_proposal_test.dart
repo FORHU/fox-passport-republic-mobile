@@ -121,7 +121,7 @@ void main() {
     when(
       () => api.get(
         ApiEndpoints.eventEditProposals,
-        query: {'bookingId': 'b1'},
+        query: {'bookingId': 'b1', 'include': 'reschedule'},
       ),
     ).thenAnswer((_) async => {'success': true, 'data': rows});
   }
@@ -183,7 +183,7 @@ void main() {
       when(
         () => api.get(
           ApiEndpoints.eventEditProposals,
-          query: {'bookingId': 'b1'},
+          query: {'bookingId': 'b1', 'include': 'reschedule'},
         ),
       ).thenThrow(const NetworkException());
 
@@ -275,16 +275,18 @@ void main() {
       tester,
     ) async {
       status(needs: false);
+      when(
+        () => api.get(
+          ApiEndpoints.eventEditProposals,
+          query: {'bookingId': 'b1', 'include': 'reschedule'},
+        ),
+      ).thenAnswer((_) async => {'success': true, 'data': <Object>[]});
 
       await show(tester);
 
       expect(find.text("A Supplier can't make it"), findsNothing);
-      verifyNever(
-        () => api.get(
-          ApiEndpoints.eventEditProposals,
-          query: any(named: 'query'),
-        ),
-      );
+      // Asked once, only for a new date the host may have proposed.
+      expect(find.text('New date proposed'), findsNothing);
     });
 
     testWidgets(
@@ -467,7 +469,10 @@ void main() {
 
       await show(tester);
 
-      expect(find.textContaining('to confirm'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^Pay .* to confirm$')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('confirms without charging again when it was already paid', (
@@ -493,7 +498,7 @@ void main() {
       ).thenAnswer((_) async => {'success': true});
 
       await show(tester);
-      await tester.tap(find.textContaining('to confirm'));
+      await tester.tap(find.textContaining(RegExp(r'^Pay .* to confirm$')));
       await tester.pumpAndSettle();
 
       expect(gateway.calls, isEmpty);
@@ -510,6 +515,52 @@ void main() {
       await show(tester);
 
       expect(find.textContaining('refunded to your card'), findsOneWidget);
+    });
+  });
+
+  group('a new date (ADR 0010 decision 6)', () {
+    testWidgets('shows on its own and accepting moves the event', (
+      tester,
+    ) async {
+      status(needs: false);
+      final row = {
+        ..._row(),
+        'type': 'reschedule',
+        'proposedStartAt': '2030-03-09T10:00:00Z',
+        'previousStartAt': '2030-03-02T10:00:00Z',
+        'proposedPrice': '19440.00',
+      };
+      when(
+        () => api.get(
+          ApiEndpoints.eventEditProposals,
+          query: {'bookingId': 'b1', 'include': 'reschedule'},
+        ),
+      ).thenAnswer(
+        (_) async => {
+          'success': true,
+          'data': [row],
+        },
+      );
+      when(
+        () => api.post(ApiEndpoints.eventEditProposalAnswer('p1', 'accept')),
+      ).thenAnswer((_) async => {'success': true});
+
+      await show(tester);
+
+      expect(find.text('New date proposed'), findsOneWidget);
+      expect(find.textContaining('move your event to'), findsOneWidget);
+      expect(find.textContaining('Mar 9, 2030'), findsOneWidget);
+      expect(find.textContaining('Mar 2, 2030'), findsOneWidget);
+
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      verify(
+        () => api.post(ApiEndpoints.eventEditProposalAnswer('p1', 'accept')),
+      ).called(1);
+      expect(
+        find.text('Accepted. Your event moves to the new date.'),
+        findsOneWidget,
+      );
     });
   });
 }

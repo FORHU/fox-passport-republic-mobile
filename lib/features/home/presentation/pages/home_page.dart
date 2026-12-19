@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
+import 'package:flutter_template/features/home/presentation/widgets/home_shortcuts.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/area_sheet.dart';
@@ -87,6 +88,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     ),
                   ),
+                  // Venues and Provider categories, to book one thing
+                  // without an event; it scrolls away with the reels.
+                  const SliverToBoxAdapter(child: HomeShortcuts()),
                   SliverToBoxAdapter(
                     child: HomeOccasionChips(
                       selected: _occasion,

@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/home/domain/home_categories.dart';
-import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/occasion/data/packages_repository.dart';
 import 'package:flutter_template/features/occasion/presentation/widgets/packages_row.dart';
 import 'package:flutter_template/features/occasion/presentation/widgets/plan_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/area_sheet.dart';
@@ -40,9 +41,11 @@ class _OccasionPageState extends ConsumerState<OccasionPage> {
   }
 
   /// Search, carrying what has been chosen so far.
-  String _search(String kind, {String? city}) => RouteNames.searchFor(
+  String _search(String kind, {String? city, String? category}) =>
+      RouteNames.searchFor(
         kind,
         city: city,
+        category: category,
         minCapacity: _plan.guests?.minCapacity,
         date: _plan.date,
       );
@@ -207,7 +210,11 @@ class _OccasionPageState extends ConsumerState<OccasionPage> {
           label: categoryLabel(l10n, r.category),
           count: r.count,
           noneLabel: l10n.occasionNoneHere,
-          onTap: () => context.push(_search(r.kind.name)),
+          onTap: () => context.push(
+            r.kind == CatalogKind.venues
+                ? _search(r.kind.name)
+                : _search('providers', category: r.category),
+          ),
         ),
     ];
   }

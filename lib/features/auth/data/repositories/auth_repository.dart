@@ -15,13 +15,24 @@ const _accountNotLinked = 'account not linked';
 /// Repository contract (the abstraction the domain layer depends on).
 abstract class AuthRepository {
   Future<Either<Failure, UserEntity>> login(String email, String password);
-  Future<Either<Failure, void>> register(
+
+  /// Mails a sign-up code to [email] (api#817).
+  Future<Either<Failure, void>> startSignUp(String email);
+
+  /// Checks the code; answers with the token [completeSignUp] takes.
+  Future<Either<Failure, String>> verifySignUpEmail(
     String email,
-    String password, {
-    String? name,
-    String? username,
-    String? countryCode,
-    String roleName,
+    String otpCode,
+  );
+
+  /// Creates the account and keeps its session, as a sign-in does.
+  Future<Either<Failure, UserEntity>> completeSignUp({
+    required String email,
+    required String token,
+    required String firstName,
+    required String lastName,
+    required String password,
+    String? middleName,
   });
   Future<Either<Failure, void>> logout();
   Future<Either<Failure, UserEntity>> refreshAuth();
@@ -37,6 +48,9 @@ abstract class AuthRepository {
     String otpCode,
     String newPassword,
   );
+
+  /// Checks the reset code before the new password is asked (mobile#704).
+  Future<Either<Failure, void>> checkResetCode(String email, String otpCode);
 
   /// Whether nobody else uses [username] (api#419).
   Future<Either<Failure, bool>> isUsernameAvailable(String username);
@@ -186,7 +200,8 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final user = await _remote.login(email, password);
       await _persistSession(user);
-      return Right(user);
+      // The sign-in payload leaves out identityVerifiedAt; /profile has it.
+      return Right(await _withProfile(user));
     } on UnauthorizedException catch (e) {
       // The API answers 403 for correct credentials on an unverified account.
       if (e.statusCode == 403) return Left(EmailNotVerifiedFailure(e.message));
@@ -201,34 +216,39 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, void>> register(
+  Future<Either<Failure, void>> startSignUp(String email) =>
+      _guard(() => _remote.startSignUp(email));
+
+  @override
+  Future<Either<Failure, String>> verifySignUpEmail(
     String email,
-    String password, {
-    String? name,
-    String? username,
-    String? countryCode,
-    String roleName = 'USER',
-  }) async {
-    try {
-      await _remote.register(
-        email,
-        password,
-        name: name,
-        username: username,
-        countryCode: countryCode,
-        roleName: roleName,
-      );
-      return const Right(null);
-    } on UnauthorizedException catch (e) {
-      return Left(UnauthorizedFailure(e.message));
-    } on NetworkException catch (e) {
-      return Left(NetworkFailure(e.message));
-    } on AppException catch (e) {
-      return Left(ServerFailure(e.message));
-    } on Object catch (e) {
-      return Left(ServerFailure.unexpected(e));
-    }
-  }
+    String otpCode,
+  ) =>
+      _guardValue(() => _remote.verifySignUpEmail(email, otpCode));
+
+  @override
+  Future<Either<Failure, UserEntity>> completeSignUp({
+    required String email,
+    required String token,
+    required String firstName,
+    required String lastName,
+    required String password,
+    String? middleName,
+  }) =>
+      _guardValue(() async {
+        final user = await _remote.completeSignUp(
+          email: email,
+          token: token,
+          firstName: firstName,
+          middleName: middleName,
+          lastName: lastName,
+          password: password,
+        );
+        await _persistSession(user);
+        // The sign-up payload doesn't say the account still needs a
+        // username; /profile does, and the router opens account setup.
+        return _withProfile(user);
+      });
 
   @override
   Future<Either<Failure, void>> logout() async {
@@ -278,11 +298,18 @@ class AuthRepositoryImpl implements AuthRepository {
   ) =>
       _guard(() => _remote.resetPassword(email, otpCode, newPassword));
 
+  @override
+  Future<Either<Failure, void>> checkResetCode(String email, String otpCode) =>
+      _guard(() => _remote.checkResetCode(email, otpCode));
+
   /// Runs a void remote call and maps the data layer's exceptions to Failures.
-  Future<Either<Failure, void>> _guard(Future<void> Function() call) async {
+  Future<Either<Failure, void>> _guard(Future<void> Function() call) =>
+      _guardValue(call);
+
+  /// Runs a remote call and maps the data layer's exceptions to Failures.
+  Future<Either<Failure, T>> _guardValue<T>(Future<T> Function() call) async {
     try {
-      await call();
-      return const Right(null);
+      return Right(await call());
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure(e.message));
     } on NetworkException catch (e) {

@@ -113,4 +113,45 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(48), reason: label);
     }
   });
+
+  group('the distance from the bottom edge (mobile#711)', () {
+    Future<double> edgeGap(WidgetTester tester, double inset) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1
+        ..padding = FakeViewPadding(bottom: inset)
+        ..viewPadding = FakeViewPadding(bottom: inset);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_bar());
+      // Newer Flutter sends a system-fonts message while the first test runs;
+      // let it land and draw its frame now, not after the test has ended.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      final pill = tester.getRect(
+        find
+            .ancestor(
+              of: find.byTooltip('Home'),
+              matching: find.byType(Container),
+            )
+            .last,
+      );
+      return 844 - pill.bottom;
+    }
+
+    testWidgets('is 40 above an iPhone home indicator', (tester) async {
+      expect(await edgeGap(tester, 34), 40);
+    });
+
+    testWidgets('is 40 above an Android gesture bar', (tester) async {
+      expect(await edgeGap(tester, 24), 40);
+    });
+
+    testWidgets('is 40 with no bottom inset', (tester) async {
+      expect(await edgeGap(tester, 0), 40);
+    });
+
+    testWidgets('stays 4 above taller system buttons', (tester) async {
+      expect(await edgeGap(tester, 48), 52);
+    });
+  });
 }

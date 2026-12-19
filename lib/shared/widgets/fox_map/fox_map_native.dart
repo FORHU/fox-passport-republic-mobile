@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
-/// Mapbox Standard through the native SDK. The markers are Flutter widgets
-/// laid over the map; their screen positions come from the map after every
-/// camera change. Lines and areas are GeoJSON layers in the style.
+/// Mapbox Standard through the native SDK. Widget markers are laid over the
+/// map; their screen positions come from the map after every camera change.
+/// Painted markers ([FoxMapMarker.painted]) are point annotations the map
+/// draws itself, so they stay put while it moves. Lines and areas are
+/// GeoJSON layers in the style.
 class FoxMapNative extends StatefulWidget {
   const FoxMapNative({
     required this.token,
@@ -55,6 +59,9 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
   static const _areasSource = 'fox-areas';
 
   MapboxMap? _map;
+  PointAnnotationManager? _pins;
+  bool _pinning = false;
+  bool _pinAgain = false;
   List<Offset?> _positions = const [];
   bool _projecting = false;
   bool _again = false;
@@ -73,7 +80,10 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
   void didUpdateWidget(FoxMapNative old) {
     super.didUpdateWidget(old);
     widget.controller?.driver = this;
-    if (!_sameMarkers(old.markers, widget.markers)) unawaited(_project());
+    if (!_sameMarkers(old.markers, widget.markers)) {
+      unawaited(_project());
+      unawaited(_syncPins());
+    }
     unawaited(_syncOverlays());
   }
 
@@ -93,6 +103,91 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
 
   static Point _point(double lat, double lng) =>
       Point(coordinates: Position(lng, lat));
+
+  /// The markers laid over the map as widgets.
+  List<FoxMapMarker> get _overlay => [
+        for (final m in widget.markers)
+          if (m.painter == null) m,
+      ];
+
+  /// Draws the painted markers as point annotations, replacing the last set.
+  /// One sync at a time; a change meanwhile asks for one more.
+  Future<void> _syncPins() async {
+    final map = _map;
+    if (map == null || !_styleReady || !mounted) return;
+    if (_pinning) {
+      _pinAgain = true;
+      return;
+    }
+    _pinning = true;
+    try {
+      final ratio = View.of(context).devicePixelRatio;
+      final painted = [
+        for (final m in widget.markers)
+          if (m.painter != null) m,
+      ];
+      final pins = _pins ??=
+          await map.annotations.createPointAnnotationManager(id: 'fox-pins');
+      await pins.setIconAllowOverlap(true);
+      await pins.setIconIgnorePlacement(true);
+      await pins.deleteAll();
+      if (painted.isNotEmpty) {
+        await pins.createMulti([
+          for (final m in painted)
+            PointAnnotationOptions(
+              geometry: _point(m.lat, m.lng),
+              image: await _render(m, ratio),
+              iconAnchor: _iconAnchor(m.anchor),
+            ),
+        ]);
+      }
+    } on Object catch (e) {
+      debugPrint('FoxMap: painted markers not drawn: $e');
+    } finally {
+      _pinning = false;
+    }
+    if (_pinAgain) {
+      _pinAgain = false;
+      await _syncPins();
+    }
+  }
+
+  /// A painted marker as a PNG at the screen's pixel ratio: iOS reads it at
+  /// that scale, so it shows at the marker's size.
+  static Future<Uint8List> _render(FoxMapMarker m, double ratio) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(ratio);
+    m.painter!.paint(canvas, ui.Size(m.width, m.height));
+    final image = await recorder.endRecording().toImage(
+          (m.width * ratio).ceil(),
+          (m.height * ratio).ceil(),
+        );
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data!.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
+
+  /// The point of the image that sits on the coordinate.
+  static IconAnchor _iconAnchor(Alignment a) {
+    final top = a.y < 0;
+    final bottom = a.y > 0;
+    final left = a.x < 0;
+    final right = a.x > 0;
+    return switch ((top, bottom, left, right)) {
+      (true, _, true, _) => IconAnchor.TOP_LEFT,
+      (true, _, _, true) => IconAnchor.TOP_RIGHT,
+      (true, _, _, _) => IconAnchor.TOP,
+      (_, true, true, _) => IconAnchor.BOTTOM_LEFT,
+      (_, true, _, true) => IconAnchor.BOTTOM_RIGHT,
+      (_, true, _, _) => IconAnchor.BOTTOM,
+      (_, _, true, _) => IconAnchor.LEFT,
+      (_, _, _, true) => IconAnchor.RIGHT,
+      _ => IconAnchor.CENTER,
+    };
+  }
 
   @override
   Future<void> moveTo(
@@ -181,6 +276,7 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     _linesJson = null;
     _areasJson = null;
     await _syncOverlays();
+    await _syncPins();
   }
 
   Future<void> _onIdle(MapIdleEventData _) async {
@@ -201,7 +297,7 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     }
     _projecting = true;
     try {
-      final markers = widget.markers;
+      final markers = _overlay;
       final pixels = markers.isEmpty
           ? const <ScreenCoordinate>[]
           : await map.pixelsForCoordinates(
@@ -360,7 +456,7 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
             ),
           ),
         ),
-        FoxMapMarkers(markers: widget.markers, positions: _positions),
+        FoxMapMarkers(markers: _overlay, positions: _positions),
       ],
     );
   }

@@ -64,3 +64,55 @@ class ReplacementItem {
   final String itemName;
   final String? pendingProposalId;
 }
+
+/// Where one Supplier on a booking stands, for the citizen's list.
+enum SupplierStanding { agreed, waiting, cantMakeIt }
+
+/// One Supplier line of a booking, by the name of what it supplies.
+class SupplierLine {
+  const SupplierLine({required this.name, required this.standing});
+
+  final String name;
+  final SupplierStanding standing;
+
+  /// The Supplier lines of a booking as `GET /bookings/:id` returns it.
+  ///
+  /// [needsReplacing] are the item names the replacement status gives: only
+  /// those read as "can't make it". Any other declined line was replaced
+  /// already (ADR 0010 keeps it declined), so it is left out, as are lines
+  /// switched off or cancelled. Why a Supplier declined is not read: it is
+  /// between the Event Foxer and that Supplier (api#476).
+  static List<SupplierLine> fromBooking(
+    Map<String, dynamic> booking,
+    Set<String> needsReplacing,
+  ) {
+    const keys = [
+      ('venueTransactions', 'venue'),
+      ('serviceTransactions', 'service'),
+      ('assetTransactions', 'asset'),
+    ];
+    final lines = <SupplierLine>[];
+    for (final (key, item) in keys) {
+      final rows = booking[key];
+      if (rows is! List) continue;
+      for (final row in rows) {
+        if (row is! Map || row['included'] == false) continue;
+        final listing = row[item];
+        final name = listing is Map ? '${listing['name'] ?? ''}'.trim() : '';
+        if (name.isEmpty) continue;
+        final status = '${row['status']}';
+        final standing = needsReplacing.contains(name)
+            ? SupplierStanding.cantMakeIt
+            : switch (status) {
+                'pending_provider_confirmation' => SupplierStanding.waiting,
+                'pending' || 'approved' => SupplierStanding.agreed,
+                _ => null,
+              };
+        if (standing != null) {
+          lines.add(SupplierLine(name: name, standing: standing));
+        }
+      }
+    }
+    return lines;
+  }
+}

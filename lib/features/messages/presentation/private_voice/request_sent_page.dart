@@ -78,12 +78,14 @@ class RequestSentPage extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      _Fact(
-                        icon: Icons.toll_rounded,
-                        title: l10n.voiceTokensOnHold(sent.held),
-                        body: l10n.voiceOnHoldBody,
-                      ),
-                      const SizedBox(height: 16),
+                      if (sent.held > 0) ...[
+                        _Fact(
+                          icon: Icons.toll_rounded,
+                          title: l10n.voiceTokensOnHold(sent.held),
+                          body: l10n.voiceOnHoldBody,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       _Fact(
                         icon: Icons.shield_rounded,
                         title: l10n.voiceOnly,
