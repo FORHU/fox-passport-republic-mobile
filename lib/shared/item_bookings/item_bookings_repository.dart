@@ -4,6 +4,37 @@ import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
 
+/// Server response to cancelling a standalone item booking.
+class ItemBookingCancellationResult {
+  const ItemBookingCancellationResult({
+    required this.bookingStatus,
+    this.refundStatus,
+    this.refundAmount,
+  });
+
+  factory ItemBookingCancellationResult.fromJson(Map<String, dynamic> json) {
+    final booking = json['booking'];
+    if (booking is! Map || booking['status'] is! String) {
+      throw const FormatException('No cancelled booking in the response');
+    }
+    final refund = json['refund'];
+    if (refund is! Map) {
+      return ItemBookingCancellationResult(
+        bookingStatus: booking['status'] as String,
+      );
+    }
+    return ItemBookingCancellationResult(
+      bookingStatus: booking['status'] as String,
+      refundStatus: refund['status'] as String?,
+      refundAmount: num.tryParse('${refund['amount']}'),
+    );
+  }
+
+  final String bookingStatus;
+  final String? refundStatus;
+  final num? refundAmount;
+}
+
 /// Gear and service bookings: the citizen's own, and those on a Supplier's
 /// listings, with what each side can do once it is paid.
 class ItemBookingsRepository {
@@ -59,6 +90,18 @@ class ItemBookingsRepository {
   /// The Supplier can't deliver: the citizen gets all their money back.
   Future<void> cancelBySupplier(String kind, String id, String reason) => _api
       .patch('${_base(kind)}/$id/provider-cancel', {'reason': reason.trim()});
+
+  /// Cancels the citizen's own gear or service booking. The API decides the
+  /// refund from its saved policy snapshot; the client only presents its
+  /// result.
+  Future<ItemBookingCancellationResult> cancel(String kind, String id) async {
+    final body = await _api.delete('${_base(kind)}/$id');
+    final data = body is Map ? (body['data'] ?? body) : null;
+    if (data is! Map) {
+      throw const FormatException('No cancellation result in the response');
+    }
+    return ItemBookingCancellationResult.fromJson(data.cast<String, dynamic>());
+  }
 }
 
 final itemBookingsRepositoryProvider = Provider<ItemBookingsRepository>(

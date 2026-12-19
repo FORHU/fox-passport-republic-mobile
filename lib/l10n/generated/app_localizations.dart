@@ -19918,6 +19918,108 @@ abstract class AppLocalizations {
   /// **'Cancelled. The citizen gets a full refund.'**
   String get itemPassCancelDone;
 
+  /// No description provided for @itemCitizenCancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get itemCitizenCancelButton;
+
+  /// No description provided for @itemCitizenCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this booking?'**
+  String get itemCitizenCancelTitle;
+
+  /// No description provided for @itemCitizenCancelIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Please review the cancellation terms before continuing.'**
+  String get itemCitizenCancelIntro;
+
+  /// No description provided for @itemCitizenCancelPolicyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation terms'**
+  String get itemCitizenCancelPolicyHeading;
+
+  /// No description provided for @itemCitizenCancelPolicyRule.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} or more hours before the booking starts: {percent}% refund.'**
+  String itemCitizenCancelPolicyRule(num hours, num percent);
+
+  /// No description provided for @itemCitizenCancelNoMatchingRule.
+  ///
+  /// In en, this message translates to:
+  /// **'If none of these time windows applies, no refund applies.'**
+  String get itemCitizenCancelNoMatchingRule;
+
+  /// No description provided for @itemCitizenCancelNoPolicySnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'No cancellation policy was set when you booked. A full refund applies if you cancel before the booking starts; after it starts, no refund applies.'**
+  String get itemCitizenCancelNoPolicySnapshot;
+
+  /// No description provided for @itemCitizenCancelLegacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking predates saved cancellation terms. The current listing policy applies.'**
+  String get itemCitizenCancelLegacyPolicy;
+
+  /// No description provided for @itemCitizenCancelLegacyNoPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking predates saved cancellation terms, and no policy is listed now. A full refund applies before the booking starts; after it starts, no refund applies.'**
+  String get itemCitizenCancelLegacyNoPolicy;
+
+  /// No description provided for @itemCitizenCancelKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep booking'**
+  String get itemCitizenCancelKeep;
+
+  /// No description provided for @itemCitizenCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get itemCitizenCancelConfirm;
+
+  /// No description provided for @itemCitizenCancelRefundSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. A refund of {amount} was issued.'**
+  String itemCitizenCancelRefundSucceeded(String amount);
+
+  /// No description provided for @itemCitizenCancelRefundPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. Your refund is still being processed.'**
+  String get itemCitizenCancelRefundPending;
+
+  /// No description provided for @itemCitizenCancelRefundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled, but the refund failed. Contact support for help.'**
+  String get itemCitizenCancelRefundFailed;
+
+  /// No description provided for @itemCitizenCancelRefundNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. No refund applies under the cancellation policy.'**
+  String get itemCitizenCancelRefundNone;
+
+  /// No description provided for @itemCitizenCancelRefundUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. Refund details are not available yet.'**
+  String get itemCitizenCancelRefundUnknown;
+
+  /// No description provided for @itemCitizenCancelNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The booking could not be confirmed as cancelled. Refresh the booking and try again.'**
+  String get itemCitizenCancelNotCompleted;
+
   /// No description provided for @itemPassDeclineTitle.
   ///
   /// In en, this message translates to:

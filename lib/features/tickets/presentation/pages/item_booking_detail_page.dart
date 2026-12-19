@@ -10,6 +10,7 @@ import 'package:flutter_template/shared/item_bookings/item_bookings_repository.d
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -61,12 +62,134 @@ class ItemBookingDetailPage extends ConsumerWidget {
   }
 }
 
-class _Body extends ConsumerWidget {
+class _Body extends ConsumerStatefulWidget {
   const _Body({required this.booking});
 
   final ItemBookingRecord booking;
 
+  @override
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  bool _cancelling = false;
+
+  ItemBookingRecord get booking => widget.booking;
+
   (String, String) get _key => (booking.kind, booking.id);
+
+  void _refreshCancellationData(ProviderContainer container) {
+    container
+      ..invalidate(itemBookingProvider(_key))
+      ..invalidate(itemEditRequestProvider(_key))
+      ..invalidate(myItemBookingsProvider)
+      ..invalidate(upcomingTicketsProvider)
+      ..invalidate(pastTicketsProvider)
+      ..invalidate(receivedItemBookingsProvider);
+  }
+
+  Future<void> _cancel(BuildContext context) async {
+    if (_cancelling) return;
+    setState(() => _cancelling = true);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final l10n = context.l10n;
+    final repository = container.read(itemBookingsRepositoryProvider);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.itemCitizenCancelTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.itemCitizenCancelIntro),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.itemCitizenCancelPolicyHeading,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                if (booking.cancellationTerms.hasNoPolicy)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      booking.cancellationTerms.hasSnapshot
+                          ? l10n.itemCitizenCancelNoPolicySnapshot
+                          : l10n.itemCitizenCancelLegacyNoPolicy,
+                    ),
+                  )
+                else ...[
+                  if (!booking.cancellationTerms.hasSnapshot)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(l10n.itemCitizenCancelLegacyPolicy),
+                    ),
+                  if (booking.cancellationTerms.name case final name?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(name),
+                    ),
+                  for (final rule in booking.cancellationTerms.rules)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        l10n.itemCitizenCancelPolicyRule(
+                          rule.hoursBeforeEvent,
+                          rule.refundPercent,
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(l10n.itemCitizenCancelNoMatchingRule),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.itemCitizenCancelKeep),
+            ),
+            FilledButton(
+              key: const Key('item-pass-citizen-cancel-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.itemCitizenCancelConfirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+
+      final result = await repository.cancel(booking.kind, booking.id);
+      _refreshCancellationData(container);
+      if (context.mounted) {
+        final message = result.bookingStatus != 'cancelled'
+            ? l10n.itemCitizenCancelNotCompleted
+            : switch (result.refundStatus) {
+                'failed' => l10n.itemCitizenCancelRefundFailed,
+                'pending' => l10n.itemCitizenCancelRefundPending,
+                'succeeded' when (result.refundAmount ?? 0) > 0 =>
+                  l10n.itemCitizenCancelRefundSucceeded(
+                    formatMoney(result.refundAmount!, booking.currency),
+                  ),
+                'succeeded' => l10n.itemCitizenCancelRefundNone,
+                _ => l10n.itemCitizenCancelRefundUnknown,
+              };
+        showTopToast(context, message);
+      }
+    } on AppException catch (e) {
+      _refreshCancellationData(container);
+      if (context.mounted) showTopToast(context, e.message);
+    } on Object {
+      _refreshCancellationData(container);
+      if (context.mounted) showTopToast(context, l10n.apiActionFailed);
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
 
   /// Runs [action], says [done] and reloads; a refusal shows the API's words.
   Future<void> _run(
@@ -95,7 +218,7 @@ class _Body extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
     final me = ref.watch(currentUserIdProvider);
@@ -218,6 +341,13 @@ class _Body extends ConsumerWidget {
         if (isCitizen && booking.isOpen) ...[
           const SizedBox(height: 8),
           OutlinedButton(
+            key: const Key('item-pass-citizen-cancel'),
+            style: OutlinedButton.styleFrom(foregroundColor: fox.danger),
+            onPressed: _cancelling ? null : () => _cancel(context),
+            child: Text(l10n.itemCitizenCancelButton),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
             key: const Key('item-pass-report'),
             onPressed: () async {
               final why = await _askReason(context, l10n.itemPassReportTitle);
@@ -277,10 +407,7 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Text(
-          text,
-          style: AppTypography.body(color: context.fox.ink),
-        ),
+        child: Text(text, style: AppTypography.body(color: context.fox.ink)),
       );
 }
 
@@ -401,11 +528,7 @@ Future<String?> _askReason(
     );
 
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({
-    required this.title,
-    required this.required,
-    this.body,
-  });
+  const _ReasonDialog({required this.title, required this.required, this.body});
 
   final String title;
   final String? body;
