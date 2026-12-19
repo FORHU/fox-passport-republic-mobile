@@ -33,6 +33,12 @@ class _FakeSheet implements PaymentSheetDriver {
     calls.add('present');
     await onPresent?.call();
   }
+
+  @override
+  Future<void> confirmCard({required String clientSecret}) async {
+    calls.add('card $clientSecret');
+    await onPresent?.call();
+  }
 }
 
 AppConfig _config({String stripeKey = '', bool mock = false}) => AppConfig(
@@ -45,6 +51,42 @@ AppConfig _config({String stripeKey = '', bool mock = false}) => AppConfig(
 
 void main() {
   group('StripePaymentGateway', () {
+    test('pays with the card on screen without opening the sheet', () async {
+      final sheet = _FakeSheet();
+      final gateway =
+          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+
+      final id =
+          await gateway.payWithCardField(clientSecret: 'pi_3Abc_secret_xyz');
+
+      expect(id, 'pi_3Abc');
+      expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
+    });
+
+    test('a closed bank check on the card field is a cancel', () async {
+      final gateway = StripePaymentGateway(
+        merchantName: 'Fox Passport',
+        sheet:
+            _FakeSheet(onPresent: () async => throw const PaymentCancelled()),
+      );
+
+      expect(
+        () => gateway.payWithCardField(clientSecret: 'pi_1_secret_2'),
+        throwsA(isA<PaymentCancelled>()),
+      );
+    });
+
+    test('no secret, no card payment', () async {
+      final gateway = StripePaymentGateway(
+        merchantName: 'Fox Passport',
+        sheet: _FakeSheet(),
+      );
+      expect(
+        () => gateway.payWithCardField(clientSecret: null),
+        throwsA(isA<ServerException>()),
+      );
+    });
+
     test('opens the sheet for the secret, and answers with the payment id',
         () async {
       final sheet = _FakeSheet();

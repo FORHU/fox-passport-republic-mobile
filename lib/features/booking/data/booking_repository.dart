@@ -6,6 +6,7 @@ import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/payments/stripe_payment_gateway.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 
 // Tests and the booking page reach the gateway through here.
@@ -227,8 +228,14 @@ class BookingRepository {
     );
   }
 
-  /// Takes the payment for a created booking and confirms it.
-  Future<void> pay(BookingReceipt booking) async {
+  /// Whether the Pay screen can show Stripe's card field in place of the
+  /// payment sheet: only with real Stripe, never against the mock or in tests.
+  bool get takesCardOnScreen => _gateway is StripePaymentGateway;
+
+  /// Takes the payment for a created booking and confirms it. With
+  /// [cardOnScreen], the card typed into the Pay screen's card field is
+  /// charged; otherwise Stripe's payment sheet asks for one.
+  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async {
     String? secret;
     String? intentId;
     if (!booking.isSample) {
@@ -243,11 +250,14 @@ class BookingRepository {
         intentId = data['paymentIntentId']?.toString();
       }
     }
-    final paid = await _gateway.pay(
-      clientSecret: secret,
-      amount: booking.totalAmount,
-      currency: booking.currency,
-    );
+    final gateway = _gateway;
+    final paid = cardOnScreen && gateway is StripePaymentGateway
+        ? await gateway.payWithCardField(clientSecret: secret)
+        : await gateway.pay(
+            clientSecret: secret,
+            amount: booking.totalAmount,
+            currency: booking.currency,
+          );
     if (booking.isSample) return;
     await _api.post(ApiEndpoints.bookingConfirm(booking.id), {
       'amount': booking.totalAmount,
