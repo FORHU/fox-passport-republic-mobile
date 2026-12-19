@@ -1136,12 +1136,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locationAfterBooking => 'Exact location provided after booking';
 
   @override
-  String get locationOpenMap => 'Open the map';
-
-  @override
-  String get locationCloseMap => 'Close the map';
-
-  @override
   String get comingSoonWallet => 'Wallet passes are coming soon';
 
   @override
@@ -1213,7 +1207,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingsYourGroup => 'Your group';
 
   @override
-  String get bookingsPerks => 'Perks included';
+  String get bookingsPerks => 'Perks';
 
   @override
   String get bookingsManage => 'Manage booking';
@@ -1272,13 +1266,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ticketQrPending =>
       'Your QR appears once this booking is confirmed';
-
-  @override
-  String get ticketPersonalQrTitle => 'Your personal QR';
-
-  @override
-  String get ticketPersonalQrNote =>
-      'This is the QR on your profile, not one made for this event. The same code checks you in at every event.';
 
   @override
   String get ticketAddToWallet => 'Add to wallet';
@@ -4648,40 +4635,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookCardOnly => 'Card only for now.';
-
-  @override
-  String get payAgreePrefix => 'I agree to the';
-
-  @override
-  String get payAgreeTerms => 'Terms of Service';
-
-  @override
-  String get payAgreeAnd => 'and the';
-
-  @override
-  String get payAgreeCancellation => 'cancellation policy';
-
-  @override
-  String get payConfirmTitle => 'Confirm your payment';
-
-  @override
-  String payConfirmBody(String amount) {
-    return 'Your card will be charged $amount now. Cancelling later follows the cancellation policy.';
-  }
-
-  @override
-  String get payConfirmNotYet => 'Not yet';
-
-  @override
-  String get paySuccessTitle => 'Payment successful';
-
-  @override
-  String paySuccessBody(String amount, String venue) {
-    return '$amount paid for $venue. Your booking is confirmed.';
-  }
-
-  @override
-  String get paySuccessDone => 'See my booking';
 
   @override
   String get bookSecuredByStripe => 'Secured by Stripe';
@@ -11144,9 +11097,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceHeard => 'Heard';
 
   @override
-  String get voiceSent => 'Sent';
-
-  @override
   String get commentsRecordVoice => 'Record a voice comment';
 
   @override
@@ -11496,6 +11446,244 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchTryAgain => 'Try again';
+
+  @override
+  String get bookingsTonight => 'Tonight';
+
+  @override
+  String get bookingsToday => 'Today';
+
+  @override
+  String get bookingsTomorrow => 'Tomorrow';
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String nextUpComing(int coming, int total) {
+    return '$coming of $total coming';
+  }
+
+  @override
+  String get nextUpGuests => 'Guests';
+
+  @override
+  String get nextUpPerks => 'Perks';
+
+  @override
+  String nextUpPerksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count for this event',
+      one: '1 for this event',
+      zero: 'None yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyAttended => 'Attended';
+
+  @override
+  String get historyRate => 'Rate the night';
+
+  @override
+  String get historyView => 'View booking';
+
+  @override
+  String passBookingCode(String code) {
+    return 'Booking $code';
+  }
+
+  @override
+  String passAdmits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Admits $count',
+      one: 'Admits 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passShowHint => 'Show this at the door.';
+
+  @override
+  String get passShowHintGroup => 'Show this at the door for your whole group.';
+
+  @override
+  String get passOpen => 'Open pass';
+
+  @override
+  String get getDirections => 'Get directions';
+
+  @override
+  String get groupYou => 'You';
+
+  @override
+  String get groupBookedByYou => 'Booked by you';
+
+  @override
+  String get groupInvite => 'Invite a friend';
+
+  @override
+  String get groupChat => 'Group chat';
+
+  @override
+  String get groupComing => 'Coming';
+
+  @override
+  String get groupInvited => 'Invited';
+
+  @override
+  String get groupNotComing => 'Can\'t come';
+
+  @override
+  String perksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count perks',
+      one: '1 perk',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String perkTokens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tokens',
+      one: '1 Token',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get manageContactHost => 'Contact the host';
+
+  @override
+  String get areaSearchHint => 'Search a place, mall or barangay';
+
+  @override
+  String get areaSearchNotFound =>
+      'We couldn\'t find that place. Try another name.';
+
+  @override
+  String get areaPinSearchHint => 'Search a place';
+
+  @override
+  String get areaAddPlace => 'Add place';
+
+  @override
+  String get areaAddPlaceHint => 'Gym, school…';
+
+  @override
+  String get areaUsedToday => 'Today';
+
+  @override
+  String get areaUsedYesterday => 'Yesterday';
+
+  @override
+  String areaUsedDaysAgo(int count) {
+    return '$count days ago';
+  }
+
+  @override
+  String get areaUsedLastWeek => 'Last week';
+
+  @override
+  String areaUsedWeeksAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks ago',
+      one: '1 week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String areaUsedMonthsAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months ago',
+      one: '1 month ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get areaSaveAs => 'Save as (optional)';
+
+  @override
+  String get areaSaveHome => 'Home';
+
+  @override
+  String get areaSaveWork => 'Work';
+
+  @override
+  String get areaSaveOther => 'Other';
+
+  @override
+  String get areaSaveFailed =>
+      'We couldn\'t save this place, but your area is set.';
+
+  @override
+  String get locationOpenMap => 'Open the map';
+
+  @override
+  String get locationCloseMap => 'Close the map';
+
+  @override
+  String get ticketPersonalQrTitle => 'Your personal QR';
+
+  @override
+  String get ticketPersonalQrNote =>
+      'This is the QR on your profile, not one made for this event. The same code checks you in at every event.';
+
+  @override
+  String get payAgreePrefix => 'I agree to the';
+
+  @override
+  String get payAgreeTerms => 'Terms of Service';
+
+  @override
+  String get payAgreeAnd => 'and the';
+
+  @override
+  String get payAgreeCancellation => 'cancellation policy';
+
+  @override
+  String get payConfirmTitle => 'Confirm your payment';
+
+  @override
+  String payConfirmBody(String amount) {
+    return 'Your card will be charged $amount now. Cancelling later follows the cancellation policy.';
+  }
+
+  @override
+  String get payConfirmNotYet => 'Not yet';
+
+  @override
+  String get paySuccessTitle => 'Payment successful';
+
+  @override
+  String paySuccessBody(String amount, String venue) {
+    return '$amount paid for $venue. Your booking is confirmed.';
+  }
+
+  @override
+  String get paySuccessDone => 'See my booking';
+
+  @override
+  String get voiceSent => 'Sent';
 
   @override
   String get searchProviders => 'Providers';

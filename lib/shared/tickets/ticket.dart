@@ -18,6 +18,9 @@ class Ticket extends Equatable {
     this.isSample = false,
     this.lat,
     this.lng,
+    this.imageUrl,
+    this.venueName,
+    this.venueAddress,
     this.cachedAt,
   });
 
@@ -41,6 +44,9 @@ class Ticket extends Equatable {
       hasReview: json['hasReview'] == true,
       lat: (eventMap?['lat'] as num?)?.toDouble(),
       lng: (eventMap?['lng'] as num?)?.toDouble(),
+      imageUrl: _text(eventMap?['imageUrl']),
+      venueName: _text(eventMap?['venueName']),
+      venueAddress: _text(eventMap?['venueAddress']),
     );
   }
 
@@ -63,6 +69,9 @@ class Ticket extends Equatable {
       hasReview: json['hasReview'] == true,
       lat: (json['lat'] as num?)?.toDouble(),
       lng: (json['lng'] as num?)?.toDouble(),
+      imageUrl: _text(json['imageUrl']),
+      venueName: _text(json['venueName']),
+      venueAddress: _text(json['venueAddress']),
       cachedAt: cachedAt,
     );
   }
@@ -112,6 +121,20 @@ class Ticket extends Equatable {
   final double? lat;
   final double? lng;
 
+  /// The event's photo (the venue's, else the package's); null when it has
+  /// none or on an older API.
+  final String? imageUrl;
+
+  /// The booked venue's name and "address, city". The API gives them only for
+  /// a confirmed booking, like [lat] and [lng].
+  final String? venueName;
+  final String? venueAddress;
+
+  static String? _text(Object? value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
   /// Both coordinates are known.
   bool get hasPin => lat != null && lng != null;
 
@@ -157,6 +180,9 @@ class Ticket extends Equatable {
         'hasReview': hasReview,
         'lat': lat,
         'lng': lng,
+        'imageUrl': imageUrl,
+        'venueName': venueName,
+        'venueAddress': venueAddress,
       };
 
   /// Whole calendar days from [now] to the start; 0 is today.
@@ -183,6 +209,9 @@ class Ticket extends Equatable {
         isSample,
         lat,
         lng,
+        imageUrl,
+        venueName,
+        venueAddress,
         cachedAt,
       ];
 }

@@ -55,7 +55,6 @@ final Finder _changeText = find.text('Request a change');
 final Finder _cancelText = find.text('Cancel booking');
 final Finder _reviewText = find.text('Leave a review');
 final Finder _rebookText = find.text('Book again');
-final Finder _directionsText = find.byIcon(Icons.location_on_outlined);
 
 void main() {
   group('actions by booking state', () {
@@ -135,7 +134,7 @@ void main() {
   });
 
   group('Directions', () {
-    final directions = find.text('Directions');
+    final directions = find.text('Get directions');
     final hint = find.text('Directions appear once this booking is confirmed.');
 
     testWidgets('a confirmed booking has the button and no hint', (
@@ -192,34 +191,25 @@ void main() {
   });
 
   group('spacing', () {
-    testWidgets('text actions sit clear of the Directions button', (
+    testWidgets('each Manage booking action is a full-height row', (
       tester,
     ) async {
       _size(tester);
       await tester.pumpWidget(_card(_ticket()));
       await tester.pump();
 
-      final tile = find.ancestor(
-        of: _directionsText,
-        matching: find.byType(InkWell),
+      for (final key in ['manage-change', 'manage-cancel']) {
+        final row = find.byKey(Key(key));
+        expect(row, findsOneWidget, reason: key);
+        expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+      }
+      // Cancel sits below the change row, not on top of it.
+      expect(
+        tester.getTopLeft(find.byKey(const Key('manage-cancel'))).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byKey(const Key('manage-change'))).dy,
+        ),
       );
-      final above = tester.getBottomLeft(tile).dy;
-      final button = find.ancestor(
-        of: _changeText,
-        matching: find.byType(TextButton),
-      );
-      final below = tester.getTopLeft(button).dy;
-      expect(below - above, greaterThanOrEqualTo(12));
-    });
-
-    testWidgets('change and cancel do not touch each other', (tester) async {
-      _size(tester);
-      await tester.pumpWidget(_card(_ticket()));
-      await tester.pump();
-
-      final change = tester.getBottomLeft(_changeText).dy;
-      final cancel = tester.getTopLeft(_cancelText).dy;
-      expect(cancel - change, greaterThanOrEqualTo(12));
     });
   });
 

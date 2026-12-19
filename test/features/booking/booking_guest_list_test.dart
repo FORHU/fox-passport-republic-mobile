@@ -262,18 +262,18 @@ void main() {
       );
       for (final status in ['pending', 'confirmed']) {
         await show(tester, status);
-        expect(find.text('Guest list'), findsOneWidget);
+        expect(find.text('Invite a friend'), findsOneWidget);
       }
-      await tester.tap(find.text('Guest list'));
+      await tester.tap(find.text('Invite a friend'));
       await tester.pumpAndSettle();
       expect(find.text('Jo Reyes'), findsOneWidget);
     });
 
     testWidgets('is not on a cancelled or past booking', (tester) async {
       await show(tester, 'cancelled');
-      expect(find.text('Guest list'), findsNothing);
+      expect(find.text('Invite a friend'), findsNothing);
       await show(tester, 'confirmed', startsIn: const Duration(days: -3));
-      expect(find.text('Guest list'), findsNothing);
+      expect(find.text('Invite a friend'), findsNothing);
     });
   });
 }

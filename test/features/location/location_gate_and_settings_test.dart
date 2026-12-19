@@ -198,7 +198,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Use my current location'), findsOneWidget);
-    expect(find.text('Another city'.toUpperCase()), findsOneWidget);
+    expect(find.text('Search a place, mall or barangay'), findsOneWidget);
   });
 
   testWidgets('settings lets the user pick the currency prices show in', (

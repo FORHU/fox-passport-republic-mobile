@@ -2194,18 +2194,6 @@ abstract class AppLocalizations {
   /// **'Exact location provided after booking'**
   String get locationAfterBooking;
 
-  /// Tooltip and label on the small map preview; opens a full-screen map that can be moved.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the map'**
-  String get locationOpenMap;
-
-  /// Tooltip on the close button of the full-screen map.
-  ///
-  /// In en, this message translates to:
-  /// **'Close the map'**
-  String get locationCloseMap;
-
   /// No description provided for @comingSoonWallet.
   ///
   /// In en, this message translates to:
@@ -2311,7 +2299,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingsPerks.
   ///
   /// In en, this message translates to:
-  /// **'Perks included'**
+  /// **'Perks'**
   String get bookingsPerks;
 
   /// No description provided for @bookingsManage.
@@ -2427,18 +2415,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your QR appears once this booking is confirmed'**
   String get ticketQrPending;
-
-  /// No description provided for @ticketPersonalQrTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your personal QR'**
-  String get ticketPersonalQrTitle;
-
-  /// No description provided for @ticketPersonalQrNote.
-  ///
-  /// In en, this message translates to:
-  /// **'This is the QR on your profile, not one made for this event. The same code checks you in at every event.'**
-  String get ticketPersonalQrNote;
 
   /// No description provided for @ticketAddToWallet.
   ///
@@ -8199,66 +8175,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Card only for now.'**
   String get bookCardOnly;
-
-  /// No description provided for @payAgreePrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'I agree to the'**
-  String get payAgreePrefix;
-
-  /// No description provided for @payAgreeTerms.
-  ///
-  /// In en, this message translates to:
-  /// **'Terms of Service'**
-  String get payAgreeTerms;
-
-  /// No description provided for @payAgreeAnd.
-  ///
-  /// In en, this message translates to:
-  /// **'and the'**
-  String get payAgreeAnd;
-
-  /// No description provided for @payAgreeCancellation.
-  ///
-  /// In en, this message translates to:
-  /// **'cancellation policy'**
-  String get payAgreeCancellation;
-
-  /// No description provided for @payConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm your payment'**
-  String get payConfirmTitle;
-
-  /// No description provided for @payConfirmBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your card will be charged {amount} now. Cancelling later follows the cancellation policy.'**
-  String payConfirmBody(String amount);
-
-  /// No description provided for @payConfirmNotYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not yet'**
-  String get payConfirmNotYet;
-
-  /// No description provided for @paySuccessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment successful'**
-  String get paySuccessTitle;
-
-  /// No description provided for @paySuccessBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} paid for {venue}. Your booking is confirmed.'**
-  String paySuccessBody(String amount, String venue);
-
-  /// No description provided for @paySuccessDone.
-  ///
-  /// In en, this message translates to:
-  /// **'See my booking'**
-  String get paySuccessDone;
 
   /// No description provided for @bookSecuredByStripe.
   ///
@@ -18958,12 +18874,6 @@ abstract class AppLocalizations {
   /// **'Heard'**
   String get voiceHeard;
 
-  /// No description provided for @voiceSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent'**
-  String get voiceSent;
-
   /// No description provided for @commentsRecordVoice.
   ///
   /// In en, this message translates to:
@@ -19485,6 +19395,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get launchTryAgain;
+
+  /// No description provided for @bookingsTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonight'**
+  String get bookingsTonight;
+
+  /// No description provided for @bookingsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get bookingsToday;
+
+  /// No description provided for @bookingsTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get bookingsTomorrow;
+
+  /// No description provided for @distanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String distanceKm(String km);
+
+  /// No description provided for @nextUpComing.
+  ///
+  /// In en, this message translates to:
+  /// **'{coming} of {total} coming'**
+  String nextUpComing(int coming, int total);
+
+  /// No description provided for @nextUpGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests'**
+  String get nextUpGuests;
+
+  /// No description provided for @nextUpPerks.
+  ///
+  /// In en, this message translates to:
+  /// **'Perks'**
+  String get nextUpPerks;
+
+  /// No description provided for @nextUpPerksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} =1{1 for this event} other{{count} for this event}}'**
+  String nextUpPerksCount(int count);
+
+  /// No description provided for @historyAttended.
+  ///
+  /// In en, this message translates to:
+  /// **'Attended'**
+  String get historyAttended;
+
+  /// No description provided for @historyRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the night'**
+  String get historyRate;
+
+  /// No description provided for @historyView.
+  ///
+  /// In en, this message translates to:
+  /// **'View booking'**
+  String get historyView;
+
+  /// No description provided for @passBookingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking {code}'**
+  String passBookingCode(String code);
+
+  /// No description provided for @passAdmits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Admits 1} other{Admits {count}}}'**
+  String passAdmits(int count);
+
+  /// No description provided for @passShowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this at the door.'**
+  String get passShowHint;
+
+  /// No description provided for @passShowHintGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this at the door for your whole group.'**
+  String get passShowHintGroup;
+
+  /// No description provided for @passOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open pass'**
+  String get passOpen;
+
+  /// No description provided for @getDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Get directions'**
+  String get getDirections;
+
+  /// No description provided for @groupYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get groupYou;
+
+  /// No description provided for @groupBookedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked by you'**
+  String get groupBookedByYou;
+
+  /// No description provided for @groupInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend'**
+  String get groupInvite;
+
+  /// No description provided for @groupChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat'**
+  String get groupChat;
+
+  /// No description provided for @groupComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming'**
+  String get groupComing;
+
+  /// No description provided for @groupInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get groupInvited;
+
+  /// No description provided for @groupNotComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t come'**
+  String get groupNotComing;
+
+  /// No description provided for @perksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 perk} other{{count} perks}}'**
+  String perksCount(int count);
+
+  /// No description provided for @perkTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Token} other{{count} Tokens}}'**
+  String perkTokens(int count);
+
+  /// No description provided for @manageContactHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact the host'**
+  String get manageContactHost;
+
+  /// No description provided for @areaSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a place, mall or barangay'**
+  String get areaSearchHint;
+
+  /// No description provided for @areaSearchNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find that place. Try another name.'**
+  String get areaSearchNotFound;
+
+  /// No description provided for @areaPinSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a place'**
+  String get areaPinSearchHint;
+
+  /// No description provided for @areaAddPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Add place'**
+  String get areaAddPlace;
+
+  /// No description provided for @areaAddPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym, school…'**
+  String get areaAddPlaceHint;
+
+  /// No description provided for @areaUsedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get areaUsedToday;
+
+  /// No description provided for @areaUsedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get areaUsedYesterday;
+
+  /// No description provided for @areaUsedDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String areaUsedDaysAgo(int count);
+
+  /// No description provided for @areaUsedLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get areaUsedLastWeek;
+
+  /// No description provided for @areaUsedWeeksAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week ago} other{{count} weeks ago}}'**
+  String areaUsedWeeksAgo(int count);
+
+  /// No description provided for @areaUsedMonthsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month ago} other{{count} months ago}}'**
+  String areaUsedMonthsAgo(int count);
+
+  /// No description provided for @areaSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as (optional)'**
+  String get areaSaveAs;
+
+  /// No description provided for @areaSaveHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get areaSaveHome;
+
+  /// No description provided for @areaSaveWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get areaSaveWork;
+
+  /// No description provided for @areaSaveOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get areaSaveOther;
+
+  /// No description provided for @areaSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save this place, but your area is set.'**
+  String get areaSaveFailed;
+
+  /// Tooltip and label on the small map preview; opens a full-screen map that can be moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the map'**
+  String get locationOpenMap;
+
+  /// Tooltip on the close button of the full-screen map.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the map'**
+  String get locationCloseMap;
+
+  /// No description provided for @ticketPersonalQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal QR'**
+  String get ticketPersonalQrTitle;
+
+  /// No description provided for @ticketPersonalQrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the QR on your profile, not one made for this event. The same code checks you in at every event.'**
+  String get ticketPersonalQrNote;
+
+  /// No description provided for @payAgreePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the'**
+  String get payAgreePrefix;
+
+  /// No description provided for @payAgreeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get payAgreeTerms;
+
+  /// No description provided for @payAgreeAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'and the'**
+  String get payAgreeAnd;
+
+  /// No description provided for @payAgreeCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'cancellation policy'**
+  String get payAgreeCancellation;
+
+  /// No description provided for @payConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your payment'**
+  String get payConfirmTitle;
+
+  /// No description provided for @payConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your card will be charged {amount} now. Cancelling later follows the cancellation policy.'**
+  String payConfirmBody(String amount);
+
+  /// No description provided for @payConfirmNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get payConfirmNotYet;
+
+  /// No description provided for @paySuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment successful'**
+  String get paySuccessTitle;
+
+  /// No description provided for @paySuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid for {venue}. Your booking is confirmed.'**
+  String paySuccessBody(String amount, String venue);
+
+  /// No description provided for @paySuccessDone.
+  ///
+  /// In en, this message translates to:
+  /// **'See my booking'**
+  String get paySuccessDone;
+
+  /// No description provided for @voiceSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get voiceSent;
 
   /// No description provided for @searchProviders.
   ///

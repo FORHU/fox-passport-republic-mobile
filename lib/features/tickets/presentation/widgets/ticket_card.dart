@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/reviews/presentation/widgets/write_review_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/add_items_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/cancel_sheet.dart';
@@ -13,13 +15,20 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_repository.dart';
+import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
+import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
 import 'package:flutter_template/shared/personal_code/personal_qr_provider.dart';
 import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
+import 'package:flutter_template/shared/tickets/event_perks.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/tickets/ticket_distance.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/fox_colors.dart';
@@ -110,7 +119,11 @@ class TicketCard extends ConsumerWidget {
           (ticket.status == 'pending' || ticket.status == 'confirmed'));
 
   /// Opens the same event package, where a new date and guests are chosen.
-  void _rebook(BuildContext context) => unawaited(
+  void _rebook(BuildContext context) => rebook(context, ticket);
+
+  /// Opens the event package [ticket] was booked from, to book it again.
+  /// Only for a ticket with a `templateId`.
+  static void rebook(BuildContext context, Ticket ticket) => unawaited(
         context.push(
           RouteNames.eventDetail,
           extra: CatalogItem(
@@ -123,7 +136,9 @@ class TicketCard extends ConsumerWidget {
       );
 
   /// A booking that took place and has not been reviewed yet.
-  bool get _canReview =>
+  bool get _canReview => canReview(ticket);
+
+  static bool canReview(Ticket ticket) =>
       !ticket.isSample &&
       !ticket.hasReview &&
       (ticket.status == 'confirmed' || ticket.status == 'completed') &&
@@ -136,7 +151,15 @@ class TicketCard extends ConsumerWidget {
       (ticket.status == 'confirmed' || ticket.status == 'completed') &&
       ticket.endAt.isBefore(DateTime.now());
 
-  Future<void> _review(BuildContext context, WidgetRef ref) async {
+  Future<void> _review(BuildContext context, WidgetRef ref) =>
+      review(context, ref, ticket);
+
+  /// Asks for a review of [ticket]; the History list reloads once it is in.
+  static Future<void> review(
+    BuildContext context,
+    WidgetRef ref,
+    Ticket ticket,
+  ) async {
     final posted = await showWriteReviewSheet(
       context,
       bookingId: ticket.id,
@@ -156,12 +179,35 @@ class TicketCard extends ConsumerWidget {
     final showCode =
         ticket.ticketCode != null && (_showQr || ticket.status != 'cancelled');
     final manage = _canReview ||
+        (upcoming &&
+            !ticket.isSample &&
+            ticket.hostId != null &&
+            ticket.hostId != ref.watch(currentUserIdProvider)) ||
         _isReviewed ||
         _canRebook ||
         _canRequestChange ||
         _canCancel;
     final chatId =
         _hasChat ? ref.watch(eventChatProvider(ticket.id)).asData?.value : null;
+    final km = ticketDistanceKm(ref.watch(areaFilterProvider), ticket);
+    final guests = _hasGuestList && !ticket.isSample
+        ? ref.watch(bookingGuestsProvider(ticket.id)).asData?.value
+        : null;
+    final coming = guests == null
+        ? null
+        : 1 +
+            guests.guests.where((g) => g.answer == GuestAnswer.accepted).length;
+    final perks = _canPerks && !ticket.isSample
+        ? ref.watch(eventPerksProvider(ticket.templateId!)).asData?.value
+        : null;
+    // The host, to ask about an upcoming booking; never yourself.
+    final hostId = ticket.hostId;
+    final host = upcoming &&
+            !ticket.isSample &&
+            hostId != null &&
+            hostId != ref.watch(currentUserIdProvider)
+        ? hostId
+        : null;
 
     // The board numbers its sections 01 to 05; a section with nothing in it
     // for this booking is left out and the numbers close up.
@@ -202,33 +248,69 @@ class TicketCard extends ConsumerWidget {
           _Section(
             number: next(),
             title: l10n.bookingsYourPass,
-            child: Column(
-              children: [
-                if (_showQr)
-                  _Qr(ticket: ticket)
-                else if (_showPendingQr)
-                  const _PendingQr(),
-                // Without a QR the code stays as a reference, except on a
-                // cancelled booking, where it is no longer good for anything.
-                if (showCode) ...[
-                  if (_showQr || _showPendingQr) const SizedBox(height: 10),
-                  Text(
-                    ticket.ticketCode!,
-                    style: AppTypography.label(color: fox.muted),
+            trailing:
+                showCode ? l10n.passBookingCode(ticket.ticketCode!) : null,
+            child: _showQr
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          _Qr(ticket: ticket, size: 120),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.passAdmits(ticket.guestCount),
+                                  style: AppTypography.display(
+                                    size: 17,
+                                    color: fox.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  ticket.guestCount > 1
+                                      ? l10n.passShowHintGroup
+                                      : l10n.passShowHint,
+                                  style: AppTypography.body(
+                                    size: 13,
+                                    color: fox.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const _PersonalQrNote(),
+                      const SizedBox(height: 12),
+                      FoxButton(
+                        key: const Key('ticket-open-pass'),
+                        label: l10n.passOpen,
+                        icon: Icons.open_in_full_rounded,
+                        expand: true,
+                        onPressed: () => unawaited(_openPass(context)),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      if (_showPendingQr) const _PendingQr(),
+                      // Without a QR the code stays as a reference, except on
+                      // a cancelled booking, where it is no longer good for
+                      // anything.
+                      if (showCode) ...[
+                        if (_showPendingQr) const SizedBox(height: 10),
+                        Text(
+                          ticket.ticketCode!,
+                          style: AppTypography.label(color: fox.muted),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                if (_showQr) ...[
-                  const SizedBox(height: 10),
-                  const _PersonalQrNote(),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.bookingsShowAtDoor(ticket.guestCount),
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(size: 13, color: fox.muted),
-                  ),
-                ],
-              ],
-            ),
           ),
         if (_mayHaveProposal)
           ReplacementProposalCard(
@@ -249,20 +331,56 @@ class TicketCard extends ConsumerWidget {
           _Section(
             number: next(),
             title: l10n.bookingsGettingThere,
+            trailing: km == null
+                ? null
+                : l10n.distanceKm(NumberFormat('0.0', locale).format(km)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (ticket.city != null && ticket.city!.isNotEmpty) ...[
-                  Text(
-                    ticket.city!,
-                    style: AppTypography.body(color: fox.ink),
+                if (_canDirections && ticket.hasPin) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      key: const Key('ticket-map'),
+                      height: 130,
+                      child: FoxMap(
+                        centerLat: ticket.lat!,
+                        centerLng: ticket.lng!,
+                        zoom: 14,
+                        interactive: false,
+                        markers: [
+                          FoxMapMarker(
+                            lat: ticket.lat!,
+                            lng: ticket.lng!,
+                            anchor: Alignment.bottomCenter,
+                            child: Icon(
+                              Icons.location_on_rounded,
+                              size: 34,
+                              color: fox.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                 ],
+                if (ticket.venueName case final name?)
+                  Text(
+                    name,
+                    style: AppTypography.display(size: 15, color: fox.ink),
+                  ),
+                if (ticket.venueAddress ?? ticket.city case final where?
+                    when where.isNotEmpty)
+                  Text(
+                    where,
+                    style: AppTypography.body(size: 13, color: fox.muted),
+                  ),
+                const SizedBox(height: 12),
                 if (_canDirections)
                   FoxButton(
-                    label: l10n.ticketDirections,
-                    icon: Icons.location_on_outlined,
+                    label: l10n.getDirections,
+                    icon: Icons.near_me_rounded,
                     onPressed: () =>
                         unawaited(openTicketDirections(context, ticket)),
                     expand: true,
@@ -279,19 +397,67 @@ class TicketCard extends ConsumerWidget {
           _Section(
             number: next(),
             title: l10n.bookingsYourGroup,
-            child: FoxButton(
-              label: l10n.guestsTitle,
-              icon: Icons.person_add_alt_1_outlined,
-              variant: FoxButtonVariant.secondary,
-              expand: true,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => BookingGuestsPage(bookingId: ticket.id),
+            trailing: coming == null
+                ? null
+                : l10n.nextUpComing(
+                    coming,
+                    coming > ticket.guestCount ? coming : ticket.guestCount,
+                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Person(
+                  name: l10n.groupYou,
+                  note: l10n.groupBookedByYou,
+                  answer: GuestAnswer.accepted,
                 ),
-              ),
+                for (final g in guests?.guests ?? const <Guest>[])
+                  _Person(
+                    name: [g.firstName, g.lastName]
+                        .where((p) => p.trim().isNotEmpty)
+                        .join(' '),
+                    answer: g.answer,
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FoxButton(
+                        key: const Key('ticket-invite'),
+                        label: l10n.groupInvite,
+                        icon: Icons.group_add_outlined,
+                        variant: FoxButtonVariant.secondary,
+                        expand: true,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                BookingGuestsPage(bookingId: ticket.id),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (chatId != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FoxButton(
+                          key: const Key('ticket-group-chat'),
+                          label: l10n.groupChat,
+                          icon: Icons.chat_bubble_rounded,
+                          variant: FoxButtonVariant.secondary,
+                          expand: true,
+                          onPressed: () =>
+                              unawaited(context.push(RouteNames.chat(chatId))),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
           ),
-        if (chatId != null)
+        // The group chat sits in Your group; without a guest list it keeps a
+        // section of its own.
+        if (chatId != null && !_hasGuestList)
           _Section(
             number: next(),
             title: l10n.eventChatTitle,
@@ -301,14 +467,26 @@ class TicketCard extends ConsumerWidget {
           _Section(
             number: next(),
             title: l10n.bookingsPerks,
-            child: FoxButton(
-              label: l10n.perkForThisEvent,
-              icon: Icons.redeem_outlined,
-              variant: FoxButtonVariant.secondary,
-              expand: true,
-              onPressed: () => unawaited(
-                context.push(RouteNames.packagePerks(ticket.templateId!)),
-              ),
+            trailing: perks == null || perks.isEmpty
+                ? null
+                : l10n.perksCount(perks.length),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final p in (perks ?? const <EventPerk>[]).take(3))
+                  _PerkRow(perk: p),
+                if (perks != null && perks.isNotEmpty)
+                  const SizedBox(height: 8),
+                FoxButton(
+                  label: l10n.perkForThisEvent,
+                  icon: Icons.redeem_outlined,
+                  variant: FoxButtonVariant.secondary,
+                  expand: true,
+                  onPressed: () => unawaited(
+                    context.push(RouteNames.packagePerks(ticket.templateId!)),
+                  ),
+                ),
+              ],
             ),
           ),
         if (manage)
@@ -319,62 +497,104 @@ class TicketCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_isReviewed)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 18,
-                          color: fox.successText,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.ticketReviewed,
-                          style: AppTypography.display(
-                            size: 14,
-                            color: fox.successText,
-                          ),
-                        ),
-                      ],
-                    ),
+                  _ManageRow(
+                    icon: Icons.check_circle_rounded,
+                    title: l10n.ticketReviewed,
                   ),
                 if (_canReview)
-                  TextButton.icon(
-                    onPressed: () => unawaited(_review(context, ref)),
-                    style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-                    icon: const Icon(Icons.star_outline_rounded),
-                    label: Text(l10n.reviewWrite),
+                  _ManageRow(
+                    key: const Key('manage-review'),
+                    icon: Icons.star_outline_rounded,
+                    title: l10n.reviewWrite,
+                    onTap: () => unawaited(_review(context, ref)),
                   ),
                 if (_canRebook)
-                  TextButton.icon(
-                    onPressed: () => _rebook(context),
-                    style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-                    icon: const Icon(Icons.replay_rounded),
-                    label: Text(l10n.ticketBookAgain),
+                  _ManageRow(
+                    key: const Key('manage-rebook'),
+                    icon: Icons.replay_rounded,
+                    title: l10n.ticketBookAgain,
+                    onTap: () => _rebook(context),
                   ),
                 if (_canRequestChange)
-                  TextButton(
-                    onPressed: () =>
+                  _ManageRow(
+                    key: const Key('manage-change'),
+                    icon: Icons.group_rounded,
+                    title: l10n.ticketRequestChange,
+                    onTap: () =>
                         unawaited(showEditRequestSheet(context, ticket)),
-                    style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
-                    child: Text(l10n.ticketRequestChange),
                   ),
-                if (_canCancel) ...[
-                  const SizedBox(height: 8),
-                  FoxButton(
-                    label: l10n.ticketCancel,
-                    variant: FoxButtonVariant.dangerOutline,
-                    expand: true,
-                    onPressed: () => showCancelSheet(context, ticket),
+                if (host != null)
+                  _ManageRow(
+                    key: const Key('manage-host'),
+                    icon: Icons.chat_bubble_rounded,
+                    title: l10n.manageContactHost,
+                    onTap: () => unawaited(openHostChat(context, ref, host)),
                   ),
-                ],
+                if (_canCancel)
+                  _ManageRow(
+                    key: const Key('manage-cancel'),
+                    icon: Icons.cancel_rounded,
+                    title: l10n.ticketCancel,
+                    danger: true,
+                    onTap: () => showCancelSheet(context, ticket),
+                  ),
               ],
             ),
           ),
       ],
     );
+  }
+
+  /// The pass full screen, large enough to scan at the door.
+  Future<void> _openPass(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (context) => Dialog(
+          key: const Key('ticket-pass-dialog'),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  ticket.eventName,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.display(size: 18),
+                ),
+                const SizedBox(height: 16),
+                _Qr(ticket: ticket, size: 240),
+                const SizedBox(height: 12),
+                Text(
+                  context.l10n.bookingsShowAtDoor(ticket.guestCount),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body(size: 13),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// Opens (or finds) the one-to-one chat with [hostId].
+  static Future<void> openHostChat(
+    BuildContext context,
+    WidgetRef ref,
+    String hostId,
+  ) async {
+    final l10n = context.l10n;
+    try {
+      final id =
+          await ref.read(directChatRepositoryProvider).startWithUser(hostId);
+      if (context.mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on Object catch (e) {
+      if (context.mounted) {
+        showTopToast(
+          context,
+          e is AppException && e.message.isNotEmpty
+              ? e.message
+              : l10n.messageStartFailed,
+        );
+      }
+    }
   }
 
   /// "Confirmed", "Waiting for the venue", ... for a booking's status.
@@ -416,11 +636,15 @@ class _Section extends StatelessWidget {
     required this.number,
     required this.title,
     required this.child,
+    this.trailing,
   });
 
   final String number;
   final String title;
   final Widget child;
+
+  /// A muted note at the right of the title, e.g. "Booking FOX-2412".
+  final String? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -449,6 +673,11 @@ class _Section extends StatelessWidget {
                   style: AppTypography.display(color: fox.ink),
                 ),
               ),
+              if (trailing case final note?)
+                Text(
+                  note,
+                  style: AppTypography.body(size: 13, color: fox.muted),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -498,9 +727,10 @@ class _PendingQr extends StatelessWidget {
 /// booking's old ticket code is shown only while the personal one can't be
 /// had.
 class _Qr extends ConsumerWidget {
-  const _Qr({required this.ticket});
+  const _Qr({required this.ticket, this.size = 148});
 
   final Ticket ticket;
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -510,8 +740,8 @@ class _Qr extends ConsumerWidget {
 
     return Container(
       key: const ValueKey('ticket-qr'),
-      width: 148,
-      height: 148,
+      width: size,
+      height: size,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.lightSurface,
@@ -532,6 +762,166 @@ class _Qr extends ConsumerWidget {
                 backgroundColor: AppColors.lightSurface,
               ),
             ),
+    );
+  }
+}
+
+/// One person in Your group: an initial, their name, a note, and whether
+/// they are coming.
+class _Person extends StatelessWidget {
+  const _Person({required this.name, required this.answer, this.note});
+
+  final String name;
+  final String? note;
+  final GuestAnswer answer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final note = this.note;
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: fox.goldSoft,
+            child: Text(
+              initial,
+              style: AppTypography.display(size: 15, color: fox.ink),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.display(size: 14, color: fox.ink),
+                ),
+                if (note != null)
+                  Text(
+                    note,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+              ],
+            ),
+          ),
+          StatusChip(
+            label: switch (answer) {
+              GuestAnswer.accepted => l10n.groupComing,
+              GuestAnswer.pending => l10n.groupInvited,
+              GuestAnswer.declined => l10n.groupNotComing,
+            },
+            colors: switch (answer) {
+              GuestAnswer.accepted => fox.statusLive,
+              GuestAnswer.pending => fox.statusPending,
+              GuestAnswer.declined => fox.statusCancelled,
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One perk for this event: what it is, a line about it, and its price.
+class _PerkRow extends StatelessWidget {
+  const _PerkRow({required this.perk});
+
+  final EventPerk perk;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final detail = [
+      if (perk.description case final d? when d.isNotEmpty) d,
+      l10n.perkTokens(perk.tokenCost),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: fox.primarySoft,
+              shape: BoxShape.circle,
+            ),
+            child:
+                Icon(Icons.redeem_rounded, size: 18, color: fox.primaryStrong),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  perk.title,
+                  style: AppTypography.display(size: 14, color: fox.ink),
+                ),
+                Text(
+                  detail,
+                  style: AppTypography.body(size: 12, color: fox.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thing to do with the booking, as a row with an icon and a chevron.
+class _ManageRow extends StatelessWidget {
+  const _ManageRow({
+    required this.icon,
+    required this.title,
+    this.onTap,
+    this.danger = false,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final color = danger ? fox.danger : fox.ink;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: fox.line)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.display(size: 14, color: color),
+              ),
+            ),
+            if (onTap != null)
+              Icon(Icons.chevron_right_rounded, color: fox.muted),
+          ],
+        ),
+      ),
     );
   }
 }
