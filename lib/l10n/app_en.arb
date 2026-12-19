@@ -3769,6 +3769,7 @@
   "voiceChatTapToTalk": "Tap to talk",
   "voiceChatNoText": "Or hold the mic. No text here, notes up to 60 s.",
   "voiceHeard": "Heard",
+  "voiceSent": "Sent",
   "commentsRecordVoice": "Record a voice comment",
   "commentsSendVoice": "Send voice comment",
   "commentsDiscardVoiceTitle": "Discard voice comment?",

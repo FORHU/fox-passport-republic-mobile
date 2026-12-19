@@ -28,6 +28,10 @@ class VoicePill extends StatefulWidget {
     required this.note,
     this.tone = VoicePillTone.soft,
     this.showSpeed = false,
+    this.bubble = false,
+    this.heard = false,
+    this.unheard = false,
+    this.autoplay = false,
     this.onPlayed,
     super.key,
   });
@@ -35,6 +39,21 @@ class VoicePill extends StatefulWidget {
   final VoiceNote note;
   final VoicePillTone tone;
   final bool showSpeed;
+
+  /// The chat bubble: 44 high and 220 wide whatever the length, a 20 radius
+  /// with a 6 tail corner on the sender's side, and the speed chip only while
+  /// the note plays.
+  final bool bubble;
+
+  /// My note, and the other citizen has played it: the bars show full white.
+  final bool heard;
+
+  /// Their note, and I have not played it yet: grey bars and a red dot on
+  /// the button.
+  final bool unheard;
+
+  /// Turns true to start the note by itself, when the one before it ended.
+  final bool autoplay;
 
   /// Called once, the first time the note plays to its end.
   final VoidCallback? onPlayed;
@@ -55,6 +74,15 @@ class _VoicePillState extends State<VoicePill> {
   void initState() {
     super.initState();
     _playing.addListener(_yield);
+  }
+
+  @override
+  void didUpdateWidget(VoicePill old) {
+    super.didUpdateWidget(old);
+    if (widget.autoplay && !old.autoplay) {
+      final playing = _player?.value.isPlaying ?? false;
+      if (!playing) unawaited(_toggle());
+    }
   }
 
   @override
@@ -173,7 +201,7 @@ class _VoicePillState extends State<VoicePill> {
           fox.surface,
           fox.primaryStrong,
           fox.onPrimary,
-          fox.onPrimary.withValues(alpha: 0.55),
+          fox.onPrimary.withValues(alpha: widget.bubble ? 0.45 : 0.55),
           fox.onPrimary,
         ),
       VoicePillTone.theirs => (
@@ -182,7 +210,7 @@ class _VoicePillState extends State<VoicePill> {
           fox.primaryStrong,
           fox.onPrimary,
           fox.primaryStrong,
-          started ? fox.lineStrong : fox.primaryStrong,
+          started || widget.unheard ? fox.lineStrong : fox.primaryStrong,
           started ? fox.primaryText : fox.muted,
         ),
     };
@@ -192,50 +220,93 @@ class _VoicePillState extends State<VoicePill> {
     return Semantics(
       label: l10n.voiceNoteLabel(voicePillClock(length)),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 340),
-        padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+        width: widget.bubble ? 220 : null,
+        height: widget.bubble ? 44 : null,
+        constraints: widget.bubble ? null : const BoxConstraints(maxWidth: 340),
+        padding: widget.bubble
+            ? const EdgeInsets.fromLTRB(4, 4, 10, 4)
+            : const EdgeInsets.fromLTRB(6, 6, 10, 6),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: AppRadius.brPill,
+          borderRadius: widget.bubble
+              // The 36 button sits 4 in, so the ends are 18 + 4 = 22,
+              // concentric with it. Only the tail corner is small.
+              ? BorderRadius.only(
+                  topLeft: const Radius.circular(22),
+                  topRight: const Radius.circular(22),
+                  bottomLeft: Radius.circular(
+                    widget.tone == VoicePillTone.mine ? 22 : 6,
+                  ),
+                  bottomRight: Radius.circular(
+                    widget.tone == VoicePillTone.mine ? 6 : 22,
+                  ),
+                )
+              : AppRadius.brPill,
           border: Border.all(color: border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              tooltip: playing ? l10n.voicePause : l10n.voicePlay,
-              style: IconButton.styleFrom(
-                backgroundColor: button,
-                foregroundColor: icon,
-                minimumSize: const Size(44, 44),
-              ),
-              onPressed: _toggle,
-              icon: _loading
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: icon,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  tooltip: playing ? l10n.voicePause : l10n.voicePlay,
+                  style: IconButton.styleFrom(
+                    backgroundColor: button,
+                    foregroundColor: icon,
+                    minimumSize:
+                        widget.bubble ? const Size(36, 36) : const Size(44, 44),
+                    padding: widget.bubble ? EdgeInsets.zero : null,
+                  ),
+                  onPressed: _toggle,
+                  icon: _loading
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: icon,
+                          ),
+                        )
+                      : Icon(
+                          playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                ),
+                if (widget.unheard && !started)
+                  Positioned(
+                    top: -2,
+                    right: -2,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: fox.primaryStrong,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: fox.surface, width: 2),
+                        ),
                       ),
-                    )
-                  : Icon(
-                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     ),
+                  ),
+              ],
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: widget.bubble ? 8 : 10),
             Flexible(
+              fit: widget.bubble ? FlexFit.tight : FlexFit.loose,
               child: SizedBox(
-                width: 150,
+                width: widget.bubble ? null : 150,
                 child: WaveformBars(
                   levels: widget.note.waveform,
                   progress: started ? progress : 0,
                   played: played,
-                  idle: started || playing ? idle : played,
+                  idle: _barsIdle(started, playing, played, idle),
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: widget.bubble ? 8 : 10),
             ExcludeSemantics(
               child: Text(
                 seconds,
@@ -244,7 +315,7 @@ class _VoicePillState extends State<VoicePill> {
                 ),
               ),
             ),
-            if (widget.showSpeed) ...[
+            if (widget.showSpeed && (!widget.bubble || playing || started)) ...[
               const SizedBox(width: 6),
               Semantics(
                 button: true,
@@ -253,7 +324,8 @@ class _VoicePillState extends State<VoicePill> {
                   onTap: _nextSpeed,
                   customBorder: const StadiumBorder(),
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 32),
+                    constraints:
+                        BoxConstraints(minHeight: widget.bubble ? 24 : 32),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
@@ -277,6 +349,15 @@ class _VoicePillState extends State<VoicePill> {
         ),
       ),
     );
+  }
+
+  Color _barsIdle(bool started, bool playing, Color played, Color idle) {
+    // Mine: 45% white until the other citizen has played it, then full.
+    if (widget.bubble && widget.tone == VoicePillTone.mine) {
+      return widget.heard ? played : idle;
+    }
+    if (widget.unheard && !started) return idle;
+    return started || playing ? idle : played;
   }
 
   static String _label(double s) =>
