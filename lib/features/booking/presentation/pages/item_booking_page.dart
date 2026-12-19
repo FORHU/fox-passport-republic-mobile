@@ -9,12 +9,12 @@ import 'package:flutter_template/features/auth/presentation/controllers/auth_con
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
-import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart'
     show catalogPriceLabel;
 import 'package:flutter_template/shared/catalog/listing_header.dart';
+import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/formatting/money.dart';

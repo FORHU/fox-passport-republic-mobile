@@ -323,8 +323,6 @@
   "searchEvents": "Events",
   "searchVenues": "Venues",
   "searchFoxers": "Foxers",
-  "searchGear": "Gear",
-  "searchServices": "Services",
   "searchNoMatches": "Nothing matches “{query}”",
   "@searchNoMatches": {"placeholders": {"query": {"type": "String"}}},
   "searchMap": "Map",
@@ -1842,8 +1840,6 @@
   "allCategoriesTitle": "Everything you can book",
   "allCategoriesFind": "Find a category",
   "allCategoriesOccasions": "Occasions",
-  "allCategoriesPeople": "People",
-  "allCategoriesGear": "Gear",
   "allCategoriesVenues": "Venues",
   "allCategoriesNone": "None yet",
   "itemBookDays": "How many days?",
@@ -3888,6 +3884,9 @@
   "launchOfflineTitle": "Can't reach FoxPassport",
   "launchOfflineBody": "Check your connection, then try again.",
   "launchTryAgain": "Try again",
+  "searchProviders": "Providers",
+  "homeShortcutMore": "More",
+  "allCategoriesProviders": "Providers",
   "conflictNote": "You already have {count, plural, =1{something} other{{count} things}} on these days: {names}{more}. This won't stop the booking, it's just a heads-up.",
   "@conflictNote": {
     "placeholders": {

@@ -30,7 +30,6 @@ import 'package:flutter_template/features/gamification/presentation/pages/milest
 import 'package:flutter_template/features/gamification/presentation/widgets/rewards_progress.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
-import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/features/invitation/presentation/pages/invitation_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
@@ -142,6 +141,7 @@ import 'package:flutter_template/routes/fox_sheet_page.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
+import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
@@ -825,9 +825,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.search,
         builder: (context, state) => SearchPage(
-          initialKind: CatalogKind.fromParam(
-            state.uri.queryParameters['kind'],
-          ),
+          // `providers` is gear and services together.
+          initialKind: state.uri.queryParameters['kind'] == 'providers'
+              ? CatalogKind.services
+              : CatalogKind.fromParam(state.uri.queryParameters['kind']),
+          initialCategory: state.uri.queryParameters['category'],
           initialCity: state.uri.queryParameters['city'],
           initialMinCapacity: int.tryParse(
             state.uri.queryParameters['capacity'] ?? '',

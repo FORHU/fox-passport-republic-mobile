@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -922,12 +921,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchFoxers => 'Foxers';
 
   @override
-  String get searchGear => 'Gear';
-
-  @override
-  String get searchServices => 'Services';
-
-  @override
   String searchNoMatches(String query) {
     return 'Nothing matches “$query”';
   }
@@ -1143,6 +1136,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locationAfterBooking => 'Exact location provided after booking';
 
   @override
+  String get locationOpenMap => 'Open the map';
+
+  @override
+  String get locationCloseMap => 'Close the map';
+
+  @override
   String get comingSoonWallet => 'Wallet passes are coming soon';
 
   @override
@@ -1273,6 +1272,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ticketQrPending =>
       'Your QR appears once this booking is confirmed';
+
+  @override
+  String get ticketPersonalQrTitle => 'Your personal QR';
+
+  @override
+  String get ticketPersonalQrNote =>
+      'This is the QR on your profile, not one made for this event. The same code checks you in at every event.';
 
   @override
   String get ticketAddToWallet => 'Add to wallet';
@@ -4644,6 +4650,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookCardOnly => 'Card only for now.';
 
   @override
+  String get payAgreePrefix => 'I agree to the';
+
+  @override
+  String get payAgreeTerms => 'Terms of Service';
+
+  @override
+  String get payAgreeAnd => 'and the';
+
+  @override
+  String get payAgreeCancellation => 'cancellation policy';
+
+  @override
+  String get payConfirmTitle => 'Confirm your payment';
+
+  @override
+  String payConfirmBody(String amount) {
+    return 'Your card will be charged $amount now. Cancelling later follows the cancellation policy.';
+  }
+
+  @override
+  String get payConfirmNotYet => 'Not yet';
+
+  @override
+  String get paySuccessTitle => 'Payment successful';
+
+  @override
+  String paySuccessBody(String amount, String venue) {
+    return '$amount paid for $venue. Your booking is confirmed.';
+  }
+
+  @override
+  String get paySuccessDone => 'See my booking';
+
+  @override
   String get bookSecuredByStripe => 'Secured by Stripe';
 
   @override
@@ -5392,12 +5432,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allCategoriesOccasions => 'Occasions';
-
-  @override
-  String get allCategoriesPeople => 'People';
-
-  @override
-  String get allCategoriesGear => 'Gear';
 
   @override
   String get allCategoriesVenues => 'Venues';
@@ -11462,4 +11496,278 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchTryAgain => 'Try again';
+
+  @override
+  String get searchProviders => 'Providers';
+
+  @override
+  String get homeShortcutMore => 'More';
+
+  @override
+  String get allCategoriesProviders => 'Providers';
+
+  @override
+  String conflictNote(int count, String names, String more) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things',
+      one: 'something',
+    );
+    return 'You already have $_temp0 on these days: $names$more. This won\'t stop the booking, it\'s just a heads-up.';
+  }
+
+  @override
+  String get conflictAndMore => ', and more';
+
+  @override
+  String get conflictVenue => 'Venue';
+
+  @override
+  String get conflictEvent => 'Event';
+
+  @override
+  String get conflictGear => 'Provider';
+
+  @override
+  String get conflictService => 'Provider';
+
+  @override
+  String get cardSheetTitle => 'Pay by card';
+
+  @override
+  String get cardSheetPay => 'Pay';
+
+  @override
+  String cardSheetPayAmount(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get cardSheetFailed =>
+      'The payment did not go through. Check the card and try again.';
+
+  @override
+  String get apiActionFailed => 'That didn\'t go through. Try again.';
+
+  @override
+  String get itemPassTitle => 'Your booking';
+
+  @override
+  String get itemPassNotFound => 'We couldn\'t find this booking.';
+
+  @override
+  String itemPassBookedBy(String name) {
+    return 'Booked by $name';
+  }
+
+  @override
+  String itemPassReported(String reason) {
+    return 'Problem reported: $reason';
+  }
+
+  @override
+  String itemPassSupplierCancelled(String reason) {
+    return 'Cancelled by the Supplier: $reason';
+  }
+
+  @override
+  String get itemPassGearArrived => 'It arrived';
+
+  @override
+  String get itemPassServiceDone => 'It was done';
+
+  @override
+  String get itemPassArrivedDone => 'Thanks, it\'s marked as received.';
+
+  @override
+  String get itemPassReport => 'Report a problem';
+
+  @override
+  String get itemPassReportTitle => 'What went wrong?';
+
+  @override
+  String get itemPassReportDone =>
+      'Reported. We\'ll look into it and get back to you.';
+
+  @override
+  String get itemPassCancel => 'I can\'t deliver this';
+
+  @override
+  String get itemPassCancelTitle => 'Cancel this booking?';
+
+  @override
+  String get itemPassCancelBody =>
+      'The citizen gets all their money back. Tell them why.';
+
+  @override
+  String get itemPassCancelDone => 'Cancelled. The citizen gets a full refund.';
+
+  @override
+  String get itemPassDeclineTitle => 'Why are you saying no?';
+
+  @override
+  String get itemPassChangeApproved => 'Change approved.';
+
+  @override
+  String get itemPassChangeDeclined => 'Change declined.';
+
+  @override
+  String get itemPassDifferencePaid => 'Paid. The change is on your booking.';
+
+  @override
+  String get itemPassReasonHint => 'Tell them why';
+
+  @override
+  String get itemPassReasonBack => 'Back';
+
+  @override
+  String get itemPassReasonSend => 'Send';
+
+  @override
+  String get itemStatusPending => 'Waiting for payment';
+
+  @override
+  String get itemStatusConfirmed => 'Confirmed';
+
+  @override
+  String get itemStatusActive => 'Under way';
+
+  @override
+  String get itemStatusCompleted => 'Done';
+
+  @override
+  String get itemStatusCancelled => 'Cancelled';
+
+  @override
+  String get itemStatusDisputed => 'Problem reported';
+
+  @override
+  String get itemChangeTitle => 'Change request';
+
+  @override
+  String get itemChangePending => 'Waiting for the Supplier\'s answer';
+
+  @override
+  String get itemChangeAwaitsPayment =>
+      'Approved. Pay the difference to make the change.';
+
+  @override
+  String get itemChangeApproved => 'Approved';
+
+  @override
+  String get itemChangeDeclined => 'Declined';
+
+  @override
+  String get itemChangeClosed => 'Closed';
+
+  @override
+  String itemChangeDates(String from, String to) {
+    return 'New dates: $from – $to';
+  }
+
+  @override
+  String itemChangeTotal(String from, String to) {
+    return 'Total: $from → $to';
+  }
+
+  @override
+  String itemChangeDeclineReason(String reason) {
+    return 'Why: $reason';
+  }
+
+  @override
+  String get itemChangeApprove => 'Approve';
+
+  @override
+  String get itemChangeDecline => 'Decline';
+
+  @override
+  String itemChangePay(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get itemBookingsTitle => 'Provider bookings';
+
+  @override
+  String get itemBookingsReceivedTitle => 'Bookings';
+
+  @override
+  String get itemBookingsReceivedEmpty =>
+      'No one has booked your listings yet.';
+
+  @override
+  String get rescheduleTitle => 'Change the date';
+
+  @override
+  String get rescheduleBody =>
+      'Pick a new start. The event keeps its length and its price, and the citizen accepts or declines.';
+
+  @override
+  String get reschedulePick => 'Pick a new date and time';
+
+  @override
+  String get rescheduleFree => 'Free';
+
+  @override
+  String get rescheduleFreeReconfirm => 'Free, will confirm';
+
+  @override
+  String get rescheduleBusy => 'Busy then';
+
+  @override
+  String rescheduleSkipped(String names) {
+    return 'Already out of the event, so not moved: $names';
+  }
+
+  @override
+  String get rescheduleNotFree =>
+      'Not every Supplier is free then. Pick another time.';
+
+  @override
+  String get rescheduleNote => 'Why the new date? (optional)';
+
+  @override
+  String get rescheduleSend => 'Propose this date';
+
+  @override
+  String get rescheduleSent => 'Sent. The citizen will answer.';
+
+  @override
+  String get rescheduleCheckFailed => 'Couldn\'t check that date. Try again.';
+
+  @override
+  String get rescheduleSendFailed => 'Couldn\'t propose that date. Try again.';
+
+  @override
+  String get proposalNewDateTitle => 'New date proposed';
+
+  @override
+  String proposalNewDateBody(String when, String was) {
+    return 'The host wants to move your event to $when. It\'s now on $was.';
+  }
+
+  @override
+  String get proposalNewDateAccepted =>
+      'Accepted. Your event moves to the new date.';
+
+  @override
+  String get addItemsTitle => 'Add from Providers';
+
+  @override
+  String get addItemsBody =>
+      'Each one waits for its Supplier to confirm. You pay once they have all answered.';
+
+  @override
+  String get addItemsAdd => 'Add';
+
+  @override
+  String get addItemsAdded => 'Added. Waiting for the Supplier to confirm.';
+
+  @override
+  String get addItemsFailed => 'Couldn\'t add that. Try again.';
+
+  @override
+  String get addItemsEmpty => 'Nothing to add here yet.';
 }

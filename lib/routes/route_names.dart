@@ -39,11 +39,13 @@ class RouteNames {
     String? city,
     int? minCapacity,
     DateTime? date,
+    String? category,
   }) =>
       Uri(
         path: search,
         queryParameters: {
           'kind': kind,
+          if (category != null) 'category': category,
           if (city != null) 'city': city,
           if (minCapacity != null) 'capacity': '$minCapacity',
           if (date != null) 'date': date.toIso8601String().split('T').first,
