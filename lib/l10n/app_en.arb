@@ -394,6 +394,14 @@
   "comingSoonMap": "The map is coming soon",
   "whereYoullBe": "Where you'll be",
   "locationAfterBooking": "Exact location provided after booking",
+  "locationOpenMap": "Open the map",
+  "@locationOpenMap": {
+    "description": "Tooltip and label on the small map preview; opens a full-screen map that can be moved."
+  },
+  "locationCloseMap": "Close the map",
+  "@locationCloseMap": {
+    "description": "Tooltip on the close button of the full-screen map."
+  },
   "comingSoonWallet": "Wallet passes are coming soon",
   "comingSoonLeaderboard": "The leaderboard is coming soon",
   "ticketsTitle": "Tickets",
