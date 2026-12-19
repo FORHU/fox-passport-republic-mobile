@@ -276,6 +276,10 @@ class ApiEndpoints {
   static const String bookingDraft = '/bookings/draft';
   static const String bookingFromTemplate = '/bookings/from-template';
   static const String bookingsUpcoming = '/bookings/upcoming';
+  static String bookingSupplierWithdrawalPriceReview(String id) =>
+      '/bookings/$id/supplier-withdrawal-price-review';
+  static String bookingSupplierWithdrawalPriceReviewAccept(String id) =>
+      '/bookings/$id/supplier-withdrawal-price-review/accept';
 
   /// Gear or a service added to an unpaid booking (`Idempotency-Key` needed).
   static String bookingItems(String bookingId) => '/bookings/$bookingId/items';

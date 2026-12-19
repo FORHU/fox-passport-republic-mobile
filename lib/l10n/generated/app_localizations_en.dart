@@ -1207,7 +1207,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingsYourGroup => 'Your group';
 
   @override
-  String get bookingsPerks => 'Perks';
+  String get bookingsPerks => 'Perks included';
 
   @override
   String get bookingsManage => 'Manage booking';
@@ -11958,4 +11958,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addItemsEmpty => 'Nothing to add here yet.';
+
+  @override
+  String get searchGear => 'Gear';
+
+  @override
+  String get searchServices => 'Services';
+
+  @override
+  String eventUnavailableItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count package items are no longer available. The price reflects the current items.',
+      one:
+          '1 package item is no longer available. The price reflects the current items.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allCategoriesPeople => 'People';
+
+  @override
+  String get allCategoriesGear => 'Gear';
+
+  @override
+  String get supplierWithdrawalReviewTitle =>
+      'A Supplier can no longer provide this item';
+
+  @override
+  String supplierWithdrawalReviewBody(String itemName) {
+    return '$itemName was removed. Review and accept the updated booking price to continue.';
+  }
+
+  @override
+  String supplierWithdrawalReviewPrice(String amount) {
+    return 'Updated total: $amount';
+  }
+
+  @override
+  String get supplierWithdrawalReviewManual =>
+      'The updated price needs to be checked by the host before you can continue.';
+
+  @override
+  String get supplierWithdrawalReviewAccept => 'Accept updated price';
+
+  @override
+  String get supplierWithdrawalReviewAccepted =>
+      'Updated booking price accepted.';
 }

@@ -111,6 +111,25 @@ void main() {
       expect(package.isPriced, isTrue);
     });
 
+    test('identifies withdrawn package lines and keeps the API price', () {
+      final json = Map<String, dynamic>.of(_json)
+        ..['estimatedTotal'] = 15750
+        ..['platformFeeAmount'] = 750
+        ..['templateAssets'] = [
+          {
+            'id': 'ta1',
+            'isOptional': true,
+            'agreedPrice': 5000,
+            'supplierWithdrawnAt': '2026-12-18T00:00:00.000Z',
+            'asset': {'name': 'Sound system'},
+          },
+        ];
+      final revised = EventPackage.fromJson(json);
+      expect(revised.unavailableItemCount, 1);
+      expect(revised.items.map((item) => item.id), isNot(contains('ta1')));
+      expect(revised.quote({}).total, 15750);
+    });
+
     test('takes the savings and the fee off when items are left out', () {
       // Estimate 21,000 with a 1,000 fee: a 20,000 package at 5%.
       final all = package.quote({});

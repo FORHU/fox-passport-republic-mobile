@@ -413,7 +413,7 @@
   "@bookingsShowAtDoor": {"placeholders":{"count":{"type":"int"}}},
   "bookingsGettingThere": "Getting there",
   "bookingsYourGroup": "Your group",
-  "bookingsPerks": "Perks",
+  "bookingsPerks": "Perks included",
   "bookingsManage": "Manage booking",
   "ticketsPast": "Past",
   "ticketsEmptyUpcoming": "No upcoming bookings yet",
@@ -4170,5 +4170,37 @@
   "addItemsAdd": "Add",
   "addItemsAdded": "Added. Waiting for the Supplier to confirm.",
   "addItemsFailed": "Couldn't add that. Try again.",
-  "addItemsEmpty": "Nothing to add here yet."
+  "addItemsEmpty": "Nothing to add here yet.",
+  "searchGear": "Gear",
+  "searchServices": "Services",
+  "eventUnavailableItems": "{count, plural, =1{1 package item is no longer available. The price reflects the current items.} other{{count} package items are no longer available. The price reflects the current items.}}",
+  "@eventUnavailableItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allCategoriesPeople": "People",
+  "allCategoriesGear": "Gear",
+  "supplierWithdrawalReviewTitle": "A Supplier can no longer provide this item",
+  "supplierWithdrawalReviewBody": "{itemName} was removed. Review and accept the updated booking price to continue.",
+  "@supplierWithdrawalReviewBody": {
+    "placeholders": {
+      "itemName": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierWithdrawalReviewPrice": "Updated total: {amount}",
+  "@supplierWithdrawalReviewPrice": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierWithdrawalReviewManual": "The updated price needs to be checked by the host before you can continue.",
+  "supplierWithdrawalReviewAccept": "Accept updated price",
+  "supplierWithdrawalReviewAccepted": "Updated booking price accepted."
 }

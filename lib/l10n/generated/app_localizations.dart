@@ -62,7 +62,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -85,11 +85,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
@@ -2299,7 +2299,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingsPerks.
   ///
   /// In en, this message translates to:
-  /// **'Perks'**
+  /// **'Perks included'**
   String get bookingsPerks;
 
   /// No description provided for @bookingsManage.
@@ -20217,6 +20217,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to add here yet.'**
   String get addItemsEmpty;
+
+  /// No description provided for @searchGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get searchGear;
+
+  /// No description provided for @searchServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get searchServices;
+
+  /// No description provided for @eventUnavailableItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 package item is no longer available. The price reflects the current items.} other{{count} package items are no longer available. The price reflects the current items.}}'**
+  String eventUnavailableItems(int count);
+
+  /// No description provided for @allCategoriesPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get allCategoriesPeople;
+
+  /// No description provided for @allCategoriesGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get allCategoriesGear;
+
+  /// No description provided for @supplierWithdrawalReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A Supplier can no longer provide this item'**
+  String get supplierWithdrawalReviewTitle;
+
+  /// No description provided for @supplierWithdrawalReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{itemName} was removed. Review and accept the updated booking price to continue.'**
+  String supplierWithdrawalReviewBody(String itemName);
+
+  /// No description provided for @supplierWithdrawalReviewPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated total: {amount}'**
+  String supplierWithdrawalReviewPrice(String amount);
+
+  /// No description provided for @supplierWithdrawalReviewManual.
+  ///
+  /// In en, this message translates to:
+  /// **'The updated price needs to be checked by the host before you can continue.'**
+  String get supplierWithdrawalReviewManual;
+
+  /// No description provided for @supplierWithdrawalReviewAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept updated price'**
+  String get supplierWithdrawalReviewAccept;
+
+  /// No description provided for @supplierWithdrawalReviewAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated booking price accepted.'**
+  String get supplierWithdrawalReviewAccepted;
 }
 
 class _AppLocalizationsDelegate
@@ -20244,9 +20310,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

@@ -10,6 +10,7 @@ import 'package:flutter_template/features/tickets/presentation/widgets/add_items
 import 'package:flutter_template/features/tickets/presentation/widgets/cancel_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/edit_request_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/replacement_proposal_card.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/supplier_withdrawal_price_review_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -317,6 +318,8 @@ class TicketCard extends ConsumerWidget {
             bookingId: ticket.id,
             hostId: ticket.hostId,
           ),
+        if (_mayHaveProposal)
+          SupplierWithdrawalPriceReviewCard(bookingId: ticket.id),
         if (_canAddItems)
           Padding(
             padding: const EdgeInsets.only(top: 8),
