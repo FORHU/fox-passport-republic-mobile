@@ -443,6 +443,8 @@
   "ticketDoors": "Doors",
   "ticketGuests": "Guests",
   "ticketQrPending": "Your QR appears once this booking is confirmed",
+  "ticketPersonalQrTitle": "Your personal QR",
+  "ticketPersonalQrNote": "This is the QR on your profile, not one made for this event. The same code checks you in at every event.",
   "ticketAddToWallet": "Add to wallet",
   "ticketDirections": "Directions",
   "ticketDirectionsAfterConfirm": "Directions appear once this booking is confirmed.",
