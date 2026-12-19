@@ -23,6 +23,9 @@ enum ProviderKind {
   String get more => '$root/more';
   String get requests => '$root/more/requests';
 
+  /// Bookings on the Supplier's gear or services, to deliver or cancel.
+  String get bookings => '$root/more/bookings';
+
   /// Packages being put together, to apply to (api#460).
   String get openPackages => '$root/more/open-packages';
   String get messages => '$root/more/messages';

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/navigation/root_navigator.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
@@ -118,6 +119,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/promotions_p
 import 'package:flutter_template/features/spaces/presentation/pages/provider_listings_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/provider_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/provider_overview_page.dart';
+import 'package:flutter_template/features/spaces/presentation/pages/received_item_bookings_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/team_detail_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/team_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/ticket_scanner_page.dart';
@@ -132,6 +134,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/open_packa
 import 'package:flutter_template/features/spaces/presentation/widgets/space_layout.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_switcher.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/venue_apply_strip.dart';
+import 'package:flutter_template/features/tickets/presentation/pages/item_booking_detail_page.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/features/venue/presentation/pages/venue_detail_page.dart';
 import 'package:flutter_template/features/welcome/presentation/pages/welcome_page.dart';
@@ -197,6 +200,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   final popups = ShellPopups();
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: RouteNames.home,
     refreshListenable: notifier,
     redirect: (context, state) {
@@ -492,6 +496,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.spaceEventStudio,
         builder: (context, state) => const EventStudioPage(),
+      ),
+      // One gear or service booking, from Tickets, a Supplier's Bookings or a
+      // notification.
+      GoRoute(
+        path: '${RouteNames.itemBookingPass}/:kind/:id',
+        builder: (context, state) => ItemBookingDetailPage(
+          kind: state.pathParameters['kind']!,
+          bookingId: state.pathParameters['id']!,
+        ),
       ),
       // One booked event with its Suppliers, from Overview or a notification.
       GoRoute(
@@ -1305,6 +1318,11 @@ StatefulShellRoute _providerShell(ProviderKind kind) {
               GoRoute(
                 path: 'requests',
                 builder: (context, state) => VenueRequestsPage(provider: kind),
+              ),
+              GoRoute(
+                path: 'bookings',
+                builder: (context, state) =>
+                    ReceivedItemBookingsPage(gear: kind.isGear),
               ),
               GoRoute(
                 path: 'slots',

@@ -8,6 +8,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -50,6 +51,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   Set<DateTime> _blocked = {};
   VenuePricing? _pricing;
+
+  /// What the person already has booked over the chosen days.
+  List<ScheduleConflict> _conflicts = const [];
   bool _priceLoading = false;
   String? _priceError;
   int _priceToken = 0;
@@ -99,6 +103,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     }
   }
 
+  /// Looks up what the person already has on those days. Signed out there is
+  /// nothing to check; a slower earlier answer never replaces a newer one.
+  Future<void> _loadConflicts(int token) async {
+    if (widget.item.isSample) return;
+    if (!ref.read(authControllerProvider).isAuthenticated) return;
+    final found =
+        await ref.read(itemBookingRepositoryProvider).conflicts(_request);
+    if (mounted && token == _priceToken) setState(() => _conflicts = found);
+  }
+
   /// Re-prices after any choice that changes the total. A slower earlier
   /// answer never replaces a newer one.
   Future<void> _reprice() async {
@@ -106,10 +120,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       setState(() {
         _pricing = null;
         _priceError = null;
+        _conflicts = const [];
       });
       return;
     }
     final token = ++_priceToken;
+    unawaited(_loadConflicts(token));
     final l10n = context.l10n;
     setState(() {
       _priceLoading = true;
@@ -315,6 +331,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                             hintText: l10n.bookNotesHint,
                           ),
                         ),
+                        if (_conflicts.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          _ConflictNote(_conflicts),
+                        ],
                         const SizedBox(height: 24),
                         _PriceBox(
                           pricing: price,
@@ -582,6 +602,56 @@ class _QuantityStepperState extends State<_QuantityStepper> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A heads-up that the person already has something on the chosen days. It
+/// never stops the booking.
+class _ConflictNote extends StatelessWidget {
+  const _ConflictNote(this.conflicts);
+
+  final List<ScheduleConflict> conflicts;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    String kind(String type) => switch (type) {
+          'venue' => l10n.conflictVenue,
+          'asset' => l10n.conflictGear,
+          'service' => l10n.conflictService,
+          _ => l10n.conflictEvent,
+        };
+    final names = [
+      for (final c in conflicts.take(3))
+        '${c.title.isEmpty ? kind(c.type) : c.title} (${kind(c.type)})',
+    ].join(', ');
+    return Container(
+      key: const Key('item-book-conflicts'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: fox.goldSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: fox.goldLine),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.event_busy_outlined, size: 18, color: fox.gold),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.conflictNote(
+                conflicts.length,
+                names,
+                conflicts.length > 3 ? l10n.conflictAndMore : '',
+              ),
+              style: AppTypography.body(color: fox.ink, size: 13),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

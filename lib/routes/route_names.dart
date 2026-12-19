@@ -332,6 +332,11 @@ class RouteNames {
 
   /// One booked event of the Event Foxer's, with its Suppliers and any that
   /// need replacing. Pushed from Overview and from a notification.
+  /// One gear (`asset`) or service booking, for its citizen or Supplier.
+  static const String itemBookingPass = '/bookings/item';
+  static String itemBookingPassOf(String kind, String id) =>
+      '$itemBookingPass/$kind/$id';
+
   static String bookedEvent(String eventId) =>
       '/space/event/booked/${Uri.encodeComponent(eventId)}';
   static String spaceEventStudioEdit(String eventId) =>

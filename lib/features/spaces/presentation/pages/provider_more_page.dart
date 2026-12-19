@@ -58,6 +58,13 @@ class ProviderMorePage extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           MoreRow(
+            key: const Key('provider-more-bookings'),
+            icon: Icons.event_available_outlined,
+            title: l10n.itemBookingsReceivedTitle,
+            onTap: () => context.push(kind.bookings),
+          ),
+          const SizedBox(height: 8),
+          MoreRow(
             icon: Icons.inventory_2_outlined,
             title: l10n.openPackagesTitle,
             onTap: () => context.push(kind.openPackages),

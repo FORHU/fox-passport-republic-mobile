@@ -47,7 +47,11 @@ class _FakeRepo extends EditRequestsRepository {
   final calls = <String>[];
 
   @override
-  Future<EditRequest?> latest(String bookingId) async => current;
+  Future<EditRequest?> latest(
+    String bookingId, {
+    String kind = 'booking',
+  }) async =>
+      current;
 
   @override
   Future<EditRequest> create(

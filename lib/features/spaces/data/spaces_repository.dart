@@ -11,6 +11,7 @@ import 'package:flutter_template/features/spaces/domain/event_draft.dart';
 import 'package:flutter_template/features/spaces/domain/listing_draft.dart';
 import 'package:flutter_template/features/spaces/domain/partner_models.dart';
 import 'package:flutter_template/features/spaces/domain/provider_kind.dart';
+import 'package:flutter_template/features/spaces/domain/reschedule_preview.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/domain/team_models.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
@@ -160,6 +161,34 @@ class SpacesRepository {
     await _api.post(ApiEndpoints.eventReplace(transactionId), {
       'kind': kind.name,
       'itemId': itemId,
+    });
+  }
+
+  /// What moving [eventId] to [startAt] would mean. The event keeps its
+  /// length and price.
+  Future<ReschedulePreview> previewReschedule(
+    String eventId,
+    DateTime startAt,
+  ) async {
+    final body = await _api.get(
+      ApiEndpoints.eventReschedulePreview(eventId),
+      query: {'startAt': startAt.toUtc().toIso8601String()},
+    );
+    final data = body is Map ? body['data'] : null;
+    return ReschedulePreview.fromJson(
+      data is Map ? data.cast<String, dynamic>() : const {},
+    );
+  }
+
+  /// Proposes the new start; the citizen is told and accepts or declines.
+  Future<void> proposeReschedule(
+    String eventId,
+    DateTime startAt, {
+    String note = '',
+  }) async {
+    await _api.post(ApiEndpoints.eventReschedule(eventId), {
+      'startAt': startAt.toUtc().toIso8601String(),
+      if (note.trim().isNotEmpty) 'note': note.trim(),
     });
   }
 
