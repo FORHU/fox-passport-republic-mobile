@@ -280,12 +280,6 @@ abstract class AppLocalizations {
   /// **'Email address'**
   String get authEmailAddress;
 
-  /// No description provided for @authFullName.
-  ///
-  /// In en, this message translates to:
-  /// **'Full name'**
-  String get authFullName;
-
   /// No description provided for @authOr.
   ///
   /// In en, this message translates to:
@@ -952,23 +946,35 @@ abstract class AppLocalizations {
   /// **'Sign up with Facebook'**
   String get registerSignUpWithFacebook;
 
-  /// No description provided for @registerUsernamePlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'pick a name'**
-  String get registerUsernamePlaceholder;
-
-  /// No description provided for @registerUsernameHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'3–30 characters: letters, numbers, dots and underscores.'**
-  String get registerUsernameHelp;
-
   /// No description provided for @registerContinue.
   ///
   /// In en, this message translates to:
   /// **'Continue'**
   String get registerContinue;
+
+  /// No description provided for @authFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get authFirstName;
+
+  /// No description provided for @authMiddleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle name (optional)'**
+  String get authMiddleName;
+
+  /// No description provided for @authLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get authLastName;
+
+  /// No description provided for @registerCodeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get registerCodeBack;
 
   /// No description provided for @registerPasswordTitle.
   ///
@@ -1093,7 +1099,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter the code from your email and choose a new password'**
+  /// **'Enter your email and the code we sent to it.'**
   String get resetBody;
 
   /// No description provided for @resetCodeHint.
@@ -1119,6 +1125,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update password'**
   String get resetButton;
+
+  /// No description provided for @resetPasswordHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get resetPasswordHeadline;
+
+  /// No description provided for @resetPasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Code checked. Now pick your new password.'**
+  String get resetPasswordBody;
+
+  /// No description provided for @resetChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get resetChangeEmail;
 
   /// No description provided for @onboardingWebNotConfigured.
   ///
@@ -2353,7 +2377,7 @@ abstract class AppLocalizations {
   /// No description provided for @authAccountCreated.
   ///
   /// In en, this message translates to:
-  /// **'Account created! Check your email for a code.'**
+  /// **'Account created! Now pick a username.'**
   String get authAccountCreated;
 
   /// No description provided for @authEmailVerified.
@@ -8259,6 +8283,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message the owner'**
   String get bookMessageOwner;
+
+  /// No description provided for @bookMessageHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Message the host'**
+  String get bookMessageHost;
 
   /// No description provided for @bookRequestSentTitle.
   ///
@@ -16305,6 +16335,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{items} can\'t be part of your event. Your host has until {when} to find a replacement. If they don\'t, you can cancel for a full refund.'**
   String replacementNoticeBody(String items, String when);
+
+  /// No description provided for @replacementAskHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the host'**
+  String get replacementAskHost;
+
+  /// No description provided for @replacementSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get replacementSuppliers;
+
+  /// No description provided for @replacementSupplierAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get replacementSupplierAgreed;
+
+  /// No description provided for @replacementSupplierWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get replacementSupplierWaiting;
+
+  /// No description provided for @replacementSupplierOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t make it'**
+  String get replacementSupplierOut;
+
+  /// No description provided for @replacementNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens next'**
+  String get replacementNextTitle;
+
+  /// No description provided for @replacementNextSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Your host picks someone free on your date.\n2. You accept or decline their pick.\n3. The new Supplier confirms, then you\'re set.'**
+  String get replacementNextSteps;
+
+  /// No description provided for @replacementIfAcceptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If you accept'**
+  String get replacementIfAcceptTitle;
+
+  /// No description provided for @replacementIfAcceptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The new Supplier is asked to confirm. Nothing changes until you accept. If you decline, your host can pick someone else before the deadline.'**
+  String get replacementIfAcceptBody;
 
   /// No description provided for @replacementNoticeFullRefund.
   ///
