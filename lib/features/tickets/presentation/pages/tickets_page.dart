@@ -11,6 +11,8 @@ import 'package:flutter_template/features/tickets/presentation/widgets/ticket_ca
 import 'package:flutter_template/features/tickets/presentation/widgets/tickets_skeleton.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/item_bookings/item_booking_tile.dart';
+import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/matches/match_request_tile.dart';
@@ -149,6 +151,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
             ref
               ..invalidate(upcomingTicketsProvider)
               ..invalidate(pastTicketsProvider)
+              ..invalidate(myItemBookingsProvider)
               ..invalidate(myMatchRequestsProvider)
               ..invalidate(myMatchRequestsV2Provider);
           },
@@ -265,11 +268,39 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                     ];
                   },
                 ),
+              // Gear and services the person booked, each with its own page.
+              if (_segment != _Segment.requests) ..._itemBookings(l10n),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// The person's gear and service bookings that are still to come
+  /// (Upcoming) or over (History). Nothing while loading or on an error: the
+  /// event tickets above carry the page.
+  List<Widget> _itemBookings(AppLocalizations l10n) {
+    final all = ref.watch(myItemBookingsProvider).asData?.value ?? const [];
+    final upcoming = _segment == _Segment.upcoming;
+    final shown = [
+      for (final b in all)
+        if (upcoming ==
+            (b.isOpen && !b.end.isBefore(DateUtils.dateOnly(DateTime.now()))))
+          b,
+    ];
+    if (shown.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 4),
+        child: Text(
+          l10n.itemBookingsTitle.toUpperCase(),
+          style: AppTypography.label(),
+        ),
+      ),
+      for (final b in upcoming ? shown : shown.reversed)
+        ItemBookingTile(booking: b),
+    ];
   }
 
   /// A match request the Citizen must act on: answer a quotation, or pay.

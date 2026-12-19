@@ -39,6 +39,12 @@ String? notificationRoute(String? link) {
 
   switch (segments.first) {
     case 'booking' || 'bookings':
+      // `/booking/fulfillment/<asset|service>/<id>`: that gear or service.
+      if (segments.length == 4 &&
+          segments[1] == 'fulfillment' &&
+          (segments[2] == 'asset' || segments[2] == 'service')) {
+        return RouteNames.itemBookingPassOf(segments[2], segments[3]);
+      }
       return RouteNames.tickets;
     case 'messages':
       final conversationId = uri.queryParameters['conversationId'];

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/reviews/presentation/widgets/write_review_sheet.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/add_items_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/cancel_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/edit_request_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/replacement_proposal_card.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_repository.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
+import 'package:flutter_template/shared/personal_code/personal_qr_provider.dart';
 import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
@@ -66,8 +68,16 @@ class TicketCard extends ConsumerWidget {
   /// booking can too (a blocked day or a listing taken down).
   bool get _mayHaveProposal =>
       !ticket.isSample &&
-      ticket.templateId != null &&
+      // A venue booking still unpaid can wait on Suppliers it added too.
+      (ticket.templateId != null || ticket.status == 'pending') &&
       (ticket.status == 'pending' || ticket.status == 'confirmed') &&
+      ticket.startAt.isAfter(DateTime.now());
+
+  /// An unpaid booking that has not started can still take gear and
+  /// services (the web's "Add from marketplace").
+  bool get _canAddItems =>
+      !ticket.isSample &&
+      ticket.status == 'pending' &&
       ticket.startAt.isAfter(DateTime.now());
 
   /// A live booking still waiting to be confirmed has no QR yet; this says
@@ -208,6 +218,8 @@ class TicketCard extends ConsumerWidget {
                   ),
                 ],
                 if (_showQr) ...[
+                  const SizedBox(height: 10),
+                  const _PersonalQrNote(),
                   const SizedBox(height: 6),
                   Text(
                     l10n.bookingsShowAtDoor(ticket.guestCount),
@@ -222,6 +234,16 @@ class TicketCard extends ConsumerWidget {
           ReplacementProposalCard(
             bookingId: ticket.id,
             hostId: ticket.hostId,
+          ),
+        if (_canAddItems)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              key: const Key('ticket-add-items'),
+              onPressed: () => showAddItemsSheet(context, ticket.id),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addItemsTitle),
+            ),
           ),
         if (upcoming && (_canDirections || _showPendingQr))
           _Section(
@@ -471,14 +493,23 @@ class _PendingQr extends StatelessWidget {
   }
 }
 
-class _Qr extends StatelessWidget {
+/// The citizen's own personal QR: the code the door scans at every event
+/// (api#605), shown here so nobody has to find My QR at the entrance. A
+/// booking's old ticket code is shown only while the personal one can't be
+/// had.
+class _Qr extends ConsumerWidget {
   const _Qr({required this.ticket});
 
   final Ticket ticket;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final personal = ticket.isSample ? null : ref.watch(myPersonalQrProvider);
+    // While it loads, the plain QR icon stands in.
+    final data = personal?.value ?? ticket.ticketCode;
+
     return Container(
+      key: const ValueKey('ticket-qr'),
       width: 148,
       height: 148,
       padding: const EdgeInsets.all(12),
@@ -486,7 +517,7 @@ class _Qr extends StatelessWidget {
         color: AppColors.lightSurface,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: ticket.isSample || ticket.ticketCode == null
+      child: ticket.isSample || data == null
           ? const Icon(
               Icons.qr_code_2_rounded,
               size: 72,
@@ -495,11 +526,59 @@ class _Qr extends StatelessWidget {
           // A dim screen is hard to scan at the door.
           : BrightWhileVisible(
               child: QrImageView(
-                data: ticket.ticketCode!,
+                key: ValueKey(data),
+                data: data,
                 padding: EdgeInsets.zero,
                 backgroundColor: AppColors.lightSurface,
               ),
             ),
+    );
+  }
+}
+
+/// Says the QR is the person's own, from their profile, not a code made for
+/// this booking: the same one checks them in everywhere.
+class _PersonalQrNote extends StatelessWidget {
+  const _PersonalQrNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    return Container(
+      key: const ValueKey('ticket-personal-qr-note'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: fox.sunken,
+        borderRadius: AppRadius.brSm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.badge_outlined, size: 18, color: fox.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.ticketPersonalQrTitle,
+                  style: AppTypography.body(
+                    size: 13,
+                    color: fox.ink,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.ticketPersonalQrNote,
+                  style: AppTypography.body(size: 12, color: fox.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

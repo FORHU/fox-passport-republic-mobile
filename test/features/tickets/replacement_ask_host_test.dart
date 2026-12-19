@@ -70,8 +70,10 @@ void main() {
       },
     );
     when(
-      () =>
-          api.get(ApiEndpoints.eventEditProposals, query: {'bookingId': 'b1'}),
+      () => api.get(
+        ApiEndpoints.eventEditProposals,
+        query: {'bookingId': 'b1', 'include': 'reschedule'},
+      ),
     ).thenAnswer(
       (_) async => {
         'success': true,

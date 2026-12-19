@@ -53,8 +53,9 @@ class AppConfig {
       mapboxToken: (dotenv.env['MAPBOX_ACCESS_TOKEN'] ?? '').trim(),
       assetHostOverride: (dotenv.env['ASSET_HOST_OVERRIDE'] ?? '').trim(),
       stripePublishableKey: (dotenv.env['STRIPE_PUBLISHABLE_KEY'] ?? '').trim(),
+      // On unless PUBLIC_EVENTS=false: the citizen chooses who can come.
       publicEventsEnabled:
-          (dotenv.env['PUBLIC_EVENTS'] ?? 'false').toLowerCase() == 'true',
+          (dotenv.env['PUBLIC_EVENTS'] ?? 'true').toLowerCase() != 'false',
       voiceCardInApp:
           (dotenv.env['VOICE_CARD_IN_APP'] ?? 'false').toLowerCase() == 'true',
       voiceRequests:

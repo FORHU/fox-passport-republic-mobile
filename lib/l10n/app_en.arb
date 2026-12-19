@@ -392,6 +392,14 @@
   "comingSoonMap": "The map is coming soon",
   "whereYoullBe": "Where you'll be",
   "locationAfterBooking": "Exact location provided after booking",
+  "locationOpenMap": "Open the map",
+  "@locationOpenMap": {
+    "description": "Tooltip and label on the small map preview; opens a full-screen map that can be moved."
+  },
+  "locationCloseMap": "Close the map",
+  "@locationCloseMap": {
+    "description": "Tooltip on the close button of the full-screen map."
+  },
   "comingSoonWallet": "Wallet passes are coming soon",
   "comingSoonLeaderboard": "The leaderboard is coming soon",
   "ticketsTitle": "Tickets",
@@ -433,6 +441,8 @@
   "ticketDoors": "Doors",
   "ticketGuests": "Guests",
   "ticketQrPending": "Your QR appears once this booking is confirmed",
+  "ticketPersonalQrTitle": "Your personal QR",
+  "ticketPersonalQrNote": "This is the QR on your profile, not one made for this event. The same code checks you in at every event.",
   "ticketAddToWallet": "Add to wallet",
   "ticketDirections": "Directions",
   "ticketDirectionsAfterConfirm": "Directions appear once this booking is confirmed.",
@@ -1550,6 +1560,18 @@
   "bookCvc": "CVC",
   "bookStripeNote": "Payment handled by Stripe.",
   "bookCardOnly": "Card only for now.",
+  "payAgreePrefix": "I agree to the",
+  "payAgreeTerms": "Terms of Service",
+  "payAgreeAnd": "and the",
+  "payAgreeCancellation": "cancellation policy",
+  "payConfirmTitle": "Confirm your payment",
+  "payConfirmBody": "Your card will be charged {amount} now. Cancelling later follows the cancellation policy.",
+  "@payConfirmBody": {"placeholders": {"amount": {"type": "String"}}},
+  "payConfirmNotYet": "Not yet",
+  "paySuccessTitle": "Payment successful",
+  "paySuccessBody": "{amount} paid for {venue}. Your booking is confirmed.",
+  "@paySuccessBody": {"placeholders": {"amount": {"type": "String"}, "venue": {"type": "String"}}},
+  "paySuccessDone": "See my booking",
   "bookSecuredByStripe": "Secured by Stripe",
   "bookSeeBreakdown": "See the breakdown",
   "bookPayAmount": "Pay {amount}",
@@ -3743,6 +3765,7 @@
   "voiceChatTapToTalk": "Tap to talk",
   "voiceChatNoText": "Or hold the mic. No text here, notes up to 60 s.",
   "voiceHeard": "Heard",
+  "voiceSent": "Sent",
   "commentsRecordVoice": "Record a voice comment",
   "commentsSendVoice": "Send voice comment",
   "commentsDiscardVoiceTitle": "Discard voice comment?",
@@ -3863,5 +3886,173 @@
   "launchTryAgain": "Try again",
   "searchProviders": "Providers",
   "homeShortcutMore": "More",
-  "allCategoriesProviders": "Providers"
+  "allCategoriesProviders": "Providers",
+  "conflictNote": "You already have {count, plural, =1{something} other{{count} things}} on these days: {names}{more}. This won't stop the booking, it's just a heads-up.",
+  "@conflictNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictAndMore": ", and more",
+  "conflictVenue": "Venue",
+  "conflictEvent": "Event",
+  "conflictGear": "Provider",
+  "conflictService": "Provider",
+  "cardSheetTitle": "Pay by card",
+  "cardSheetPay": "Pay",
+  "cardSheetPayAmount": "Pay {amount}",
+  "@cardSheetPayAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cardSheetFailed": "The payment did not go through. Check the card and try again.",
+  "apiActionFailed": "That didn't go through. Try again.",
+  "itemPassTitle": "Your booking",
+  "itemPassNotFound": "We couldn't find this booking.",
+  "itemPassBookedBy": "Booked by {name}",
+  "@itemPassBookedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassReported": "Problem reported: {reason}",
+  "@itemPassReported": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassSupplierCancelled": "Cancelled by the Supplier: {reason}",
+  "@itemPassSupplierCancelled": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPassGearArrived": "It arrived",
+  "itemPassServiceDone": "It was done",
+  "itemPassArrivedDone": "Thanks, it's marked as received.",
+  "itemPassReport": "Report a problem",
+  "itemPassReportTitle": "What went wrong?",
+  "itemPassReportDone": "Reported. We'll look into it and get back to you.",
+  "itemPassCancel": "I can't deliver this",
+  "itemPassCancelTitle": "Cancel this booking?",
+  "itemPassCancelBody": "The citizen gets all their money back. Tell them why.",
+  "itemPassCancelDone": "Cancelled. The citizen gets a full refund.",
+  "itemPassDeclineTitle": "Why are you saying no?",
+  "itemPassChangeApproved": "Change approved.",
+  "itemPassChangeDeclined": "Change declined.",
+  "itemPassDifferencePaid": "Paid. The change is on your booking.",
+  "itemPassReasonHint": "Tell them why",
+  "itemPassReasonBack": "Back",
+  "itemPassReasonSend": "Send",
+  "itemStatusPending": "Waiting for payment",
+  "itemStatusConfirmed": "Confirmed",
+  "itemStatusActive": "Under way",
+  "itemStatusCompleted": "Done",
+  "itemStatusCancelled": "Cancelled",
+  "itemStatusDisputed": "Problem reported",
+  "itemChangeTitle": "Change request",
+  "itemChangePending": "Waiting for the Supplier's answer",
+  "itemChangeAwaitsPayment": "Approved. Pay the difference to make the change.",
+  "itemChangeApproved": "Approved",
+  "itemChangeDeclined": "Declined",
+  "itemChangeClosed": "Closed",
+  "itemChangeDates": "New dates: {from} – {to}",
+  "@itemChangeDates": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeTotal": "Total: {from} → {to}",
+  "@itemChangeTotal": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeDeclineReason": "Why: {reason}",
+  "@itemChangeDeclineReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeApprove": "Approve",
+  "itemChangeDecline": "Decline",
+  "itemChangePay": "Pay {amount}",
+  "@itemChangePay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBookingsTitle": "Provider bookings",
+  "itemBookingsReceivedTitle": "Bookings",
+  "itemBookingsReceivedEmpty": "No one has booked your listings yet.",
+  "rescheduleTitle": "Change the date",
+  "rescheduleBody": "Pick a new start. The event keeps its length and its price, and the citizen accepts or declines.",
+  "reschedulePick": "Pick a new date and time",
+  "rescheduleFree": "Free",
+  "rescheduleFreeReconfirm": "Free, will confirm",
+  "rescheduleBusy": "Busy then",
+  "rescheduleSkipped": "Already out of the event, so not moved: {names}",
+  "@rescheduleSkipped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleNotFree": "Not every Supplier is free then. Pick another time.",
+  "rescheduleNote": "Why the new date? (optional)",
+  "rescheduleSend": "Propose this date",
+  "rescheduleSent": "Sent. The citizen will answer.",
+  "rescheduleCheckFailed": "Couldn't check that date. Try again.",
+  "rescheduleSendFailed": "Couldn't propose that date. Try again.",
+  "proposalNewDateTitle": "New date proposed",
+  "proposalNewDateBody": "The host wants to move your event to {when}. It's now on {was}.",
+  "@proposalNewDateBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "was": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalNewDateAccepted": "Accepted. Your event moves to the new date.",
+  "addItemsTitle": "Add from Providers",
+  "addItemsBody": "Each one waits for its Supplier to confirm. You pay once they have all answered.",
+  "addItemsAdd": "Add",
+  "addItemsAdded": "Added. Waiting for the Supplier to confirm.",
+  "addItemsFailed": "Couldn't add that. Try again.",
+  "addItemsEmpty": "Nothing to add here yet."
 }
