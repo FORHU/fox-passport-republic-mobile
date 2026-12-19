@@ -21,6 +21,9 @@ abstract interface class VoiceRequestRepository {
 
   Future<Either<Failure, List<IncomingVoiceRequest>>> incoming();
 
+  /// The requests I sent, newest first, for the Messages list.
+  Future<Either<Failure, List<OutgoingVoiceRequest>>> outgoing();
+
   Future<Either<Failure, IncomingVoiceRequest>> incomingOne(String id);
 
   /// Accepts and returns the private chat's conversation id.

@@ -28,6 +28,7 @@ class VoicePill extends StatefulWidget {
     required this.note,
     this.tone = VoicePillTone.soft,
     this.showSpeed = false,
+    this.expand = false,
     this.onPlayed,
     super.key,
   });
@@ -35,6 +36,9 @@ class VoicePill extends StatefulWidget {
   final VoiceNote note;
   final VoicePillTone tone;
   final bool showSpeed;
+
+  /// Fills the width it is given, the bars stretching to use the room.
+  final bool expand;
 
   /// Called once, the first time the note plays to its end.
   final VoidCallback? onPlayed;
@@ -192,7 +196,7 @@ class _VoicePillState extends State<VoicePill> {
     return Semantics(
       label: l10n.voiceNoteLabel(voicePillClock(length)),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 340),
+        constraints: widget.expand ? null : const BoxConstraints(maxWidth: 340),
         padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
         decoration: BoxDecoration(
           color: fill,
@@ -200,7 +204,7 @@ class _VoicePillState extends State<VoicePill> {
           border: Border.all(color: border),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
           children: [
             IconButton(
               tooltip: playing ? l10n.voicePause : l10n.voicePlay,
@@ -224,17 +228,15 @@ class _VoicePillState extends State<VoicePill> {
                     ),
             ),
             const SizedBox(width: 10),
-            Flexible(
-              child: SizedBox(
-                width: 150,
-                child: WaveformBars(
-                  levels: widget.note.waveform,
-                  progress: started ? progress : 0,
-                  played: played,
-                  idle: started || playing ? idle : played,
+            if (widget.expand)
+              Expanded(child: _bars(progress, started, playing, played, idle))
+            else
+              Flexible(
+                child: SizedBox(
+                  width: 150,
+                  child: _bars(progress, started, playing, played, idle),
                 ),
               ),
-            ),
             const SizedBox(width: 10),
             ExcludeSemantics(
               child: Text(
@@ -278,6 +280,21 @@ class _VoicePillState extends State<VoicePill> {
       ),
     );
   }
+
+  Widget _bars(
+    double progress,
+    bool started,
+    bool playing,
+    Color played,
+    Color idle,
+  ) =>
+      WaveformBars(
+        levels: widget.note.waveform,
+        progress: started ? progress : 0,
+        played: played,
+        idle: started || playing ? idle : played,
+        pitch: widget.expand ? 6 : null,
+      );
 
   static String _label(double s) =>
       '${s == s.roundToDouble() ? s.toInt() : s}x';

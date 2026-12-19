@@ -19078,6 +19078,84 @@ abstract class AppLocalizations {
   /// **'Back to the video'**
   String get voiceBackToVideo;
 
+  /// No description provided for @voiceSheetHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi in your own voice'**
+  String get voiceSheetHeadline;
+
+  /// No description provided for @voiceSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 30 seconds. {name} hears it first, then decides. Text is off between Citizens.'**
+  String voiceSheetIntro(String name);
+
+  /// No description provided for @voiceHintWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you saw them'**
+  String get voiceHintWhere;
+
+  /// No description provided for @voiceHintEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'The event you share'**
+  String get voiceHintEvent;
+
+  /// No description provided for @voiceHintWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why you\'d like to talk'**
+  String get voiceHintWhy;
+
+  /// No description provided for @voiceOrHold.
+  ///
+  /// In en, this message translates to:
+  /// **'or hold, and let go to stop'**
+  String get voiceOrHold;
+
+  /// No description provided for @voiceFreeForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Free for now'**
+  String get voiceFreeForNow;
+
+  /// No description provided for @voiceAlsoGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Also going to {event}'**
+  String voiceAlsoGoing(String event);
+
+  /// No description provided for @voiceReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen before you send. A transcript is made after sending. If {name} doesn\'t answer in 48 hours, the request closes.'**
+  String voiceReviewNote(String name);
+
+  /// No description provided for @voiceRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get voiceRedo;
+
+  /// No description provided for @voiceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get voiceDone;
+
+  /// No description provided for @voiceCloseSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get voiceCloseSheet;
+
+  /// No description provided for @voiceDiscardHelloTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your hello?'**
+  String get voiceDiscardHelloTitle;
+
   /// No description provided for @voiceRequestTitle.
   ///
   /// In en, this message translates to:
@@ -19167,6 +19245,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice requests'**
   String get voiceRequestsSection;
+
+  /// No description provided for @voiceSentRequestsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent requests'**
+  String get voiceSentRequestsSection;
+
+  /// No description provided for @voiceSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String voiceSentTo(String name);
+
+  /// No description provided for @voiceSentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting · closes in {time}'**
+  String voiceSentWaiting(String time);
+
+  /// No description provided for @voiceSentDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get voiceSentDeclined;
+
+  /// No description provided for @voiceSentNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get voiceSentNoAnswer;
 
   /// No description provided for @voiceRequestFrom.
   ///
