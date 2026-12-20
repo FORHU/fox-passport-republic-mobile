@@ -3783,6 +3783,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventWaitlistFailed => 'That didn\'t work. Try again.';
 
   @override
+  String get waitlistTitle => 'Waitlist';
+
+  @override
+  String get waitlistNote =>
+      'We\'ll tell you when a spot opens. Nothing is booked or charged.';
+
+  @override
+  String waitlistJoinedOn(String date) {
+    return 'On the waitlist since $date';
+  }
+
+  @override
+  String get waitlistLeaveTitle => 'Leave the waitlist?';
+
+  @override
+  String waitlistLeaveBody(String event) {
+    return 'You lose your place in line for $event. If you join again, you start at the back.';
+  }
+
+  @override
+  String get waitlistStay => 'Stay on it';
+
+  @override
+  String get waitlistLoadFailed => 'Couldn\'t load your waitlist.';
+
+  @override
   String get eventNotPriced =>
       'This event has no price yet, so it cannot be booked.';
 

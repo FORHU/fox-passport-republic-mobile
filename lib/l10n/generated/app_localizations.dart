@@ -62,7 +62,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -85,11 +85,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
@@ -6699,6 +6699,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That didn\'t work. Try again.'**
   String get eventWaitlistFailed;
+
+  /// No description provided for @waitlistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist'**
+  String get waitlistTitle;
+
+  /// No description provided for @waitlistNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll tell you when a spot opens. Nothing is booked or charged.'**
+  String get waitlistNote;
+
+  /// No description provided for @waitlistJoinedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On the waitlist since {date}'**
+  String waitlistJoinedOn(String date);
+
+  /// No description provided for @waitlistLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waitlist?'**
+  String get waitlistLeaveTitle;
+
+  /// No description provided for @waitlistLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You lose your place in line for {event}. If you join again, you start at the back.'**
+  String waitlistLeaveBody(String event);
+
+  /// No description provided for @waitlistStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay on it'**
+  String get waitlistStay;
+
+  /// No description provided for @waitlistLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your waitlist.'**
+  String get waitlistLoadFailed;
 
   /// No description provided for @eventNotPriced.
   ///
@@ -20724,9 +20766,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }
