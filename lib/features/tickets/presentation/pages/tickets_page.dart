@@ -11,6 +11,7 @@ import 'package:flutter_template/features/tickets/presentation/widgets/next_up_c
 import 'package:flutter_template/features/tickets/presentation/widgets/offline_note.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/ticket_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/tickets_skeleton.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/waitlist_section.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_tile.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_template/shared/matches/match_request_tile.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
+import 'package:flutter_template/shared/waitlist/my_waitlist.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -154,6 +156,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
               ..invalidate(upcomingTicketsProvider)
               ..invalidate(pastTicketsProvider)
               ..invalidate(myItemBookingsProvider)
+              ..invalidate(myWaitlistProvider)
               ..invalidate(myMatchRequestsProvider)
               ..invalidate(myMatchRequestsV2Provider);
           },
@@ -272,6 +275,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                 ),
               // Gear and services the person booked, each with its own page.
               if (_segment != _Segment.requests) ..._itemBookings(l10n),
+              if (_segment == _Segment.upcoming) const WaitlistSection(),
             ],
           ),
         ),

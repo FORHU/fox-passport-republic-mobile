@@ -6658,6 +6658,48 @@ abstract class AppLocalizations {
   /// **'That didn\'t work. Try again.'**
   String get eventWaitlistFailed;
 
+  /// No description provided for @waitlistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist'**
+  String get waitlistTitle;
+
+  /// No description provided for @waitlistNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll tell you when a spot opens. Nothing is booked or charged.'**
+  String get waitlistNote;
+
+  /// No description provided for @waitlistJoinedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On the waitlist since {date}'**
+  String waitlistJoinedOn(String date);
+
+  /// No description provided for @waitlistLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waitlist?'**
+  String get waitlistLeaveTitle;
+
+  /// No description provided for @waitlistLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You lose your place in line for {event}. If you join again, you start at the back.'**
+  String waitlistLeaveBody(String event);
+
+  /// No description provided for @waitlistStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay on it'**
+  String get waitlistStay;
+
+  /// No description provided for @waitlistLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your waitlist.'**
+  String get waitlistLoadFailed;
+
   /// No description provided for @eventNotPriced.
   ///
   /// In en, this message translates to:

@@ -114,6 +114,7 @@ class ApiEndpoints {
 
   // ── Event waitlist (keyed by the event template) ────────────────────────
   static const String waitlist = '/waitlist';
+  static const String waitlistMine = '/waitlist/me';
   static String waitlistEntry(String id) => '/waitlist/$id';
   static String eventById(String id) => '/event-templates/$id';
 

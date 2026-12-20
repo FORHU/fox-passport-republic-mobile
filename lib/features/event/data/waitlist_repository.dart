@@ -3,6 +3,7 @@ import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/event/domain/waitlist_status.dart';
+import 'package:flutter_template/shared/waitlist/my_waitlist.dart';
 
 /// The waitlist of a full event package: your place, joining and leaving.
 class WaitlistRepository {
@@ -59,6 +60,7 @@ class WaitlistController extends AsyncNotifier<WaitlistStatus> {
   Future<void> join() async {
     final status = await ref.read(waitlistRepositoryProvider).join(templateId);
     state = AsyncData(status);
+    ref.invalidate(myWaitlistProvider);
   }
 
   /// Leaves the waitlist; throws when the server refuses.
@@ -68,6 +70,7 @@ class WaitlistController extends AsyncNotifier<WaitlistStatus> {
     if (current == null || entryId == null) return;
     await ref.read(waitlistRepositoryProvider).leave(entryId);
     state = AsyncData(current.left);
+    ref.invalidate(myWaitlistProvider);
   }
 }
 
