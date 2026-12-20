@@ -18694,6 +18694,114 @@ abstract class AppLocalizations {
   /// **'Create your free account'**
   String get invitationSignUpButton;
 
+  /// No description provided for @invitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get invitedTitle;
+
+  /// No description provided for @invitedPastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Past invitations'**
+  String get invitedPastTitle;
+
+  /// No description provided for @invitedUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'An event'**
+  String get invitedUnnamed;
+
+  /// No description provided for @invitedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your invitations.'**
+  String get invitedLoadFailed;
+
+  /// No description provided for @invitedShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get invitedShowMore;
+
+  /// No description provided for @invitedAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get invitedAnswer;
+
+  /// No description provided for @invitedShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my QR'**
+  String get invitedShowQr;
+
+  /// No description provided for @invitedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your answer'**
+  String get invitedWaiting;
+
+  /// No description provided for @invitedDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t make it'**
+  String get invitedDeclined;
+
+  /// No description provided for @invitedCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get invitedCheckedIn;
+
+  /// No description provided for @invitedAwaitingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the host'**
+  String get invitedAwaitingHost;
+
+  /// No description provided for @invitedAwaitingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The invitation was sent to a different email, so the host has to approve your account.'**
+  String get invitedAwaitingNote;
+
+  /// No description provided for @invitedHostDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not approved'**
+  String get invitedHostDeclined;
+
+  /// No description provided for @invitedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get invitedCancelled;
+
+  /// No description provided for @invitedPastNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'You didn\'t answer'**
+  String get invitedPastNoAnswer;
+
+  /// No description provided for @invitedPastYes.
+  ///
+  /// In en, this message translates to:
+  /// **'You said yes'**
+  String get invitedPastYes;
+
+  /// No description provided for @invitedPastNo.
+  ///
+  /// In en, this message translates to:
+  /// **'You said no'**
+  String get invitedPastNo;
+
+  /// No description provided for @guestQrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your QR.'**
+  String get guestQrFailed;
+
   /// No description provided for @invitationPassReady.
   ///
   /// In en, this message translates to:

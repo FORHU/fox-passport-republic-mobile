@@ -10974,6 +10974,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationSignUpButton => 'Create your free account';
 
   @override
+  String get invitedTitle => 'Invited';
+
+  @override
+  String get invitedPastTitle => 'Past invitations';
+
+  @override
+  String get invitedUnnamed => 'An event';
+
+  @override
+  String get invitedLoadFailed => 'Couldn\'t load your invitations.';
+
+  @override
+  String get invitedShowMore => 'Show more';
+
+  @override
+  String get invitedAnswer => 'Answer';
+
+  @override
+  String get invitedShowQr => 'Show my QR';
+
+  @override
+  String get invitedWaiting => 'Waiting for your answer';
+
+  @override
+  String get invitedDeclined => 'You can\'t make it';
+
+  @override
+  String get invitedCheckedIn => 'Checked in';
+
+  @override
+  String get invitedAwaitingHost => 'Waiting for the host';
+
+  @override
+  String get invitedAwaitingNote =>
+      'The invitation was sent to a different email, so the host has to approve your account.';
+
+  @override
+  String get invitedHostDeclined => 'Not approved';
+
+  @override
+  String get invitedCancelled => 'Cancelled';
+
+  @override
+  String get invitedPastNoAnswer => 'You didn\'t answer';
+
+  @override
+  String get invitedPastYes => 'You said yes';
+
+  @override
+  String get invitedPastNo => 'You said no';
+
+  @override
+  String get guestQrFailed => 'We couldn\'t load your QR.';
+
+  @override
   String get invitationPassReady => 'Your pass is in FoxPassport';
 
   @override
