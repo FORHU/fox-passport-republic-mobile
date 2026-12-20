@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -43,6 +45,24 @@ class InvitationRepository {
     return load(source);
   }
 
+  /// Links an invitation already accepted to the signed-in account (api#840).
+  /// The API takes it as the same yes again, also once the event is on, so the
+  /// guest isn't asked twice. False when the account can't hold it.
+  Future<bool> link(InvitationSource source) async {
+    const body = {'status': 'accepted'};
+    final token = source.token;
+    if (token == null) {
+      await _api.patch(
+        ApiEndpoints.invitationByGuestRespond(source.attendeeId!),
+        body,
+      );
+      return true;
+    }
+    final answer =
+        await _api.patch(ApiEndpoints.invitationByTokenRespond(token), body);
+    return _parse(answer).hasAccount;
+  }
+
   String _readPath(InvitationSource source) => source.token != null
       ? ApiEndpoints.invitationByToken(source.token!)
       : ApiEndpoints.invitationByGuest(source.attendeeId!);
@@ -62,9 +82,22 @@ final invitationRepositoryProvider = Provider<InvitationRepository>(
 
 /// The invitation, loaded fresh each time the screen opens (and again when
 /// the app comes back to the foreground; see `InvitationPage`).
+///
+/// What it says depends on who is signed in, so another account starts over
+/// rather than see what this one was sent. While an address is shown it is
+/// asked for again every minute: the right to see it ends (api#840).
 // The family type is not exported by flutter_riverpod, so it is inferred.
 // ignore: specify_nonobvious_property_types
 final invitationProvider =
     FutureProvider.autoDispose.family<Invitation, InvitationSource>(
-  (ref, source) => ref.watch(invitationRepositoryProvider).load(source),
+  (ref, source) async {
+    ref.watch(authControllerProvider.select((s) => s.user?.id));
+    final invitation =
+        await ref.watch(invitationRepositoryProvider).load(source);
+    if (invitation.address.line != null) {
+      final again = Timer(const Duration(minutes: 1), ref.invalidateSelf);
+      ref.onDispose(again.cancel);
+    }
+    return invitation;
+  },
 );

@@ -2434,6 +2434,12 @@ abstract class AppLocalizations {
   /// **'Directions appear once this booking is confirmed.'**
   String get ticketDirectionsAfterConfirm;
 
+  /// No description provided for @ticketPlaceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a private place, so its location isn\'t saved on your phone. Connect to see it.'**
+  String get ticketPlaceOffline;
+
   /// No description provided for @directionsTitle.
   ///
   /// In en, this message translates to:
@@ -7795,8 +7801,14 @@ abstract class AppLocalizations {
   /// No description provided for @placeAddressPrivate.
   ///
   /// In en, this message translates to:
-  /// **'A home, a garden or a hall you can use. Others see only its name and city.'**
+  /// **'A home, a garden or a hall you can use. Only people taking part in an event there see the address. Everyone else sees its name and city.'**
   String get placeAddressPrivate;
+
+  /// No description provided for @placeNamePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can see the name, so leave the street address out of it.'**
+  String get placeNamePublic;
 
   /// No description provided for @placeName.
   ///
@@ -18345,6 +18357,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exact address once you say yes'**
   String get invitationAddressAfterYes;
+
+  /// No description provided for @invitationAddressSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private. Sign in with the account that holds this invitation to see it.'**
+  String get invitationAddressSignIn;
+
+  /// No description provided for @invitationSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see the address'**
+  String get invitationSignInButton;
+
+  /// No description provided for @invitationAddressLink.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private. Link this invitation to your account to see it.'**
+  String get invitationAddressLink;
+
+  /// No description provided for @invitationLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already said yes, so there\'s nothing to answer again. Linking makes this invitation yours, with its QR pass.'**
+  String get invitationLinkBody;
+
+  /// No description provided for @invitationLinkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to my account'**
+  String get invitationLinkButton;
+
+  /// No description provided for @invitationLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation is in your account now.'**
+  String get invitationLinked;
+
+  /// No description provided for @invitationLinkRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation can\'t be linked to this account. Sign in with the invited email, and check that it\'s verified.'**
+  String get invitationLinkRefused;
+
+  /// No description provided for @invitationLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t link the invitation. Try again.'**
+  String get invitationLinkFailed;
 
   /// No description provided for @invitationDate.
   ///

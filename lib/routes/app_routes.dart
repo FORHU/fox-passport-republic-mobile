@@ -144,6 +144,7 @@ import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/navigation/return_after_sign_in.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/voice/open_chat.dart';
@@ -287,6 +288,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // working in. Switching back to Citizen saves Citizen first, so this
       // does not pull them out again.
       if (at == RouteNames.home) {
+        // Sent to sign in from an invitation: back to it first.
+        final back = ref.read(returnAfterSignInProvider).take();
+        if (back != null) return back;
         final active = ref.read(activeSpaceProvider);
         if (active != AppSpace.citizen) return active.root;
       }

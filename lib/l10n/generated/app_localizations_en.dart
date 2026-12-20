@@ -1278,6 +1278,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Directions appear once this booking is confirmed.';
 
   @override
+  String get ticketPlaceOffline =>
+      'This is a private place, so its location isn\'t saved on your phone. Connect to see it.';
+
+  @override
   String get directionsTitle => 'Directions';
 
   @override
@@ -4414,7 +4418,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeAddressPrivate =>
-      'A home, a garden or a hall you can use. Others see only its name and city.';
+      'A home, a garden or a hall you can use. Only people taking part in an event there see the address. Everyone else sees its name and city.';
+
+  @override
+  String get placeNamePublic =>
+      'Everyone can see the name, so leave the street address out of it.';
 
   @override
   String get placeName => 'Place name';
@@ -10763,6 +10771,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationAddressAfterYes => 'Exact address once you say yes';
+
+  @override
+  String get invitationAddressSignIn =>
+      'The exact address is private. Sign in with the account that holds this invitation to see it.';
+
+  @override
+  String get invitationSignInButton => 'Sign in to see the address';
+
+  @override
+  String get invitationAddressLink =>
+      'The exact address is private. Link this invitation to your account to see it.';
+
+  @override
+  String get invitationLinkBody =>
+      'You\'ve already said yes, so there\'s nothing to answer again. Linking makes this invitation yours, with its QR pass.';
+
+  @override
+  String get invitationLinkButton => 'Link to my account';
+
+  @override
+  String get invitationLinked => 'This invitation is in your account now.';
+
+  @override
+  String get invitationLinkRefused =>
+      'This invitation can\'t be linked to this account. Sign in with the invited email, and check that it\'s verified.';
+
+  @override
+  String get invitationLinkFailed =>
+      'Couldn\'t link the invitation. Try again.';
 
   @override
   String get invitationDate => 'Date';
