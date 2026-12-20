@@ -274,6 +274,7 @@ class EventDetail {
         photos: photos,
         items: items,
         placeId: _text(raw['placeId']),
+        pinCleared: raw['placeId'] != null || raw['needsNewPin'] == true,
       ),
       invites: invites,
     );

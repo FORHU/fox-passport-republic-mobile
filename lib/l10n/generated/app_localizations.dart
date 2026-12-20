@@ -3592,6 +3592,42 @@ abstract class AppLocalizations {
   /// **'No venue yet'**
   String get esNoVenue;
 
+  /// No description provided for @esPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new map pin'**
+  String get esPinTitle;
+
+  /// No description provided for @esPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We removed the old pin to keep your private place private. Everyone can see the new one.'**
+  String get esPinBody;
+
+  /// No description provided for @esPinUseVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this venue\'s location'**
+  String get esPinUseVenue;
+
+  /// No description provided for @esPinOrHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Or use your current location in the Location step.'**
+  String get esPinOrHere;
+
+  /// No description provided for @esPinChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'New map pin chosen. Everyone can see it once the event is public.'**
+  String get esPinChosen;
+
+  /// No description provided for @esNeedsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new map pin for your event first.'**
+  String get esNeedsPin;
+
   /// No description provided for @esChooseVenue.
   ///
   /// In en, this message translates to:

@@ -66,6 +66,7 @@ class EventStudioPage extends ConsumerWidget {
     switch (outcome) {
       case SaveOutcome.blocked:
         if (state.error == 'title') showTopToast(context, l10n.esNeedsTitle);
+        if (state.error == 'pin') showTopToast(context, l10n.esNeedsPin);
       case SaveOutcome.failed:
         showTopToast(
           context,
@@ -665,6 +666,8 @@ class _PackageStep extends ConsumerWidget {
                   onRemove: () => studio.removeItem(venue.id),
                 ),
         ),
+        if (d.pinCleared && d.placeId == null)
+          _NewPinCard(draft: d, onUseVenue: studio.useVenuePin),
         StudioCard(
           title: l10n.esPackageItems,
           hint: others.isEmpty ? l10n.esPackageEmpty : null,
@@ -1391,6 +1394,48 @@ class _ReviewStep extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Asks for a public map pin after the event left a private Place (api#840).
+class _NewPinCard extends StatelessWidget {
+  const _NewPinCard({required this.draft, required this.onUseVenue});
+
+  final EventDraft draft;
+  final VoidCallback onUseVenue;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final muted = AppTypography.body(size: 13, color: AppColors.textMuted);
+    if (!draft.needsPin) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(l10n.esPinChosen, style: muted),
+        ),
+      );
+    }
+    return StudioCard(
+      title: l10n.esPinTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.esPinBody, style: muted),
+          const SizedBox(height: 12),
+          if (draft.venueWithSpot != null) ...[
+            OutlinedButton.icon(
+              onPressed: onUseVenue,
+              icon: const Icon(Icons.place_outlined, size: 18),
+              label: Text(l10n.esPinUseVenue),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(l10n.esPinOrHere, style: muted),
+        ],
+      ),
     );
   }
 }

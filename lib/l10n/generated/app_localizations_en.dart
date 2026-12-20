@@ -1914,6 +1914,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esNoVenue => 'No venue yet';
 
   @override
+  String get esPinTitle => 'Choose a new map pin';
+
+  @override
+  String get esPinBody =>
+      'We removed the old pin to keep your private place private. Everyone can see the new one.';
+
+  @override
+  String get esPinUseVenue => 'Use this venue\'s location';
+
+  @override
+  String get esPinOrHere =>
+      'Or use your current location in the Location step.';
+
+  @override
+  String get esPinChosen =>
+      'New map pin chosen. Everyone can see it once the event is public.';
+
+  @override
+  String get esNeedsPin => 'Choose a new map pin for your event first.';
+
+  @override
   String get esChooseVenue => 'Choose a venue';
 
   @override
