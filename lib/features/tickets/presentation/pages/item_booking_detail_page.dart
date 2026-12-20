@@ -197,7 +197,10 @@ class _BodyState extends ConsumerState<_Body> {
       );
     } on Object catch (error) {
       try {
-        final now = await repository.byId(booking.kind, booking.id);
+        // Reads are retried; don't leave the citizen waiting for all of them.
+        final now = await repository
+            .byId(booking.kind, booking.id)
+            .timeout(const Duration(seconds: 10));
         if (now.status == 'cancelled') {
           _cancelled = true;
           return _cancelledMessage(

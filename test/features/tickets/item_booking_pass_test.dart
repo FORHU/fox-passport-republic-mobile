@@ -591,6 +591,30 @@ void main() {
     expect(find.byKey(const Key('item-pass-citizen-cancel')), findsOneWidget);
   });
 
+  testWidgets('a reload that hangs does not keep the citizen waiting', (
+    tester,
+  ) async {
+    var reads = 0;
+    when(() => bookings.byId('asset', 'a1')).thenAnswer(
+      (_) => reads++ == 0
+          ? Future.value(_gear())
+          : Completer<ItemBookingRecord>().future,
+    );
+    when(() => bookings.cancel('asset', 'a1')).thenAnswer(
+      (_) async => throw const NetworkException(),
+    );
+    await open(tester, 'citizen');
+    await confirmCancel(tester);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.textContaining('The booking could not be confirmed as cancelled.'),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
   testWidgets('the Supplier cancels with a reason, which refunds in full',
       (tester) async {
     when(() => bookings.cancelBySupplier('asset', 'a1', any()))
