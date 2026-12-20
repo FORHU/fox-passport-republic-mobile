@@ -8,6 +8,7 @@ import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/guests/add_guest_sheet.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/guests/invitation_claims.dart';
 import 'package:flutter_template/shared/guests/public_people_section.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
@@ -185,7 +186,9 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                     // People who joined take places too (api#566).
                     capacity: list.capacity - joined.length,
                     canEdit: list.canEdit,
-                    note: !list.locked
+                    canRemove: list.canRemove,
+                    canResend: list.open,
+                    note: !list.locked && !list.ended
                         ? null
                         : list.canLock
                             ? l10n.guestsLockedByYou
@@ -205,6 +208,7 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                     notice: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        InvitationClaimsSection(bookingId: widget.bookingId),
                         DoorTeamSection(team: list.doorTeam),
                         PublicPeopleSection(
                           bookingId: widget.bookingId,
@@ -278,6 +282,8 @@ class _GuestList extends StatelessWidget {
     this.onResend,
     this.resending = const {},
     this.canEdit = true,
+    this.canRemove = true,
+    this.canResend = true,
     this.note,
     this.notice,
     this.lock,
@@ -296,6 +302,12 @@ class _GuestList extends StatelessWidget {
   /// The ids of guests whose invitation is going out again.
   final Set<String> resending;
   final bool canEdit;
+
+  /// Shows the remove button, when the list can be edited at all.
+  final bool canRemove;
+
+  /// A new invitation is only sent while the event is to come.
+  final bool canResend;
   final String? note;
   final Widget? notice;
 
@@ -400,10 +412,11 @@ class _GuestList extends StatelessWidget {
                   _GuestRow(
                     guest: guest,
                     busy: busy.contains(guest.id),
-                    onRemove: canEdit ? () => onRemove(i) : null,
-                    onResend: onResend != null && guest.awaitsAnswer
-                        ? () => onResend!(i)
-                        : null,
+                    onRemove: canEdit && canRemove ? () => onRemove(i) : null,
+                    onResend:
+                        onResend != null && canResend && guest.awaitsAnswer
+                            ? () => onResend!(i)
+                            : null,
                     resending: resending.contains(guest.id),
                     showStatus: onResend != null,
                   ),

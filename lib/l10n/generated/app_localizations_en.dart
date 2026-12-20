@@ -1278,6 +1278,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Directions appear once this booking is confirmed.';
 
   @override
+  String get ticketPlaceOffline =>
+      'This is a private place, so its location isn\'t saved on your phone. Connect to see it.';
+
+  @override
   String get directionsTitle => 'Directions';
 
   @override
@@ -1908,6 +1912,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get esNoVenue => 'No venue yet';
+
+  @override
+  String get esPinTitle => 'Choose a new map pin';
+
+  @override
+  String get esPinBody =>
+      'We removed the old pin to keep your private place private. Everyone can see the new one.';
+
+  @override
+  String get esPinUseVenue => 'Use this venue\'s location';
+
+  @override
+  String get esPinOrHere =>
+      'Or use your current location in the Location step.';
+
+  @override
+  String get esPinChosen =>
+      'New map pin chosen. Everyone can see it once the event is public.';
+
+  @override
+  String get esNeedsPin => 'Choose a new map pin for your event first.';
 
   @override
   String get esChooseVenue => 'Choose a venue';
@@ -4414,7 +4439,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeAddressPrivate =>
-      'A home, a garden or a hall you can use. Others see only its name and city.';
+      'A home, a garden or a hall you can use. Only people taking part in an event there see the address. Everyone else sees its name and city.';
+
+  @override
+  String get placeNamePublic =>
+      'Everyone can see the name, so leave the street address out of it.';
 
   @override
   String get placeName => 'Place name';
@@ -10763,6 +10792,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationAddressAfterYes => 'Exact address once you say yes';
+
+  @override
+  String get invitationAddressSignIn =>
+      'The exact address is private. Sign in with the account that holds this invitation to see it.';
+
+  @override
+  String get invitationSignInButton => 'Sign in to see the address';
+
+  @override
+  String get invitationAddressLink =>
+      'The exact address is private. Link this invitation to your account to see it.';
+
+  @override
+  String get invitationLinkBody =>
+      'You\'ve already said yes, so there\'s nothing to answer again. Linking makes this invitation yours, with its QR pass.';
+
+  @override
+  String get invitationLinkButton => 'Link to my account';
+
+  @override
+  String get invitationLinked => 'This invitation is in your account now.';
+
+  @override
+  String get invitationLinkRefused =>
+      'This invitation can\'t be linked to this account. Check that the account\'s email is verified, or sign in with another one.';
+
+  @override
+  String get invitationAskHost => 'Ask the host';
+
+  @override
+  String get invitationAskedHost =>
+      'We asked the host to approve your account.';
+
+  @override
+  String get invitationNeedsApproval =>
+      'This invitation was sent to a different email, so the host has to approve your account first.';
+
+  @override
+  String get invitationPendingApproval =>
+      'We asked the host to approve your account. The rest shows here once they do.';
+
+  @override
+  String get invitationApprovalDeclined =>
+      'The host didn\'t approve this account. Sign in with the email that was invited, or ask the host for a new invitation.';
+
+  @override
+  String get invitationAddressIsPrivate => 'The exact address is private.';
+
+  @override
+  String invitationAddressPrivate(String note) {
+    return 'The exact address is private. $note';
+  }
+
+  @override
+  String claimTitle(String guest) {
+    return 'Is this $guest?';
+  }
+
+  @override
+  String claimBody(String who, String guest) {
+    return '$who opened this invitation with a different email. If you approve, this account takes $guest\'s place and sees the event\'s address. Not sure? Ask your guest first.';
+  }
+
+  @override
+  String get claimApprove => 'Approve';
+
+  @override
+  String get claimDecline => 'Decline';
+
+  @override
+  String claimApproved(String who, String guest) {
+    return '$who now has $guest\'s invitation.';
+  }
+
+  @override
+  String get claimDeclined =>
+      'Declined. The invitation is still open for your guest.';
+
+  @override
+  String get claimFailed => 'Couldn\'t save that. Try again.';
+
+  @override
+  String get invitationLinkFailed =>
+      'Couldn\'t link the invitation. Try again.';
 
   @override
   String get invitationDate => 'Date';

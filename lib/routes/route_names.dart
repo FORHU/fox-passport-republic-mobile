@@ -259,6 +259,11 @@ class RouteNames {
       '/public-agreement/${Uri.encodeComponent(bookingId)}';
   static String publicEvent(String id) =>
       '/free-events/${Uri.encodeComponent(id)}';
+
+  /// A booking's guest list, for the person who booked to answer a request to
+  /// use an invitation (api#840).
+  static String bookingGuests(String bookingId) =>
+      '/booking-guests/${Uri.encodeComponent(bookingId)}';
   static String perkCode(String redemptionId) =>
       '/perk-code/${Uri.encodeComponent(redemptionId)}';
 

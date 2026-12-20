@@ -2434,6 +2434,12 @@ abstract class AppLocalizations {
   /// **'Directions appear once this booking is confirmed.'**
   String get ticketDirectionsAfterConfirm;
 
+  /// No description provided for @ticketPlaceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a private place, so its location isn\'t saved on your phone. Connect to see it.'**
+  String get ticketPlaceOffline;
+
   /// No description provided for @directionsTitle.
   ///
   /// In en, this message translates to:
@@ -3585,6 +3591,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No venue yet'**
   String get esNoVenue;
+
+  /// No description provided for @esPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new map pin'**
+  String get esPinTitle;
+
+  /// No description provided for @esPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We removed the old pin to keep your private place private. Everyone can see the new one.'**
+  String get esPinBody;
+
+  /// No description provided for @esPinUseVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this venue\'s location'**
+  String get esPinUseVenue;
+
+  /// No description provided for @esPinOrHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Or use your current location in the Location step.'**
+  String get esPinOrHere;
+
+  /// No description provided for @esPinChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'New map pin chosen. Everyone can see it once the event is public.'**
+  String get esPinChosen;
+
+  /// No description provided for @esNeedsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new map pin for your event first.'**
+  String get esNeedsPin;
 
   /// No description provided for @esChooseVenue.
   ///
@@ -7795,8 +7837,14 @@ abstract class AppLocalizations {
   /// No description provided for @placeAddressPrivate.
   ///
   /// In en, this message translates to:
-  /// **'A home, a garden or a hall you can use. Others see only its name and city.'**
+  /// **'A home, a garden or a hall you can use. Only people taking part in an event there see the address. Everyone else sees its name and city.'**
   String get placeAddressPrivate;
+
+  /// No description provided for @placeNamePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can see the name, so leave the street address out of it.'**
+  String get placeNamePublic;
 
   /// No description provided for @placeName.
   ///
@@ -18345,6 +18393,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exact address once you say yes'**
   String get invitationAddressAfterYes;
+
+  /// No description provided for @invitationAddressSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private. Sign in with the account that holds this invitation to see it.'**
+  String get invitationAddressSignIn;
+
+  /// No description provided for @invitationSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see the address'**
+  String get invitationSignInButton;
+
+  /// No description provided for @invitationAddressLink.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private. Link this invitation to your account to see it.'**
+  String get invitationAddressLink;
+
+  /// No description provided for @invitationLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already said yes, so there\'s nothing to answer again. Linking makes this invitation yours, with its QR pass.'**
+  String get invitationLinkBody;
+
+  /// No description provided for @invitationLinkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to my account'**
+  String get invitationLinkButton;
+
+  /// No description provided for @invitationLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation is in your account now.'**
+  String get invitationLinked;
+
+  /// No description provided for @invitationLinkRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation can\'t be linked to this account. Check that the account\'s email is verified, or sign in with another one.'**
+  String get invitationLinkRefused;
+
+  /// No description provided for @invitationAskHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the host'**
+  String get invitationAskHost;
+
+  /// No description provided for @invitationAskedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'We asked the host to approve your account.'**
+  String get invitationAskedHost;
+
+  /// No description provided for @invitationNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation was sent to a different email, so the host has to approve your account first.'**
+  String get invitationNeedsApproval;
+
+  /// No description provided for @invitationPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'We asked the host to approve your account. The rest shows here once they do.'**
+  String get invitationPendingApproval;
+
+  /// No description provided for @invitationApprovalDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The host didn\'t approve this account. Sign in with the email that was invited, or ask the host for a new invitation.'**
+  String get invitationApprovalDeclined;
+
+  /// No description provided for @invitationAddressIsPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private.'**
+  String get invitationAddressIsPrivate;
+
+  /// No description provided for @invitationAddressPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private. {note}'**
+  String invitationAddressPrivate(String note);
+
+  /// No description provided for @claimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this {guest}?'**
+  String claimTitle(String guest);
+
+  /// No description provided for @claimBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} opened this invitation with a different email. If you approve, this account takes {guest}\'s place and sees the event\'s address. Not sure? Ask your guest first.'**
+  String claimBody(String who, String guest);
+
+  /// No description provided for @claimApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get claimApprove;
+
+  /// No description provided for @claimDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get claimDecline;
+
+  /// No description provided for @claimApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} now has {guest}\'s invitation.'**
+  String claimApproved(String who, String guest);
+
+  /// No description provided for @claimDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. The invitation is still open for your guest.'**
+  String get claimDeclined;
+
+  /// No description provided for @claimFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that. Try again.'**
+  String get claimFailed;
+
+  /// No description provided for @invitationLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t link the invitation. Try again.'**
+  String get invitationLinkFailed;
 
   /// No description provided for @invitationDate.
   ///

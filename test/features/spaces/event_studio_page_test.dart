@@ -292,6 +292,35 @@ void main() {
     Future<void> openPackage(WidgetTester tester) =>
         goToStep(tester, 'Package');
 
+    testWidgets('asks for a new pin after a private Place', (tester) async {
+      const hall = PackageItem(
+        id: 'v1',
+        name: 'Sky Hall',
+        kind: PackageKind.venue,
+        cost: 50000,
+        lat: 16.4,
+        lng: 120.6,
+      );
+      when(() => repo.eventDetail('t1')).thenAnswer(
+        (_) async => const EventDetail(
+          id: 't1',
+          status: 'draft',
+          draft: EventDraft(title: 'T', items: [hall], pinCleared: true),
+        ),
+      );
+      await pump(tester, eventId: 't1');
+      await openPackage(tester);
+
+      expect(find.text('Choose a new map pin'), findsOneWidget);
+      final use = find.text("Use this venue's location");
+      await tester.ensureVisible(use);
+      await tester.tap(use);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Choose a new map pin'), findsNothing);
+      expect(find.textContaining('New map pin chosen'), findsOneWidget);
+    });
+
     testWidgets('starts with no venue and nothing else', (tester) async {
       await pump(tester);
       await openPackage(tester);

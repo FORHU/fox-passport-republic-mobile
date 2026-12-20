@@ -349,6 +349,48 @@ void main() {
     });
   });
 
+  group('a pin chosen after a private Place (api#840)', () {
+    const chosen = EventDraft(
+      lat: 14.6,
+      lng: 121,
+      pinCleared: true,
+      pinChosen: true,
+    );
+    void asks(Object? needsNewPin) {
+      when(() => api.get('/event-templates/t1')).thenAnswer(
+        (_) async => {
+          'template': {'id': 't1', 'needsNewPin': needsNewPin},
+        },
+      );
+      when(() => api.put(any(), any()))
+          .thenAnswer((_) async => const <String, Object?>{});
+    }
+
+    test('is sent confirmed when the API asks for one', () async {
+      asks(true);
+      await repo.saveChosenPin('t1', chosen);
+      verify(
+        () => api.put(
+          '/event-templates/t1',
+          {'lat': 14.6, 'lng': 121.0, 'confirmPin': true},
+        ),
+      ).called(1);
+    });
+
+    test('is not sent to an API that does not know it', () async {
+      asks(null);
+      await repo.saveChosenPin('t1', chosen);
+      verifyNever(() => api.put(any(), any()));
+    });
+
+    test('is not sent while at a Place, or when nothing was chosen', () async {
+      asks(true);
+      await repo.saveChosenPin('t1', chosen.copyWith(placeId: 'p1'));
+      await repo.saveChosenPin('t1', const EventDraft(lat: 14.6, lng: 121));
+      verifyNever(() => api.put(any(), any()));
+    });
+  });
+
   group('the lists to choose from', () {
     test('only live venues are offered, and searches are sent', () async {
       when(() => api.get('/venues', query: any(named: 'query'))).thenAnswer(

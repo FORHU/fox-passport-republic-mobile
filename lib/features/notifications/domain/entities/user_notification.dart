@@ -27,6 +27,7 @@ class UserNotification extends Equatable {
       createdAt: createdAt.toLocal(),
       isRead: json['isRead'] == true,
       link: _invitationLinkOf(json['type'], json['metadata']) ??
+          _claimLinkOf(json['type'], json['metadata']) ??
           _matchRequestLinkOf(json['type'], json['metadata']) ??
           _publicEventLinkOf(json['type'], json['metadata']) ??
           _linkOf(json['metadata']) ??
@@ -61,16 +62,33 @@ class UserNotification extends Equatable {
   }
 
   /// "You're invited" (mobile#569): the notice holds the guest's id, not a
-  /// link, and opens the invitation by it.
+  /// link, and opens the invitation by it. So does the host's yes to this
+  /// account (api#840); after a no there is nothing to open.
   static String? _invitationLinkOf(Object? type, Object? metadata) {
-    if (type != invitationType || metadata is! Map) return null;
+    if (type != invitationType && type != claimApprovedType) return null;
+    if (metadata is! Map) return null;
     final id = metadata['attendeeId'];
     if (id is! String || id.isEmpty) return null;
     return '/invitation/${Uri.encodeComponent(id)}';
   }
 
+  /// Someone asks to use a guest's invitation (api#840): open that booking's
+  /// guest list, where the person who booked answers. Its `metadata.link` is
+  /// the web's booking page.
+  static String? _claimLinkOf(Object? type, Object? metadata) {
+    if (type != claimType || metadata is! Map) return null;
+    final id = metadata['bookingId'];
+    if (id is! String || id.isEmpty) return null;
+    return '/booking-guests/${Uri.encodeComponent(id)}';
+  }
+
+  static const claimType = 'BOOKING_INVITATION_CLAIM';
+
   /// The `type` of a guest's invitation notice.
   static const invitationType = 'BOOKING_INVITATION';
+
+  /// The host approved this account for an invitation.
+  static const claimApprovedType = 'BOOKING_INVITATION_CLAIM_APPROVED';
 
   /// A match request moved on (mobile#534): open the request itself. Its
   /// `metadata.link` is the web's passport page, kept for the web.

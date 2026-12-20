@@ -4,6 +4,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
+import 'package:flutter_template/shared/guests/invitation_claims.dart';
 
 /// Reads and changes a booking's guest list (mobile#559).
 class GuestsRepository {
@@ -30,6 +31,30 @@ class GuestsRepository {
   /// Sends a guest a new invitation link; the old one stops working.
   Future<void> resend(String guestId) async {
     await _api.post(ApiEndpoints.bookingGuestResend(guestId));
+  }
+
+  /// Who asks to use one of the booking's invitations from another account
+  /// (api#840). An API without it yet has none.
+  Future<List<InvitationClaim>> claims(String bookingId) async {
+    try {
+      final body = await _api.get(ApiEndpoints.invitationClaims(bookingId));
+      final rows = body is Map ? body['data'] : null;
+      if (rows is! List) return const [];
+      return rows
+          .map(InvitationClaim.tryParse)
+          .whereType<InvitationClaim>()
+          .toList();
+    } on ServerException catch (e) {
+      if (e.statusCode == 404) return const [];
+      rethrow;
+    }
+  }
+
+  Future<void> decideClaim(String claimId, {required bool approve}) async {
+    await _api.patch(
+      ApiEndpoints.invitationClaim(claimId),
+      {'decision': approve ? 'approved' : 'declined'},
+    );
   }
 
   /// Closes the list, so the host sees who is coming, or opens it again.

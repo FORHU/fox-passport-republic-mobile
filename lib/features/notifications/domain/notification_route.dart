@@ -15,6 +15,7 @@ import 'package:flutter_template/routes/route_names.dart';
 /// | `/republic?postId=<id>` | that post, with its comments when `&comments=1` |
 /// | `/creator-dashboard/events?eventId=<id>` | that booked event, with its Suppliers |
 /// | `/free-events/<id>` (app only) | that free event |
+/// | `/booking-guests/<bookingId>` (app only) | that booking's guest list |
 /// | `/public-requests` (app only) | requests to go public to answer |
 /// | `/public-agreement/<bookingId>` (app only) | where that agreement stands |
 /// | `/invitation/<guestId>` (app only) | that invitation |
@@ -96,6 +97,10 @@ String? notificationRoute(String? link) {
       return RouteNames.ticketsCalendar;
     case 'free-events':
       return segments.length == 2 ? RouteNames.publicEvent(segments[1]) : null;
+    case 'booking-guests':
+      return segments.length == 2
+          ? RouteNames.bookingGuests(segments[1])
+          : null;
     case 'public-requests':
       return RouteNames.publicRequests;
     case 'public-agreement':
