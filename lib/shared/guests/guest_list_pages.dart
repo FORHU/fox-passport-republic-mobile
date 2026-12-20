@@ -8,6 +8,7 @@ import 'package:flutter_template/shared/door_team/door_team.dart';
 import 'package:flutter_template/shared/guests/add_guest_sheet.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/guests/invitation_claims.dart';
 import 'package:flutter_template/shared/guests/public_people_section.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
@@ -205,6 +206,7 @@ class _BookingGuestsPageState extends ConsumerState<BookingGuestsPage> {
                     notice: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        InvitationClaimsSection(bookingId: widget.bookingId),
                         DoorTeamSection(team: list.doorTeam),
                         PublicPeopleSection(
                           bookingId: widget.bookingId,

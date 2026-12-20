@@ -94,7 +94,8 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
     }
   }
 
-  /// Links a yes given earlier to this account, and says so when it can't be.
+  /// Links a yes given earlier to this account, or asks the host when another
+  /// email was invited. Says so when neither works.
   Future<void> _link() async {
     if (_sending) return;
     setState(() => _sending = true);
@@ -103,7 +104,11 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
     try {
       final linked =
           await ref.read(invitationRepositoryProvider).link(widget.source);
-      message = linked ? l10n.invitationLinked : l10n.invitationLinkRefused;
+      message = switch (linked) {
+        AccountLink.linked => l10n.invitationLinked,
+        AccountLink.pending => l10n.invitationAskedHost,
+        _ => l10n.invitationLinkRefused,
+      };
     } on ServerException catch (e) {
       message = switch (e.statusCode) {
         429 => e.message,
@@ -195,7 +200,7 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
   /// or to link the account that shows it (api#840).
   Widget _closedAddress(BuildContext context, InvitationAddress address) {
     final l10n = context.l10n;
-    final note = _addressNote(l10n, address.status);
+    final note = _addressNote(l10n, address);
     if (address.line == null && note == null) return const SizedBox.shrink();
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -234,7 +239,7 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
                   onPressed: () => _signInAt(RouteNames.login),
                 )
               else if (address.status == AddressStatus.linkAccount)
-                _linkButton(l10n),
+                ..._linkButton(l10n, address.accountLink),
             ],
           ],
         ),
@@ -242,25 +247,31 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
     );
   }
 
-  Widget _linkButton(AppLocalizations l10n) => PrimaryButton(
-        label: l10n.invitationLinkButton,
-        isLoading: _sending,
-        onPressed: _sending ? null : () => unawaited(_link()),
-      );
+  /// Links, or asks the host. Nothing to press once the host was asked.
+  List<Widget> _linkButton(AppLocalizations l10n, AccountLink? link) => [
+        if (link != AccountLink.pending && link != AccountLink.declined)
+          PrimaryButton(
+            label: link == AccountLink.needsApproval
+                ? l10n.invitationAskHost
+                : l10n.invitationLinkButton,
+            isLoading: _sending,
+            onPressed: _sending ? null : () => unawaited(_link()),
+          ),
+      ];
 
   /// Said yes, signed in, and no account holds the invitation yet.
-  Widget _linkAccount(AppLocalizations l10n) => Padding(
+  Widget _linkAccount(AppLocalizations l10n, AccountLink? link) => Padding(
         padding: const EdgeInsets.only(bottom: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              l10n.invitationLinkBody,
+              _linkNote(l10n, link) ?? l10n.invitationLinkBody,
               textAlign: TextAlign.center,
               style: AppTypography.body(),
             ),
             const SizedBox(height: 12),
-            _linkButton(l10n),
+            ..._linkButton(l10n, link),
           ],
         ),
       );
@@ -309,7 +320,7 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
             onSignIn: () => _signInAt(RouteNames.login),
           ),
           const SizedBox(height: 20),
-          if (linkable) _linkAccount(l10n),
+          if (linkable) _linkAccount(l10n, invitation.address.accountLink),
           if (invitation.doorTeam.isNotEmpty) ...[
             DoorTeamSection(team: invitation.doorTeam),
             const SizedBox(height: 20),
@@ -456,7 +467,7 @@ class _Ticket extends StatelessWidget {
                         _fact(
                           l10n.invitationWhere,
                           address == null ? where : '$where\n$address',
-                          note: _addressNote(l10n, addressStatus),
+                          note: _ticketNote(l10n, invitation.address),
                           action: address == null
                               ? (addressStatus == AddressStatus.signIn
                                   ? _FactLink(
@@ -601,12 +612,32 @@ class _Ticket extends StatelessWidget {
 }
 
 /// What stands between the guest and the address, in words.
-String? _addressNote(AppLocalizations l10n, AddressStatus status) =>
-    switch (status) {
+String? _addressNote(AppLocalizations l10n, InvitationAddress address) =>
+    switch (address.status) {
       AddressStatus.accept => l10n.invitationAddressAfterYes,
       AddressStatus.signIn => l10n.invitationAddressSignIn,
-      AddressStatus.linkAccount => l10n.invitationAddressLink,
+      AddressStatus.linkAccount => switch (
+            _linkNote(l10n, address.accountLink)) {
+          final note? => l10n.invitationAddressPrivate(note),
+          null => l10n.invitationAddressLink,
+        },
       AddressStatus.visible || AddressStatus.unavailable => null,
+    };
+
+/// The ticket's note. When the host has to approve, the panel under the ticket
+/// explains it, so the ticket doesn't say it a second time.
+String? _ticketNote(AppLocalizations l10n, InvitationAddress address) =>
+    address.status == AddressStatus.linkAccount &&
+            _linkNote(l10n, address.accountLink) != null
+        ? l10n.invitationAddressIsPrivate
+        : _addressNote(l10n, address);
+
+/// Why this account has to wait for the host. Null when it can just link.
+String? _linkNote(AppLocalizations l10n, AccountLink? link) => switch (link) {
+      AccountLink.needsApproval => l10n.invitationNeedsApproval,
+      AccountLink.pending => l10n.invitationPendingApproval,
+      AccountLink.declined => l10n.invitationApprovalDeclined,
+      AccountLink.linked || AccountLink.available || null => null,
     };
 
 class _MapsLink extends StatelessWidget {

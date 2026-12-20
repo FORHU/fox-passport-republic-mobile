@@ -18436,6 +18436,90 @@ abstract class AppLocalizations {
   /// **'This invitation can\'t be linked to this account. Check that the account\'s email is verified, or sign in with another one.'**
   String get invitationLinkRefused;
 
+  /// No description provided for @invitationAskHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the host'**
+  String get invitationAskHost;
+
+  /// No description provided for @invitationAskedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'We asked the host to approve your account.'**
+  String get invitationAskedHost;
+
+  /// No description provided for @invitationNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation was sent to a different email, so the host has to approve your account first.'**
+  String get invitationNeedsApproval;
+
+  /// No description provided for @invitationPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'We asked the host to approve your account. The rest shows here once they do.'**
+  String get invitationPendingApproval;
+
+  /// No description provided for @invitationApprovalDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The host didn\'t approve this account. Sign in with the email that was invited, or ask the host for a new invitation.'**
+  String get invitationApprovalDeclined;
+
+  /// No description provided for @invitationAddressIsPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private.'**
+  String get invitationAddressIsPrivate;
+
+  /// No description provided for @invitationAddressPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact address is private. {note}'**
+  String invitationAddressPrivate(String note);
+
+  /// No description provided for @claimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this {guest}?'**
+  String claimTitle(String guest);
+
+  /// No description provided for @claimBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} opened this invitation with a different email. If you approve, this account takes {guest}\'s place and sees the event\'s address. Not sure? Ask your guest first.'**
+  String claimBody(String who, String guest);
+
+  /// No description provided for @claimApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get claimApprove;
+
+  /// No description provided for @claimDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get claimDecline;
+
+  /// No description provided for @claimApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} now has {guest}\'s invitation.'**
+  String claimApproved(String who, String guest);
+
+  /// No description provided for @claimDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. The invitation is still open for your guest.'**
+  String get claimDeclined;
+
+  /// No description provided for @claimFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that. Try again.'**
+  String get claimFailed;
+
   /// No description provided for @invitationLinkFailed.
   ///
   /// In en, this message translates to:

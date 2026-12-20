@@ -144,6 +144,7 @@ import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/navigation/return_after_sign_in.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
@@ -781,6 +782,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/free-events/:id',
         builder: (context, state) =>
             PublicEventPage(eventId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/booking-guests/:bookingId',
+        builder: (context, state) =>
+            BookingGuestsPage(bookingId: state.pathParameters['bookingId']!),
       ),
       GoRoute(
         path: '/perk-code/:id',

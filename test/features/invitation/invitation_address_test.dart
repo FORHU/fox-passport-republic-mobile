@@ -41,6 +41,7 @@ const Object _unset = Object();
 Map<String, Object?> _going({
   String? address,
   Object? status = _unset,
+  String? link,
   bool hasAccount = true,
   String answer = 'accepted',
 }) =>
@@ -59,6 +60,7 @@ Map<String, Object?> _going({
         'inviteEmail': hasAccount ? null : 'g***@example.com',
         'address': address,
         if (status != _unset) 'addressStatus': status,
+        if (link != null) 'accountLink': link,
       },
     };
 
@@ -348,6 +350,71 @@ void main() {
       expect(find.textContaining("doesn't work any more"), findsOneWidget);
       await tester.pump(const Duration(minutes: 2));
       verify(() => api.get(any())).called(1);
+    });
+
+    testWidgets('another email: asks the host, then waits for the answer',
+        (tester) async {
+      Map<String, Object?> other(String link) =>
+          _going(status: 'link_account', link: link, hasAccount: false);
+      answers(other('needs_approval'));
+      await open(tester);
+      expect(find.text('Link to my account'), findsNothing);
+      expect(find.textContaining('a different email'), findsOneWidget);
+
+      when(() => api.patch(any(), any()))
+          .thenAnswer((_) async => other('pending'));
+      answers(other('pending'));
+      await tester.tap(find.text('Ask the host'));
+      await tester.pumpAndSettle();
+      verify(
+        () => api.patch('/invitations/tok/respond', {'status': 'accepted'}),
+      ).called(1);
+      expect(find.textContaining('once they do'), findsOneWidget);
+      expect(find.text('Ask the host'), findsNothing);
+      expect(find.textContaining(_address), findsNothing);
+
+      // Approved while it is open.
+      answers(_going(address: _address, status: 'visible', link: 'linked'));
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(_address), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('another email, declined: says so, nothing to press',
+        (tester) async {
+      answers(
+        _going(status: 'link_account', link: 'declined', hasAccount: false),
+      );
+      await open(tester);
+      expect(find.textContaining("didn't approve"), findsOneWidget);
+      expect(find.text('Ask the host'), findsNothing);
+      expect(find.text('Link to my account'), findsNothing);
+    });
+
+    testWidgets('another email can ask once the event has started',
+        (tester) async {
+      when(() => api.get(any())).thenThrow(
+        _started(
+          {'addressStatus': 'link_account', 'accountLink': 'needs_approval'},
+        ),
+      );
+      await open(tester);
+      when(() => api.patch(any(), any())).thenAnswer(
+        (_) async => _going(
+          status: 'link_account',
+          link: 'pending',
+          hasAccount: false,
+        ),
+      );
+      when(() => api.get(any())).thenThrow(
+        _started({'addressStatus': 'link_account', 'accountLink': 'pending'}),
+      );
+      await tester.tap(find.text('Ask the host'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('once they do'), findsOneWidget);
+      expect(find.text('Ask the host'), findsNothing);
+      await close(tester);
     });
   });
 }

@@ -22,10 +22,38 @@ enum AddressStatus {
   unavailable,
 }
 
+/// How the signed-in account stands to an invitation (api#840). Null when it
+/// can't be linked, nobody is signed in, or the API doesn't say yet.
+enum AccountLink {
+  /// It holds it.
+  linked,
+
+  /// Its email was invited: linking works right away.
+  available,
+
+  /// Another email: the host has to approve it.
+  needsApproval,
+
+  /// The host was asked.
+  pending,
+
+  /// The host said no.
+  declined;
+
+  static AccountLink? tryParse(Object? value) => switch (value) {
+        'linked' => linked,
+        'available' => available,
+        'needs_approval' => needsApproval,
+        'pending' => pending,
+        'declined' => declined,
+        _ => null,
+      };
+}
+
 /// The address an invitation may show, or what stands in the way. The API
 /// decides; this only reads it.
 class InvitationAddress extends Equatable {
-  const InvitationAddress._(this.status, [this.line]);
+  const InvitationAddress._(this.status, {this.line, this.accountLink});
 
   /// Reads `address` and `addressStatus` from [json]. An API without
   /// `addressStatus` yet sends the address with the yes ([accepted]). A status
@@ -44,10 +72,14 @@ class InvitationAddress extends Equatable {
       'link_account' => AddressStatus.linkAccount,
       _ => AddressStatus.unavailable,
     };
-    if (status != AddressStatus.visible) return InvitationAddress._(status);
-    return line == null || !accepted
-        ? const InvitationAddress._(AddressStatus.unavailable)
-        : InvitationAddress._(status, line);
+    final hidden =
+        status == AddressStatus.visible ? AddressStatus.unavailable : status;
+    final shows = status == AddressStatus.visible && line != null && accepted;
+    return InvitationAddress._(
+      shows ? status : hidden,
+      line: shows ? line : null,
+      accountLink: AccountLink.tryParse(json['accountLink']),
+    );
   }
 
   /// What a started event's 409 still says to a guest who had said yes to an
@@ -62,8 +94,11 @@ class InvitationAddress extends Equatable {
   /// Only when [status] is [AddressStatus.visible].
   final String? line;
 
+  /// Whether this account can link the invitation, or has to ask.
+  final AccountLink? accountLink;
+
   @override
-  List<Object?> get props => [status, line];
+  List<Object?> get props => [status, line, accountLink];
 }
 
 /// Where an invitation is read from: the link in the email (a [token]) or the

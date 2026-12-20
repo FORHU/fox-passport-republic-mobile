@@ -48,8 +48,9 @@ class InvitationRepository {
 
   /// Links an invitation already accepted to the signed-in account (api#840).
   /// The API takes it as the same yes again, also once the event is on, so the
-  /// guest isn't asked twice. False when the account can't hold it.
-  Future<bool> link(InvitationSource source) async {
+  /// guest isn't asked twice. With another email than the invited one it asks
+  /// the host instead. Null when the account can do neither.
+  Future<AccountLink?> link(InvitationSource source) async {
     const body = {'status': 'accepted'};
     final token = source.token;
     if (token == null) {
@@ -57,11 +58,12 @@ class InvitationRepository {
         ApiEndpoints.invitationByGuestRespond(source.attendeeId!),
         body,
       );
-      return true;
+      return AccountLink.linked;
     }
     final answer =
         await _api.patch(ApiEndpoints.invitationByTokenRespond(token), body);
-    return _parse(answer).hasAccount;
+    final now = _parse(answer);
+    return now.hasAccount ? AccountLink.linked : now.address.accountLink;
   }
 
   String _readPath(InvitationSource source) => source.token != null
@@ -85,8 +87,9 @@ final invitationRepositoryProvider = Provider<InvitationRepository>(
 /// the app comes back to the foreground; see `InvitationPage`).
 ///
 /// What it says depends on who is signed in, so another account starts over
-/// rather than see what this one was sent. While an address is shown it is
-/// asked for again every minute: the right to see it ends (api#840). That goes
+/// rather than see what this one was sent. While an address is shown, or the
+/// host was asked to approve the account, it is asked for again every minute:
+/// the right to see it ends, and the answer comes (api#840). That goes
 /// for a started event too, whose address comes with the 409.
 ///
 /// Never retried on its own: a 404 or 409 is the answer, and retrying one kept
@@ -99,7 +102,10 @@ final invitationProvider =
   (ref, source) async {
     ref.watch(authControllerProvider.select((s) => s.user?.id));
     void askAgainFor(InvitationAddress? address) {
-      if (address?.line == null) return;
+      if (address?.line == null &&
+          address?.accountLink != AccountLink.pending) {
+        return;
+      }
       final again = Timer(const Duration(minutes: 1), ref.invalidateSelf);
       ref.onDispose(again.cancel);
     }

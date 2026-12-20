@@ -10819,6 +10819,61 @@ class AppLocalizationsEn extends AppLocalizations {
       'This invitation can\'t be linked to this account. Check that the account\'s email is verified, or sign in with another one.';
 
   @override
+  String get invitationAskHost => 'Ask the host';
+
+  @override
+  String get invitationAskedHost =>
+      'We asked the host to approve your account.';
+
+  @override
+  String get invitationNeedsApproval =>
+      'This invitation was sent to a different email, so the host has to approve your account first.';
+
+  @override
+  String get invitationPendingApproval =>
+      'We asked the host to approve your account. The rest shows here once they do.';
+
+  @override
+  String get invitationApprovalDeclined =>
+      'The host didn\'t approve this account. Sign in with the email that was invited, or ask the host for a new invitation.';
+
+  @override
+  String get invitationAddressIsPrivate => 'The exact address is private.';
+
+  @override
+  String invitationAddressPrivate(String note) {
+    return 'The exact address is private. $note';
+  }
+
+  @override
+  String claimTitle(String guest) {
+    return 'Is this $guest?';
+  }
+
+  @override
+  String claimBody(String who, String guest) {
+    return '$who opened this invitation with a different email. If you approve, this account takes $guest\'s place and sees the event\'s address. Not sure? Ask your guest first.';
+  }
+
+  @override
+  String get claimApprove => 'Approve';
+
+  @override
+  String get claimDecline => 'Decline';
+
+  @override
+  String claimApproved(String who, String guest) {
+    return '$who now has $guest\'s invitation.';
+  }
+
+  @override
+  String get claimDeclined =>
+      'Declined. The invitation is still open for your guest.';
+
+  @override
+  String get claimFailed => 'Couldn\'t save that. Try again.';
+
+  @override
   String get invitationLinkFailed =>
       'Couldn\'t link the invitation. Try again.';
 
