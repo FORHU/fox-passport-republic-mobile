@@ -11842,7 +11842,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemCitizenCancelRefundFailed =>
-      'Booking cancelled, but the refund failed. Contact support for help.';
+      'Booking cancelled, but the refund didn\'t go through. Our team will follow it up.';
 
   @override
   String get itemCitizenCancelRefundNone =>
@@ -11850,11 +11850,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemCitizenCancelRefundUnknown =>
-      'Booking cancelled. Refund details are not available yet.';
+      'Booking cancelled. If a refund applies, it will show on this booking.';
 
   @override
   String get itemCitizenCancelNotCompleted =>
       'The booking could not be confirmed as cancelled. Refresh the booking and try again.';
+
+  @override
+  String itemPassRefundFailed(String amount) {
+    return 'Your refund of $amount didn\'t go through. Our team will follow it up.';
+  }
+
+  @override
+  String itemPassRefundPending(String amount) {
+    return 'Your refund of $amount is being processed.';
+  }
+
+  @override
+  String itemPassRefundDone(String amount) {
+    return 'Refunded: $amount.';
+  }
+
+  @override
+  String get itemPassRefundNone =>
+      'No refund applied under the cancellation policy.';
 
   @override
   String get itemPassDeclineTitle => 'Why are you saying no?';

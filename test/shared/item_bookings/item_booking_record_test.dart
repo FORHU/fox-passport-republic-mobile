@@ -72,4 +72,25 @@ void main() {
     expect(booking.cancellationTerms.hasNoPolicy, isTrue);
     expect(booking.cancellationTerms.name, isNull);
   });
+
+  test('reads the latest refund, and none from a list without refunds', () {
+    final withRefunds = ItemBookingRecord.fromJson('asset', {
+      ..._booking(),
+      'refunds': [
+        {'status': 'failed', 'amount': '50.00'},
+        {'status': 'succeeded', 'amount': '10.00'},
+      ],
+    });
+
+    expect(withRefunds.refund?.status, 'failed');
+    expect(withRefunds.refund?.amount, 50);
+    expect(ItemBookingRecord.fromJson('asset', _booking()).refund, isNull);
+    expect(
+      ItemBookingRecord.fromJson('asset', {
+        ..._booking(),
+        'refunds': <Object>[],
+      }).refund,
+      isNull,
+    );
+  });
 }

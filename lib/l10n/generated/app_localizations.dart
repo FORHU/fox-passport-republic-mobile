@@ -19999,7 +19999,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemCitizenCancelRefundFailed.
   ///
   /// In en, this message translates to:
-  /// **'Booking cancelled, but the refund failed. Contact support for help.'**
+  /// **'Booking cancelled, but the refund didn\'t go through. Our team will follow it up.'**
   String get itemCitizenCancelRefundFailed;
 
   /// No description provided for @itemCitizenCancelRefundNone.
@@ -20011,7 +20011,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemCitizenCancelRefundUnknown.
   ///
   /// In en, this message translates to:
-  /// **'Booking cancelled. Refund details are not available yet.'**
+  /// **'Booking cancelled. If a refund applies, it will show on this booking.'**
   String get itemCitizenCancelRefundUnknown;
 
   /// No description provided for @itemCitizenCancelNotCompleted.
@@ -20019,6 +20019,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The booking could not be confirmed as cancelled. Refresh the booking and try again.'**
   String get itemCitizenCancelNotCompleted;
+
+  /// No description provided for @itemPassRefundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your refund of {amount} didn\'t go through. Our team will follow it up.'**
+  String itemPassRefundFailed(String amount);
+
+  /// No description provided for @itemPassRefundPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your refund of {amount} is being processed.'**
+  String itemPassRefundPending(String amount);
+
+  /// No description provided for @itemPassRefundDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded: {amount}.'**
+  String itemPassRefundDone(String amount);
+
+  /// No description provided for @itemPassRefundNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No refund applied under the cancellation policy.'**
+  String get itemPassRefundNone;
 
   /// No description provided for @itemPassDeclineTitle.
   ///

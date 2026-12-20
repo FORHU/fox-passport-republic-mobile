@@ -80,7 +80,7 @@ void main() {
   test(
     'cancel calls the kind endpoint and parses server refund outcome',
     () async {
-      when(() => api.delete('${ApiEndpoints.assetBookings}/a1')).thenAnswer(
+      when(() => api.deleteOnce('${ApiEndpoints.assetBookings}/a1')).thenAnswer(
         (_) async => {
           'data': {
             'booking': {'id': 'a1', 'status': 'cancelled'},
@@ -94,13 +94,14 @@ void main() {
       expect(result.bookingStatus, 'cancelled');
       expect(result.refundStatus, 'failed');
       expect(result.refundAmount, 50);
-      verify(() => api.delete('${ApiEndpoints.assetBookings}/a1')).called(1);
+      verify(() => api.deleteOnce('${ApiEndpoints.assetBookings}/a1'))
+          .called(1);
     },
   );
 
   test('cancel preserves cancellation when there is no refund object',
       () async {
-    when(() => api.delete('${ApiEndpoints.serviceBookings}/s1')).thenAnswer(
+    when(() => api.deleteOnce('${ApiEndpoints.serviceBookings}/s1')).thenAnswer(
       (_) async => {
         'data': {
           'booking': {'id': 's1', 'status': 'cancelled'},
@@ -114,6 +115,7 @@ void main() {
     expect(result.bookingStatus, 'cancelled');
     expect(result.refundStatus, isNull);
     expect(result.refundAmount, isNull);
-    verify(() => api.delete('${ApiEndpoints.serviceBookings}/s1')).called(1);
+    verify(() => api.deleteOnce('${ApiEndpoints.serviceBookings}/s1'))
+        .called(1);
   });
 }

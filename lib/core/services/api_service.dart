@@ -126,6 +126,15 @@ class ApiService {
   Future<dynamic> delete(String path, [Object? body]) =>
       _send(() => client.delete<dynamic>(path, data: body));
 
+  /// A DELETE sent at most once. After a timeout the server may already have
+  /// done it, and the retry's refusal would hide the real answer.
+  Future<dynamic> deleteOnce(String path) => _send(
+        () => client.delete<dynamic>(
+          path,
+          options: Options()..disableRetry = true,
+        ),
+      );
+
   Future<dynamic> _send(Future<Response<dynamic>> Function() request) async {
     try {
       final response = await request();

@@ -20,9 +20,13 @@ class ItemBookingRecord {
       rules: [],
       hasSnapshot: false,
     ),
+    this.refund,
   });
 
-  factory ItemBookingRecord.fromJson(String kind, Map<String, dynamic> json) {
+  factory ItemBookingRecord.fromJson(
+    String kind,
+    Map<String, dynamic> json,
+  ) {
     final listing = (json[kind == 'asset' ? 'asset' : 'service'] as Map?)
             ?.cast<String, dynamic>() ??
         const <String, dynamic>{};
@@ -33,6 +37,7 @@ class ItemBookingRecord {
         (hasSnapshot ? snapshot : listing['cancellationPolicy']) as Map?;
     final policyMap = policy?.cast<String, dynamic>();
     final rules = policyMap?['rules'];
+    final refunds = json['refunds'];
     DateTime? date(Object? v) => DateTime.tryParse('$v')?.toLocal();
     String? text(Object? v) {
       final t = v is String ? v.trim() : '';
@@ -64,6 +69,11 @@ class ItemBookingRecord {
         ],
         hasSnapshot: hasSnapshot,
       ),
+      refund: switch (refunds) {
+        [final Map<dynamic, dynamic> latest, ...] =>
+          ItemBookingRefund.fromJson(latest.cast<String, dynamic>()),
+        _ => null,
+      },
     );
   }
 
@@ -86,6 +96,9 @@ class ItemBookingRecord {
   final String? providerCancelReason;
   final ItemCancellationTerms cancellationTerms;
 
+  /// The latest refund. Only a single booking's read carries it, not the lists.
+  final ItemBookingRefund? refund;
+
   bool get isGear => kind == 'asset';
 
   /// Still running: it can be reported or cancelled by its Supplier.
@@ -94,6 +107,21 @@ class ItemBookingRecord {
 
   /// Paid and under way, so the citizen can say it arrived.
   bool get canConfirmArrival => status == 'confirmed' || status == 'active';
+}
+
+/// What the API recorded about money going back.
+class ItemBookingRefund {
+  const ItemBookingRefund({required this.status, required this.amount});
+
+  factory ItemBookingRefund.fromJson(Map<String, dynamic> json) =>
+      ItemBookingRefund(
+        status: '${json['status']}',
+        amount: num.tryParse('${json['amount']}') ?? 0,
+      );
+
+  /// `pending`, `succeeded` or `failed`.
+  final String status;
+  final num amount;
 }
 
 /// The agreed cancellation terms, or the live listing policy for older rows.
