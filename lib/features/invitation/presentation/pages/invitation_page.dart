@@ -10,7 +10,10 @@ import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/door_team/door_team.dart';
+import 'package:flutter_template/shared/invited_events/invited_event.dart';
+import 'package:flutter_template/shared/invited_events/invited_events_repository.dart';
 import 'package:flutter_template/shared/navigation/return_after_sign_in.dart';
+import 'package:flutter_template/shared/personal_code/personal_qr_box.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart'
@@ -174,12 +177,14 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
       // While the event is on the API still says who runs the door: the guest
       // may be standing at it (api#802).
       final team = parseDoorTeam(body is Map ? body['doorTeam'] : null);
-      if (team.isEmpty && address == null) return started;
+      final going = _goingNow();
+      if (team.isEmpty && address == null && !going) return started;
       return ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           started,
           const SizedBox(height: 8),
+          if (going) ...[const GuestQrPass(), const SizedBox(height: 20)],
           if (address != null) ...[
             _closedAddress(context, address),
             const SizedBox(height: 16),
@@ -259,6 +264,30 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
           ),
       ];
 
+  /// This account holds the invitation, so the door knows its QR. An API
+  /// older than api#840 doesn't say, but only the guest opens it by id.
+  bool _holds(bool signedIn, Invitation invitation) =>
+      signedIn &&
+      invitation.hasAccount &&
+      switch (invitation.address.accountLink) {
+        AccountLink.linked => true,
+        null => widget.source.attendeeId != null,
+        _ => false,
+      };
+
+  /// The event is on and its invitation closed, which is when the guest stands
+  /// at the door: their list of invited events still knows they're going.
+  bool _goingNow() {
+    final id = widget.source.attendeeId;
+    if (id == null) return false;
+    final events =
+        ref.watch(invitedEventsProvider(InvitedWhen.upcoming)).value?.items;
+    return events?.any(
+          (e) => e.attendeeId == id && e.showsQrAt(DateTime.now()),
+        ) ??
+        false;
+  }
+
   /// Said yes, signed in, and no account holds the invitation yet.
   Widget _linkAccount(AppLocalizations l10n, AccountLink? link) => Padding(
         padding: const EdgeInsets.only(bottom: 20),
@@ -321,6 +350,10 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
           ),
           const SizedBox(height: 20),
           if (linkable) _linkAccount(l10n, invitation.address.accountLink),
+          if (going && _holds(signedIn, invitation)) ...[
+            const GuestQrPass(),
+            const SizedBox(height: 20),
+          ],
           if (invitation.doorTeam.isNotEmpty) ...[
             DoorTeamSection(team: invitation.doorTeam),
             const SizedBox(height: 20),

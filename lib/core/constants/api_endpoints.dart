@@ -276,6 +276,7 @@ class ApiEndpoints {
   static const String bookingDraft = '/bookings/draft';
   static const String bookingFromTemplate = '/bookings/from-template';
   static const String bookingsUpcoming = '/bookings/upcoming';
+  static const String bookingsInvited = '/bookings/invited';
   static String bookingSupplierWithdrawalPriceReview(String id) =>
       '/bookings/$id/supplier-withdrawal-price-review';
   static String bookingSupplierWithdrawalPriceReviewAccept(String id) =>

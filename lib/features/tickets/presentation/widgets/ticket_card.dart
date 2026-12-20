@@ -21,8 +21,7 @@ import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
-import 'package:flutter_template/shared/personal_code/personal_qr_provider.dart';
-import 'package:flutter_template/shared/screen/screen_brightness_boost.dart';
+import 'package:flutter_template/shared/personal_code/personal_qr_box.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
 import 'package:flutter_template/shared/tickets/event_perks.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
@@ -37,7 +36,6 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 /// One booking: status, event, when, a QR code to scan at the door, and the
 /// two things you do with a ticket (wallet, directions).
@@ -257,7 +255,11 @@ class TicketCard extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          _Qr(ticket: ticket, size: 120),
+                          PersonalQrBox(
+                            size: 120,
+                            fallback: ticket.ticketCode,
+                            isSample: ticket.isSample,
+                          ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -576,7 +578,11 @@ class TicketCard extends ConsumerWidget {
                   style: AppTypography.display(size: 18),
                 ),
                 const SizedBox(height: 16),
-                _Qr(ticket: ticket, size: 240),
+                PersonalQrBox(
+                  size: 240,
+                  fallback: ticket.ticketCode,
+                  isSample: ticket.isSample,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   context.l10n.bookingsShowAtDoor(ticket.guestCount),
@@ -733,50 +739,6 @@ class _PendingQr extends StatelessWidget {
           style: AppTypography.body(size: 13),
         ),
       ],
-    );
-  }
-}
-
-/// The citizen's own personal QR: the code the door scans at every event
-/// (api#605), shown here so nobody has to find My QR at the entrance. A
-/// booking's old ticket code is shown only while the personal one can't be
-/// had.
-class _Qr extends ConsumerWidget {
-  const _Qr({required this.ticket, this.size = 148});
-
-  final Ticket ticket;
-  final double size;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final personal = ticket.isSample ? null : ref.watch(myPersonalQrProvider);
-    // While it loads, the plain QR icon stands in.
-    final data = personal?.value ?? ticket.ticketCode;
-
-    return Container(
-      key: const ValueKey('ticket-qr'),
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: ticket.isSample || data == null
-          ? const Icon(
-              Icons.qr_code_2_rounded,
-              size: 72,
-              color: AppColors.onLightSurface,
-            )
-          // A dim screen is hard to scan at the door.
-          : BrightWhileVisible(
-              child: QrImageView(
-                key: ValueKey(data),
-                data: data,
-                padding: EdgeInsets.zero,
-                backgroundColor: AppColors.lightSurface,
-              ),
-            ),
     );
   }
 }
