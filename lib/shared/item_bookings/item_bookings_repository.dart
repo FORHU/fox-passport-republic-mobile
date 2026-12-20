@@ -93,9 +93,9 @@ class ItemBookingsRepository {
 
   /// Cancels the citizen's own gear or service booking. The API decides the
   /// refund from its saved policy snapshot; the client only presents its
-  /// result.
+  /// result. Sent once: after a lost answer, read the booking again instead.
   Future<ItemBookingCancellationResult> cancel(String kind, String id) async {
-    final body = await _api.delete('${_base(kind)}/$id');
+    final body = await _api.deleteOnce('${_base(kind)}/$id');
     final data = body is Map ? (body['data'] ?? body) : null;
     if (data is! Map) {
       throw const FormatException('No cancellation result in the response');

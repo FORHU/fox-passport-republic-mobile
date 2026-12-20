@@ -36,6 +36,7 @@ class _Gateway implements PaymentGateway {
 ItemBookingRecord _gear({
   String status = 'confirmed',
   ItemCancellationTerms? cancellationTerms,
+  ItemBookingRefund? refund,
 }) =>
     ItemBookingRecord(
       id: 'a1',
@@ -55,6 +56,7 @@ ItemBookingRecord _gear({
             rules: [],
             hasSnapshot: false,
           ),
+      refund: refund,
     );
 
 void main() {
@@ -67,9 +69,8 @@ void main() {
     changes = _Changes();
     gateway = _Gateway();
     when(() => bookings.byId('asset', 'a1')).thenAnswer((_) async => _gear());
-    when(
-      () => changes.latest('a1', kind: 'asset'),
-    ).thenAnswer((_) async => null);
+    when(() => changes.latest('a1', kind: 'asset'))
+        .thenAnswer((_) async => null);
   });
 
   Future<void> open(WidgetTester tester, String me) async {
@@ -95,6 +96,29 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the citizen says the gear arrived, or reports a problem',
+      (tester) async {
+    when(() => bookings.confirmArrival('asset', 'a1')).thenAnswer((_) async {});
+    when(() => bookings.reportProblem('asset', 'a1', any()))
+        .thenAnswer((_) async {});
+    await open(tester, 'citizen');
+
+    expect(find.text('PA system'), findsOneWidget);
+    expect(find.byKey(const Key('item-pass-supplier-cancel')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('item-pass-arrived')));
+    await tester.pumpAndSettle();
+    verify(() => bookings.confirmArrival('asset', 'a1')).called(1);
+
+    await tester.tap(find.byKey(const Key('item-pass-report')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('reason-field')), 'Never came');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('reason-send')));
+    await tester.pumpAndSettle();
+    verify(() => bookings.reportProblem('asset', 'a1', 'Never came')).called(1);
+  });
 
   testWidgets(
     'citizen cancellation displays the successful refund result',
@@ -223,7 +247,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Booking cancelled, but the refund failed. Contact support for help.',
+        "Booking cancelled, but the refund didn't go through. "
+        'Our team will follow it up.',
       ),
       findsOneWidget,
     );
@@ -279,7 +304,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Booking cancelled. Refund details are not available yet.'),
+      find.text(
+        'Booking cancelled. If a refund applies, it will show on this booking.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Cancelled'), findsOneWidget);
@@ -410,12 +437,164 @@ void main() {
     verify(() => bookings.cancel('asset', 'a1')).called(1);
   });
 
-  testWidgets('the Supplier cancels with a reason, which refunds in full', (
+  Future<void> confirmCancel(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('item-pass-citizen-cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-pass-citizen-cancel-confirm')));
+    await tester.pump();
+  }
+
+  testWidgets('nothing is offered again while the cancelled booking reloads', (
     tester,
   ) async {
+    final reload = Completer<ItemBookingRecord>();
+    var reads = 0;
+    when(() => bookings.byId('asset', 'a1')).thenAnswer(
+      (_) => reads++ == 0 ? Future.value(_gear()) : reload.future,
+    );
+    when(() => bookings.cancel('asset', 'a1')).thenAnswer(
+      (_) async => const ItemBookingCancellationResult(
+        bookingStatus: 'cancelled',
+        refundStatus: 'pending',
+      ),
+    );
+    await open(tester, 'citizen');
+    await confirmCancel(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(reload.isCompleted, isFalse);
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(find.byKey(const Key('item-pass-citizen-cancel')), findsNothing);
+    expect(find.byKey(const Key('item-pass-arrived')), findsNothing);
+    expect(find.byKey(const Key('item-pass-report')), findsNothing);
+
+    reload.complete(_gear(status: 'cancelled'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('item-pass-citizen-cancel')), findsNothing);
+  });
+
+  testWidgets('a failed refund is told even when the page has closed', (
+    tester,
+  ) async {
+    final response = Completer<ItemBookingCancellationResult>();
     when(
-      () => bookings.cancelBySupplier('asset', 'a1', any()),
-    ).thenAnswer((_) async {});
+      () => bookings.cancel('asset', 'a1'),
+    ).thenAnswer((_) => response.future);
+    await open(tester, 'citizen');
+    await confirmCancel(tester);
+
+    tester.state<NavigatorState>(find.byType(Navigator).first)
+      ..popUntil((route) => route.isFirst)
+      ..pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Another page')),
+        ),
+      ).ignore();
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemBookingDetailPage), findsNothing);
+
+    response.complete(
+      const ItemBookingCancellationResult(
+        bookingStatus: 'cancelled',
+        refundStatus: 'failed',
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining("the refund didn't go through"), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
+  for (final (status, amount, note) in const [
+    (
+      'failed',
+      1500,
+      "Your refund of ₱1,500 didn't go through. Our team will follow it up.",
+    ),
+    ('pending', 1500, 'Your refund of ₱1,500 is being processed.'),
+    ('succeeded', 1500, 'Refunded: ₱1,500.'),
+    ('succeeded', 0, 'No refund applied under the cancellation policy.'),
+  ]) {
+    testWidgets('a cancelled booking keeps showing its refund: $status $amount',
+        (tester) async {
+      when(() => bookings.byId('asset', 'a1')).thenAnswer(
+        (_) async => _gear(
+          status: 'cancelled',
+          refund: ItemBookingRefund(status: status, amount: amount),
+        ),
+      );
+      await open(tester, 'citizen');
+      expect(find.text(note), findsOneWidget);
+      expect(find.byKey(const Key('item-pass-citizen-cancel')), findsNothing);
+    });
+  }
+
+  testWidgets("the Supplier is not shown the citizen's refund", (tester) async {
+    when(() => bookings.byId('asset', 'a1')).thenAnswer(
+      (_) async => _gear(
+        status: 'cancelled',
+        refund: const ItemBookingRefund(status: 'failed', amount: 1500),
+      ),
+    );
+    await open(tester, 'supplier');
+    expect(find.byKey(const Key('item-pass-refund')), findsNothing);
+  });
+
+  testWidgets('a lost answer is settled by reading the booking again', (
+    tester,
+  ) async {
+    var sent = false;
+    when(() => bookings.byId('asset', 'a1')).thenAnswer(
+      (_) async => sent
+          ? _gear(
+              status: 'cancelled',
+              refund: const ItemBookingRefund(
+                status: 'succeeded',
+                amount: 1500,
+              ),
+            )
+          : _gear(),
+    );
+    when(() => bookings.cancel('asset', 'a1')).thenAnswer((_) async {
+      sent = true;
+      throw const NetworkException();
+    });
+    await open(tester, 'citizen');
+    await confirmCancel(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.text('Booking cancelled. A refund of ₱1,500 was issued.'),
+      findsOneWidget,
+    );
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(find.byKey(const Key('item-pass-citizen-cancel')), findsNothing);
+    verify(() => bookings.cancel('asset', 'a1')).called(1);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a lost answer on a booking still open does not claim success', (
+    tester,
+  ) async {
+    when(() => bookings.cancel('asset', 'a1')).thenAnswer(
+      (_) async => throw const NetworkException(),
+    );
+    await open(tester, 'citizen');
+    await confirmCancel(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('The booking could not be confirmed as cancelled.'),
+      findsOneWidget,
+    );
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.byKey(const Key('item-pass-citizen-cancel')), findsOneWidget);
+  });
+
+  testWidgets('the Supplier cancels with a reason, which refunds in full',
+      (tester) async {
+    when(() => bookings.cancelBySupplier('asset', 'a1', any()))
+        .thenAnswer((_) async {});
     await open(tester, 'supplier');
 
     expect(find.text('Booked by Mara'), findsOneWidget);
@@ -437,9 +616,8 @@ void main() {
     await tester.pump();
     await tester.tap(send);
     await tester.pumpAndSettle();
-    verify(
-      () => bookings.cancelBySupplier('asset', 'a1', 'Speaker broke'),
-    ).called(1);
+    verify(() => bookings.cancelBySupplier('asset', 'a1', 'Speaker broke'))
+        .called(1);
   });
 
   testWidgets('the Supplier answers a pending change request', (tester) async {
@@ -461,9 +639,8 @@ void main() {
     verify(() => changes.approve('r1')).called(1);
   });
 
-  testWidgets('the citizen pays the difference on an approved change', (
-    tester,
-  ) async {
+  testWidgets('the citizen pays the difference on an approved change',
+      (tester) async {
     when(() => changes.latest('a1', kind: 'asset')).thenAnswer(
       (_) async => const EditRequest(
         id: 'r1',

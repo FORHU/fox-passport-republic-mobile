@@ -74,6 +74,10 @@ class _Body extends ConsumerStatefulWidget {
 class _BodyState extends ConsumerState<_Body> {
   bool _cancelling = false;
 
+  /// The API has said it is cancelled, though the page may still hold the
+  /// booking as it was until the reload arrives.
+  bool _cancelled = false;
+
   ItemBookingRecord get booking => widget.booking;
 
   (String, String) get _key => (booking.kind, booking.id);
@@ -93,6 +97,8 @@ class _BodyState extends ConsumerState<_Body> {
     setState(() => _cancelling = true);
     final container = ProviderScope.containerOf(context, listen: false);
     final l10n = context.l10n;
+    // Held now, so the outcome is told even if the page closes meanwhile.
+    final overlay = Overlay.of(context, rootOverlay: true);
     final repository = container.read(itemBookingsRepositoryProvider);
     try {
       final confirmed = await showDialog<bool>(
@@ -163,33 +169,69 @@ class _BodyState extends ConsumerState<_Body> {
       );
       if (confirmed != true || !context.mounted) return;
 
-      final result = await repository.cancel(booking.kind, booking.id);
+      final message = await _sendCancel(repository, l10n);
       _refreshCancellationData(container);
-      if (context.mounted) {
-        final message = result.bookingStatus != 'cancelled'
-            ? l10n.itemCitizenCancelNotCompleted
-            : switch (result.refundStatus) {
-                'failed' => l10n.itemCitizenCancelRefundFailed,
-                'pending' => l10n.itemCitizenCancelRefundPending,
-                'succeeded' when (result.refundAmount ?? 0) > 0 =>
-                  l10n.itemCitizenCancelRefundSucceeded(
-                    formatMoney(result.refundAmount!, booking.currency),
-                  ),
-                'succeeded' => l10n.itemCitizenCancelRefundNone,
-                _ => l10n.itemCitizenCancelRefundUnknown,
-              };
-        showTopToast(context, message);
-      }
-    } on AppException catch (e) {
-      _refreshCancellationData(container);
-      if (context.mounted) showTopToast(context, e.message);
-    } on Object {
-      _refreshCancellationData(container);
-      if (context.mounted) showTopToast(context, l10n.apiActionFailed);
+      if (overlay.mounted) showTopToastIn(overlay, message);
     } finally {
       if (mounted) setState(() => _cancelling = false);
     }
   }
+
+  /// Cancels once and returns what to tell the citizen. After an error the
+  /// booking itself is read again: the API may have cancelled it before the
+  /// answer was lost.
+  Future<String> _sendCancel(
+    ItemBookingsRepository repository,
+    AppLocalizations l10n,
+  ) async {
+    try {
+      final result = await repository.cancel(booking.kind, booking.id);
+      if (result.bookingStatus != 'cancelled') {
+        return l10n.itemCitizenCancelNotCompleted;
+      }
+      _cancelled = true;
+      return _cancelledMessage(
+        l10n,
+        result.refundStatus,
+        result.refundAmount,
+      );
+    } on Object catch (error) {
+      try {
+        final now = await repository.byId(booking.kind, booking.id);
+        if (now.status == 'cancelled') {
+          _cancelled = true;
+          return _cancelledMessage(
+            l10n,
+            now.refund?.status,
+            now.refund?.amount,
+          );
+        }
+      } on Object {
+        // Still unknown: the first error decides what is said.
+      }
+      return switch (error) {
+        NetworkException() => l10n.itemCitizenCancelNotCompleted,
+        AppException(:final message) => message,
+        _ => l10n.itemCitizenCancelNotCompleted,
+      };
+    }
+  }
+
+  String _cancelledMessage(
+    AppLocalizations l10n,
+    String? refundStatus,
+    num? refundAmount,
+  ) =>
+      switch (refundStatus) {
+        'failed' => l10n.itemCitizenCancelRefundFailed,
+        'pending' => l10n.itemCitizenCancelRefundPending,
+        'succeeded' when (refundAmount ?? 0) > 0 =>
+          l10n.itemCitizenCancelRefundSucceeded(
+            formatMoney(refundAmount!, booking.currency),
+          ),
+        'succeeded' => l10n.itemCitizenCancelRefundNone,
+        _ => l10n.itemCitizenCancelRefundUnknown,
+      };
 
   /// Runs [action], says [done] and reloads; a refusal shows the API's words.
   Future<void> _run(
@@ -224,6 +266,7 @@ class _BodyState extends ConsumerState<_Body> {
     final me = ref.watch(currentUserIdProvider);
     final isCitizen = me != null && me == booking.userId;
     final isSupplier = me != null && me == booking.ownerId;
+    final status = _cancelled ? 'cancelled' : booking.status;
     final repo = ref.read(itemBookingsRepositoryProvider);
     final change = ref.watch(itemEditRequestProvider(_key)).asData?.value;
     final dates = DateFormat.yMMMd();
@@ -251,7 +294,7 @@ class _BodyState extends ConsumerState<_Body> {
           children: [
             Chip(
               key: const Key('item-pass-status'),
-              label: Text(_statusWord(l10n, booking.status)),
+              label: Text(_statusWord(l10n, status)),
             ),
             const Spacer(),
             Text(
@@ -269,6 +312,12 @@ class _BodyState extends ConsumerState<_Body> {
           _Note(l10n.itemPassReported(why)),
         if (booking.providerCancelReason case final why?)
           _Note(l10n.itemPassSupplierCancelled(why)),
+        if (isCitizen && booking.status == 'cancelled')
+          if (booking.refund case final refund?)
+            _Note(
+              _refundNote(l10n, refund, booking.currency),
+              key: const Key('item-pass-refund'),
+            ),
         if (change != null) ...[
           const SizedBox(height: 16),
           _ChangeCard(
@@ -323,7 +372,7 @@ class _BodyState extends ConsumerState<_Body> {
           ),
         ],
         const SizedBox(height: 24),
-        if (isCitizen && booking.canConfirmArrival)
+        if (isCitizen && !_cancelled && booking.canConfirmArrival)
           FilledButton(
             key: const Key('item-pass-arrived'),
             onPressed: () => _run(
@@ -338,7 +387,7 @@ class _BodyState extends ConsumerState<_Body> {
                   : l10n.itemPassServiceDone,
             ),
           ),
-        if (isCitizen && booking.isOpen) ...[
+        if (isCitizen && !_cancelled && booking.isOpen) ...[
           const SizedBox(height: 8),
           OutlinedButton(
             key: const Key('item-pass-citizen-cancel'),
@@ -362,7 +411,7 @@ class _BodyState extends ConsumerState<_Body> {
             child: Text(l10n.itemPassReport),
           ),
         ],
-        if (isSupplier && booking.isOpen) ...[
+        if (isSupplier && !_cancelled && booking.isOpen) ...[
           const SizedBox(height: 8),
           OutlinedButton(
             key: const Key('item-pass-supplier-cancel'),
@@ -389,6 +438,20 @@ class _BodyState extends ConsumerState<_Body> {
   }
 }
 
+String _refundNote(
+  AppLocalizations l10n,
+  ItemBookingRefund refund,
+  String currency,
+) {
+  final amount = formatMoney(refund.amount, currency);
+  return switch (refund.status) {
+    'failed' => l10n.itemPassRefundFailed(amount),
+    'succeeded' when refund.amount > 0 => l10n.itemPassRefundDone(amount),
+    'succeeded' => l10n.itemPassRefundNone,
+    _ => l10n.itemPassRefundPending(amount),
+  };
+}
+
 String _statusWord(AppLocalizations l10n, String status) => switch (status) {
       'pending' => l10n.itemStatusPending,
       'confirmed' => l10n.itemStatusConfirmed,
@@ -400,14 +463,17 @@ String _statusWord(AppLocalizations l10n, String status) => switch (status) {
     };
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {super.key});
 
   final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Text(text, style: AppTypography.body(color: context.fox.ink)),
+        child: Text(
+          text,
+          style: AppTypography.body(color: context.fox.ink),
+        ),
       );
 }
 
@@ -528,7 +594,11 @@ Future<String?> _askReason(
     );
 
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({required this.title, required this.required, this.body});
+  const _ReasonDialog({
+    required this.title,
+    required this.required,
+    this.body,
+  });
 
   final String title;
   final String? body;
