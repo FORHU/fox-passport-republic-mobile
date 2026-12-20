@@ -6,6 +6,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/calendar/presentation/pages/calendar_page.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/booking_detail_page.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/history_card.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/invited_events_section.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/match_request_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/next_up_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/offline_note.dart';
@@ -13,6 +14,8 @@ import 'package:flutter_template/features/tickets/presentation/widgets/ticket_ca
 import 'package:flutter_template/features/tickets/presentation/widgets/tickets_skeleton.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/invited_events/invited_event.dart';
+import 'package:flutter_template/shared/invited_events/invited_events_repository.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_tile.dart';
 import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
@@ -153,6 +156,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
             ref
               ..invalidate(upcomingTicketsProvider)
               ..invalidate(pastTicketsProvider)
+              ..invalidate(invitedEventsProvider)
               ..invalidate(myItemBookingsProvider)
               ..invalidate(myMatchRequestsProvider)
               ..invalidate(myMatchRequestsV2Provider);
@@ -170,6 +174,9 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
               ),
               pills,
               const SizedBox(height: 16),
+              // First: an invitation may wait for an answer.
+              if (_segment == _Segment.upcoming)
+                const InvitedEventsSection(when: InvitedWhen.upcoming),
               if (_segment == _Segment.requests) ...[
                 ...sent.when(
                   loading: () => const [RequestsSkeleton()],
@@ -272,6 +279,8 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                 ),
               // Gear and services the person booked, each with its own page.
               if (_segment != _Segment.requests) ..._itemBookings(l10n),
+              if (_segment == _Segment.past)
+                const InvitedEventsSection(when: InvitedWhen.past),
             ],
           ),
         ),

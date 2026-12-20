@@ -5,6 +5,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/shared/invited_events/invited_events_repository.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/tickets/cancel_quote.dart';
 import 'package:flutter_template/shared/tickets/event_edit_proposals_repository.dart';
@@ -184,6 +185,7 @@ final ticketsRealtimeProvider = Provider<void>((ref) {
     ref
       ..invalidate(upcomingTicketsProvider)
       ..invalidate(pastTicketsProvider)
+      ..invalidate(invitedEventsProvider)
       ..invalidate(replacementStatusProvider)
       ..invalidate(supplierWithdrawalPriceReviewProvider);
   });
