@@ -370,11 +370,9 @@ void main() {
     await tester.pump();
 
     final context = tester.element(find.byType(ItemBookingDetailPage));
-    unawaited(
-      Navigator.of(context).pushReplacement<void, void>(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('Another page')),
-        ),
+    Navigator.of(context).pushReplacement<void, void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Another page')),
       ),
     );
     await tester.pumpAndSettle();
