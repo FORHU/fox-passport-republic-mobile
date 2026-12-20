@@ -379,8 +379,20 @@ class TicketCard extends ConsumerWidget {
                     where,
                     style: AppTypography.body(size: 13, color: fox.muted),
                   ),
+                if (ticket.placeNotes case final notes?) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    notes,
+                    style: AppTypography.body(size: 13, color: fox.ink),
+                  ),
+                ],
                 const SizedBox(height: 12),
-                if (_canDirections)
+                if (_canDirections && ticket.isPlaceWithheldOffline)
+                  Text(
+                    l10n.ticketPlaceOffline,
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  )
+                else if (_canDirections)
                   FoxButton(
                     label: l10n.getDirections,
                     icon: Icons.near_me_rounded,

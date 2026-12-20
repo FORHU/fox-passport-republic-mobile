@@ -316,6 +316,13 @@ class ApiEndpoints {
   /// Sends one guest a new invitation link, the booker only (api#569).
   static String bookingGuestResend(String id) =>
       '/bookings/attendees/${Uri.encodeComponent(id)}/invitation/resend';
+
+  /// Who asks to use a guest's invitation from another account, and the
+  /// booker's answer (api#840).
+  static String invitationClaims(String bookingId) =>
+      '/bookings/${Uri.encodeComponent(bookingId)}/invitation-claims';
+  static String invitationClaim(String id) =>
+      '/bookings/invitation-claims/${Uri.encodeComponent(id)}';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';

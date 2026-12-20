@@ -65,9 +65,12 @@ class NextUpCard extends ConsumerWidget {
     final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final where = ticket.venueName ?? ticket.city;
-    // Directions only once the place is shared: a confirmed booking.
+    // Directions only once the place is shared: a confirmed booking, and not
+    // a saved copy that leaves a private Place out.
     final directions = ticket.isSample ||
-        (ticket.status == 'confirmed' && ticket.endAt.isAfter(DateTime.now()));
+        (ticket.status == 'confirmed' &&
+            ticket.endAt.isAfter(DateTime.now()) &&
+            !ticket.isPlaceWithheldOffline);
     final km = ticketDistanceKm(ref.watch(areaFilterProvider), ticket);
     final guests = ticket.isSample
         ? null

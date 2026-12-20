@@ -395,7 +395,11 @@ class EventStudioController extends Notifier<EventStudioState> {
       return;
     }
     state = state.copyWith(
-      draft: state.draft.copyWith(lat: found.lat, lng: found.lng),
+      draft: state.draft.copyWith(
+        lat: found.lat,
+        lng: found.lng,
+        choosePin: true,
+      ),
     );
     final place = await locator.placeAt(found.lat!, found.lng!);
     if (!ref.mounted) return;
@@ -488,8 +492,9 @@ class EventStudioController extends Notifier<EventStudioState> {
         city: toAdd.city,
         state: toAdd.state,
         country: toAdd.country,
-        lat: toAdd.lat,
-        lng: toAdd.lng,
+        // After a private Place the host chooses the pin (api#840).
+        lat: d.pinCleared ? null : toAdd.lat,
+        lng: d.pinCleared ? null : toAdd.lng,
       );
     }
     state = state.copyWith(draft: next, clearError: true);
@@ -507,11 +512,26 @@ class EventStudioController extends Notifier<EventStudioState> {
           ? d.copyWith(clearPlace: true)
           : d.copyWith(
               placeId: placeId,
+              clearPin: true,
               items: [
                 for (final i in d.items)
                   if (!i.isVenue) i,
               ],
             ),
+    );
+  }
+
+  /// Puts the event's public map pin at its venue, when the host says so.
+  void useVenuePin() {
+    final venue = state.draft.venueWithSpot;
+    if (venue == null) return;
+    state = state.copyWith(
+      draft: state.draft.copyWith(
+        lat: venue.lat,
+        lng: venue.lng,
+        choosePin: true,
+      ),
+      clearError: true,
     );
   }
 
@@ -581,6 +601,10 @@ class EventStudioController extends Notifier<EventStudioState> {
       return SaveOutcome.blocked;
     }
     if (submit && !state.canSubmit) return SaveOutcome.blocked;
+    if (submit && draft.needsPin && draft.venueWithSpot != null) {
+      state = state.copyWith(error: 'pin');
+      return SaveOutcome.blocked;
+    }
 
     state = state.copyWith(
       saving: true,
@@ -604,6 +628,8 @@ class EventStudioController extends Notifier<EventStudioState> {
         before: state.baseline,
         placeId: draft.placeId,
       );
+      if (!ref.mounted) return SaveOutcome.failed;
+      if (draft.pinChosen) await _repo.saveChosenPin(id, draft);
       if (!ref.mounted) return SaveOutcome.failed;
       // What the API took is now what is saved.
       final refused = {for (final p in problems) p.name};

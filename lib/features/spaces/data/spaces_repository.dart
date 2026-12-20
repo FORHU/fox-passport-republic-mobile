@@ -775,6 +775,25 @@ class SpacesRepository {
     await _api.put(ApiEndpoints.eventById(id), draft.toJson());
   }
 
+  /// Saves the map pin the host chose after the event left a private Place
+  /// (api#840). Sent once it is off the Place, since the API ignores one sent
+  /// earlier, and only when the API asks for it: an older API doesn't know
+  /// `confirmPin`.
+  Future<void> saveChosenPin(String id, EventDraft draft) async {
+    final lat = draft.lat;
+    final lng = draft.lng;
+    if (draft.placeId != null || !draft.pinChosen) return;
+    if (lat == null || lng == null) return;
+    final res = await _api.get(ApiEndpoints.eventById(id));
+    final template =
+        res is Map && res['template'] is Map ? res['template'] as Map : res;
+    if (template is! Map || template['needsNewPin'] != true) return;
+    await _api.put(
+      ApiEndpoints.eventById(id),
+      {'lat': lat, 'lng': lng, 'confirmPin': true},
+    );
+  }
+
   /// Sends a draft for review. The API only allows it for a draft.
   Future<void> submitEvent(String id) async {
     await _api.post(ApiEndpoints.eventSubmit(id));

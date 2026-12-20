@@ -11,8 +11,8 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// Adds a Place (a home, a garden, a hall you can use) and returns it, or
-/// null when the sheet is closed. The address stays private: others see only
-/// the name and city.
+/// null when the sheet is closed. The name is public; the API refuses one that
+/// holds the street address (api#840), and its sentence is shown.
 Future<MyPlace?> showAddPlaceSheet(BuildContext context) =>
     showModalBottomSheet<MyPlace>(
       context: context,
@@ -174,7 +174,11 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
                   controller: _name,
                   maxLength: 120,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(labelText: l10n.placeName),
+                  decoration: InputDecoration(
+                    labelText: l10n.placeName,
+                    helperText: l10n.placeNamePublic,
+                    helperMaxLines: 2,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextField(

@@ -639,4 +639,84 @@ void main() {
       expect(read(c).errorDetail, 'Template is not in draft');
     });
   });
+
+  group('leaving a private Place (api#840)', () {
+    const held = EventDraft(
+      title: 'T',
+      category: 'Wedding',
+      city: 'Tagaytay',
+      lat: 14.1153,
+      lng: 120.9621,
+    );
+    setUp(
+      () =>
+          when(() => repo.saveChosenPin(any(), any())).thenAnswer((_) async {}),
+    );
+
+    test('the old pin is forgotten, and no save sends it', () async {
+      final c = open();
+      await settle();
+      studio(c)
+        ..edit((_) => held)
+        ..selectPlace('home')
+        ..selectPlace(null);
+
+      expect(read(c).draft.needsPin, isTrue);
+      expect(read(c).draft.toJson(), isNot(contains('lat')));
+      // A venue doesn't bring its pin along by itself.
+      studio(c).addItem(_venue);
+      expect(read(c).draft.lat, isNull);
+      await studio(c).save(submit: false);
+      verifyNever(() => repo.saveChosenPin(any(), any()));
+    });
+
+    test('it can be sent for review only once a pin is chosen', () async {
+      final c = open();
+      await settle();
+      studio(c)
+        ..edit((_) => held)
+        ..selectPlace('home')
+        ..addItem(_venue);
+
+      expect(await studio(c).save(submit: true), SaveOutcome.blocked);
+      expect(read(c).error, 'pin');
+
+      studio(c).useVenuePin();
+      expect(read(c).draft.needsPin, isFalse);
+      expect(await studio(c).save(submit: true), SaveOutcome.submitted);
+      final sent = verify(() => repo.saveChosenPin('t1', captureAny()))
+          .captured
+          .single as EventDraft;
+      expect((sent.lat, sent.lng, sent.pinChosen), (16.4, 120.6, true));
+    });
+
+    test('a venue without a spot never blocks it', () async {
+      final c = open();
+      await settle();
+      studio(c)
+        ..edit((_) => held)
+        ..selectPlace('home')
+        ..addItem(_barn);
+
+      expect(await studio(c).save(submit: true), SaveOutcome.submitted);
+    });
+
+    test('the current location counts as chosen; a Place undoes it', () async {
+      final c = open();
+      await settle();
+      studio(c)
+        ..edit((_) => held)
+        ..selectPlace('home')
+        ..selectPlace(null);
+      await studio(c).useMyLocation();
+      expect(read(c).draft.needsPin, isFalse);
+      expect(read(c).draft.lat, 14.6);
+
+      studio(c)
+        ..selectPlace('home')
+        ..selectPlace(null);
+      expect(read(c).draft.needsPin, isTrue);
+      expect(read(c).draft.lat, isNull);
+    });
+  });
 }

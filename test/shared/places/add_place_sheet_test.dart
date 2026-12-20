@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
@@ -82,7 +83,10 @@ void main() {
   }
 
   Future<void> pick(WidgetTester tester, String label, String option) async {
-    await tester.tap(find.widgetWithText(DropdownMenu<String>, label));
+    final menu = find.widgetWithText(DropdownMenu<String>, label);
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
     await tester.pumpAndSettle();
     await tester.tap(find.text(option).last);
     await tester.pumpAndSettle();
@@ -128,6 +132,20 @@ void main() {
       '12 Ridge Road, City of Tagaytay, Cavite, Philippines',
     );
     expect(results.single?.id, 'p9');
+  });
+
+  testWidgets('says the name is public, and shows why the API refused one', (
+    tester,
+  ) async {
+    const refusal = "Leave the street address out of the place's name.";
+    when(() => api.post(ApiEndpoints.places, any()))
+        .thenThrow(const ServerException(refusal, statusCode: 400));
+    await open(tester, _FakeGeocoder((lat: 14.1, lng: 120.9)));
+    expect(find.textContaining('Everyone can see the name'), findsOneWidget);
+    await fill(tester);
+    await tester.tap(find.text('Save place'));
+    await tester.pumpAndSettle();
+    expect(find.text(refusal), findsOneWidget);
   });
 
   testWidgets('asks for every field before saving', (tester) async {
