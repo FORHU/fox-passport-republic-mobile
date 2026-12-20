@@ -3649,7 +3649,7 @@
   "invitationLinkBody": "You've already said yes, so there's nothing to answer again. Linking makes this invitation yours, with its QR pass.",
   "invitationLinkButton": "Link to my account",
   "invitationLinked": "This invitation is in your account now.",
-  "invitationLinkRefused": "This invitation can't be linked to this account. Sign in with the invited email, and check that it's verified.",
+  "invitationLinkRefused": "This invitation can't be linked to this account. Check that the account's email is verified, or sign in with another one.",
   "invitationLinkFailed": "Couldn't link the invitation. Try again.",
   "invitationDate": "Date",
   "invitationTime": "Time",

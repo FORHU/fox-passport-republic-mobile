@@ -18433,7 +18433,7 @@ abstract class AppLocalizations {
   /// No description provided for @invitationLinkRefused.
   ///
   /// In en, this message translates to:
-  /// **'This invitation can\'t be linked to this account. Sign in with the invited email, and check that it\'s verified.'**
+  /// **'This invitation can\'t be linked to this account. Check that the account\'s email is verified, or sign in with another one.'**
   String get invitationLinkRefused;
 
   /// No description provided for @invitationLinkFailed.

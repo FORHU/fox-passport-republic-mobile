@@ -114,7 +114,6 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       container = ProviderContainer(
-        retry: (_, __) => null,
         overrides: [
           apiServiceProvider.overrideWithValue(api),
           authControllerProvider.overrideWith(() => _Auth(as)),
@@ -315,6 +314,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining(_address), findsNothing);
       expect(find.text("You're going"), findsOneWidget);
+    });
+
+    testWidgets('a started event drops its address when the API does',
+        (tester) async {
+      when(() => api.get(any())).thenThrow(
+        _started({'address': _address, 'addressStatus': 'visible'}),
+      );
+      await open(tester);
+      expect(find.text(_address), findsOneWidget);
+
+      when(() => api.get(any())).thenThrow(
+        _started({'addressStatus': 'unavailable'}),
+      );
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text(_address), findsNothing);
+      expect(find.textContaining('already started'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a removed guest loses the address at the next read, and is '
+        'asked once', (tester) async {
+      answers(_going(address: _address, status: 'visible'));
+      await open(tester);
+      clearInteractions(api);
+      when(() => api.get(any())).thenAnswer(
+        (_) async => throw const ServerException('nope', statusCode: 404),
+      );
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining(_address), findsNothing);
+      expect(find.textContaining("doesn't work any more"), findsOneWidget);
+      await tester.pump(const Duration(minutes: 2));
+      verify(() => api.get(any())).called(1);
     });
   });
 }

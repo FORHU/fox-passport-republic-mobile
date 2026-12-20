@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
@@ -85,19 +86,35 @@ final invitationRepositoryProvider = Provider<InvitationRepository>(
 ///
 /// What it says depends on who is signed in, so another account starts over
 /// rather than see what this one was sent. While an address is shown it is
-/// asked for again every minute: the right to see it ends (api#840).
+/// asked for again every minute: the right to see it ends (api#840). That goes
+/// for a started event too, whose address comes with the 409.
+///
+/// Never retried on its own: a 404 or 409 is the answer, and retrying one kept
+/// a guest at a spinner, or an address they had lost on screen. The page has
+/// its own button for the rest.
 // The family type is not exported by flutter_riverpod, so it is inferred.
 // ignore: specify_nonobvious_property_types
 final invitationProvider =
     FutureProvider.autoDispose.family<Invitation, InvitationSource>(
   (ref, source) async {
     ref.watch(authControllerProvider.select((s) => s.user?.id));
-    final invitation =
-        await ref.watch(invitationRepositoryProvider).load(source);
-    if (invitation.address.line != null) {
+    void askAgainFor(InvitationAddress? address) {
+      if (address?.line == null) return;
       final again = Timer(const Duration(minutes: 1), ref.invalidateSelf);
       ref.onDispose(again.cancel);
     }
-    return invitation;
+
+    try {
+      final invitation =
+          await ref.watch(invitationRepositoryProvider).load(source);
+      askAgainFor(invitation.address);
+      return invitation;
+    } on ServerException catch (e) {
+      if (e.statusCode == 409) {
+        askAgainFor(InvitationAddress.fromClosed(e.body));
+      }
+      rethrow;
+    }
   },
+  retry: (_, __) => null,
 );
