@@ -59,6 +59,25 @@ void main() {
     void serve(Map<String, dynamic> body) =>
         when(() => api.get('/bookings/b1')).thenAnswer((_) async => body);
 
+    test('takes nobody off once the event starts, but can still add', () async {
+      serve(_booking(startsIn: const Duration(hours: -1)));
+      final started = await repo.fetch('b1');
+      expect(started.canEdit, isTrue);
+      expect(started.canRemove, isFalse);
+
+      serve(_booking());
+      expect((await repo.fetch('b1')).canRemove, isTrue);
+    });
+
+    for (final status in ['cancelled', 'completed']) {
+      test('a $status booking leaves the list to read only', () async {
+        serve(_booking(status: status));
+        final list = await repo.fetch('b1');
+        expect(list.canEdit, isFalse);
+        expect(list.canRemove, isFalse);
+      });
+    }
+
     test('closes and reopens', () async {
       await repo.setLocked('b1', locked: true);
       await repo.setLocked('b1', locked: false);
