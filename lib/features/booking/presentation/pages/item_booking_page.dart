@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/booking/data/booking_repository.dart'
+    show isPriceChanged;
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
@@ -206,6 +208,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     } on Object catch (e) {
       if (mounted) {
         showTopToast(context, e is AppException ? e.message : l10n.bookFailed);
+        if (isPriceChanged(e)) unawaited(_reprice());
       }
     } finally {
       if (mounted) setState(() => _busy = false);

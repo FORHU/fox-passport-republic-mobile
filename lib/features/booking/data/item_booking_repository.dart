@@ -215,6 +215,7 @@ class ItemBookingRepository {
         },
         if (notes.isNotEmpty) 'notes': notes,
         if (r.voucherCode.isNotEmpty) 'voucherCode': r.voucherCode,
+        if (p.isQuote) 'quotedTotal': p.totalAmount,
       },
     );
     final data = body is Map ? body['data'] : null;

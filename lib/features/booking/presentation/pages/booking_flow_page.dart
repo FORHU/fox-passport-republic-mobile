@@ -291,15 +291,21 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         context.pushReplacement(RouteNames.publicAgreement(receipt.id));
       }
     } on Object catch (e) {
-      if (mounted) {
-        showTopToast(
-          context,
-          e is AppException ? e.message : context.l10n.bookFailed,
-        );
-      }
+      _bookingFailed(e);
     } finally {
       if (mounted) setState(() => _paying = false);
     }
+  }
+
+  /// Says why nothing was booked or paid. When the price has changed, it goes
+  /// back to Review, which loads the new one.
+  void _bookingFailed(Object e) {
+    if (!mounted) return;
+    showTopToast(
+      context,
+      e is AppException ? e.message : context.l10n.bookFailed,
+    );
+    if (isPriceChanged(e)) _go(_Step.review);
   }
 
   /// Review's button: a request is sent as is; otherwise on to payment.
@@ -326,12 +332,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       });
       _saveChoices(receipt);
     } on Object catch (e) {
-      if (mounted) {
-        showTopToast(
-          context,
-          e is AppException ? e.message : context.l10n.bookFailed,
-        );
-      }
+      _bookingFailed(e);
     } finally {
       if (mounted) setState(() => _paying = false);
     }
@@ -434,9 +435,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     } on PaymentCancelled {
       if (mounted) showTopToast(context, l10n.bookPaymentCancelled);
     } on Object catch (e) {
-      if (mounted) {
-        showTopToast(context, e is AppException ? e.message : l10n.bookFailed);
-      }
+      _bookingFailed(e);
     } finally {
       if (mounted) setState(() => _paying = false);
     }
@@ -1563,23 +1562,23 @@ List<Widget> _breakdownLines(
       _PriceLine(
         label:
             days > 1 ? '${item.name} · ${l10n.bookDayCount(days)}' : item.name,
-        value: money(item.price * days),
+        value: money(item.price),
       ),
     _PriceLine(
       label: parts.commissionPct == null
           ? l10n.bookCommission
           : l10n.bookCommissionPct(pct(parts.commissionPct!)),
-      value: money(parts.commission * days),
+      value: money(parts.commission),
     ),
     _PriceLine(
       label: l10n.bookFoxPassportFee,
-      value: money(parts.platformFee * days),
+      value: money(parts.platformFee),
     ),
     _PriceLine(
       label: parts.processingFeePct == null
           ? l10n.bookProcessingFee
           : l10n.bookProcessingFeePct(pct(parts.processingFeePct!)),
-      value: money(parts.processingFee * days),
+      value: money(parts.processingFee),
     ),
   ];
   return [
