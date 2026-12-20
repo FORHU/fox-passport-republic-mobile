@@ -15,16 +15,24 @@ class ItemBookingRecord {
     this.citizenName,
     this.disputeReason,
     this.providerCancelReason,
+    this.cancellationTerms = const ItemCancellationTerms(
+      name: null,
+      rules: [],
+      hasSnapshot: false,
+    ),
   });
 
-  factory ItemBookingRecord.fromJson(
-    String kind,
-    Map<String, dynamic> json,
-  ) {
+  factory ItemBookingRecord.fromJson(String kind, Map<String, dynamic> json) {
     final listing = (json[kind == 'asset' ? 'asset' : 'service'] as Map?)
             ?.cast<String, dynamic>() ??
         const <String, dynamic>{};
     final user = (json['user'] as Map?)?.cast<String, dynamic>();
+    final snapshot = json['cancellationPolicySnapshot'];
+    final hasSnapshot = snapshot is Map;
+    final policy =
+        (hasSnapshot ? snapshot : listing['cancellationPolicy']) as Map?;
+    final policyMap = policy?.cast<String, dynamic>();
+    final rules = policyMap?['rules'];
     DateTime? date(Object? v) => DateTime.tryParse('$v')?.toLocal();
     String? text(Object? v) {
       final t = v is String ? v.trim() : '';
@@ -46,6 +54,16 @@ class ItemBookingRecord {
       citizenName: text(user?['name']),
       disputeReason: text(json['disputeReason']),
       providerCancelReason: text(json['providerCancelReason']),
+      cancellationTerms: ItemCancellationTerms(
+        name: text(policyMap?['name']),
+        rules: [
+          if (rules is List)
+            for (final rule in rules)
+              if (rule is Map)
+                ItemCancellationRule.fromJson(rule.cast<String, dynamic>()),
+        ],
+        hasSnapshot: hasSnapshot,
+      ),
     );
   }
 
@@ -66,6 +84,7 @@ class ItemBookingRecord {
   final String? citizenName;
   final String? disputeReason;
   final String? providerCancelReason;
+  final ItemCancellationTerms cancellationTerms;
 
   bool get isGear => kind == 'asset';
 
@@ -75,4 +94,38 @@ class ItemBookingRecord {
 
   /// Paid and under way, so the citizen can say it arrived.
   bool get canConfirmArrival => status == 'confirmed' || status == 'active';
+}
+
+/// The agreed cancellation terms, or the live listing policy for older rows.
+class ItemCancellationTerms {
+  const ItemCancellationTerms({
+    required this.name,
+    required this.rules,
+    required this.hasSnapshot,
+  });
+
+  final String? name;
+  final List<ItemCancellationRule> rules;
+
+  /// An empty snapshot means the customer explicitly agreed to no policy.
+  /// False means the API uses the current listing policy for a legacy booking.
+  final bool hasSnapshot;
+
+  bool get hasNoPolicy => rules.isEmpty;
+}
+
+class ItemCancellationRule {
+  const ItemCancellationRule({
+    required this.hoursBeforeEvent,
+    required this.refundPercent,
+  });
+
+  factory ItemCancellationRule.fromJson(Map<String, dynamic> json) =>
+      ItemCancellationRule(
+        hoursBeforeEvent: num.tryParse('${json['hoursBeforeEvent']}') ?? 0,
+        refundPercent: num.tryParse('${json['refundPercent']}') ?? 0,
+      );
+
+  final num hoursBeforeEvent;
+  final num refundPercent;
 }

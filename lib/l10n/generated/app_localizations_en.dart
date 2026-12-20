@@ -11792,6 +11792,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemPassCancelDone => 'Cancelled. The citizen gets a full refund.';
 
   @override
+  String get itemCitizenCancelButton => 'Cancel booking';
+
+  @override
+  String get itemCitizenCancelTitle => 'Cancel this booking?';
+
+  @override
+  String get itemCitizenCancelIntro =>
+      'Please review the cancellation terms before continuing.';
+
+  @override
+  String get itemCitizenCancelPolicyHeading => 'Cancellation terms';
+
+  @override
+  String itemCitizenCancelPolicyRule(num hours, num percent) {
+    return '$hours or more hours before the booking starts: $percent% refund.';
+  }
+
+  @override
+  String get itemCitizenCancelNoMatchingRule =>
+      'If none of these time windows applies, no refund applies.';
+
+  @override
+  String get itemCitizenCancelNoPolicySnapshot =>
+      'No cancellation policy was set when you booked. A full refund applies if you cancel before the booking starts; after it starts, no refund applies.';
+
+  @override
+  String get itemCitizenCancelLegacyPolicy =>
+      'This booking predates saved cancellation terms. The current listing policy applies.';
+
+  @override
+  String get itemCitizenCancelLegacyNoPolicy =>
+      'This booking predates saved cancellation terms, and no policy is listed now. A full refund applies before the booking starts; after it starts, no refund applies.';
+
+  @override
+  String get itemCitizenCancelKeep => 'Keep booking';
+
+  @override
+  String get itemCitizenCancelConfirm => 'Cancel booking';
+
+  @override
+  String itemCitizenCancelRefundSucceeded(String amount) {
+    return 'Booking cancelled. A refund of $amount was issued.';
+  }
+
+  @override
+  String get itemCitizenCancelRefundPending =>
+      'Booking cancelled. Your refund is still being processed.';
+
+  @override
+  String get itemCitizenCancelRefundFailed =>
+      'Booking cancelled, but the refund failed. Contact support for help.';
+
+  @override
+  String get itemCitizenCancelRefundNone =>
+      'Booking cancelled. No refund applies under the cancellation policy.';
+
+  @override
+  String get itemCitizenCancelRefundUnknown =>
+      'Booking cancelled. Refund details are not available yet.';
+
+  @override
+  String get itemCitizenCancelNotCompleted =>
+      'The booking could not be confirmed as cancelled. Refresh the booking and try again.';
+
+  @override
   String get itemPassDeclineTitle => 'Why are you saying no?';
 
   @override

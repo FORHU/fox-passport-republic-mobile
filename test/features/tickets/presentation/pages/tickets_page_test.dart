@@ -5,17 +5,25 @@ import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
+import 'package:flutter_template/shared/item_bookings/item_booking_tile.dart';
+import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-Widget _app({List<Ticket> upcoming = const [], List<Ticket> past = const []}) {
+Widget _app({
+  List<Ticket> upcoming = const [],
+  List<Ticket> past = const [],
+  List<ItemBookingRecord> itemBookings = const [],
+}) {
   return ProviderScope(
     overrides: [
       availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
       upcomingTicketsProvider.overrideWith((ref) async => upcoming),
       pastTicketsProvider.overrideWith((ref) async => past),
+      myItemBookingsProvider.overrideWith((ref) async => itemBookings),
     ],
     child: const MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -26,6 +34,69 @@ Widget _app({List<Ticket> upcoming = const [], List<Ticket> past = const []}) {
 }
 
 void main() {
+  ItemBookingRecord item(
+    String id,
+    DateTime date, {
+    String status = 'confirmed',
+  }) =>
+      ItemBookingRecord(
+        id: id,
+        kind: 'asset',
+        title: id,
+        start: date,
+        end: date.add(const Duration(days: 1)),
+        status: status,
+        total: 100,
+        currency: 'PHP',
+        userId: 'citizen',
+        ownerId: 'supplier',
+      );
+
+  testWidgets(
+    'item bookings appear under upcoming and history by status/date',
+    (tester) async {
+      final now = DateUtils.dateOnly(DateTime.now());
+      await tester.pumpWidget(
+        _app(
+          itemBookings: [
+            item('future-gear', now.add(const Duration(days: 5))),
+            item('past-service', now.subtract(const Duration(days: 5))),
+            item(
+              'cancelled-gear',
+              now.add(const Duration(days: 5)),
+              status: 'cancelled',
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('item-booking-future-gear')), findsOneWidget);
+      expect(find.byKey(const Key('item-booking-past-service')), findsNothing);
+      expect(
+        find.byKey(const Key('item-booking-cancelled-gear')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('item-booking-future-gear')), findsNothing);
+      expect(
+        find.byKey(const Key('item-booking-past-service')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('item-booking-cancelled-gear')),
+        findsOneWidget,
+      );
+
+      final visible = find.byType(ItemBookingTile).evaluate().map((element) {
+        return (element.widget as ItemBookingTile).booking.id;
+      }).toList();
+      expect(visible, ['cancelled-gear', 'past-service']);
+    },
+  );
+
   testWidgets('the next booking is a Next up card with its pass and way', (
     tester,
   ) async {
