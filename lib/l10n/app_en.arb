@@ -4223,6 +4223,26 @@
       }
     }
   },
+  "itemChangeWaitsForYou": "Waiting for your answer",
+  "itemChangeAwaitsCitizen": "Approved. The booking changes once the citizen pays the difference.",
+  "itemChangeGuests": "New number of guests: {count}",
+  "@itemChangeGuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "venueChangeTitle": "Booking change",
+  "venueChangeNone": "There is no change to answer on this booking.",
+  "venueChangeBookedNow": "Booked now: {dates}",
+  "@venueChangeBookedNow": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
   "itemChangeApprove": "Approve",
   "itemChangeDecline": "Decline",
   "itemChangePay": "Pay {amount}",

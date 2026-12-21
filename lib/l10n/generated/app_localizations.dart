@@ -20602,6 +20602,42 @@ abstract class AppLocalizations {
   /// **'Why: {reason}'**
   String itemChangeDeclineReason(String reason);
 
+  /// No description provided for @itemChangeWaitsForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your answer'**
+  String get itemChangeWaitsForYou;
+
+  /// No description provided for @itemChangeAwaitsCitizen.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. The booking changes once the citizen pays the difference.'**
+  String get itemChangeAwaitsCitizen;
+
+  /// No description provided for @itemChangeGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'New number of guests: {count}'**
+  String itemChangeGuests(int count);
+
+  /// No description provided for @venueChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking change'**
+  String get venueChangeTitle;
+
+  /// No description provided for @venueChangeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no change to answer on this booking.'**
+  String get venueChangeNone;
+
+  /// No description provided for @venueChangeBookedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked now: {dates}'**
+  String venueChangeBookedNow(String dates);
+
   /// No description provided for @itemChangeApprove.
   ///
   /// In en, this message translates to:

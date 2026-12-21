@@ -130,3 +130,36 @@ class EditRequest {
   bool get awaitsPayment =>
       status == 'approved' && !applied && proposedTotal > currentTotal;
 }
+
+/// What a venue's owner sees of the booking a change is asked on.
+class ChangedBooking {
+  const ChangedBooking({
+    required this.eventName,
+    this.start,
+    this.end,
+    this.guests,
+    this.citizenName,
+  });
+
+  factory ChangedBooking.fromJson(Map<String, dynamic> json) {
+    DateTime? date(String key) => DateTime.tryParse('${json[key]}')?.toLocal();
+    String? nameOf(Object? who) => switch (who) {
+          {'name': final String name} when name.trim().isNotEmpty =>
+            name.trim(),
+          _ => null,
+        };
+    return ChangedBooking(
+      eventName: nameOf(json['event']) ?? '',
+      start: date('startAt'),
+      end: date('endAt'),
+      guests: (json['guestCount'] as num?)?.toInt(),
+      citizenName: nameOf(json['user']),
+    );
+  }
+
+  final String eventName;
+  final DateTime? start;
+  final DateTime? end;
+  final int? guests;
+  final String? citizenName;
+}

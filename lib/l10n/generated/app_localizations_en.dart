@@ -12196,6 +12196,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get itemChangeWaitsForYou => 'Waiting for your answer';
+
+  @override
+  String get itemChangeAwaitsCitizen =>
+      'Approved. The booking changes once the citizen pays the difference.';
+
+  @override
+  String itemChangeGuests(int count) {
+    return 'New number of guests: $count';
+  }
+
+  @override
+  String get venueChangeTitle => 'Booking change';
+
+  @override
+  String get venueChangeNone => 'There is no change to answer on this booking.';
+
+  @override
+  String venueChangeBookedNow(String dates) {
+    return 'Booked now: $dates';
+  }
+
+  @override
   String get itemChangeApprove => 'Approve';
 
   @override

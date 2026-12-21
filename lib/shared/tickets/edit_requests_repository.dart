@@ -38,6 +38,14 @@ class EditRequestsRepository {
         : null;
   }
 
+  /// The booking a change is asked on, as its venue's owner may see it.
+  Future<ChangedBooking> booking(String bookingId) async {
+    final body = await _api.get(ApiEndpoints.bookingById(bookingId));
+    final data = body is Map ? body['data'] : null;
+    if (data is! Map) throw const FormatException('No booking in the response');
+    return ChangedBooking.fromJson(data.cast<String, dynamic>());
+  }
+
   static Map<String, Object> _change(
     String bookingId,
     int? guests,
@@ -127,6 +135,15 @@ final editRequestProvider =
     FutureProvider.autoDispose.family<EditRequest?, String>((ref, bookingId) {
   ref.watch(currentUserIdProvider);
   return ref.watch(editRequestsRepositoryProvider).latest(bookingId);
+});
+
+/// The booking a change is asked on, for its venue's owner.
+/// The booking a change is asked on, for its venue's owner. Type left inferred.
+// ignore: specify_nonobvious_property_types
+final changedBookingProvider =
+    FutureProvider.autoDispose.family<ChangedBooking, String>((ref, bookingId) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(editRequestsRepositoryProvider).booking(bookingId);
 });
 
 /// The latest change request on a gear or service booking, keyed by
