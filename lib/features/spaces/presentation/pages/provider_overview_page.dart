@@ -79,8 +79,6 @@ class ProviderOverviewPage extends ConsumerWidget {
         value.hasValue ? shown() : '—';
 
     // Who this space is for, and what they do first.
-    final addLabel =
-        kind.isGear ? l10n.providerAddGear : l10n.providerAddService;
     final firstSteps = [
       FirstStep(
         label: kind.isGear ? l10n.firstStepGear : l10n.firstStepService,
@@ -111,27 +109,13 @@ class ProviderOverviewPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: fox.ground,
       appBar: SpaceAppBar(title: l10n.spaceTabOverview),
-      // A floating "Add gear" / "Add service", as the Venue dashboard's "Add
-      // venue". The calendar is a tab in the bar below, so it has no button.
-      floatingActionButton: tourTarget(
-        spaceTourId(_space, 'dash-actions'),
-        FloatingActionButton.extended(
-          // Spaces keep their tabs alive side by side (mobile#581).
-          heroTag: 'fab-${_space.name}-overview',
-          onPressed: () => unawaited(context.push(kind.studio)),
-          backgroundColor: fox.primaryStrong,
-          foregroundColor: fox.onPrimary,
-          icon: const Icon(Icons.add_rounded),
-          label: Text(addLabel),
-        ),
-      ),
       body: RefreshIndicator(
         color: fox.primaryStrong,
         backgroundColor: fox.surface,
         onRefresh: refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          // Room at the end so the floating button never covers a card.
+          // Room at the end so the floating bar never covers a card.
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           children: [
             const OverviewGreeting(),
@@ -205,17 +189,27 @@ class ProviderOverviewPage extends ConsumerWidget {
                 ),
               ),
             ),
-            HomeSectionHeader(title: l10n.providerComingUp),
-            if (ahead.isEmpty)
-              Text(
-                l10n.providerNothingComing,
-                style: AppTypography.body(color: fox.muted),
-              )
-            else
-              for (final request in ahead.take(4)) ...[
-                _JobTile(request: request, locale: locale),
-                const SizedBox(height: 8),
-              ],
+            // The tour's "quick actions" step points here: adding an item lives
+            // on the listings tab, not on this page.
+            tourTarget(
+              spaceTourId(_space, 'dash-actions'),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HomeSectionHeader(title: l10n.providerComingUp),
+                  if (ahead.isEmpty)
+                    Text(
+                      l10n.providerNothingComing,
+                      style: AppTypography.body(color: fox.muted),
+                    )
+                  else
+                    for (final request in ahead.take(4)) ...[
+                      _JobTile(request: request, locale: locale),
+                      const SizedBox(height: 8),
+                    ],
+                ],
+              ),
+            ),
             const SizedBox(height: 4),
             AttentionRow(
               icon: Icons.inventory_2_outlined,

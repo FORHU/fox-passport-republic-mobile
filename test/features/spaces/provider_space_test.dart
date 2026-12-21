@@ -300,10 +300,8 @@ void main() {
       await pump(tester, const ProviderOverviewPage(kind: ProviderKind.gear));
 
       expect(find.text('Calendar'), findsNothing);
-      expect(
-        find.widgetWithText(FloatingActionButton, 'Add gear'),
-        findsOneWidget,
-      );
+      // Add gear lives on the listings tab only.
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
     testWidgets('names the add button for a talent', (tester) async {
