@@ -304,13 +304,13 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('names the add button for a talent', (tester) async {
+    testWidgets('has no floating Add service button', (tester) async {
       await pump(
         tester,
         const ProviderOverviewPage(kind: ProviderKind.services),
       );
 
-      expect(find.text('Add service'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
     testWidgets('getting started is one line once a step is done', (
