@@ -55,6 +55,7 @@ class VoicePill extends StatefulWidget {
 
   /// Turns true to start the note by itself, when the one before it ended.
   final bool autoplay;
+
   /// Fills the width it is given, the bars stretching to use the room.
   final bool expand;
 
@@ -225,7 +226,9 @@ class _VoicePillState extends State<VoicePill> {
       child: Container(
         width: widget.bubble ? 220 : null,
         height: widget.bubble ? 44 : null,
-        constraints: widget.bubble || widget.expand ? null : const BoxConstraints(maxWidth: 340),
+        constraints: widget.bubble || widget.expand
+            ? null
+            : const BoxConstraints(maxWidth: 340),
         padding: widget.bubble
             ? const EdgeInsets.fromLTRB(4, 4, 10, 4)
             : const EdgeInsets.fromLTRB(6, 6, 10, 6),
@@ -360,6 +363,7 @@ class _VoicePillState extends State<VoicePill> {
     if (widget.unheard && !started) return idle;
     return started || playing ? idle : played;
   }
+
   Widget _bars(
     double progress,
     bool started,
