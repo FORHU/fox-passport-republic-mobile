@@ -9634,6 +9634,66 @@ abstract class AppLocalizations {
   /// **'Pick a date.'**
   String get itemBookNeedDate;
 
+  /// No description provided for @itemBookPickupTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup time'**
+  String get itemBookPickupTime;
+
+  /// No description provided for @itemBookReturnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Return time'**
+  String get itemBookReturnTime;
+
+  /// No description provided for @itemBookEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get itemBookEnds;
+
+  /// No description provided for @itemBookHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours needed'**
+  String get itemBookHours;
+
+  /// No description provided for @itemBookHourCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String itemBookHourCount(int count);
+
+  /// No description provided for @itemBookChooseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get itemBookChooseTime;
+
+  /// No description provided for @itemBookNeedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a pickup and a return time.'**
+  String get itemBookNeedTimes;
+
+  /// No description provided for @itemBookNeedStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a start time.'**
+  String get itemBookNeedStartTime;
+
+  /// No description provided for @itemBookTimesBackwards.
+  ///
+  /// In en, this message translates to:
+  /// **'The return time must be after the pickup time.'**
+  String get itemBookTimesBackwards;
+
+  /// No description provided for @itemBookHourlyOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'An hourly service is booked for one day at a time. For another day, make another booking.'**
+  String get itemBookHourlyOneDay;
+
   /// No description provided for @itemBookBook.
   ///
   /// In en, this message translates to:

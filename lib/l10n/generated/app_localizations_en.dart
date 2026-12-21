@@ -5483,6 +5483,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemBookNeedDate => 'Pick a date.';
 
   @override
+  String get itemBookPickupTime => 'Pickup time';
+
+  @override
+  String get itemBookReturnTime => 'Return time';
+
+  @override
+  String get itemBookEnds => 'Ends';
+
+  @override
+  String get itemBookHours => 'Hours needed';
+
+  @override
+  String itemBookHourCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get itemBookChooseTime => 'Choose';
+
+  @override
+  String get itemBookNeedTimes => 'Choose a pickup and a return time.';
+
+  @override
+  String get itemBookNeedStartTime => 'Choose a start time.';
+
+  @override
+  String get itemBookTimesBackwards =>
+      'The return time must be after the pickup time.';
+
+  @override
+  String get itemBookHourlyOneDay =>
+      'An hourly service is booked for one day at a time. For another day, make another booking.';
+
+  @override
   String get itemBookBook => 'Book';
 
   @override

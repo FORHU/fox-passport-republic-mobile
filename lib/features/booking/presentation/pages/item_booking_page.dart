@@ -48,6 +48,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   DateTime? _start;
   int _days = 1;
+
+  /// Hourly listings only (see [ItemBookingRequest.startMinute]).
+  int? _startMinute;
+  int? _endMinute;
+  int _hours = 1;
   int _quantity = 1;
   bool _delivery = false;
 
@@ -68,6 +73,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   bool _busy = false;
 
   bool get _isGear => widget.item.kind == CatalogKind.gear;
+  bool get _isHourly => widget.item.billingRate == 'hourly';
 
   @override
   void initState() {
@@ -87,6 +93,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         item: widget.item,
         start: _start ?? _today,
         days: _days,
+        startMinute: _startMinute,
+        endMinute: _endMinute,
+        hours: _hours,
         quantity: _quantity,
         delivery: _delivery,
         address: _address.text,
@@ -118,15 +127,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   /// Re-prices after any choice that changes the total. A slower earlier
   /// answer never replaces a newer one.
   Future<void> _reprice() async {
-    if (_start == null) {
+    final token = ++_priceToken;
+    if (_missingWhen(context.l10n) != null) {
       setState(() {
         _pricing = null;
         _priceError = null;
+        _priceLoading = false;
         _conflicts = const [];
       });
       return;
     }
-    final token = ++_priceToken;
     unawaited(_loadConflicts(token));
     final l10n = context.l10n;
     setState(() {
@@ -163,8 +173,30 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     unawaited(_reprice());
   }
 
-  String? _missing(AppLocalizations l10n) {
+  /// What is still needed before there is a price, or null.
+  String? _missingWhen(AppLocalizations l10n) {
     if (_start == null) return l10n.itemBookNeedDate;
+    final request = _request;
+    if (!request.hasTimes) {
+      return _isGear ? l10n.itemBookNeedTimes : l10n.itemBookNeedStartTime;
+    }
+    if (!request.endsAfterStart) return l10n.itemBookTimesBackwards;
+    return null;
+  }
+
+  Future<void> _pickTime(int? current, ValueChanged<int> onPicked) async {
+    final minute = current ?? 9 * 60;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    );
+    if (time == null || !mounted) return;
+    _change(() => onPicked(time.hour * 60 + time.minute));
+  }
+
+  String? _missing(AppLocalizations l10n) {
+    final when = _missingWhen(l10n);
+    if (when != null) return when;
     if (_isGear && _delivery && _address.text.trim().isEmpty) {
       return l10n.itemBookNeedAddress;
     }
@@ -233,6 +265,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       formatter: money,
     );
     final price = _pricing;
+    final missingWhen = _missingWhen(l10n);
+    final request = _request;
+    final dateTime = DateFormat('EEE d MMM', locale).add_jm();
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -273,14 +308,63 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                           onMonthChanged: (m) => setState(() => _month = m),
                         ),
                         const SizedBox(height: 20),
-                        _Stepper(
-                          label: l10n.itemBookDays,
-                          value: l10n.bookDayCount(_days),
-                          onMinus:
-                              _days > 1 ? () => _change(() => _days--) : null,
-                          onPlus:
-                              _days < 60 ? () => _change(() => _days++) : null,
-                        ),
+                        // Until a booking can hold several sessions
+                        // (api#857), an hourly service is one day.
+                        if (_isHourly && !_isGear) ...[
+                          _TimeRow(
+                            label: l10n.bookStartTime,
+                            minute: _startMinute,
+                            onTap: () => unawaited(
+                              _pickTime(_startMinute, (m) => _startMinute = m),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _Stepper(
+                            label: l10n.itemBookHours,
+                            value: l10n.itemBookHourCount(_hours),
+                            onMinus: _hours > 1
+                                ? () => _change(() => _hours--)
+                                : null,
+                            onPlus: _hours < 24
+                                ? () => _change(() => _hours++)
+                                : null,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.itemBookHourlyOneDay,
+                            style: AppTypography.body(
+                              size: 13,
+                              color: context.fox.muted,
+                            ),
+                          ),
+                        ] else
+                          _Stepper(
+                            label: l10n.itemBookDays,
+                            value: l10n.bookDayCount(_days),
+                            onMinus:
+                                _days > 1 ? () => _change(() => _days--) : null,
+                            onPlus: _days < 60
+                                ? () => _change(() => _days++)
+                                : null,
+                          ),
+                        if (_isHourly && _isGear) ...[
+                          const SizedBox(height: 12),
+                          _TimeRow(
+                            label: l10n.itemBookPickupTime,
+                            minute: _startMinute,
+                            onTap: () => unawaited(
+                              _pickTime(_startMinute, (m) => _startMinute = m),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _TimeRow(
+                            label: l10n.itemBookReturnTime,
+                            minute: _endMinute,
+                            onTap: () => unawaited(
+                              _pickTime(_endMinute, (m) => _endMinute = m),
+                            ),
+                          ),
+                        ],
                         if (_isGear) ...[
                           const SizedBox(height: 12),
                           _QuantityStepper(
@@ -344,8 +428,29 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                           loading: _priceLoading,
                           error: _priceError,
                           currency: item.currency,
-                          start: _start,
-                          days: _days,
+                          missing: missingWhen,
+                          when: _isHourly
+                              ? [
+                                  (
+                                    _isGear
+                                        ? l10n.itemBookPickupTime
+                                        : l10n.itemBookStarts,
+                                    dateTime.format(request.startAt),
+                                  ),
+                                  (
+                                    _isGear
+                                        ? l10n.itemBookReturnTime
+                                        : l10n.itemBookEnds,
+                                    dateTime.format(request.endAt),
+                                  ),
+                                ]
+                              : [
+                                  (
+                                    DateFormat('EEE d MMM', locale)
+                                        .format(request.startAt),
+                                    l10n.bookDayCount(_days),
+                                  ),
+                                ],
                           locale: locale,
                           l10n: l10n,
                           formatter: money,
@@ -364,8 +469,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed:
-                      _busy || (_start != null && price == null) ? null : _book,
+                  onPressed: _busy || (missingWhen == null && price == null)
+                      ? null
+                      : _book,
                   child: _busy
                       ? const SizedBox(
                           width: 20,
@@ -406,6 +512,46 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Text(text, style: AppTypography.display(size: 18)),
       );
+}
+
+/// A time to choose, with what was chosen on its button.
+class _TimeRow extends StatelessWidget {
+  const _TimeRow({
+    required this.label,
+    required this.minute,
+    required this.onTap,
+  });
+
+  final String label;
+
+  /// Minutes from midnight; null until it is chosen.
+  final int? minute;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = minute;
+    final value = m == null
+        ? context.l10n.itemBookChooseTime
+        : TimeOfDay(hour: m ~/ 60, minute: m % 60).format(context);
+    return Row(
+      children: [
+        Expanded(
+          child: ExcludeSemantics(
+            child: Text(label, style: AppTypography.body()),
+          ),
+        ),
+        Semantics(
+          label: label,
+          child: OutlinedButton.icon(
+            onPressed: onTap,
+            icon: const Icon(Icons.schedule_rounded, size: 18),
+            label: Text(value),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _Stepper extends StatelessWidget {
@@ -665,8 +811,8 @@ class _PriceBox extends StatelessWidget {
     required this.loading,
     required this.error,
     required this.currency,
-    required this.start,
-    required this.days,
+    required this.missing,
+    required this.when,
     required this.locale,
     required this.l10n,
     required this.formatter,
@@ -676,8 +822,12 @@ class _PriceBox extends StatelessWidget {
   final bool loading;
   final String? error;
   final String currency;
-  final DateTime? start;
-  final int days;
+
+  /// What to choose before there is a price; null once it's all there.
+  final String? missing;
+
+  /// The time the price is for, as label and value.
+  final List<(String, String)> when;
   final String locale;
   final AppLocalizations l10n;
   final MoneyFormatter formatter;
@@ -708,9 +858,9 @@ class _PriceBox extends StatelessWidget {
         );
 
     final Widget content;
-    if (start == null) {
+    if (missing != null) {
       content = Text(
-        l10n.itemBookNeedDate,
+        missing!,
         style: AppTypography.body(color: AppColors.textMuted),
       );
     } else if (loading && p == null) {
@@ -729,10 +879,7 @@ class _PriceBox extends StatelessWidget {
     } else if (p != null) {
       content = Column(
         children: [
-          row(
-            DateFormat('EEE d MMM', locale).format(start!),
-            l10n.bookDayCount(days),
-          ),
+          for (final (label, value) in when) row(label, value),
           row(l10n.bookPackage, m(p.itemsTotal)),
           if (p.discountAmount > 0)
             row(l10n.bookDiscount, '-${m(p.discountAmount)}'),

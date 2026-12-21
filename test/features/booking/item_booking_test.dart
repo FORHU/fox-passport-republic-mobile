@@ -26,6 +26,20 @@ const _service = CatalogItem(
   title: 'Wedding photographer',
   price: 8000,
 );
+const _hourlyGear = CatalogItem(
+  id: 'asset-2',
+  kind: CatalogKind.gear,
+  title: 'Smoke machine',
+  price: 100,
+  billingRate: 'hourly',
+);
+const _hourlyService = CatalogItem(
+  id: 'svc-2',
+  kind: CatalogKind.services,
+  title: 'Host',
+  price: 500,
+  billingRate: 'hourly',
+);
 const _sample = CatalogItem(
   id: 'sample-gear',
   kind: CatalogKind.gear,
@@ -212,6 +226,187 @@ void main() {
         ItemBookingRequest(item: _gear, start: DateTime(2030, 3, 5), days: 3);
     expect(a, same);
     expect(a, isNot(longer));
+  });
+
+  // The API charges an hourly listing for the time between start and end.
+  group('hourly listings are booked for the hours chosen', () {
+    const quote = {
+      'data': {
+        'itemsTotal': 800,
+        'discountAmount': 0,
+        'platformFeeAmount': 40,
+        'totalAmount': 840,
+        'periods': 8,
+      },
+    };
+
+    /// The start and end sent with the last price asked for, in local time.
+    (DateTime, DateTime) priced(String start) {
+      final query = verify(
+        () => api.get(
+          any(that: contains('price-preview')),
+          query: captureAny(named: 'query'),
+        ),
+      ).captured.last as Map;
+      return (
+        DateTime.parse('${query[start]}').toLocal(),
+        DateTime.parse('${query['endDate']}').toLocal(),
+      );
+    }
+
+    void neverPriced() => verifyNever(
+          () => api.get(
+            any(that: contains('price-preview')),
+            query: any(named: 'query'),
+          ),
+        );
+
+    Future<void> open(WidgetTester tester, CatalogItem item) async {
+      tester.view
+        ..physicalSize = const Size(800, 2400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      when(
+        () => api.get(any(), query: any(named: 'query')),
+      ).thenAnswer((_) async => quote);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [itemBookingRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ItemBookingPage(item: item),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('28').first);
+      await tester.pumpAndSettle();
+    }
+
+    /// Types [hour]:00 [period] into the picker opened from [button].
+    Future<void> chooseTime(
+      WidgetTester tester,
+      Finder button,
+      int hour,
+      String period,
+    ) async {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(TimePickerDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.first, '$hour');
+      await tester.enterText(fields.last, '00');
+      await tester.tap(find.text(period));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('gear asks for its times, then prices and shows them', (
+      tester,
+    ) async {
+      await open(tester, _hourlyGear);
+      neverPriced();
+      expect(find.text('Choose a pickup and a return time.'), findsOneWidget);
+
+      await chooseTime(tester, find.text('Choose').first, 9, 'AM');
+      neverPriced();
+      await chooseTime(tester, find.text('Choose'), 5, 'PM');
+
+      final (start, end) = priced('startDate');
+      expect((start.day, start.hour), (28, 9));
+      expect((end.day, end.hour, end.minute), (28, 17, 0));
+      expect(find.text('Total'), findsOneWidget);
+    });
+
+    testWidgets('a return before the pickup has no price', (tester) async {
+      await open(tester, _hourlyGear);
+      await chooseTime(tester, find.text('Choose').first, 5, 'PM');
+      await chooseTime(tester, find.text('Choose'), 9, 'AM');
+
+      neverPriced();
+      expect(
+        find.text('The return time must be after the pickup time.'),
+        findsOneWidget,
+      );
+
+      // Coming back the next morning is fine.
+      await tester.tap(find.byTooltip('Increase How many days?'));
+      await tester.pumpAndSettle();
+      final (start, end) = priced('startDate');
+      expect(end.difference(start), const Duration(hours: 16));
+    });
+
+    testWidgets('a service is one day, for the hours needed', (tester) async {
+      await open(tester, _hourlyService);
+      expect(find.text('How many days?'), findsNothing);
+      expect(
+        find.textContaining('booked for one day at a time'),
+        findsOneWidget,
+      );
+      neverPriced();
+
+      await chooseTime(tester, find.text('Choose'), 2, 'PM');
+      await tester.tap(find.byTooltip('Increase Hours needed'));
+      await tester.pumpAndSettle();
+
+      final (start, end) = priced('scheduledDate');
+      expect(start.hour, 14);
+      expect(end.difference(start), const Duration(hours: 2));
+    });
+
+    test('the booking sends the same times as its price', () async {
+      when(() => api.post(any(), any())).thenAnswer(
+        (_) async => {
+          'data': {'id': 'x1'},
+        },
+      );
+      const price = VenuePricing(
+        itemsTotal: 1500,
+        platformFeeAmount: 75,
+        totalAmount: 1575,
+      );
+      await repo.create(
+        ItemBookingRequest(
+          item: _hourlyService,
+          start: DateTime(2030, 3, 5),
+          days: 1,
+          startMinute: 22 * 60 + 30,
+          hours: 3,
+          location: 'Davao City',
+        ),
+        price,
+      );
+      final body =
+          verify(() => api.post(any(), captureAny())).captured.single as Map;
+      expect(
+        DateTime.parse('${body['scheduledDate']}').toLocal(),
+        DateTime(2030, 3, 5, 22, 30),
+      );
+      expect(
+        DateTime.parse('${body['endDate']}').toLocal(),
+        DateTime(2030, 3, 6, 1, 30),
+      );
+    });
+
+    test('a change of time is another booking', () {
+      ItemBookingRequest at(int minute) => ItemBookingRequest(
+            item: _hourlyGear,
+            start: DateTime(2030, 3, 5),
+            days: 1,
+            startMinute: minute,
+            endMinute: 1020,
+          );
+      expect(at(540), at(540));
+      expect(at(540), isNot(at(600)));
+    });
   });
 
   testWidgets('the steppers and month arrows say what they do', (

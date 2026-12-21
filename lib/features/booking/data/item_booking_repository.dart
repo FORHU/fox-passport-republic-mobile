@@ -15,6 +15,9 @@ class ItemBookingRequest extends Equatable {
     required this.item,
     required this.start,
     required this.days,
+    this.startMinute,
+    this.endMinute,
+    this.hours = 1,
     this.quantity = 1,
     this.delivery = false,
     this.address = '',
@@ -30,6 +33,16 @@ class ItemBookingRequest extends Equatable {
 
   /// How many days it runs, at least one.
   final int days;
+
+  /// Hourly listings only: when it starts on [start], in minutes from midnight.
+  final int? startMinute;
+
+  /// Hourly gear only: when it comes back on the last day, in minutes from
+  /// midnight.
+  final int? endMinute;
+
+  /// Hourly services only: how long it's needed for.
+  final int hours;
   final int quantity;
 
   /// Gear only: delivered to [address] rather than picked up.
@@ -43,17 +56,49 @@ class ItemBookingRequest extends Equatable {
 
   bool get isGear => item.kind == CatalogKind.gear;
 
-  DateTime get startAt => DateTime(start.year, start.month, start.day);
+  /// Charged for the time between [startAt] and [endAt], so the person says
+  /// what both are. Every other rate books whole days.
+  bool get isHourly => item.billingRate == 'hourly';
 
-  /// The end of the last day, so a one-day booking covers the whole day.
-  DateTime get endAt =>
-      DateTime(start.year, start.month, start.day + days - 1, 23, 59, 59);
+  /// Whether an hourly booking has the times it is charged for.
+  bool get hasTimes =>
+      !isHourly || (startMinute != null && (!isGear || endMinute != null));
+
+  /// Whether it ends after it starts.
+  bool get endsAfterStart => endAt.isAfter(startAt);
+
+  DateTime get startAt => DateTime(
+        start.year,
+        start.month,
+        start.day,
+        0,
+        isHourly ? startMinute ?? 0 : 0,
+      );
+
+  /// For hourly gear the return time, and for an hourly service [hours] after
+  /// it starts. Otherwise the end of the last day, so a one-day booking covers
+  /// the whole day.
+  DateTime get endAt {
+    if (isHourly && !isGear) return startAt.add(Duration(hours: hours));
+    final last = start.day + days - 1;
+    if (isHourly) {
+      return DateTime(start.year, start.month, last, 0, endMinute ?? 0);
+    }
+    return DateTime(start.year, start.month, last, 23, 59, 59);
+  }
+
+  /// Without an end a service is one day. An hourly one always sends its end:
+  /// the API would charge a single hour without it.
+  bool get _sendsServiceEnd => isHourly || days > 1;
 
   @override
   List<Object?> get props => [
         item,
         start,
         days,
+        startMinute,
+        endMinute,
+        hours,
         quantity,
         delivery,
         address,
@@ -151,7 +196,10 @@ class ItemBookingRepository {
   Future<VenuePricing> price(ItemBookingRequest r) async {
     if (_offline(r.item)) {
       final rate = r.item.price ?? 0;
-      final items = rate * r.days * r.quantity;
+      final periods = r.isHourly
+          ? (r.endAt.difference(r.startAt).inMinutes / 60).ceil()
+          : r.days;
+      final items = rate * periods * r.quantity;
       final fee = (items * 0.05).roundToDouble();
       return VenuePricing(
         itemsTotal: items,
@@ -174,7 +222,7 @@ class ItemBookingRepository {
         } else ...{
           'serviceId': r.item.id,
           'scheduledDate': r.startAt.toUtc().toIso8601String(),
-          if (r.days > 1) 'endDate': r.endAt.toUtc().toIso8601String(),
+          if (r._sendsServiceEnd) 'endDate': r.endAt.toUtc().toIso8601String(),
         },
         if (r.voucherCode.isNotEmpty) 'voucherCode': r.voucherCode,
       },
@@ -210,7 +258,7 @@ class ItemBookingRepository {
         } else ...{
           'serviceId': r.item.id,
           'scheduledDate': r.startAt.toUtc().toIso8601String(),
-          if (r.days > 1) 'endDate': r.endAt.toUtc().toIso8601String(),
+          if (r._sendsServiceEnd) 'endDate': r.endAt.toUtc().toIso8601String(),
           'location': r.location.trim(),
         },
         if (notes.isNotEmpty) 'notes': notes,
