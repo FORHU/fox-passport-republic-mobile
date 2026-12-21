@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/home_search_field.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
@@ -41,20 +42,13 @@ class _FakeFeed extends FeedController {
   }
 }
 
-Post _video(
-  String id,
-  String content, {
-  String? occasion,
-  List<String> packageCategories = const [],
-}) =>
-    Post(
+Post _video(String id, String content, {String? occasion}) => Post(
       id: id,
       author: const PostAuthor(id: 'u1', name: 'Ada Lovelace'),
       content: content,
       createdAt: DateTime(2026, 12),
       // Not .mp4, so there is no poster to fetch in a test.
       mediaUrls: ['https://cdn.test/$id.mov'],
-      packageCategories: packageCategories,
       listing: occasion == null
           ? null
           : CatalogItem(
@@ -66,18 +60,8 @@ Post _video(
     );
 
 final List<Post> _posts = [
-  _video(
-    'p1',
-    'Rooftop golden hour',
-    occasion: 'social',
-    packageCategories: const ['venues', 'photography'],
-  ),
-  _video(
-    'p2',
-    'Garden vows',
-    occasion: 'wedding',
-    packageCategories: const ['photography', 'sound_system'],
-  ),
+  _video('p1', 'Rooftop golden hour', occasion: 'social'),
+  _video('p2', 'Garden vows', occasion: 'wedding'),
   _video('p3', 'Just a clip'),
   Post(
     id: 'p4',
@@ -93,6 +77,8 @@ Widget _app({
   bool loadMoreFailed = false,
   int unread = 0,
   String? city,
+  List<String?>? tabs,
+  List<Post>? narrowed,
 }) {
   final storage = MockStorageService();
   when(storage.readUserModel).thenReturn(null);
@@ -104,11 +90,10 @@ Widget _app({
       GoRoute(
         path: '/',
         builder: (context, state) => HomePage(
-          videoGrid: (occasion, category) => HomeVideoGrid(
-            occasion: occasion,
-            category: category,
-            categoryLabel:
-                category == null ? null : categoryLabel(context.l10n, category),
+          videoGrid: (feedTab, categoryLabel, search) => HomeVideoGrid(
+            feedTab: feedTab,
+            categoryLabel: categoryLabel,
+            search: search,
             labelFor: (o) => occasionLabel(context.l10n, o),
             onOpen: (post) => context.push(RouteNames.videosAt(post.id)),
           ),
@@ -169,14 +154,15 @@ Widget _app({
       if (city != null)
         areaFilterProvider
             .overrideWithValue(AreaFilter(city: city, label: city)),
-      feedControllerProvider.overrideWith2(
-        (tab) => _FakeFeed(
+      feedControllerProvider.overrideWith2((tab) {
+        tabs?.add(tab);
+        return _FakeFeed(
           tab,
-          posts ?? _posts,
+          tab == null ? posts ?? _posts : narrowed ?? const [],
           fails: feedFails,
           loadMoreFailed: loadMoreFailed,
-        ),
-      ),
+        );
+      }),
     ],
     child: MaterialApp.router(
       theme: AppTheme.light,
@@ -200,13 +186,17 @@ Finder _chip(String label) =>
 void main() {
   setUp(TestWidgetsFlutterBinding.ensureInitialized);
 
-  testWidgets('the header: area, Search and notifications', (tester) async {
+  testWidgets('the header: area and notifications; Home is the search', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app(city: 'Pasig'));
     await tester.pumpAndSettle();
 
     expect(find.text('Pasig'), findsOneWidget);
-    expect(find.byTooltip('Search'), findsOneWidget);
+    // No way to the Search page: the field searches Home.
+    expect(find.byTooltip('Search'), findsNothing);
+    expect(find.byKey(const Key('home-search')), findsOneWidget);
     expect(find.byTooltip('Notifications'), findsOneWidget);
     expect(find.byKey(const Key('home-unread-dot')), findsNothing);
   });
@@ -239,24 +229,6 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
-  testWidgets('All, then the five occasions, with All chosen', (tester) async {
-    _phone(tester);
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    for (final label in [
-      'All',
-      'Social',
-      'Birthday',
-      'Wedding',
-      'Corporate',
-      'Other',
-    ]) {
-      expect(_chip(label), findsOneWidget, reason: label);
-    }
-    expect(tester.widget<FoxChip>(_chip('All')).selected, isTrue);
-  });
-
   testWidgets('the grid has the video posts only', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_app());
@@ -266,92 +238,46 @@ void main() {
     expect(find.text('Rooftop golden hour'), findsOneWidget);
     expect(find.text('Words only, no video'), findsNothing);
     // The occasion under a title, or who posted it when there is none.
-    expect(find.text('Social'), findsNWidgets(2)); // chip and tile
+    expect(find.text('Social'), findsOneWidget); // on the tile
     expect(find.text('Ada Lovelace'), findsOneWidget);
   });
 
-  testWidgets('a chip keeps the videos of that occasion', (tester) async {
-    _phone(tester);
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(_chip('Wedding'));
-    await tester.pumpAndSettle();
-    await tester.tap(_chip('Wedding'));
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<FoxChip>(_chip('Wedding')).selected, isTrue);
-    expect(find.byType(VideoTile), findsOneWidget);
-    expect(find.text('Garden vows'), findsOneWidget);
-    expect(find.text('Rooftop golden hour'), findsNothing);
-  });
-
-  testWidgets('an occasion with no videos says so', (tester) async {
-    _phone(tester);
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(_chip('Corporate'));
-    await tester.pumpAndSettle();
-    await tester.tap(_chip('Corporate'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(VideoTile), findsNothing);
-    expect(find.text('No videos for Corporate yet.'), findsOneWidget);
-  });
-
-  testWidgets('a category keeps its reels on Home, not Search (mobile#748)', (
+  testWidgets('no occasion chips: All, the event row, then More', (
     tester,
   ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    // Venues, then every Provider category, busiest first.
-    final keys = tester
-        .widgetList(find.byWidgetPredicate((w) => w.key is ValueKey<String>))
-        .map((w) => (w.key! as ValueKey<String>).value)
-        .where((k) => k.startsWith('home-shortcut-'))
-        .toList();
-    expect(keys, [
-      'home-shortcut-venues',
-      'home-shortcut-photography',
-      'home-shortcut-sound_system',
-      'home-shortcut-catering',
-    ]);
-
-    await tester.tap(find.byKey(const Key('home-shortcut-sound_system')));
-    await tester.pumpAndSettle();
-    expect(find.text('SEARCH'), findsNothing);
-    expect(find.text('Garden vows'), findsOneWidget);
-    expect(find.text('Rooftop golden hour'), findsNothing);
-
-    // With an occasion too, both apply.
-    await tester.tap(find.byKey(const Key('home-shortcut-photography')));
-    await tester.pumpAndSettle();
-    expect(find.byType(VideoTile), findsNWidgets(2));
-    await tester.ensureVisible(_chip('Social'));
-    await tester.pumpAndSettle();
-    await tester.tap(_chip('Social'));
-    await tester.pumpAndSettle();
-    expect(find.text('Rooftop golden hour'), findsOneWidget);
-    expect(find.text('Garden vows'), findsNothing);
+    for (final label in ['Social', 'Birthday', 'Wedding', 'Corporate']) {
+      expect(_chip(label), findsNothing, reason: label);
+    }
+    expect(find.byKey(const Key('home-shortcut-all')), findsOneWidget);
+    expect(find.byKey(const Key('home-shortcut-more')), findsOneWidget);
   });
 
-  testWidgets('Venues keeps reels whose package has a venue', (tester) async {
+  testWidgets("a category shows its Foxers' reels, from the server", (
+    tester,
+  ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    final tabs = <String?>[];
+    await tester.pumpWidget(
+      _app(tabs: tabs, narrowed: [_video('p9', 'Golden hour portraits')]),
+    );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('home-shortcut-venues')));
+    await tester.tap(find.byKey(const Key('home-shortcut-photo_video')));
+    await tester.pumpAndSettle();
+
+    expect(tabs.last, 'home:categories=photography%2Cvideography');
+    expect(find.text('SEARCH'), findsNothing);
+    expect(find.text('Golden hour portraits'), findsOneWidget);
+    expect(find.text('Rooftop golden hour'), findsNothing);
+
+    // All: every reel again.
+    await tester.tap(find.byKey(const Key('home-shortcut-all')));
     await tester.pumpAndSettle();
     expect(find.text('Rooftop golden hour'), findsOneWidget);
-    expect(find.text('Garden vows'), findsNothing);
-
-    // Chosen again: every reel.
-    await tester.tap(find.byKey(const Key('home-shortcut-venues')));
-    await tester.pumpAndSettle();
-    expect(find.text('Garden vows'), findsOneWidget);
   });
 
   testWidgets('a category with no reels says so', (tester) async {
@@ -363,6 +289,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(VideoTile), findsNothing);
     expect(find.text('No videos for Catering yet.'), findsOneWidget);
+  });
+
+  testWidgets('the search field narrows the reels on Home', (tester) async {
+    _phone(tester);
+    final tabs = <String?>[];
+    await tester.pumpWidget(_app(tabs: tabs));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('home-search')), 'lights ');
+    await tester.pump(HomeSearchField.debounce);
+    await tester.pumpAndSettle();
+    expect(tabs.last, 'home:search=lights');
+    expect(find.text('No reels match \u201clights\u201d.'), findsOneWidget);
+
+    // With a category too, both go to the server.
+    await tester.tap(find.byKey(const Key('home-shortcut-sound')));
+    await tester.pumpAndSettle();
+    expect(tabs.last, 'home:categories=sound_system&search=lights');
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(tabs.last, 'home:categories=sound_system');
   });
 
   testWidgets('no videos at all', (tester) async {

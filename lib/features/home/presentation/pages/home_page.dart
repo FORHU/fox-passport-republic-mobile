@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/home/domain/home_categories.dart';
+import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
+import 'package:flutter_template/features/home/presentation/widgets/home_search_field.dart';
 import 'package:flutter_template/features/home/presentation/widgets/home_shortcuts.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
-import 'package:flutter_template/shared/categories/category_labels.dart';
-import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/area_sheet.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
@@ -20,44 +21,37 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
-/// Builds Home's video grid, a sliver, for the chosen occasion and category
-/// (null is all of them). The routes pass it in: the videos are the
-/// Republic's.
+/// Builds Home's video grid, a sliver: the feed [feedTab] (null is every
+/// reel), with [categoryLabel] and [search] for its empty state. The routes
+/// pass it in: the videos are the Republic's.
 typedef HomeVideoGridBuilder = Widget Function(
-  Occasion? occasion,
-  String? category,
+  String? feedTab,
+  String? categoryLabel,
+  String search,
 );
 
-/// Home (HANDOFF Phase 2, `FlowHome`): the area, Tokens, Search and
-/// notifications, the occasion chips, and a grid of videos to scroll, with a
-/// floating Map button above the bottom bar.
+/// Home (HANDOFF Phase 2, `FlowHome`; mobile#748): the area, Tokens and
+/// notifications, the search field, the category row, and a grid of the
+/// Foxers' reels to scroll, with a floating Map button above the bottom bar.
+/// Home is the search: the field and the row narrow the reels in place.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({required this.videoGrid, super.key});
 
   final HomeVideoGridBuilder videoGrid;
-
-  /// The chips after All, in the board's order.
-  static const List<Occasion> occasions = [
-    Occasion.social,
-    Occasion.birthday,
-    Occasion.wedding,
-    Occasion.corporate,
-    Occasion.other,
-  ];
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  Occasion? _occasion;
-
-  /// The category chosen in the row above the chips: `venues` or a Provider
-  /// category.
-  String? _category;
-
   @override
   Widget build(BuildContext context) {
+    final category = ref.watch(homeCategoryProvider);
+    final search = ref.watch(homeSearchProvider);
+    final feedTab = homeFeedTab(
+      categories: category == null ? const [] : homeApiNames(category),
+      search: search,
+    );
     final l10n = context.l10n;
     final fox = context.fox;
     final area = ref.watch(areaFilterProvider);
@@ -74,9 +68,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               color: fox.primaryStrong,
               backgroundColor: fox.surface,
               onRefresh: () async {
-                ref.invalidate(feedControllerProvider(null));
+                ref.invalidate(feedControllerProvider(feedTab));
                 try {
-                  await ref.read(feedControllerProvider(null).future);
+                  await ref.read(feedControllerProvider(feedTab).future);
                 } on Object {
                   // Ignored: the grid shows its own error and retry.
                 }
@@ -96,21 +90,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     ),
                   ),
-                  // Venues and every Provider category: one narrows the
-                  // reels below to it. It scrolls away with the reels.
-                  SliverToBoxAdapter(
-                    child: HomeShortcuts(
-                      selected: _category,
-                      onSelect: (c) => setState(() => _category = c),
-                    ),
+                  const SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    sliver: SliverToBoxAdapter(child: HomeSearchField()),
                   ),
-                  SliverToBoxAdapter(
-                    child: HomeOccasionChips(
-                      selected: _occasion,
-                      onSelect: (o) => setState(() => _occasion = o),
-                    ),
+                  // All, what an event needs most, and More: one narrows the
+                  // reels below to its Foxers. It scrolls away with them.
+                  const SliverToBoxAdapter(child: HomeShortcuts()),
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  widget.videoGrid(
+                    feedTab,
+                    category == null ? null : homeCategoryLabel(l10n, category),
+                    search,
                   ),
-                  widget.videoGrid(_occasion, _category),
                   // The last row clears the bottom bar and the Map button.
                   const SliverToBoxAdapter(
                     child: SizedBox(height: FoxBottomNav.overlap),
@@ -147,8 +139,7 @@ String? homeAreaLabel(
         ? (area.label ?? l10n.homeNearYou)
         : area.label;
 
-/// Home's top row: area, Tokens, Search and notifications. The map shows it
-/// too.
+/// Home's top row: area, Tokens and notifications. The map shows it too.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({required this.area, required this.unread, super.key});
 
@@ -202,12 +193,6 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         const CoinsChip(trailingGap: 6),
-        FoxIconButton(
-          icon: Icons.search_rounded,
-          tooltip: l10n.search,
-          onPressed: () => unawaited(context.push(RouteNames.search)),
-        ),
-        const SizedBox(width: 6),
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -240,45 +225,6 @@ class HomeHeader extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// All, then one chip per occasion; one is chosen at a time.
-class HomeOccasionChips extends StatelessWidget {
-  const HomeOccasionChips({
-    required this.selected,
-    required this.onSelect,
-    super.key,
-  });
-
-  final Occasion? selected;
-  final ValueChanged<Occasion?> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    // Six chips: a Row builds them all, so each can be found and read out.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          FoxChip(
-            label: l10n.homeGridAll,
-            selected: selected == null,
-            onTap: () => onSelect(null),
-          ),
-          for (final o in HomePage.occasions) ...[
-            const SizedBox(width: 8),
-            FoxChip(
-              label: occasionLabel(l10n, o),
-              selected: selected == o,
-              onTap: () => onSelect(o),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

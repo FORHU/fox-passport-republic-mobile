@@ -1,25 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/features/home/domain/home_categories.dart';
+import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
 import 'package:flutter_template/features/home/presentation/widgets/home_shortcuts.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(
-  List<String?> chosen, {
-  String? selected,
-  List<CategorySummary> categories = const [],
-}) =>
-    ProviderScope(
-      overrides: [categoriesProvider.overrideWith((ref) async => categories)],
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: HomeShortcuts(selected: selected, onSelect: chosen.add),
-        ),
-      ),
-    );
+/// mobile#748: Home's row is All, what an event needs most, and More. It
+/// narrows Home in place and never opens Search.
+
+late ProviderContainer _container;
+
+Widget _app({List<CategorySummary> categories = const []}) {
+  _container = ProviderContainer(
+    overrides: [categoriesProvider.overrideWith((ref) async => categories)],
+  );
+  addTearDown(_container.dispose);
+  return UncontrolledProviderScope(
+    container: _container,
+    child: const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: HomeShortcuts()),
+    ),
+  );
+}
 
 List<String> _keys(WidgetTester tester) => tester
     .widgetList(find.byWidgetPredicate((w) => w.key is ValueKey<String>))
@@ -27,84 +33,95 @@ List<String> _keys(WidgetTester tester) => tester
     .where((k) => k.startsWith('home-shortcut-'))
     .toList();
 
-const _categories = [
-  CategorySummary(name: 'hotel', count: 4, isEventCategory: false, venues: 4),
-  CategorySummary(
-    name: 'photography',
-    count: 3,
-    isEventCategory: false,
-    services: 3,
-  ),
-  CategorySummary(
-    name: 'sound_system',
-    count: 2,
-    isEventCategory: false,
-    assets: 2,
-  ),
-  CategorySummary(name: 'dj', count: 1, isEventCategory: false, services: 1),
-  CategorySummary(
-    name: 'catering',
-    count: 1,
-    isEventCategory: false,
-    services: 1,
-  ),
-  CategorySummary(
-    name: 'lighting',
-    count: 1,
-    isEventCategory: false,
-    assets: 1,
-  ),
-  CategorySummary(name: 'tents', count: 1, isEventCategory: false, assets: 1),
-  CategorySummary(name: 'wedding', count: 9, isEventCategory: true, events: 9),
+CategorySummary _c(String name, {int services = 0, int assets = 0}) =>
+    CategorySummary(
+      name: name,
+      count: services + assets,
+      isEventCategory: false,
+      services: services,
+      assets: assets,
+    );
+
+final List<CategorySummary> _categories = [
+  _c('photography', services: 3),
+  _c('catering', services: 2),
+  _c('flowers', services: 2),
+  _c('tents', assets: 1),
+  _c('lighting', assets: 4),
+  const CategorySummary(name: 'wedding', count: 9, isEventCategory: true),
 ];
 
 void main() {
-  testWidgets('offers Venues before categories arrive', (tester) async {
-    await tester.pumpWidget(_app([]));
-    await tester.pumpAndSettle();
-
-    expect(_keys(tester), ['home-shortcut-venues']);
-  });
-
-  testWidgets('Venues, then every Provider category, busiest first', (
+  testWidgets('All, the event row, then More, with All chosen', (
     tester,
   ) async {
-    await tester.pumpWidget(_app([], categories: _categories));
+    await tester.pumpWidget(_app(categories: _categories));
     await tester.pumpAndSettle();
 
-    // Not only the top few, and no More. Occasions and venue-only
-    // categories stay out: Venues covers every venue.
     expect(_keys(tester), [
+      'home-shortcut-all',
       'home-shortcut-venues',
-      'home-shortcut-photography',
-      'home-shortcut-sound_system',
       'home-shortcut-catering',
-      'home-shortcut-dj',
-      'home-shortcut-lighting',
-      'home-shortcut-tents',
+      'home-shortcut-photo_video',
+      'home-shortcut-sound',
+      'home-shortcut-lights',
+      'home-shortcut-host_dj',
+      'home-shortcut-decor',
+      'home-shortcut-more',
     ]);
+    expect(_container.read(homeCategoryProvider), isNull);
+    expect(find.text('Photo & video'), findsOneWidget);
+    expect(find.text('Host & DJ'), findsOneWidget);
   });
 
-  testWidgets('a category is chosen, and chosen again clears it', (
+  testWidgets('a category is chosen for Home, and All clears it', (
     tester,
   ) async {
-    final chosen = <String?>[];
-    await tester.pumpWidget(
-      _app(chosen, selected: 'photography', categories: _categories),
-    );
+    await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('home-shortcut-sound_system')));
-    await tester.tap(find.byKey(const Key('home-shortcut-photography')));
-    expect(chosen, ['sound_system', null]);
+    await tester.tap(find.byKey(const Key('home-shortcut-host_dj')));
+    await tester.pump();
+    expect(_container.read(homeCategoryProvider), 'host_dj');
+    expect(homeApiNames('host_dj'), ['mc', 'dj']);
+
+    await tester.tap(find.byKey(const Key('home-shortcut-all')));
+    await tester.pump();
+    expect(_container.read(homeCategoryProvider), isNull);
   });
 
-  testWidgets('a chosen category that has gone still shows, to clear it', (
+  testWidgets('More lists every other category; one picked joins the row', (
     tester,
   ) async {
-    await tester.pumpWidget(_app([], selected: 'drones'));
+    await tester.pumpWidget(_app(categories: _categories));
     await tester.pumpAndSettle();
 
-    expect(_keys(tester), ['home-shortcut-venues', 'home-shortcut-drones']);
+    await tester.tap(find.byKey(const Key('home-shortcut-more')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('More categories'), findsOneWidget);
+    // Not the ones the row covers, nor occasions.
+    expect(find.byKey(const Key('home-more-flowers')), findsOneWidget);
+    expect(find.byKey(const Key('home-more-tents')), findsOneWidget);
+    expect(find.byKey(const Key('home-more-photography')), findsNothing);
+    expect(find.byKey(const Key('home-more-lighting')), findsNothing);
+    expect(find.byKey(const Key('home-more-wedding')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('home-more-tents')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('More categories'), findsNothing);
+    expect(_container.read(homeCategoryProvider), 'tents');
+    expect(homeApiNames('tents'), ['tents']);
+    expect(_keys(tester), contains('home-shortcut-tents'));
+  });
+
+  testWidgets('More says so when nothing else is listed', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('home-shortcut-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing else is listed yet.'), findsOneWidget);
   });
 }

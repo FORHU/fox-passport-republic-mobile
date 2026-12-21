@@ -9,13 +9,6 @@ import 'package:flutter_template/shared/widgets/post_media.dart'
 String? _text(Object? v) =>
     v is String && v.trim().isNotEmpty ? v.trim() : null;
 
-List<String> _categories(Object? v) => v is List
-    ? [
-        for (final c in v)
-          if (_text(c) != null) _text(c)!,
-      ]
-    : const [];
-
 /// Who wrote a post or a comment.
 class PostAuthor extends Equatable {
   const PostAuthor({
@@ -95,7 +88,6 @@ class Post extends Equatable {
     this.poll,
     this.listing,
     this.packageId,
-    this.packageCategories = const [],
     this.review,
     this.stamp,
     this.original,
@@ -134,9 +126,6 @@ class Post extends Equatable {
         packageId: json['event'] is Map
             ? _text((json['event'] as Map)['templateId'])
             : null,
-        packageCategories: json['event'] is Map
-            ? _categories((json['event'] as Map)['categories'])
-            : const [],
         review: PostReview.tryParse(json['review']),
         stamp: PostStamp.tryParse(json['stamp']),
         original: OriginalPost.tryParse(json['originalPost']),
@@ -219,10 +208,6 @@ class Post extends Equatable {
   /// The public package an event post was made from (api#824), so I'm in
   /// opens the package and its dates. Null for anything else.
   final String? packageId;
-
-  /// What the package behind an event post contains (api#868): `venues` when
-  /// it has a venue, then each Provider category, such as `photography`.
-  final List<String> packageCategories;
   final PostReview? review;
   final PostStamp? stamp;
 
@@ -271,7 +256,6 @@ class Post extends Equatable {
         poll: poll ?? this.poll,
         listing: listing,
         packageId: packageId,
-        packageCategories: packageCategories,
         review: review,
         stamp: stamp,
         original: original,
@@ -303,7 +287,6 @@ class Post extends Equatable {
         poll,
         listing,
         packageId,
-        packageCategories,
         review,
         stamp,
         original,

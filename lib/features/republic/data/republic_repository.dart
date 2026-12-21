@@ -37,6 +37,25 @@ class RepublicRepository {
   static const _postPrefix = 'post:';
   static String postTab(String postId) => '$_postPrefix$postId';
 
+  /// Home's grid, narrowed: a tab named `home:` plus the categories and
+  /// words, as a query string (api#871). Null when nothing narrows it, so
+  /// Home shares the plain feed.
+  static const homePrefix = 'home:';
+  static String? homeTab({
+    List<String> categories = const [],
+    String search = '',
+  }) {
+    final words = search.trim();
+    if (categories.isEmpty && words.isEmpty) return null;
+    final query = Uri(
+      queryParameters: {
+        if (categories.isNotEmpty) 'categories': categories.join(','),
+        if (words.isNotEmpty) 'search': words,
+      },
+    ).query;
+    return '$homePrefix$query';
+  }
+
   /// One page of posts. [tab] is `community`, `marketplace` or `partners`;
   /// null is all of them.
   ///
@@ -58,14 +77,20 @@ class RepublicRepository {
     final author = tab != null && tab.startsWith(authorPrefix)
         ? tab.substring(authorPrefix.length)
         : null;
+    final home = tab != null && tab.startsWith(homePrefix)
+        ? Uri.splitQueryString(tab.substring(homePrefix.length))
+        : null;
+    final words = home != null ? home['search'] : search;
     final body = await _api.get(
       tab == savedTab ? ApiEndpoints.feedSaved : ApiEndpoints.feed,
       query: {
         'limit': limit,
         if (author != null) 'authorId': author,
-        if (tab != null && tab != savedTab && author == null) 'tab': tab,
+        if (home?['categories'] != null) 'categories': home!['categories'],
+        if (tab != null && tab != savedTab && author == null && home == null)
+          'tab': tab,
         if (cursor != null) 'cursor': cursor,
-        if (search != null && search.isNotEmpty) 'search': search,
+        if (words != null && words.isNotEmpty) 'search': words,
         if (mode != null && tab != savedTab) 'mode': mode.apiName,
       },
     );

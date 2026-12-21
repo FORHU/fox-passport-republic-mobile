@@ -28,6 +28,8 @@ import 'package:flutter_template/features/gamification/presentation/pages/leader
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/gamification/presentation/widgets/rewards_progress.dart';
+import 'package:flutter_template/features/home/domain/home_categories.dart';
+import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
@@ -714,23 +716,26 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => HomeMapPage(
           unreadOf: (ref) =>
               ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
-          onDetails: (event) =>
-              unawaited(context.push(RouteNames.eventDetail, extra: event)),
-          // A video about the event from the Republic feed Home has loaded;
-          // the event's page when there is none yet.
-          onPlay: (event) {
-            final posts = ProviderScope.containerOf(context, listen: false)
-                    .read(feedControllerProvider(null))
-                    .value
-                    ?.posts ??
-                const [];
+          onDetails: (item) => unawaited(_openPin(context, item)),
+          // A video about the event or listing from the reels Home has
+          // loaded; its page when there is none yet.
+          onPlay: (item) {
+            final container = ProviderScope.containerOf(context, listen: false);
+            final category = container.read(homeCategoryProvider);
+            final tab = homeFeedTab(
+              categories: category == null ? const [] : homeApiNames(category),
+              search: container.read(homeSearchProvider),
+            );
+            final posts =
+                container.read(feedControllerProvider(tab)).value?.posts ??
+                    const [];
             final post = posts
-                .where((p) => p.videoUrl != null && p.listing?.id == event.id)
+                .where((p) => p.videoUrl != null && p.listing?.id == item.id)
                 .firstOrNull;
             unawaited(
               post == null
-                  ? context.push(RouteNames.eventDetail, extra: event)
-                  : context.push(RouteNames.videosAt(post.id)),
+                  ? _openPin(context, item)
+                  : context.push(RouteNames.videosAt(post.id, tab: tab)),
             );
           },
         ),
@@ -738,6 +743,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.videos,
         builder: (context, state) => VideosPage(
+          tab: state.uri.queryParameters['tab'],
           initialPostId: state.uri.queryParameters['post'],
           onBack: () => context.pop(),
         ),
@@ -919,15 +925,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RouteNames.home,
                 builder: (context, state) => HomePage(
-                  videoGrid: (occasion, category) => HomeVideoGrid(
-                    occasion: occasion,
-                    category: category,
-                    categoryLabel: category == null
-                        ? null
-                        : categoryLabel(context.l10n, category),
+                  videoGrid: (feedTab, categoryLabel, search) => HomeVideoGrid(
+                    feedTab: feedTab,
+                    categoryLabel: categoryLabel,
+                    search: search,
                     labelFor: (o) => occasionLabel(context.l10n, o),
                     onOpen: (post) => unawaited(
-                      context.push(RouteNames.videosAt(post.id)),
+                      context.push(RouteNames.videosAt(post.id, tab: feedTab)),
                     ),
                   ),
                 ),
@@ -1362,3 +1366,15 @@ StatefulShellRoute _providerShell(ProviderKind kind) {
 
 /// A venue's reviews, for the Reviews tab of a Foxer's profile.
 Widget _venueReviews(String listingId) => ReviewsSection(listingId: listingId);
+
+/// Opens a map pin's page: an event's, a venue's, or a Provider listing's
+/// booking page.
+Future<Object?> _openPin(BuildContext context, CatalogItem item) =>
+    switch (item.kind) {
+      CatalogKind.venues => context.push(RouteNames.venueDetail, extra: item),
+      CatalogKind.gear ||
+      CatalogKind.services =>
+        context.push(RouteNames.itemBooking, extra: item),
+      CatalogKind.foxers => context.push(RouteNames.foxer, extra: item),
+      CatalogKind.events => context.push(RouteNames.eventDetail, extra: item),
+    };

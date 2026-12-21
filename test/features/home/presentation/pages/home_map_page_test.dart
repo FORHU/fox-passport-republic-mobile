@@ -37,7 +37,37 @@ const _events = [
   CatalogItem(id: 'e3', kind: CatalogKind.events, title: 'Somewhere'),
 ];
 
+/// Photographers: one with a place, one without.
+const _photographers = [
+  CatalogItem(
+    id: 's1',
+    kind: CatalogKind.services,
+    title: 'Lens & Light Studio',
+    category: 'photography',
+    lat: 14.56,
+    lng: 121.02,
+  ),
+  CatalogItem(
+    id: 's2',
+    kind: CatalogKind.services,
+    title: 'No Pin Photos',
+    category: 'photography',
+  ),
+];
+
+const _videographers = [
+  CatalogItem(
+    id: 's3',
+    kind: CatalogKind.services,
+    title: 'Reel Makers',
+    category: 'videography',
+    lat: 14.55,
+    lng: 121.03,
+  ),
+];
+
 Widget _app({
+  List<CatalogQuery>? asked,
   ValueChanged<CatalogItem>? onDetails,
   bool fails = false,
 }) {
@@ -52,8 +82,13 @@ Widget _app({
         const AreaFilter(city: 'Pasig', label: 'Pasig'),
       ),
       catalogProvider.overrideWith((ref, q) async {
+        asked?.add(q);
         if (fails) throw Exception('offline');
-        return const CatalogPage(items: _events, total: 3);
+        return switch (q.category) {
+          'photography' => const CatalogPage(items: _photographers, total: 2),
+          'videography' => const CatalogPage(items: _videographers, total: 1),
+          _ => const CatalogPage(items: _events, total: 3),
+        };
       }),
     ],
     child: MaterialApp(
@@ -150,15 +185,62 @@ void main() {
     expect(opened?.id, 'e2');
   });
 
-  testWidgets('a chip narrows the pins to its occasion', (tester) async {
-    await tester.pumpWidget(_app());
+  testWidgets("a category pins its Foxers' listings where they are", (
+    tester,
+  ) async {
+    final asked = <CatalogQuery>[];
+    final opened = <CatalogItem>[];
+    await tester.pumpWidget(_app(asked: asked, onDetails: opened.add));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Wedding'));
+    await tester.tap(find.byKey(const Key('home-shortcut-photo_video')));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 event near you'), findsOneWidget);
+    // Both categories behind Photo & video, each a services list.
+    expect(
+      asked.where((q) => q.category != null).map((q) => q.category),
+      containsAll(['photography', 'videography']),
+    );
+    expect(
+      asked.where((q) => q.category != null).map((q) => q.kind).toSet(),
+      {CatalogKind.services},
+    );
+    expect(find.text('2 Foxers near you'), findsOneWidget);
+    expect(find.bySemanticsLabel('Lens & Light Studio'), findsOneWidget);
+    expect(find.bySemanticsLabel('Reel Makers'), findsOneWidget);
+    expect(find.bySemanticsLabel('No Pin Photos'), findsNothing);
     expect(find.bySemanticsLabel('Golden Hour Rooftop'), findsNothing);
+
+    // Its pin sits at the listing's own place.
+    final pin = tester
+        .widget<FoxMap>(find.byType(FoxMap))
+        .markers
+        .firstWhere((m) => m.lat == 14.56);
+    expect(pin.lng, 121.02);
+
+    await tester.tap(find.bySemanticsLabel('Lens & Light Studio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photos'), findsWidgets);
+    await tester.tap(find.text('Details').first);
+    await tester.pumpAndSettle();
+    expect(opened.single.id, 's1');
+
+    // All: the events again.
+    await tester.tap(find.byKey(const Key('home-shortcut-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 events near you'), findsOneWidget);
+  });
+
+  test('the map asks for venues near the area, and Providers anywhere', () {
+    expect(homeMapQueries(null, city: 'Pasig').single.kind, CatalogKind.events);
+    final venues = homeMapQueries('venues', city: 'Pasig').single;
+    expect((venues.kind, venues.city), (CatalogKind.venues, 'Pasig'));
+    final lights = homeMapQueries('lights', city: 'Pasig').single;
+    expect((lights.kind, lights.category), (CatalogKind.gear, 'lighting'));
+    expect(
+      homeMapQueries('host_dj').map((q) => (q.kind, q.category)).toList(),
+      [(CatalogKind.services, 'mc'), (CatalogKind.services, 'dj')],
+    );
   });
 
   testWidgets('a failed load says so', (tester) async {

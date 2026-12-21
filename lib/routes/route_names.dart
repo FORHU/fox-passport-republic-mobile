@@ -240,10 +240,13 @@ class RouteNames {
   /// Home's map of events with videos, full screen over the tabs.
   static const String homeMap = '/home-map';
 
-  /// The videos, full screen over the tabs, opened at one post's video.
+  /// The videos, full screen over the tabs, opened at one post's video;
+  /// `tab` is the feed they come from (Home's narrowed one), null for all.
   static const String videos = '/videos';
-  static String videosAt(String postId) =>
-      '$videos?post=${Uri.encodeQueryComponent(postId)}';
+  static String videosAt(String postId, {String? tab}) => Uri(
+        path: videos,
+        queryParameters: {'post': postId, if (tab != null) 'tab': tab},
+      ).toString();
   static String packagePerks(String templateId) =>
       '/perks/package/${Uri.encodeComponent(templateId)}';
   static String perkDetail(String id) => '/perks/${Uri.encodeComponent(id)}';

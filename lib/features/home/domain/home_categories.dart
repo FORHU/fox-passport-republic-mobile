@@ -1,5 +1,6 @@
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
+import 'package:flutter_template/shared/categories/provider_categories.dart';
 
 /// One round icon in "Or book just one thing".
 class SingleBooking {
@@ -119,4 +120,44 @@ List<SingleBooking> singleBookings(
       ),
     ...rows,
   ].take(limit).toList();
+}
+
+/// One round icon in Home's category row (mobile#748): what an event needs
+/// most, in planning order. [apiNames] are the API categories it stands for.
+class HomeCategory {
+  const HomeCategory(this.id, this.apiNames);
+
+  final String id;
+  final List<String> apiNames;
+}
+
+/// Venues, then the Providers nearly every event books. Everything else is
+/// under More.
+const List<HomeCategory> homeCategories = [
+  HomeCategory('venues', ['venues']),
+  HomeCategory('catering', ['catering']),
+  HomeCategory('photo_video', ['photography', 'videography']),
+  HomeCategory('sound', ['sound_system']),
+  HomeCategory('lights', ['lighting']),
+  HomeCategory('host_dj', ['mc', 'dj']),
+  HomeCategory('decor', ['decorations', 'design']),
+];
+
+/// The API categories behind a chosen [id]: a row category's, or [id]
+/// itself for one picked under More.
+List<String> homeApiNames(String id) {
+  for (final c in homeCategories) {
+    if (c.id == id) return c.apiNames;
+  }
+  return [id];
+}
+
+/// The Provider categories under More: every one with something listed that
+/// the row does not already cover, busiest first.
+List<CategorySummary> homeMoreCategories(List<CategorySummary> all) {
+  final covered = {for (final c in homeCategories) ...c.apiNames};
+  return [
+    for (final c in providerCategories(all))
+      if (!covered.contains(c.name)) c,
+  ];
 }

@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/home/domain/home_categories.dart';
+import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/home_shortcuts.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
-import 'package:flutter_template/shared/catalog/catalog_labels.dart';
+import 'package:flutter_template/shared/catalog/catalog_labels.dart'
+    hide categoryLabel;
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
+import 'package:flutter_template/shared/categories/provider_categories.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
@@ -22,7 +27,9 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// The Home map (HANDOFF Phase 2, `FlowMap`, `FlowMapPin`): events near the
-/// area as round photo pins. Tapping one selects it and shows its card;
+/// area as round photo pins. With a category chosen in Home's row (shared
+/// with Home), the pins are that category's Foxers' listings instead, each
+/// at its exact place (mobile#748). Tapping one selects it and shows its card;
 /// the cards page side to side with the pins.
 class HomeMapPage extends ConsumerStatefulWidget {
   const HomeMapPage({
@@ -32,7 +39,8 @@ class HomeMapPage extends ConsumerStatefulWidget {
     super.key,
   });
 
-  /// Opens the event's page (Details, and I'm in, which books from there).
+  /// Opens the event's page (Details, and I'm in, which books from there),
+  /// or a listing's.
   final ValueChanged<CatalogItem> onDetails;
 
   /// Plays a video about the event when there is one; the routes know the
@@ -57,7 +65,6 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
 
   final _map = FoxMapController();
   var _pages = PageController(viewportFraction: 0.92);
-  Occasion? _occasion;
   String? _selectedId;
   bool _locating = false;
 
@@ -105,17 +112,23 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
     final area = ref.watch(areaFilterProvider);
     final source = ref.watch(areaProvider.select((a) => a.source));
     final unread = widget.unreadOf(ref);
-    final query = CatalogQuery(
-      CatalogKind.events,
-      city: area.city,
-      limit: HomeMapPage.limit,
+    final category = ref.watch(homeCategoryProvider);
+    // Another category: other pins, none chosen.
+    ref.listen(homeCategoryProvider, (_, __) {
+      setState(() => _selectedId = null);
+    });
+    final queries = homeMapQueries(category, city: area.city);
+    final all = [for (final q in queries) ref.watch(catalogProvider(q))];
+    final results = (
+      hasValue: all.any((r) => r.hasValue),
+      isLoading: all.any((r) => r.isLoading),
+      hasError: all.isNotEmpty && all.every((r) => r.hasError),
     );
-    final results = ref.watch(catalogProvider(query));
+    final seen = <String>{};
     final events = [
-      for (final e in results.value?.items ?? const <CatalogItem>[])
-        if (e.hasPoint &&
-            (_occasion == null || Occasion.fromName(e.category) == _occasion))
-          e,
+      for (final r in all)
+        for (final e in r.value?.items ?? const <CatalogItem>[])
+          if (e.hasPoint && seen.add('${e.kind.name}:${e.id}')) e,
     ];
     final selected = events.indexWhere((e) => e.id == _selectedId);
     final start = events.isNotEmpty
@@ -169,29 +182,23 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                       unread: unread,
                     ),
                   ),
-                  HomeOccasionChips(
-                    selected: _occasion,
-                    onSelect: (o) => setState(() {
-                      _occasion = o;
-                      _selectedId = null;
-                    }),
-                  ),
+                  const HomeShortcuts(),
+                  const SizedBox(height: 8),
+                  if (results.hasValue)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _CountChip(
+                          label: category == null
+                              ? l10n.homeMapCount(events.length)
+                              : l10n.homeMapFoxers(events.length),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
-          if (results.hasValue)
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 124),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: _CountChip(
-                    label: l10n.homeMapCount(events.length),
-                  ),
-                ),
-              ),
-            ),
           if (results.isLoading && !results.hasValue)
             Center(child: CircularProgressIndicator(color: fox.primary)),
           if (results.hasError && !results.isLoading)
@@ -200,7 +207,11 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                 kind: AppStateKind.error,
                 title: l10n.apiLoadFailed,
                 actionLabel: l10n.retry,
-                onAction: () => ref.invalidate(catalogProvider(query)),
+                onAction: () {
+                  for (final q in queries) {
+                    ref.invalidate(catalogProvider(q));
+                  }
+                },
               ),
             ),
           Align(
@@ -433,6 +444,12 @@ class _EventCard extends ConsumerWidget {
     final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final occasion = Occasion.fromName(event.category);
+    // A listing says what it is: Venues, or its Provider category.
+    final kindLabel = switch (event.kind) {
+      CatalogKind.events => null,
+      CatalogKind.venues => categoryLabel(l10n, 'venues'),
+      _ => event.category == null ? null : categoryLabel(l10n, event.category!),
+    };
     final price = catalogPriceLabel(
       l10n,
       event,
@@ -482,9 +499,9 @@ class _EventCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (occasion != null)
+                    if (occasion != null || kindLabel != null)
                       Text(
-                        occasionLabel(l10n, occasion),
+                        kindLabel ?? occasionLabel(l10n, occasion!),
                         style: AppTypography.body(
                           size: 12,
                           color: fox.primaryText,
@@ -541,4 +558,26 @@ class _EventCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// What the map asks for: events near [city] for All; for a category, the
+/// listings of each API category behind it (venues near [city]; services and
+/// gear wherever they are, each pinned at its own place).
+List<CatalogQuery> homeMapQueries(String? category, {String? city}) {
+  if (category == null) {
+    return [
+      CatalogQuery(CatalogKind.events, city: city, limit: HomeMapPage.limit),
+    ];
+  }
+  return [
+    for (final name in homeApiNames(category))
+      if (name == 'venues')
+        CatalogQuery(CatalogKind.venues, city: city, limit: HomeMapPage.limit)
+      else
+        CatalogQuery(
+          providerKindFor(name),
+          category: name,
+          limit: HomeMapPage.limit,
+        ),
+  ];
 }

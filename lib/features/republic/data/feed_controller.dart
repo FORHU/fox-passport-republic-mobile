@@ -101,9 +101,14 @@ class FeedController extends AsyncNotifier<FeedState> {
   /// The saved list and one person's posts are not searched like the feed
   /// is.
   bool get _plain =>
+      _home ||
       tab == RepublicRepository.savedTab ||
       tab == RepublicRepository.reelsTab ||
       (tab?.startsWith(RepublicRepository.authorPrefix) ?? false);
+
+  /// Home's grid narrowed to categories or words: its own search, but the
+  /// feed's order.
+  bool get _home => tab?.startsWith(RepublicRepository.homePrefix) ?? false;
 
   Future<FeedPage> _page({String? cursor}) {
     if (tab == RepublicRepository.reelsTab) {
@@ -123,7 +128,7 @@ class FeedController extends AsyncNotifier<FeedState> {
           tab: tab,
           cursor: cursor,
           search: search,
-          mode: _plain ? null : ref.read(feedModeProvider),
+          mode: _plain && !_home ? null : ref.read(feedModeProvider),
         );
   }
 
@@ -471,3 +476,11 @@ class FeedController extends AsyncNotifier<FeedState> {
 // ignore: specify_nonobvious_property_types
 final feedControllerProvider = AsyncNotifierProvider.autoDispose
     .family<FeedController, FeedState, String?>(FeedController.new);
+
+/// The feed tab for Home's grid narrowed to [categories] (API names) and
+/// [search]; null for every reel (mobile#748, api#871).
+String? homeFeedTab({
+  List<String> categories = const [],
+  String search = '',
+}) =>
+    RepublicRepository.homeTab(categories: categories, search: search);

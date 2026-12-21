@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
-import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
@@ -20,57 +19,39 @@ class HomeVideoGrid extends ConsumerWidget {
   const HomeVideoGrid({
     required this.onOpen,
     required this.labelFor,
-    this.occasion,
-    this.category,
+    this.feedTab,
     this.categoryLabel,
+    this.search = '',
     super.key,
   });
 
-  /// Only videos about an event of this occasion; null is all of them.
-  final Occasion? occasion;
+  /// The feed to show: null for every reel, or Home's narrowed one
+  /// (`homeFeedTab`), filtered on the server (api#871).
+  final String? feedTab;
 
-  /// Only videos about this category, `venues` or a Provider category such
-  /// as `photography`; null is all of them. Combines with [occasion].
-  final String? category;
-
-  /// The words for [category], for the empty state.
+  /// The chosen category's words, for the empty state.
   final String? categoryLabel;
+
+  /// The words searched for, for the empty state.
+  final String search;
 
   final ValueChanged<Post> onOpen;
 
   /// The words for an occasion, shown under a tile's title.
   final String Function(Occasion occasion) labelFor;
 
-  /// Fewer than this after filtering and the grid asks for the next page, so a
-  /// rare occasion still fills the screen.
+  /// Fewer than this videos on a page and the grid asks for the next, since
+  /// the feed also has posts without a video.
   static const _minVideos = 6;
 
-  /// A video post, of [occasion] when one is chosen. A post's occasion is the
-  /// category of the event it is about; a post about no event is only in All.
-  static bool shows(Post post, Occasion? occasion, [String? category]) =>
-      post.videoUrl != null &&
-      (occasion == null ||
-          Occasion.fromName(post.listing?.category) == occasion) &&
-      (category == null || isAbout(post, category));
-
-  /// Whether [post] is about [category]: its event's package contains it, or
-  /// it points at a listing of it (any venue, for `venues`).
-  static bool isAbout(Post post, String category) {
-    if (post.packageCategories.contains(category)) return true;
-    final listing = post.listing;
-    if (listing == null) return false;
-    return switch (listing.kind) {
-      CatalogKind.venues => category == 'venues',
-      CatalogKind.services || CatalogKind.gear => listing.category == category,
-      _ => false,
-    };
-  }
+  /// A post the grid shows: one with a video.
+  static bool shows(Post post) => post.videoUrl != null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final feed = ref.watch(feedControllerProvider(null));
-    final notifier = ref.read(feedControllerProvider(null).notifier);
+    final feed = ref.watch(feedControllerProvider(feedTab));
+    final notifier = ref.read(feedControllerProvider(feedTab).notifier);
 
     return feed.when(
       loading: () => const _SkeletonGrid(),
@@ -79,18 +60,17 @@ class HomeVideoGrid extends ConsumerWidget {
           kind: AppStateKind.error,
           title: l10n.apiLoadFailed,
           actionLabel: l10n.retry,
-          onAction: () => ref.invalidate(feedControllerProvider(null)),
+          onAction: () => ref.invalidate(feedControllerProvider(feedTab)),
         ),
       ),
       data: (state) {
         final videos = [
           for (final p in state.posts)
-            if (shows(p, occasion, category)) p,
+            if (shows(p)) p,
         ];
 
-        // shortcut: filters the Republic feed on the phone, so a rare
-        // occasion can page through much of it; filter on the server once the
-        // feed takes a category.
+        // Only posts with a video show, so a page of mostly words asks for
+        // the next one.
         void more() {
           if (!state.hasMore || state.loadingMore || state.loadMoreFailed) {
             return;
@@ -118,11 +98,11 @@ class HomeVideoGrid extends ConsumerWidget {
             child: AppStateView(
               kind: AppStateKind.empty,
               icon: Icons.videocam_off_outlined,
-              title: category != null
-                  ? l10n.homeGridEmptyIn(categoryLabel ?? category!)
-                  : occasion == null
-                      ? l10n.homeGridEmpty
-                      : l10n.homeGridEmptyIn(labelFor(occasion!)),
+              title: search.isNotEmpty
+                  ? l10n.homeGridEmptySearch(search)
+                  : categoryLabel != null
+                      ? l10n.homeGridEmptyIn(categoryLabel!)
+                      : l10n.homeGridEmpty,
             ),
           );
         }
