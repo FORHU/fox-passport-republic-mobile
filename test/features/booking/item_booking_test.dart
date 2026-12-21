@@ -45,6 +45,50 @@ void main() {
     repo = ItemBookingRepository(api, StubPaymentGateway());
   });
 
+  test('lists what the person already has on the chosen days', () async {
+    when(
+      () => api.get(any(), query: any(named: 'query')),
+    ).thenAnswer(
+      (_) async => {
+        'data': [
+          {'id': 'b1', 'type': 'event', 'title': 'Beach party'},
+          {'id': 'a1', 'type': 'asset', 'title': 'PA system'},
+        ],
+      },
+    );
+    final found = await repo.conflicts(
+      ItemBookingRequest(item: _gear, start: DateTime(2030, 3, 5), days: 2),
+    );
+    expect(found.map((c) => '${c.type}:${c.title}'), [
+      'event:Beach party',
+      'asset:PA system',
+    ]);
+    final query = verify(
+      () => api.get(
+        '/bookings/schedule-conflicts',
+        query: captureAny(named: 'query'),
+      ),
+    ).captured.single as Map;
+    expect(
+      DateTime.parse('${query['startDate']}').toLocal(),
+      DateTime(2030, 3, 5),
+    );
+    expect(
+      DateTime.parse('${query['endDate']}').toLocal(),
+      DateTime(2030, 3, 6, 23, 59, 59),
+    );
+  });
+
+  test('a failed clash check is treated as no clash', () async {
+    when(
+      () => api.get(any(), query: any(named: 'query')),
+    ).thenThrow(Exception('offline'));
+    final found = await repo.conflicts(
+      ItemBookingRequest(item: _gear, start: DateTime(2030, 3, 5), days: 1),
+    );
+    expect(found, isEmpty);
+  });
+
   test('gear is blocked only on days where every unit is out', () async {
     when(
       () => api.get(any(), query: any(named: 'query')),

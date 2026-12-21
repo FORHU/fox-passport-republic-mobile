@@ -65,7 +65,7 @@ void main() {
       expect(i.status, InvitationStatus.accepted);
       expect(i.hostFirstName, 'Rina');
       expect(i.placeName, 'Garden Hall');
-      expect(i.address, isNull);
+      expect(i.address.line, isNull);
     });
 
     test('is null for anything that is not an invitation', () {

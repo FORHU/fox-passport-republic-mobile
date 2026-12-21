@@ -243,9 +243,7 @@ class _VideosPageState extends ConsumerState<VideosPage>
         feed.hasMore &&
         !feed.loadingMore &&
         index >= _videos.length - 3) {
-      unawaited(
-        ref.read(feedControllerProvider(_tab).notifier).loadMore(),
-      );
+      unawaited(ref.read(feedControllerProvider(_tab).notifier).loadMore());
     }
   }
 
@@ -361,8 +359,9 @@ class _VideosPageState extends ConsumerState<VideosPage>
                         if (widget.onBack != null)
                           FoxIconButton(
                             icon: Icons.arrow_back_rounded,
-                            tooltip: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).backButtonTooltip,
                             onPressed: widget.onBack,
                             variant: FoxIconButtonVariant.onMedia,
                             size: 40,
@@ -440,11 +439,8 @@ class _VideosPageState extends ConsumerState<VideosPage>
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => VideoFullScreenPage(
-          postId: post.id,
-          tab: _tab,
-          player: player,
-        ),
+        builder: (_) =>
+            VideoFullScreenPage(postId: post.id, tab: _tab, player: player),
       ),
     );
     if (!mounted) return;
@@ -524,10 +520,7 @@ class _Plain extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 56),
-          child: child,
-        ),
+        child: Padding(padding: const EdgeInsets.only(top: 56), child: child),
       );
 }
 
@@ -798,9 +791,10 @@ class _SocialBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          onTap: () => unawaited(
-            context.push(RouteNames.citizen(post.author.id)),
-          ),
+          onTap: post.author.isDeleted
+              ? null
+              : () =>
+                  unawaited(context.push(RouteNames.citizen(post.author.id))),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

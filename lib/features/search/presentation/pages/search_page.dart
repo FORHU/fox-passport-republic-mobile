@@ -6,7 +6,6 @@ import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:flutter_template/features/favorites/data/favorites_repository.dart';
 import 'package:flutter_template/features/map/presentation/widgets/places_globe.dart';
 import 'package:flutter_template/features/search/data/search_suggestions.dart';
 import 'package:flutter_template/features/search/presentation/widgets/search_suggestions.dart';
@@ -16,8 +15,10 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/catalog/specialty_chips.dart';
+import 'package:flutter_template/shared/categories/provider_categories.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/favorites/favorites_repository.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -35,6 +36,7 @@ class SearchPage extends ConsumerStatefulWidget {
     this.initialCity,
     this.initialMinCapacity,
     this.initialDate,
+    this.initialCategory,
     this.autofocus = false,
     super.key,
   });
@@ -53,6 +55,10 @@ class SearchPage extends ConsumerStatefulWidget {
   final int? initialMinCapacity;
   final DateTime? initialDate;
 
+  /// Opens on Providers narrowed to this category, e.g. `photography` from a
+  /// Home shortcut.
+  final String? initialCategory;
+
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
@@ -61,7 +67,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   bool _focused = false;
-  late CatalogKind _kind = widget.initialKind;
+  late CatalogKind _kind = _startKind(widget);
+  late String? _category = widget.initialCategory;
   late String? _city = widget.initialCity;
   String _query = '';
   _View _view = _View.list;
@@ -84,7 +91,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (oldWidget.initialKind != widget.initialKind ||
         oldWidget.initialCity != widget.initialCity ||
         oldWidget.initialMinCapacity != widget.initialMinCapacity ||
-        oldWidget.initialDate != widget.initialDate) {
+        oldWidget.initialDate != widget.initialDate ||
+        oldWidget.initialCategory != widget.initialCategory) {
       setState(() {
         // A new kind starts from its own default order and specialty, not the
         // ones left over from the kind before.
@@ -92,7 +100,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           _sortBy = '';
           _specialty = null;
         }
-        _kind = widget.initialKind;
+        _kind = _startKind(widget);
+        _category = widget.initialCategory;
         _city = widget.initialCity;
         _minCapacity = widget.initialMinCapacity;
         _fromDate = widget.initialDate;
@@ -154,13 +163,40 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         toDate: _toDate,
         sortBy: _sortBy.isEmpty ? null : _sortBy,
         specialty: _specialty,
+        category: _isProviders(_kind) ? _category : null,
       );
+
+  /// A category picks which of a Provider's two listing kinds to read.
+  static CatalogKind _startKind(SearchPage w) => w.initialCategory != null
+      ? providerKindFor(w.initialCategory!)
+      : w.initialKind;
+
+  static bool _isProviders(CatalogKind kind) =>
+      kind == CatalogKind.gear || kind == CatalogKind.services;
+
+  /// Providers with no category list gear and services together.
+  bool get _allProviders => _isProviders(_kind) && _category == null;
+
+  AsyncValue<CatalogPage> _watchResults(CatalogQuery q) => _allProviders
+      ? ref.watch(providerListingsProvider(q))
+      : ref.watch(catalogProvider(q));
+
+  void _invalidateResults(CatalogQuery q) => _allProviders
+      ? ref.invalidate(providerListingsProvider(q))
+      : ref.invalidate(catalogProvider(q));
+
+  void _pickCategory(String? category) => setState(() {
+        _category = category;
+        _kind =
+            category == null ? CatalogKind.services : providerKindFor(category);
+      });
 
   /// Anything narrowing the list: words, a city, a range or dates.
   bool get _hasFilters =>
       _query.isNotEmpty ||
       _city != null ||
       _specialty != null ||
+      _category != null ||
       _minPrice != null ||
       _maxPrice != null ||
       _minCapacity != null ||
@@ -173,6 +209,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       _query = '';
       _city = null;
       _specialty = null;
+      _category = null;
       _minPrice = null;
       _maxPrice = null;
       _minCapacity = null;
@@ -211,36 +248,35 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     });
   }
 
-  /// The three choices at the top. Gear and services are things Foxers
-  /// supply, so they sit under Foxers rather than beside it.
+  /// The three choices at the top. Providers are Foxers too, so they sit
+  /// under Foxers rather than beside it.
   static const List<CatalogKind> _topKinds = [
     CatalogKind.events,
     CatalogKind.venues,
     CatalogKind.foxers,
   ];
+
+  /// Under Foxers: the people, or what Providers offer (gear and services,
+  /// which the API keeps apart, shown as one).
   static const List<CatalogKind> _peopleKinds = [
     CatalogKind.foxers,
-    CatalogKind.gear,
     CatalogKind.services,
   ];
 
-  static bool _isPeopleGroup(CatalogKind kind) => _peopleKinds.contains(kind);
+  static bool _isPeopleGroup(CatalogKind kind) =>
+      kind == CatalogKind.foxers || _isProviders(kind);
 
   static CatalogKind _group(CatalogKind kind) =>
       _isPeopleGroup(kind) ? CatalogKind.foxers : kind;
 
-  String _scopeLabel(AppLocalizations l10n, CatalogKind kind) => switch (kind) {
-        CatalogKind.gear => l10n.searchGear,
-        CatalogKind.services => l10n.searchServices,
-        _ => l10n.searchPeople,
-      };
+  String _scopeLabel(AppLocalizations l10n, CatalogKind kind) =>
+      _isProviders(kind) ? l10n.searchProviders : l10n.searchPeople;
 
   String _kindLabel(AppLocalizations l10n, CatalogKind kind) => switch (kind) {
         CatalogKind.events => l10n.searchEvents,
         CatalogKind.venues => l10n.searchVenues,
         CatalogKind.foxers => l10n.searchFoxers,
-        CatalogKind.gear => l10n.searchGear,
-        CatalogKind.services => l10n.searchServices,
+        CatalogKind.gear || CatalogKind.services => l10n.searchProviders,
       };
 
   @override
@@ -249,7 +285,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final fox = context.fox;
     final favorites = ref.watch(favoriteIdsProvider);
     final formatter = ref.watch(moneyFormatterProvider);
-    final results = ref.watch(catalogProvider(_catalogQuery));
+    final results = _watchResults(_catalogQuery);
 
     return Scaffold(
       backgroundColor: fox.ground,
@@ -345,11 +381,24 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         for (final k in _peopleKinds)
                           _ScopeChip(
                             label: _scopeLabel(l10n, k),
-                            selected: _kind == k,
-                            onTap: () => setState(() => _kind = k),
+                            selected: _isProviders(k)
+                                ? _isProviders(_kind)
+                                : _kind == k,
+                            onTap: () => setState(() {
+                              if (_isProviders(k) && _isProviders(_kind)) {
+                                return;
+                              }
+                              _kind = k;
+                              _category = null;
+                            }),
                           ),
                       ],
                     ),
+                  ),
+                if (_isProviders(_kind) && !_suggesting)
+                  ProviderCategoryChips(
+                    value: _category,
+                    onChanged: _pickCategory,
                   ),
                 if (!_suggesting)
                   Padding(
@@ -407,8 +456,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                 kind: AppStateKind.error,
                                 title: l10n.apiLoadFailed,
                                 actionLabel: l10n.retry,
-                                onAction: () => ref
-                                    .invalidate(catalogProvider(_catalogQuery)),
+                                onAction: () =>
+                                    _invalidateResults(_catalogQuery),
                               ),
                               data: (page) => _Results(
                                 formatter: formatter,
@@ -459,11 +508,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   /// Pull to refresh holds the spinner until the new results have arrived.
   Future<void> _refresh() async {
     final query = _catalogQuery;
-    ref
-      ..invalidate(catalogProvider(query))
-      ..invalidate(favoriteIdsProvider);
+    final all = _allProviders;
+    _invalidateResults(query);
+    ref.invalidate(favoriteIdsProvider);
     try {
-      await ref.read(catalogProvider(query).future);
+      await (all
+          ? ref.read(providerListingsProvider(query).future)
+          : ref.read(catalogProvider(query).future));
     } on Object {
       // The results area shows its own error state with a retry.
     }

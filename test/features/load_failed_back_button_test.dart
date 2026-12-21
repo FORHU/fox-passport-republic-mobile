@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/features/event/data/event_repository.dart';
 import 'package:flutter_template/features/event/presentation/pages/event_detail_page.dart';
 import 'package:flutter_template/features/venue/data/venue_repository.dart';
@@ -31,6 +32,9 @@ Widget _app(Widget home, List<Override> overrides) => ProviderScope(
     );
 
 void main() {
+  // The event page reads the config for its save and share buttons.
+  setUpAll(() => AppConfig.instance = const AppConfig.dev());
+
   testWidgets('the event page, when it cannot load, still has a named Back', (
     tester,
   ) async {

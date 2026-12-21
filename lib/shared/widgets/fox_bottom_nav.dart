@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
@@ -24,8 +26,17 @@ class FoxBottomNav extends StatelessWidget {
   });
 
   /// Bottom padding for a scroll view under the bar, so its last item clears
-  /// it: the 64 bar, its 16 inset and room for the safe area.
+  /// it: the 64 bar, its distance from the edge and some room.
   static const double overlap = 120;
+
+  /// How far the bar sits from the bottom edge on every phone (mobile#711),
+  /// so it lands in the same place on iPhone and Android alike.
+  static const double edgeGap = 40;
+
+  /// The space under the bar: [edgeGap] from the screen edge, or 4 above the
+  /// home indicator or system buttons when they need more room.
+  static double gapBelow(BuildContext context) =>
+      math.max(edgeGap, MediaQuery.viewPaddingOf(context).bottom + 4);
 
   final List<NavBarItem> items;
   final int currentIndex;
@@ -37,10 +48,12 @@ class FoxBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
+    // The safe area only keeps the sides clear; [gapBelow] places the bottom.
     return SafeArea(
       top: false,
+      bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, gapBelow(context)),
         child: Container(
           height: 64,
           decoration: BoxDecoration(

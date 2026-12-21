@@ -60,7 +60,18 @@ UserEntity _google({String username = '', bool hasPassword = false}) =>
       username: username,
       hasPassword: hasPassword,
       needsCredentialSetup: true,
+      // A Google account without a password sets one (api#419).
+      needsPasswordSetup: !hasPassword,
     );
+
+/// An email account made by the new sign-up (api#817): a password, no
+/// username yet.
+const _emailAccount = UserEntity(
+  id: 'u2',
+  email: 'ada@example.com',
+  name: 'Ada Lovelace',
+  needsCredentialSetup: true,
+);
 
 void main() {
   late SharedPreferences prefs;
@@ -90,6 +101,9 @@ void main() {
         ),
       ),
     );
+    // Newer Flutter sends a system-fonts message while the first test runs;
+    // let it land and draw its frame now, not after the test has ended.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     return auth;
   }
@@ -124,6 +138,13 @@ void main() {
   testWidgets('asks only for the username when the password is set',
       (tester) async {
     await pump(tester, _FakeAuth(_google(hasPassword: true)));
+    expect(username, findsOneWidget);
+    expect(password, findsNothing);
+  });
+
+  testWidgets('asks a new email account only for the username (api#817)',
+      (tester) async {
+    await pump(tester, _FakeAuth(_emailAccount));
     expect(username, findsOneWidget);
     expect(password, findsNothing);
   });

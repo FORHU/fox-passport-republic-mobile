@@ -7,7 +7,11 @@ class ApiEndpoints {
 
   // ── Auth (Better Auth) ─────────────────────────────────────────────────
   static const String login = '/auth/sign-in/email';
-  static const String register = '/auth/sign-up/email';
+  // Sign-up, email confirmed before the password (api#817): start mails a
+  // code, verify-email trades it for a token, complete creates the account.
+  static const String signUpStart = '/auth/sign-up/start';
+  static const String signUpVerifyEmail = '/auth/sign-up/verify-email';
+  static const String signUpComplete = '/auth/sign-up/complete';
   static const String logout = '/auth/sign-out';
   // Email codes: Better Auth's emailOTP plugin.
   static const String verifyEmail = '/auth/email-otp/verify-email';
@@ -15,6 +19,8 @@ class ApiEndpoints {
       '/auth/email-otp/send-verification-otp';
   static const String forgotPassword = '/auth/email-otp/request-password-reset';
   static const String resetPassword = '/auth/email-otp/reset-password';
+  // Checks a code without using it up; wrong tries count as on reset.
+  static const String checkResetCode = '/auth/email-otp/check-verification-otp';
 
   // Social sign-in: a provider token minted on-device, verified by Better Auth.
   static const String socialSignIn = '/auth/sign-in/social';
@@ -108,6 +114,7 @@ class ApiEndpoints {
 
   // ── Event waitlist (keyed by the event template) ────────────────────────
   static const String waitlist = '/waitlist';
+  static const String waitlistMine = '/waitlist/me';
   static String waitlistEntry(String id) => '/waitlist/$id';
   static String eventById(String id) => '/event-templates/$id';
 
@@ -170,6 +177,13 @@ class ApiEndpoints {
   static String eventReplace(String transactionId) =>
       '/event-transactions/${Uri.encodeComponent(transactionId)}/replace';
   static const String eventEditProposals = '/event-transactions/proposals';
+
+  /// Moving a booked event (ADR 0010 decision 6): what a new start would
+  /// mean, then proposing it to the citizen.
+  static String eventReschedulePreview(String eventId) =>
+      '/event-transactions/event/${Uri.encodeComponent(eventId)}/reschedule-preview';
+  static String eventReschedule(String eventId) =>
+      '/event-transactions/event/${Uri.encodeComponent(eventId)}/reschedule';
   static String bookingReplacement(String bookingId) =>
       '/event-transactions/booking/${Uri.encodeComponent(bookingId)}/replacement';
   static String eventEditProposalAnswer(String proposalId, String action) =>
@@ -263,6 +277,18 @@ class ApiEndpoints {
   static const String bookingDraft = '/bookings/draft';
   static const String bookingFromTemplate = '/bookings/from-template';
   static const String bookingsUpcoming = '/bookings/upcoming';
+  static const String bookingsInvited = '/bookings/invited';
+  static String bookingSupplierWithdrawalPriceReview(String id) =>
+      '/bookings/$id/supplier-withdrawal-price-review';
+  static String bookingSupplierWithdrawalPriceReviewAccept(String id) =>
+      '/bookings/$id/supplier-withdrawal-price-review/accept';
+
+  /// Gear or a service added to an unpaid booking (`Idempotency-Key` needed).
+  static String bookingItems(String bookingId) => '/bookings/$bookingId/items';
+
+  /// What the signed-in person already has booked between `startDate` and
+  /// `endDate`: events, venues, gear and services. A heads-up, never a block.
+  static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';
   static const String bookingsAvailability = '/bookings/availability';
   static const String venuePricePreview = '/bookings/venue-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
@@ -291,6 +317,13 @@ class ApiEndpoints {
   /// Sends one guest a new invitation link, the booker only (api#569).
   static String bookingGuestResend(String id) =>
       '/bookings/attendees/${Uri.encodeComponent(id)}/invitation/resend';
+
+  /// Who asks to use a guest's invitation from another account, and the
+  /// booker's answer (api#840).
+  static String invitationClaims(String bookingId) =>
+      '/bookings/${Uri.encodeComponent(bookingId)}/invitation-claims';
+  static String invitationClaim(String id) =>
+      '/bookings/invitation-claims/${Uri.encodeComponent(id)}';
   static String bookingConfirm(String id) => '/bookings/$id/confirm';
   static String bookingCancelCheck(String id) => '/bookings/$id/cancel/check';
   static String bookingCancel(String id) => '/bookings/$id/cancel';

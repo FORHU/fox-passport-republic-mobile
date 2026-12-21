@@ -1,0 +1,96 @@
+import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, dynamic> _booking({
+  Object? snapshot,
+  bool includeSnapshot = true,
+}) =>
+    {
+      'id': 'a1',
+      'userId': 'citizen',
+      'startDate': '2030-05-10T00:00:00.000Z',
+      'endDate': '2030-05-11T00:00:00.000Z',
+      'status': 'confirmed',
+      'totalAmount': 100,
+      if (includeSnapshot) 'cancellationPolicySnapshot': snapshot,
+      'asset': {
+        'name': 'PA system',
+        'ownerId': 'supplier',
+        'cancellationPolicy': {
+          'name': 'Current listing policy',
+          'rules': [
+            {'hoursBeforeEvent': 12, 'refundPercent': 25},
+          ],
+        },
+      },
+    };
+
+void main() {
+  test('uses the saved snapshot instead of a changed listing policy', () {
+    final booking = ItemBookingRecord.fromJson(
+      'asset',
+      _booking(
+        snapshot: {
+          'name': 'Agreed policy',
+          'rules': [
+            {'hoursBeforeEvent': 48, 'refundPercent': 100},
+            {'hoursBeforeEvent': 24, 'refundPercent': 50},
+          ],
+        },
+      ),
+    );
+
+    expect(booking.cancellationTerms.hasSnapshot, isTrue);
+    expect(booking.cancellationTerms.name, 'Agreed policy');
+    expect(
+      booking.cancellationTerms.rules
+          .map((rule) => (rule.hoursBeforeEvent, rule.refundPercent)),
+      <(num, num)>[(48, 100), (24, 50)],
+    );
+  });
+
+  test('legacy booking without a snapshot falls back to the current listing',
+      () {
+    final booking = ItemBookingRecord.fromJson(
+      'asset',
+      _booking(includeSnapshot: false),
+    );
+
+    expect(booking.cancellationTerms.hasSnapshot, isFalse);
+    expect(booking.cancellationTerms.name, 'Current listing policy');
+    expect(booking.cancellationTerms.rules.single.hoursBeforeEvent, 12);
+    expect(booking.cancellationTerms.rules.single.refundPercent, 25);
+  });
+
+  test('explicit empty snapshot does not fall back to the listing policy', () {
+    final booking = ItemBookingRecord.fromJson(
+      'asset',
+      _booking(snapshot: {'name': null, 'rules': <Map<String, dynamic>>[]}),
+    );
+
+    expect(booking.cancellationTerms.hasSnapshot, isTrue);
+    expect(booking.cancellationTerms.hasNoPolicy, isTrue);
+    expect(booking.cancellationTerms.name, isNull);
+  });
+
+  test('reads the latest refund, and none from a list without refunds', () {
+    final withRefunds = ItemBookingRecord.fromJson('asset', {
+      ..._booking(),
+      'refunds': [
+        {'status': 'failed', 'amount': '50.00'},
+        {'status': 'succeeded', 'amount': '10.00'},
+      ],
+    });
+
+    expect(withRefunds.refund?.status, 'failed');
+    expect(withRefunds.refund?.amount, 50);
+    expect(ItemBookingRecord.fromJson('asset', _booking()).refund, isNull);
+    expect(
+      ItemBookingRecord.fromJson('asset', {
+        ..._booking(),
+        'refunds': <Object>[],
+      }).refund,
+      isNull,
+    );
+  });
+}

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/navigation/root_navigator.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
@@ -29,7 +30,6 @@ import 'package:flutter_template/features/gamification/presentation/pages/milest
 import 'package:flutter_template/features/gamification/presentation/widgets/rewards_progress.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
-import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
 import 'package:flutter_template/features/invitation/presentation/pages/invitation_page.dart';
 import 'package:flutter_template/features/location/presentation/pages/location_gate_page.dart';
@@ -118,6 +118,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/promotions_p
 import 'package:flutter_template/features/spaces/presentation/pages/provider_listings_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/provider_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/provider_overview_page.dart';
+import 'package:flutter_template/features/spaces/presentation/pages/received_item_bookings_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/team_detail_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/team_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/ticket_scanner_page.dart';
@@ -132,6 +133,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/open_packa
 import 'package:flutter_template/features/spaces/presentation/widgets/space_layout.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_switcher.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/venue_apply_strip.dart';
+import 'package:flutter_template/features/tickets/presentation/pages/item_booking_detail_page.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/features/venue/presentation/pages/venue_detail_page.dart';
 import 'package:flutter_template/features/welcome/presentation/pages/welcome_page.dart';
@@ -139,10 +141,14 @@ import 'package:flutter_template/routes/fox_sheet_page.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/open_by_id_page.dart';
+import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/guests/guest_list_pages.dart';
+import 'package:flutter_template/shared/navigation/return_after_sign_in.dart';
 import 'package:flutter_template/shared/places/my_places_page.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
 import 'package:flutter_template/shared/widgets/main_layout.dart';
 import 'package:go_router/go_router.dart';
@@ -196,6 +202,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   final popups = ShellPopups();
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: RouteNames.home,
     refreshListenable: notifier,
     redirect: (context, state) {
@@ -237,8 +244,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             : RouteNames.login;
       }
 
-      // A Google account picks a username and a password before anything
-      // else, onboarding included (api#419).
+      // An account without a username (and a Google one without a
+      // password) sets it up before anything else, onboarding included
+      // (api#419, api#817).
       final mustSetUp =
           ref.read(authControllerProvider).user?.needsCredentialSetup ?? false;
       if (mustSetUp) {
@@ -281,6 +289,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // working in. Switching back to Citizen saves Citizen first, so this
       // does not pull them out again.
       if (at == RouteNames.home) {
+        // Sent to sign in from an invitation: back to it first.
+        final back = ref.read(returnAfterSignInProvider).take();
+        if (back != null) return back;
         final active = ref.read(activeSpaceProvider);
         if (active != AppSpace.citizen) return active.root;
       }
@@ -404,12 +415,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           userId: state.pathParameters['id']!,
           activityBuilder: (context, profile) =>
               ProfilePosts(authorId: profile.id),
-          onMessage: (context, profile) async {
-            final id = await ref
-                .read(messagesRepositoryProvider)
-                .startWithUser(profile.id);
-            if (context.mounted) await context.push<void>(RouteNames.chat(id));
-          },
+          onMessage: (context, profile) => openChatWithUser(
+            context,
+            ref.read(messagesRepositoryProvider).startWithUser,
+            profile.id,
+          ),
         ),
       ),
       GoRoute(
@@ -491,6 +501,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.spaceEventStudio,
         builder: (context, state) => const EventStudioPage(),
+      ),
+      // One gear or service booking, from Tickets, a Supplier's Bookings or a
+      // notification.
+      GoRoute(
+        path: '${RouteNames.itemBookingPass}/:kind/:id',
+        builder: (context, state) => ItemBookingDetailPage(
+          kind: state.pathParameters['kind']!,
+          bookingId: state.pathParameters['id']!,
+        ),
       ),
       // One booked event with its Suppliers, from Overview or a notification.
       GoRoute(
@@ -765,6 +784,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             PublicEventPage(eventId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: '/booking-guests/:bookingId',
+        builder: (context, state) =>
+            BookingGuestsPage(bookingId: state.pathParameters['bookingId']!),
+      ),
+      GoRoute(
         path: '/perk-code/:id',
         builder: (context, state) =>
             PerkCodePage(redemptionId: state.pathParameters['id']!),
@@ -811,9 +835,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.search,
         builder: (context, state) => SearchPage(
-          initialKind: CatalogKind.fromParam(
-            state.uri.queryParameters['kind'],
-          ),
+          // `providers` is gear and services together.
+          initialKind: state.uri.queryParameters['kind'] == 'providers'
+              ? CatalogKind.services
+              : CatalogKind.fromParam(state.uri.queryParameters['kind']),
+          initialCategory: state.uri.queryParameters['category'],
           initialCity: state.uri.queryParameters['city'],
           initialMinCapacity: int.tryParse(
             state.uri.queryParameters['capacity'] ?? '',
@@ -1304,6 +1330,11 @@ StatefulShellRoute _providerShell(ProviderKind kind) {
               GoRoute(
                 path: 'requests',
                 builder: (context, state) => VenueRequestsPage(provider: kind),
+              ),
+              GoRoute(
+                path: 'bookings',
+                builder: (context, state) =>
+                    ReceivedItemBookingsPage(gear: kind.isGear),
               ),
               GoRoute(
                 path: 'slots',

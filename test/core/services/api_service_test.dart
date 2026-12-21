@@ -38,6 +38,27 @@ class _StubAdapter implements HttpClientAdapter {
   }
 }
 
+/// The server's answer never arrives.
+class _TimingOutAdapter implements HttpClientAdapter {
+  int sends = 0;
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    sends++;
+    throw DioException(
+      requestOptions: options,
+      type: DioExceptionType.receiveTimeout,
+    );
+  }
+}
+
 ApiService _apiReturning({required int status, required Object body}) {
   final storage = MockStorageService();
   when(storage.readToken).thenAnswer((_) async => null);
@@ -188,5 +209,21 @@ void main() {
         ),
       );
     });
+  });
+
+  test('deleteOnce is not sent again after a timeout', () async {
+    final storage = MockStorageService();
+    when(storage.readToken).thenAnswer((_) async => null);
+    final adapter = _TimingOutAdapter();
+    final api = ApiService(
+      storage: storage,
+      dio: Dio()..httpClientAdapter = adapter,
+    );
+
+    await expectLater(
+      api.deleteOnce('/asset/bookings/a1'),
+      throwsA(isA<NetworkException>()),
+    );
+    expect(adapter.sends, 1);
   });
 }

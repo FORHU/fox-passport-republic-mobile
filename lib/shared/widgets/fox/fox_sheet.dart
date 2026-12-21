@@ -11,6 +11,7 @@ Future<T?> showFoxSheet<T>({
   required WidgetBuilder builder,
   String? title,
   bool isScrollControlled = true,
+  bool showClose = false,
 }) {
   final fox = context.fox;
   return showModalBottomSheet<T>(
@@ -20,17 +21,29 @@ Future<T?> showFoxSheet<T>({
     backgroundColor: Colors.transparent,
     barrierColor: fox.scrim,
     showDragHandle: false,
-    builder: (context) => FoxSheet(title: title, child: builder(context)),
+    builder: (context) => FoxSheet(
+      title: title,
+      showClose: showClose,
+      child: builder(context),
+    ),
   );
 }
 
 /// The bottom sheet body (`HANDOFF.md` §0.7): `surface`, top radius 28,
 /// a 44 × 5 `line` drag handle, padding 16 at the sides and 28 below.
 class FoxSheet extends StatelessWidget {
-  const FoxSheet({required this.child, this.title, super.key});
+  const FoxSheet({
+    required this.child,
+    this.title,
+    this.showClose = false,
+    super.key,
+  });
 
   final Widget child;
   final String? title;
+
+  /// A round close button at the right of the title.
+  final bool showClose;
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +77,28 @@ class FoxSheet extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               if (title != null) ...[
-                Text(
-                  title,
-                  style: AppTypography.sheetTitle(color: fox.ink),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: AppTypography.sheetTitle(color: fox.ink),
+                      ),
+                    ),
+                    if (showClose)
+                      Material(
+                        color: fox.primarySoft,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: IconButton(
+                          key: const Key('fox-sheet-close'),
+                          icon: Icon(Icons.close_rounded, color: fox.ink),
+                          tooltip: MaterialLocalizations.of(context)
+                              .closeButtonTooltip,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 12),
               ],

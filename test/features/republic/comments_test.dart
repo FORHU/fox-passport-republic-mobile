@@ -9,11 +9,32 @@ import 'package:flutter_template/features/republic/data/republic_repository.dart
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/comments_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/voice/data/voice_config.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+class _FakeRecorder implements VoiceRecorder {
+  @override
+  Future<bool> start() async => true;
+
+  @override
+  Future<VoiceClip?> stop() async =>
+      VoiceClip(bytes: Uint8List.fromList([1, 2, 3]), name: 'voice.m4a');
+
+  @override
+  Future<void> cancel() async {}
+
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  Stream<double> get levels => const Stream.empty();
+}
 
 class _Session extends AuthController {
   @override
@@ -97,7 +118,11 @@ void main() {
     late List<Map<String, dynamic>> comments;
     Map<String, int>? counts;
 
-    Future<void> open(WidgetTester tester, {String? creatorId}) async {
+    Future<void> open(
+      WidgetTester tester, {
+      String? creatorId,
+      bool voiceOn = false,
+    }) async {
       when(() => api.get(ApiEndpoints.feedComments('p'))).thenAnswer(
         (_) async => {
           'data': comments,
@@ -110,6 +135,8 @@ void main() {
             republicRepositoryProvider
                 .overrideWithValue(RepublicRepository(api)),
             authControllerProvider.overrideWith(_Session.new),
+            voiceRequestsOnProvider.overrideWithValue(voiceOn),
+            voiceRecorderProvider.overrideWithValue(_FakeRecorder.new),
           ],
           child: MaterialApp(
             theme: AppTheme.dark,
@@ -444,6 +471,71 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(() => api.delete(ApiEndpoints.feedComment('p', '3'))).called(1);
+    });
+
+    testWidgets('no comments says so and invites the first one', (
+      tester,
+    ) async {
+      comments = [];
+      await open(tester);
+
+      expect(find.text('No comments yet'), findsOneWidget);
+      expect(find.text('Be the first to say something'), findsOneWidget);
+    });
+
+    testWidgets('a voice comment has no Copy text or Edit in its menu', (
+      tester,
+    ) async {
+      comments = [
+        {
+          ..._comment('v', by: 'me', name: 'Ada'),
+          'content': '',
+          'voice': {
+            'url': 'https://x.test/v.m4a',
+            'durationMs': 9000,
+            'waveform': [0.2, 0.8, 0.5],
+          },
+        },
+      ];
+      await open(tester);
+
+      await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+      await tester.pumpAndSettle();
+
+      // The quote plays the note, in the row and in the menu.
+      expect(find.byType(VoicePill), findsNWidgets(2));
+      expect(find.text('Copy text'), findsNothing);
+      expect(find.text('Edit'), findsNothing);
+      await tester.ensureVisible(find.text('Delete comment'));
+      expect(find.text('Delete comment'), findsOneWidget);
+    });
+
+    testWidgets('closing with a voice comment not sent asks first', (
+      tester,
+    ) async {
+      await open(tester, voiceOn: true);
+
+      await tester.tap(find.byIcon(Icons.mic_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      // Recording ticks, so steps are pumped rather than settled.
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Discard voice comment?'), findsOneWidget);
+
+      await tester.tap(find.text('Keep'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('3 comments'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Discard'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('3 comments'), findsNothing);
     });
   });
 }

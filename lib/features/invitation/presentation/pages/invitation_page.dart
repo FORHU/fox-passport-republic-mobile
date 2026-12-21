@@ -7,8 +7,13 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/invitation/data/invitation_repository.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/door_team/door_team.dart';
+import 'package:flutter_template/shared/invited_events/invited_event.dart';
+import 'package:flutter_template/shared/invited_events/invited_events_repository.dart';
+import 'package:flutter_template/shared/navigation/return_after_sign_in.dart';
+import 'package:flutter_template/shared/personal_code/personal_qr_box.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart'
@@ -92,6 +97,46 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
     }
   }
 
+  /// Links a yes given earlier to this account, or asks the host when another
+  /// email was invited. Says so when neither works.
+  Future<void> _link() async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    final l10n = context.l10n;
+    String message;
+    try {
+      final linked =
+          await ref.read(invitationRepositoryProvider).link(widget.source);
+      message = switch (linked) {
+        AccountLink.linked => l10n.invitationLinked,
+        AccountLink.pending => l10n.invitationAskedHost,
+        _ => l10n.invitationLinkRefused,
+      };
+    } on ServerException catch (e) {
+      message = switch (e.statusCode) {
+        429 => e.message,
+        409 || 404 => l10n.invitationLinkRefused,
+        _ => l10n.invitationLinkFailed,
+      };
+    } on Exception {
+      message = l10n.invitationLinkFailed;
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    ref.invalidate(invitationProvider(widget.source));
+    showTopToast(context, message);
+  }
+
+  /// Opens [route] to sign in or up, and comes back to this invitation after.
+  void _signInAt(String route) {
+    final token = widget.source.token;
+    if (token != null) {
+      ref.read(returnAfterSignInProvider).path =
+          '/invite/${Uri.encodeComponent(token)}';
+    }
+    context.go(route);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -101,8 +146,8 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
       appBar: AppBar(backgroundColor: AppColors.canvas),
       body: invitation.when(
         // Coming back to the app or pulling to refresh keeps the ticket on
-        // screen while the latest answer loads, instead of a blank spinner.
-        skipLoadingOnReload: true,
+        // screen while the latest answer loads. A change of account doesn't:
+        // the address on it may not be for them.
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
@@ -127,17 +172,24 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
     }
     if (status == 409) {
       final started = AppStateView(title: l10n.invitationStarted);
+      final body = error is ServerException ? error.body : null;
+      final address = InvitationAddress.fromClosed(body);
       // While the event is on the API still says who runs the door: the guest
       // may be standing at it (api#802).
-      final body = error is ServerException ? error.body : null;
       final team = parseDoorTeam(body is Map ? body['doorTeam'] : null);
-      if (team.isEmpty) return started;
+      final going = _goingNow();
+      if (team.isEmpty && address == null && !going) return started;
       return ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           started,
           const SizedBox(height: 8),
-          DoorTeamSection(team: team),
+          if (going) ...[const GuestQrPass(), const SizedBox(height: 20)],
+          if (address != null) ...[
+            _closedAddress(context, address),
+            const SizedBox(height: 16),
+          ],
+          if (team.isNotEmpty) DoorTeamSection(team: team),
         ],
       );
     }
@@ -149,11 +201,119 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
     );
   }
 
+  /// The event is on, and a guest who had said yes may still need its address,
+  /// or to link the account that shows it (api#840).
+  Widget _closedAddress(BuildContext context, InvitationAddress address) {
+    final l10n = context.l10n;
+    final note = _addressNote(l10n, address);
+    if (address.line == null && note == null) return const SizedBox.shrink();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.brLg,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.invitationWhere.toUpperCase(),
+              style: AppTypography.label(),
+            ),
+            const SizedBox(height: 6),
+            if (address.line case final line?) ...[
+              Text(
+                line,
+                style: AppTypography.body(
+                  size: 15,
+                  color: AppColors.textPrimary,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _MapsLink(query: line),
+              ),
+            ] else ...[
+              Text(note!, style: AppTypography.body()),
+              const SizedBox(height: 12),
+              if (address.status == AddressStatus.signIn)
+                PrimaryButton(
+                  label: l10n.invitationSignInButton,
+                  onPressed: () => _signInAt(RouteNames.login),
+                )
+              else if (address.status == AddressStatus.linkAccount)
+                ..._linkButton(l10n, address.accountLink),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Links, or asks the host. Nothing to press once the host was asked.
+  List<Widget> _linkButton(AppLocalizations l10n, AccountLink? link) => [
+        if (link != AccountLink.pending && link != AccountLink.declined)
+          PrimaryButton(
+            label: link == AccountLink.needsApproval
+                ? l10n.invitationAskHost
+                : l10n.invitationLinkButton,
+            isLoading: _sending,
+            onPressed: _sending ? null : () => unawaited(_link()),
+          ),
+      ];
+
+  /// This account holds the invitation, so the door knows its QR. An API
+  /// older than api#840 doesn't say, but only the guest opens it by id.
+  bool _holds(bool signedIn, Invitation invitation) =>
+      signedIn &&
+      invitation.hasAccount &&
+      switch (invitation.address.accountLink) {
+        AccountLink.linked => true,
+        null => widget.source.attendeeId != null,
+        _ => false,
+      };
+
+  /// The event is on and its invitation closed, which is when the guest stands
+  /// at the door: their list of invited events still knows they're going.
+  bool _goingNow() {
+    final id = widget.source.attendeeId;
+    if (id == null) return false;
+    final events =
+        ref.watch(invitedEventsProvider(InvitedWhen.upcoming)).value?.items;
+    return events?.any(
+          (e) => e.attendeeId == id && e.showsQrAt(DateTime.now()),
+        ) ??
+        false;
+  }
+
+  /// Said yes, signed in, and no account holds the invitation yet.
+  Widget _linkAccount(AppLocalizations l10n, AccountLink? link) => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _linkNote(l10n, link) ?? l10n.invitationLinkBody,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(),
+            ),
+            const SizedBox(height: 12),
+            ..._linkButton(l10n, link),
+          ],
+        ),
+      );
+
   Widget _content(BuildContext context, Invitation invitation) {
     final l10n = context.l10n;
     final host = invitation.hostFirstName;
     final answered = invitation.status != InvitationStatus.pending;
     final going = invitation.status == InvitationStatus.accepted;
+    final signedIn = ref.watch(authControllerProvider).isAuthenticated;
+    final linkable = going &&
+        (invitation.address.status == AddressStatus.linkAccount ||
+            (signedIn && !invitation.hasAccount));
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(invitationProvider(widget.source));
@@ -184,8 +344,16 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
             ),
           ],
           const SizedBox(height: 20),
-          _Ticket(invitation: invitation),
+          _Ticket(
+            invitation: invitation,
+            onSignIn: () => _signInAt(RouteNames.login),
+          ),
           const SizedBox(height: 20),
+          if (linkable) _linkAccount(l10n, invitation.address.accountLink),
+          if (going && _holds(signedIn, invitation)) ...[
+            const GuestQrPass(),
+            const SizedBox(height: 20),
+          ],
           if (invitation.doorTeam.isNotEmpty) ...[
             DoorTeamSection(team: invitation.doorTeam),
             const SizedBox(height: 20),
@@ -256,7 +424,7 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
           const SizedBox(height: 12),
           PrimaryButton(
             label: l10n.invitationSignUpButton,
-            onPressed: () => context.go(RouteNames.register),
+            onPressed: () => _signInAt(RouteNames.register),
           ),
         ],
       ),
@@ -267,9 +435,10 @@ class _InvitationPageState extends ConsumerState<InvitationPage>
 /// The ticket: the event's photo or a band, its name, the facts, and the entry
 /// stamp once answered (design A, as on the web page).
 class _Ticket extends StatelessWidget {
-  const _Ticket({required this.invitation});
+  const _Ticket({required this.invitation, required this.onSignIn});
 
   final Invitation invitation;
+  final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +447,8 @@ class _Ticket extends StatelessWidget {
     final going = invitation.status == InvitationStatus.accepted;
     final where =
         [invitation.placeName, invitation.city].whereType<String>().join(' · ');
-    final address = going ? invitation.address : null;
+    final address = invitation.address.line;
+    final addressStatus = invitation.address.status;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -330,11 +500,14 @@ class _Ticket extends StatelessWidget {
                         _fact(
                           l10n.invitationWhere,
                           address == null ? where : '$where\n$address',
-                          note: address == null
-                              ? l10n.invitationAddressAfterYes
-                              : null,
+                          note: _ticketNote(l10n, invitation.address),
                           action: address == null
-                              ? null
+                              ? (addressStatus == AddressStatus.signIn
+                                  ? _FactLink(
+                                      label: l10n.invitationSignInButton,
+                                      onPressed: onSignIn,
+                                    )
+                                  : null)
                               : _MapsLink(
                                   query: [invitation.placeName, address]
                                       .whereType<String>()
@@ -471,6 +644,35 @@ class _Ticket extends StatelessWidget {
   }
 }
 
+/// What stands between the guest and the address, in words.
+String? _addressNote(AppLocalizations l10n, InvitationAddress address) =>
+    switch (address.status) {
+      AddressStatus.accept => l10n.invitationAddressAfterYes,
+      AddressStatus.signIn => l10n.invitationAddressSignIn,
+      AddressStatus.linkAccount => switch (
+            _linkNote(l10n, address.accountLink)) {
+          final note? => l10n.invitationAddressPrivate(note),
+          null => l10n.invitationAddressLink,
+        },
+      AddressStatus.visible || AddressStatus.unavailable => null,
+    };
+
+/// The ticket's note. When the host has to approve, the panel under the ticket
+/// explains it, so the ticket doesn't say it a second time.
+String? _ticketNote(AppLocalizations l10n, InvitationAddress address) =>
+    address.status == AddressStatus.linkAccount &&
+            _linkNote(l10n, address.accountLink) != null
+        ? l10n.invitationAddressIsPrivate
+        : _addressNote(l10n, address);
+
+/// Why this account has to wait for the host. Null when it can just link.
+String? _linkNote(AppLocalizations l10n, AccountLink? link) => switch (link) {
+      AccountLink.needsApproval => l10n.invitationNeedsApproval,
+      AccountLink.pending => l10n.invitationPendingApproval,
+      AccountLink.declined => l10n.invitationApprovalDeclined,
+      AccountLink.linked || AccountLink.available || null => null,
+    };
+
 class _MapsLink extends StatelessWidget {
   const _MapsLink({required this.query});
 
@@ -478,12 +680,8 @@ class _MapsLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
-      style: TextButton.styleFrom(
-        padding: EdgeInsets.zero,
-        minimumSize: const Size(0, 32),
-        alignment: Alignment.centerLeft,
-      ),
+    return _FactLink(
+      label: context.l10n.invitationOpenMaps,
       onPressed: () => unawaited(
         launchUrl(
           Uri.https('www.google.com', '/maps/search/', {
@@ -493,8 +691,28 @@ class _MapsLink extends StatelessWidget {
           mode: LaunchMode.externalApplication,
         ),
       ),
+    );
+  }
+}
+
+/// A small action under a fact, such as the map or sign-in.
+class _FactLink extends StatelessWidget {
+  const _FactLink({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(0, 32),
+        alignment: Alignment.centerLeft,
+      ),
+      onPressed: onPressed,
       child: Text(
-        context.l10n.invitationOpenMaps,
+        label,
         style: AppTypography.display(size: 13, color: AppColors.accent),
       ),
     );

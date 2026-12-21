@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
@@ -11,6 +15,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/favorites/favorites_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -38,6 +43,43 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
 
   /// Joining or leaving the waitlist is on its way.
   bool _waitlistBusy = false;
+
+  // Mock mode has no favorites endpoint, so the toggle only lives here.
+  bool _mockSaved = false;
+
+  Future<void> _toggleSaved(bool saved) async {
+    if (AppConfig.instance.useMock) {
+      setState(() => _mockSaved = !_mockSaved);
+      return;
+    }
+    if (ref.read(authControllerProvider).user == null) {
+      showTopToast(context, context.l10n.signInToContinue);
+      return;
+    }
+    try {
+      final repository = ref.read(favoritesRepositoryProvider);
+      if (saved) {
+        await repository.remove(widget.item);
+      } else {
+        await repository.add(widget.item);
+      }
+      ref.invalidate(favoriteIdsProvider);
+    } on AppException catch (error) {
+      if (mounted) showTopToast(context, error.message);
+    }
+  }
+
+  /// Copies the event's link; it opens this page in the app.
+  Future<void> _share() async {
+    final l10n = context.l10n;
+    await Clipboard.setData(
+      ClipboardData(
+        text: '${AppConfig.instance.webAppUrl}'
+            '${RouteNames.eventById(widget.item.id)}',
+      ),
+    );
+    if (mounted) showTopToast(context, l10n.publicEventLinkCopied);
+  }
 
   /// Joins the waitlist, or leaves it when already on it.
   Future<void> _toggleWaitlist(WaitlistStatus status) async {
@@ -72,6 +114,14 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final async = ref.watch(eventPackageProvider(widget.item));
+    final saved = AppConfig.instance.useMock
+        ? _mockSaved
+        : ref
+                .watch(favoriteIdsProvider)
+                .asData
+                ?.value
+                .contains(widget.item.id) ??
+            false;
 
     return Scaffold(
       backgroundColor: context.fox.ground,
@@ -91,6 +141,12 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
           excluded: _excluded,
           waitlistBusy: _waitlistBusy,
           onWaitlist: _toggleWaitlist,
+          saved: saved,
+          // A sample row has no server-side event to save or link to.
+          onSave: package.isSample ? null : () => _toggleSaved(saved),
+          onShare: package.isSample || AppConfig.instance.webAppUrl.isEmpty
+              ? null
+              : _share,
           onToggle: (id, {required included}) => setState(() {
             if (included) {
               _excluded.remove(id);
@@ -160,6 +216,9 @@ class _Loaded extends ConsumerWidget {
     required this.onToggle,
     required this.waitlistBusy,
     required this.onWaitlist,
+    required this.saved,
+    required this.onSave,
+    required this.onShare,
   });
 
   final CatalogItem item;
@@ -170,6 +229,15 @@ class _Loaded extends ConsumerWidget {
   /// Joins or leaves the waitlist, whichever applies to the given status.
   final void Function(WaitlistStatus status) onWaitlist;
   final void Function(String id, {required bool included}) onToggle;
+
+  /// The event is in the citizen's saved list.
+  final bool saved;
+
+  /// Saves or unsaves the event; null hides the button.
+  final VoidCallback? onSave;
+
+  /// Copies the event's link; null hides the button.
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -204,18 +272,20 @@ class _Loaded extends ConsumerWidget {
             .firstOrNull
             ?.name ??
         package.placeName;
-    final city = [package.city, package.state]
-        .whereType<String>()
-        .where((p) => p.isNotEmpty)
-        .join(', ');
-    final place = [venueName, city]
-        .whereType<String>()
-        .where((p) => p.isNotEmpty)
-        .join(' · ');
+    final city = [
+      package.city,
+      package.state,
+    ].whereType<String>().where((p) => p.isNotEmpty).join(', ');
+    final place = [
+      venueName,
+      city,
+    ].whereType<String>().where((p) => p.isNotEmpty).join(' · ');
     final category = package.category;
     final required = package.items.where((i) => !i.isOptional).toList();
     final optional = package.optionalItems;
     final startAt = item.eventStartAt;
+    final includedCount = package.items.length -
+        optional.where((i) => excluded.contains(i.id)).length;
 
     String format(num amount) =>
         money.format(amount, package.currency, locale: locale);
@@ -236,6 +306,8 @@ class _Loaded extends ConsumerWidget {
             ? l10n.joinWhenYouPick
             : '${DateFormat.MMMEd(locale).format(startAt)} · '
                 '${DateFormat.jm(locale).format(startAt)}',
+        // The booking flow's first step lists the free days.
+        sub: startAt == null ? l10n.eventWhenSub : null,
       ),
       if (package.isPriced)
         _Fact(
@@ -248,6 +320,8 @@ class _Loaded extends ConsumerWidget {
           icon: Icons.place_outlined,
           label: l10n.joinFactWhere,
           value: venueName ?? city,
+          // The city under the venue's name; alone, the city is the value.
+          sub: venueName != null && city.isNotEmpty ? city : null,
         ),
       if (package.spotsLeft != null)
         _Fact(
@@ -262,131 +336,167 @@ class _Loaded extends ConsumerWidget {
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: PhotoBox(
-                      url: package.imageUrl ?? item.imageUrl,
-                      height: 300,
-                      radius: 0,
+          child: CustomScrollView(
+            slivers: [
+              _Header(
+                title: package.name.isEmpty ? item.title : package.name,
+                photoUrl: package.imageUrl ?? item.imageUrl,
+                actions: [
+                  if (onShare case final share?)
+                    FoxIconButton(
+                      key: const Key('event-share'),
+                      icon: Icons.ios_share_rounded,
+                      tooltip: l10n.publicEventShare,
+                      variant: FoxIconButtonVariant.onMedia,
+                      onPressed: share,
                     ),
-                  ),
-                  SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: FoxIconButton(
-                        icon: Icons.arrow_back_rounded,
-                        tooltip: l10n.bookBack,
-                        variant: FoxIconButtonVariant.onMedia,
-                        onPressed: () => context.pop(),
-                      ),
+                  if (onSave case final save?)
+                    FoxIconButton(
+                      key: const Key('event-save'),
+                      icon: saved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      tooltip: saved
+                          ? l10n.searchRemoveSavedItem
+                          : l10n.searchSaveItem,
+                      variant: FoxIconButtonVariant.onMedia,
+                      onPressed: save,
                     ),
-                  ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (eyebrow.isNotEmpty) ...[
-                      EyebrowLabel(eyebrow, color: fox.primaryStrong),
-                      const SizedBox(height: 6),
-                    ],
-                    Text(
-                      package.name.isEmpty ? item.title : package.name,
-                      style: AppTypography.display(size: 26, color: fox.ink),
-                    ),
-                    if (package.description != null) ...[
-                      const SizedBox(height: 6),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (eyebrow.isNotEmpty) ...[
+                        EyebrowLabel(eyebrow, color: fox.primaryStrong),
+                        const SizedBox(height: 6),
+                      ],
                       Text(
-                        package.description!,
-                        style: AppTypography.body(color: fox.muted),
+                        package.name.isEmpty ? item.title : package.name,
+                        style: AppTypography.display(size: 26, color: fox.ink),
                       ),
-                    ],
-                    if (package.hostName != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.eventHostedBy(package.hostName!),
-                        style: AppTypography.body(size: 13, color: fox.muted),
-                      ),
-                    ],
-                    if (package.isSample) ...[
-                      const SizedBox(height: 10),
-                      EyebrowLabel(l10n.eventSampleNote),
-                    ],
-                    const SizedBox(height: 18),
-                    _FactGrid(facts: facts),
-                    LocationCard(
-                      title: l10n.whereYoullBe,
-                      place: place,
-                      lat: package.lat,
-                      lng: package.lng,
-                    ),
-                    if (package.items.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(
-                        l10n.eventIncluded,
-                        style: AppTypography.display(size: 18, color: fox.ink),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final it in required)
-                        _ItemRow(
-                          item: it,
-                          included: true,
-                          price: null,
-                          trailing: EyebrowLabel(l10n.eventIncludedLabel),
+                      if (package.description != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          package.description!,
+                          style: AppTypography.body(color: fox.muted),
                         ),
-                      if (optional.isNotEmpty) ...[
+                      ],
+                      if (package.hostName != null) ...[
                         const SizedBox(height: 8),
                         Text(
-                          l10n.eventOptionalHint,
-                          style: AppTypography.body(size: 12, color: fox.muted),
+                          l10n.eventHostedBy(package.hostName!),
+                          style: AppTypography.body(size: 13, color: fox.muted),
                         ),
-                        const SizedBox(height: 8),
-                        for (final it in optional)
+                      ],
+                      if (package.isSample) ...[
+                        const SizedBox(height: 10),
+                        EyebrowLabel(l10n.eventSampleNote),
+                      ],
+                      const SizedBox(height: 18),
+                      _FactGrid(facts: facts),
+                      if (package.unavailableItemCount > 0) ...[
+                        const SizedBox(height: 12),
+                        _Notice(
+                          text: l10n.eventUnavailableItems(
+                            package.unavailableItemCount,
+                          ),
+                        ),
+                      ],
+                      LocationCard(
+                        title: l10n.whereYoullBe,
+                        place: place,
+                        lat: package.lat,
+                        lng: package.lng,
+                      ),
+                      if (package.items.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.eventIncluded,
+                                style: AppTypography.display(
+                                  size: 18,
+                                  color: fox.ink,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              l10n.eventIncludedCount(
+                                includedCount,
+                                package.items.length,
+                              ),
+                              style: AppTypography.body(
+                                size: 12,
+                                color: fox.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        for (final it in required)
                           _ItemRow(
                             item: it,
-                            included: !excluded.contains(it.id),
-                            price: format(it.price),
-                            trailing: Switch(
-                              value: !excluded.contains(it.id),
-                              activeThumbColor: fox.onPrimary,
-                              activeTrackColor: fox.primaryStrong,
-                              onChanged: (v) => onToggle(it.id, included: v),
+                            included: true,
+                            price: null,
+                            trailing: EyebrowLabel(l10n.eventRequiredLabel),
+                          ),
+                        if (optional.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.eventOptionalHint,
+                            style: AppTypography.body(
+                              size: 12,
+                              color: fox.muted,
                             ),
                           ),
+                          const SizedBox(height: 8),
+                          for (final it in optional)
+                            _ItemRow(
+                              item: it,
+                              included: !excluded.contains(it.id),
+                              price: format(it.price),
+                              trailing: Switch(
+                                value: !excluded.contains(it.id),
+                                activeThumbColor: fox.onPrimary,
+                                activeTrackColor: fox.primaryStrong,
+                                onChanged: (v) => onToggle(it.id, included: v),
+                              ),
+                            ),
+                        ],
+                      ],
+                      if (package.isFull) ...[
+                        const SizedBox(height: 16),
+                        _Notice(
+                          text: !waiting
+                              ? l10n.eventFull
+                              : waitlist.isOnWaitlist
+                                  ? (waitlist.position == null
+                                      ? l10n.eventWaitlistOnNoPlace
+                                      : l10n.eventWaitlistOn(
+                                          waitlist.position!,
+                                          waitlist.totalWaiting,
+                                        ))
+                                  : l10n.eventWaitlistFull,
+                        ),
+                      ] else if (waitlist.isOnWaitlist) ...[
+                        const SizedBox(height: 16),
+                        _Notice(text: l10n.eventWaitlistOpened),
+                      ] else if (!package.isPriced) ...[
+                        const SizedBox(height: 16),
+                        _Notice(text: l10n.eventNotPriced),
+                      ] else if (openingNotice != null) ...[
+                        const SizedBox(height: 16),
+                        _Notice(text: openingNotice),
                       ],
                     ],
-                    if (package.isFull) ...[
-                      const SizedBox(height: 16),
-                      _Notice(
-                        text: !waiting
-                            ? l10n.eventFull
-                            : waitlist.isOnWaitlist
-                                ? (waitlist.position == null
-                                    ? l10n.eventWaitlistOnNoPlace
-                                    : l10n.eventWaitlistOn(
-                                        waitlist.position!,
-                                        waitlist.totalWaiting,
-                                      ))
-                                : l10n.eventWaitlistFull,
-                      ),
-                    ] else if (waitlist.isOnWaitlist) ...[
-                      const SizedBox(height: 16),
-                      _Notice(text: l10n.eventWaitlistOpened),
-                    ] else if (!package.isPriced) ...[
-                      const SizedBox(height: 16),
-                      _Notice(text: l10n.eventNotPriced),
-                    ] else if (openingNotice != null) ...[
-                      const SizedBox(height: 16),
-                      _Notice(text: openingNotice),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -421,6 +531,98 @@ class _Loaded extends ConsumerWidget {
                   : null,
         ),
       ],
+    );
+  }
+}
+
+/// The package photo with back, share and save on it. As the page scrolls it
+/// shrinks into a bar that keeps them, and the package name, on screen
+/// (mobile#713).
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.title,
+    required this.photoUrl,
+    required this.actions,
+  });
+
+  static const double photoHeight = 300;
+  static const double barHeight = 64;
+
+  final String title;
+  final String? photoUrl;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final top = MediaQuery.paddingOf(context).top;
+    return SliverAppBar(
+      pinned: true,
+      automaticallyImplyLeading: false,
+      toolbarHeight: barHeight,
+      expandedHeight: math.max(barHeight, photoHeight - top),
+      backgroundColor: fox.ground,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      leadingWidth: 64,
+      leading: Center(
+        child: FoxIconButton(
+          icon: Icons.arrow_back_rounded,
+          tooltip: l10n.bookBack,
+          variant: FoxIconButtonVariant.onMedia,
+          onPressed: () => context.pop(),
+        ),
+      ),
+      actions: [
+        for (final action in actions) ...[action, const SizedBox(width: 8)],
+        const SizedBox(width: 4),
+      ],
+      flexibleSpace: LayoutBuilder(
+        builder: (context, box) {
+          // The name joins the bar once the photo is mostly gone.
+          final min = top + barHeight;
+          final max = top + math.max(barHeight, photoHeight - top);
+          final collapsed = box.maxHeight <= min + (max - min) * 0.25;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              FlexibleSpaceBar(
+                background: PhotoBox(
+                  url: photoUrl,
+                  height: photoHeight,
+                  radius: 0,
+                ),
+              ),
+              Positioned(
+                left: 72,
+                right: 72 + 52.0 * actions.length,
+                top: top,
+                height: barHeight,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 150),
+                  child: collapsed
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            key: const Key('event-header-title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.display(
+                              size: 17,
+                              color: fox.ink,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -461,11 +663,19 @@ String? _openingNotice(
 
 /// One cell of the fact grid: an icon, a small label and the value.
 class _Fact {
-  const _Fact({required this.icon, required this.label, required this.value});
+  const _Fact({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.sub,
+  });
 
   final IconData icon;
   final String label;
   final String value;
+
+  /// A short second line under the value, when the event has one.
+  final String? sub;
 }
 
 /// The board's 2 x 2 facts; fewer cells when the event has fewer facts.
@@ -510,6 +720,15 @@ class _FactGrid extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.display(size: 14, color: fox.ink),
                     ),
+                    if (f.sub case final sub?) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(size: 12, color: fox.muted),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -637,18 +856,10 @@ class _BottomBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (note != null) ...[
-              Text(
-                note,
-                style: AppTypography.body(size: 12, color: fox.muted),
-              ),
+              Text(note, style: AppTypography.body(size: 12, color: fox.muted)),
               const SizedBox(height: 8),
             ],
-            FoxButton(
-              label: cta,
-              onPressed: onTap,
-              height: 52,
-              expand: true,
-            ),
+            FoxButton(label: cta, onPressed: onTap, height: 52, expand: true),
           ],
         ),
       ),

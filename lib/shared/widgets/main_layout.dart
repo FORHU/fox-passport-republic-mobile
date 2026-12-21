@@ -10,6 +10,7 @@ import 'package:flutter_template/features/notifications/data/notifications_realt
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/matches/match_request_item.dart';
 import 'package:flutter_template/shared/reward_moment/reward_moments.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
 import 'package:flutter_template/shared/widgets/animated_bottom_navigation.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
@@ -82,7 +83,8 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     // Live updates for chats and the bell for as long as the shell is up.
     ref
       ..watch(messagesRealtimeProvider)
-      ..watch(notificationsRealtimeProvider);
+      ..watch(notificationsRealtimeProvider)
+      ..watch(ticketsRealtimeProvider);
 
     // ── Tab definitions ────────────────────────────────────────────────────
     // Each entry pairs a [NavBarItem] with its root route. The active tab is

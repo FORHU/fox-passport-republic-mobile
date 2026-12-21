@@ -15,8 +15,12 @@ class UserModel extends UserEntity {
     super.imageUrl,
     super.hasPassword,
     super.needsCredentialSetup,
+    super.needsPasswordSetup,
     super.isEventCoordinator,
     super.isIdentityVerified,
+    super.firstName,
+    super.middleName,
+    super.lastName,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -55,6 +59,11 @@ class UserModel extends UserEntity {
       // a missing field means nothing is asked of the account.
       hasPassword: user['hasPassword'] != false,
       needsCredentialSetup: user['needsCredentialSetup'] == true,
+      // Sent by /profile (api#817). Before it, setup asked a password of
+      // any account without one.
+      needsPasswordSetup: user['needsPasswordSetup'] is bool
+          ? user['needsPasswordSetup'] as bool
+          : user['hasPassword'] == false,
       // Sent by /profile (api#527); null when the payload leaves it out.
       isEventCoordinator: user['isEventCoordinator'] is bool
           ? user['isEventCoordinator'] as bool
@@ -63,7 +72,17 @@ class UserModel extends UserEntity {
       // by [toJson] as `isIdentityVerified`.
       isIdentityVerified: user['identityVerifiedAt'] != null ||
           user['isIdentityVerified'] == true,
+      firstName: _text(user['firstName']),
+      middleName: _text(user['middleName']),
+      lastName: _text(user['lastName']),
     );
+  }
+
+  /// [value] trimmed, or null when it is missing or blank.
+  static String? _text(Object? value) {
+    if (value is! String) return null;
+    final text = value.trim();
+    return text.isEmpty ? null : text;
   }
 
   /// The same user carrying the session [token] — for a /profile read, whose
@@ -80,8 +99,12 @@ class UserModel extends UserEntity {
         imageUrl: imageUrl,
         hasPassword: hasPassword,
         needsCredentialSetup: needsCredentialSetup,
+        needsPasswordSetup: needsPasswordSetup,
         isEventCoordinator: isEventCoordinator,
         isIdentityVerified: isIdentityVerified,
+        firstName: firstName,
+        middleName: middleName,
+        lastName: lastName,
       );
 
   /// The profile photo, from whichever field the response carries it in.
@@ -108,6 +131,10 @@ class UserModel extends UserEntity {
         'token': token,
         'hasPassword': hasPassword,
         'needsCredentialSetup': needsCredentialSetup,
+        'needsPasswordSetup': needsPasswordSetup,
+        if (firstName != null) 'firstName': firstName,
+        if (middleName != null) 'middleName': middleName,
+        if (lastName != null) 'lastName': lastName,
         if (isEventCoordinator != null)
           'isEventCoordinator': isEventCoordinator,
         'isIdentityVerified': isIdentityVerified,

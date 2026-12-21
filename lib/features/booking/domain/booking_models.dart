@@ -17,7 +17,23 @@ class BookingSelection extends Equatable {
     this.voucherCode = '',
     this.package,
     this.excluded = const {},
+    this.startHour = defaultStartHour,
   });
+
+  /// A package booking starts at 6 PM unless another time is picked, as the
+  /// web books it.
+  static const defaultStartHour = 18;
+
+  /// How long a package booking runs. Packages have no length of their own
+  /// yet (api#816); the web books 6 hours too.
+  static const packageHours = 6;
+
+  /// The start times offered for a package: every hour from 10 AM to 9 PM.
+  static const startHours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+
+  /// The hour a package booking starts, 0 to 23. Venue bookings take the
+  /// whole day and ignore it.
+  final int startHour;
 
   /// The venue being booked, or the event when [package] is set.
   final CatalogItem venue;
@@ -100,6 +116,20 @@ class BookingSelection extends Equatable {
         voucherCode: voucherCode,
         package: package,
         excluded: excluded,
+        startHour: startHour,
+      );
+
+  /// The same selection starting at another hour.
+  BookingSelection withStartHour(int hour) => BookingSelection(
+        venue: venue,
+        date: date,
+        endDate: endDate,
+        guests: guests,
+        notes: notes,
+        voucherCode: voucherCode,
+        package: package,
+        excluded: excluded,
+        startHour: hour,
       );
 
   BookingSelection copyWith({
@@ -117,11 +147,21 @@ class BookingSelection extends Equatable {
         voucherCode: voucherCode ?? this.voucherCode,
         package: package,
         excluded: excluded,
+        startHour: startHour,
       );
 
   @override
-  List<Object?> get props =>
-      [venue, date, endDate, guests, notes, voucherCode, package, excluded];
+  List<Object?> get props => [
+        venue,
+        date,
+        endDate,
+        guests,
+        notes,
+        voucherCode,
+        package,
+        excluded,
+        startHour,
+      ];
 }
 
 /// The price of a booking as the API works it out. The app never computes the
@@ -136,6 +176,7 @@ class VenuePricing extends Equatable {
     this.extraGuests = 0,
     this.days = 1,
     this.isSample = false,
+    this.breakdown,
   });
 
   factory VenuePricing.fromJson(Map<String, dynamic> json, {int days = 1}) {
@@ -180,6 +221,10 @@ class VenuePricing extends Equatable {
   final int days;
   final bool isSample;
 
+  /// A package's price in parts, for one day: each item, the commission and
+  /// the fees. Null for a venue, or when the API sent no breakdown.
+  final QuoteBreakdown? breakdown;
+
   @override
   List<Object?> get props => [
         itemsTotal,
@@ -190,7 +235,70 @@ class VenuePricing extends Equatable {
         extraGuests,
         days,
         isSample,
+        breakdown,
       ];
+}
+
+/// Where a Supplier in a package stands on a booking.
+enum SupplierAnswer { agreed, waiting, declined }
+
+/// One Supplier's line on a package booking, from the booking's
+/// `venueTransactions`, `serviceTransactions` and `assetTransactions`.
+class SupplierReply extends Equatable {
+  const SupplierReply({
+    required this.name,
+    required this.kind,
+    required this.answer,
+    this.deadline,
+  });
+
+  /// Every Supplier line of a booking row; cancelled lines are left out.
+  static List<SupplierReply> listFrom(Map<dynamic, dynamic> booking) {
+    const sources = [
+      ('venueTransactions', 'venue', PackageItemKind.venue),
+      ('serviceTransactions', 'service', PackageItemKind.service),
+      ('assetTransactions', 'asset', PackageItemKind.gear),
+    ];
+    return [
+      for (final (key, nested, kind) in sources)
+        if (booking[key] case final List<dynamic> rows)
+          for (final row in rows)
+            if (row is Map)
+              if (_answer(row['status']) case final answer?)
+                SupplierReply(
+                  name: (row[nested] is Map
+                          ? (row[nested] as Map)['name']?.toString()
+                          : null) ??
+                      '',
+                  kind: kind,
+                  answer: answer,
+                  deadline: answer == SupplierAnswer.waiting
+                      ? DateTime.tryParse('${row['confirmationDeadline']}')
+                          ?.toLocal()
+                      : null,
+                ),
+    ];
+  }
+
+  /// `pending_provider_confirmation` waits for the Supplier (ADR 0010);
+  /// `rejected` is a decline. Lines already in the package (`pending`) and
+  /// confirmed ones (`approved`) have agreed. A cancelled line is not shown.
+  static SupplierAnswer? _answer(Object? status) => switch ('$status') {
+        'pending_provider_confirmation' => SupplierAnswer.waiting,
+        'rejected' => SupplierAnswer.declined,
+        'cancelled' => null,
+        _ => SupplierAnswer.agreed,
+      };
+
+  final String name;
+  final PackageItemKind kind;
+  final SupplierAnswer answer;
+
+  /// When a waiting Supplier must answer by.
+  final DateTime? deadline;
+
+  @override
+  List<Object?> get props => [name, kind, answer, deadline];
 }
 
 final _uuid = RegExp(
@@ -216,6 +324,7 @@ class BookingReceipt extends Equatable {
     required this.needsApproval,
     this.isSample = false,
     this.awaitingSuppliers = 0,
+    this.suppliers = const [],
   });
 
   final String id;
@@ -239,6 +348,9 @@ class BookingReceipt extends Equatable {
   /// once every one of them has confirmed.
   final int awaitingSuppliers;
 
+  /// Each Supplier and their answer, when the booking's detail loaded.
+  final List<SupplierReply> suppliers;
+
   @override
   List<Object?> get props => [
         id,
@@ -248,5 +360,6 @@ class BookingReceipt extends Equatable {
         needsApproval,
         isSample,
         awaitingSuppliers,
+        suppliers,
       ];
 }

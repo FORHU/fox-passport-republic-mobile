@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
+import 'package:flutter_template/core/errors/failure.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/validators.dart';
+import 'package:flutter_template/features/auth/data/repositories/auth_repository.dart';
+import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:flutter_template/features/auth/presentation/pages/login_page.dart';
 import 'package:flutter_template/features/auth/presentation/pages/register_page.dart';
@@ -14,8 +18,11 @@ import 'package:flutter_template/shared/widgets/brand_logo.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/nightfall_background.dart';
+import 'package:flutter_template/shared/widgets/provider_logo.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The restyled auth screens (docs/mobile-design.md §5) must lay out cleanly
@@ -98,6 +105,16 @@ void main() {
     expect(find.text('Continue with Apple'), findsNothing);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Continue with Facebook'), findsOneWidget);
+    // Each shows its provider's real logo, not a stand-in Material icon.
+    for (final kind in ProviderLogoKind.values) {
+      expect(
+        find.byWidgetPredicate((w) => w is ProviderLogo && w.kind == kind),
+        findsOneWidget,
+        reason: kind.name,
+      );
+    }
+    expect(find.byIcon(Icons.g_mobiledata_rounded), findsNothing);
+    expect(find.byIcon(Icons.facebook_rounded), findsNothing);
     // The old white card and ink badge icon are gone; the brand mark is the
     // fox logo, not a placeholder paw icon.
     expect(find.byIcon(Icons.flutter_dash), findsNothing);
@@ -131,9 +148,22 @@ void main() {
 
     expect(find.text('Join FoxPassport'), findsOneWidget);
     expect(find.text('Plan, book and live your next event.'), findsOneWidget);
-    expect(find.text('Full name'), findsOneWidget);
+    expect(find.text('First name'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+  });
+
+  testWidgets('Nightfall covers the top, ending just under the sheet',
+      (tester) async {
+    await pump(tester, const LoginPage(), size: large);
+
+    // Over the whole screen its dark end would sit behind the sheet and the
+    // top would read as flat coral.
+    final nightfall = tester.getRect(find.byType(NightfallBackground));
+    final field = tester.getRect(find.byType(TextField).first);
+    expect(nightfall.top, 0);
+    expect(nightfall.height, lessThan(large.height / 2));
+    expect(nightfall.bottom, lessThan(field.top));
   });
 
   testWidgets('the Nightfall top shrinks to one row with the keyboard open',
@@ -152,6 +182,8 @@ void main() {
 /// Field validation on the forms: live as the user types, and on submit.
 /// The rules and messages are the web app's (see validators_test.dart for the
 /// exhaustive parity check); these tests prove the forms wire them up.
+class MockAuthRepository extends Mock implements AuthRepository {}
+
 void authValidationTests() {
   late SharedPreferences prefs;
 
@@ -203,14 +235,90 @@ void authValidationTests() {
     await scrollTo(tester, find.text(text));
     await tester.tap(find.text(text));
     await tester.pumpAndSettle();
+    // Runs the zero-delay timers the last frame left (moving to the
+    // password step leaves one), so a test may end on that frame.
+    await tester.pump(Duration.zero);
   }
 
-  /// Fills step 1 with valid details and moves on to step 2.
-  Future<void> toPasswordStep(WidgetTester tester) async {
-    await tester.enterText(field('Full name'), 'Ada Lovelace');
-    await tester.enterText(field('Email address'), 'ada@example.com');
-    await tester.enterText(field('Username'), 'ada_l');
+  late MockAuthRepository repo;
+
+  setUp(() {
+    repo = MockAuthRepository();
+    when(() => repo.startSignUp(any()))
+        .thenAnswer((_) async => const Right(null));
+    when(() => repo.verifySignUpEmail(any(), any())).thenAnswer(
+      (inv) async => inv.positionalArguments[1] == '123456'
+          ? const Right('sign-up-token')
+          : const Left(
+              ServerFailure("That code isn't right. Check it and try again."),
+            ),
+    );
+    when(
+      () => repo.completeSignUp(
+        email: any(named: 'email'),
+        token: any(named: 'token'),
+        firstName: any(named: 'firstName'),
+        middleName: any(named: 'middleName'),
+        lastName: any(named: 'lastName'),
+        password: any(named: 'password'),
+      ),
+    ).thenAnswer(
+      (_) async => const Right(
+        UserEntity(
+          id: 'u1',
+          email: 'ada@example.com',
+          name: 'Ada Byron Lovelace',
+          needsCredentialSetup: true,
+        ),
+      ),
+    );
+  });
+
+  /// Create account, with the sign-up calls answered by [repo].
+  Future<void> showRegister(WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(412, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const RegisterPage(),
+        ),
+      ),
+    );
+    // Newer Flutter sends a system-fonts message while the first test runs;
+    // let it land and draw its frame now, not after the test has ended.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+  }
+
+  /// Fills step 1 with valid details and moves on to the code step.
+  Future<void> toCodeStep(WidgetTester tester) async {
+    await tester.enterText(field('First name'), 'Ada');
+    await tester.enterText(field('Middle name (optional)'), 'Byron');
+    await tester.enterText(field('Last name'), 'Lovelace');
+    await tester.enterText(field('Email address'), ' Ada@Example.com ');
     await tapText(tester, 'Continue');
+  }
+
+  Future<void> enterCode(WidgetTester tester, String code) async {
+    await tester.enterText(find.byType(TextField), code);
+    await tapText(tester, 'Verify');
+  }
+
+  /// Steps 1 and 2 with valid input, on to the password step.
+  Future<void> toPasswordStep(WidgetTester tester) async {
+    await toCodeStep(tester);
+    await enterCode(tester, '123456');
   }
 
   PrimaryButton createButton(WidgetTester tester) =>
@@ -218,79 +326,204 @@ void authValidationTests() {
         find.widgetWithText(PrimaryButton, 'Create account'),
       );
 
-  group('Create account in two steps (web signupSchema)', () {
-    testWidgets('step 1 asks for name, email and username, social first',
+  group('Create account in three steps (api#817)', () {
+    testWidgets('step 1 asks for the names and email, no username',
         (tester) async {
-      await show(tester, const RegisterPage());
+      await showRegister(tester);
 
-      expect(find.text('STEP 1 OF 2'), findsOneWidget);
-      for (final label in ['Full name', 'Email address', 'Username']) {
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
+      for (final label in [
+        'First name',
+        'Middle name (optional)',
+        'Last name',
+        'Email address',
+      ]) {
         expect(field(label), findsOneWidget, reason: label);
       }
+      expect(field('Username'), findsNothing);
+      expect(field('Full name'), findsNothing);
       expect(field('Password'), findsNothing);
       expect(find.text('Sign up with Google'), findsOneWidget);
       expect(find.text('Sign up with Facebook'), findsOneWidget);
-      expect(find.text('OR WITH EMAIL'), findsOneWidget);
+      expect(find.byType(ProviderLogo), findsNWidgets(2));
+      expect(find.text('OR'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Sign up with Google')).dy,
-        lessThan(tester.getTopLeft(field('Full name')).dy),
+        greaterThan(tester.getTopLeft(find.text('Continue')).dy),
       );
     });
 
-    testWidgets('Continue on an empty step 1 lists every problem',
-        (tester) async {
-      await show(tester, const RegisterPage());
+    testWidgets(
+        'Continue on an empty step 1 lists every problem, middle '
+        'name aside', (tester) async {
+      await showRegister(tester);
 
       await tapText(tester, 'Continue');
 
-      expect(find.text('Name is required'), findsOneWidget);
+      expect(find.text('First name is required'), findsOneWidget);
+      expect(find.text('Last name is required'), findsOneWidget);
       expect(find.text('Invalid email address'), findsOneWidget);
-      expect(find.text('Username is required'), findsOneWidget);
-      expect(find.text('Set a password'), findsNothing);
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
+      verifyNever(() => repo.startSignUp(any()));
     });
 
     testWidgets(
         'stays quiet while the user types, and flags bad input on '
         'Continue', (tester) async {
-      await show(tester, const RegisterPage());
+      await showRegister(tester);
 
-      await tester.enterText(field('Full name'), 'R2D2');
+      await tester.enterText(field('First name'), 'R2D2');
+      await tester.enterText(field('Last name'), 'x' * 33);
       await tester.enterText(field('Email address'), 'not-an-email');
-      await tester.enterText(field('Username'), 'ab');
       await tester.pumpAndSettle();
 
       expect(find.text('Name can only contain letters'), findsNothing);
+      expect(find.text('Use 32 characters or fewer'), findsNothing);
       expect(find.text('Invalid email address'), findsNothing);
-      expect(find.text('Usernames need 3–30 characters.'), findsNothing);
 
       await tapText(tester, 'Continue');
 
       expect(find.text('Name can only contain letters'), findsOneWidget);
+      expect(find.text('Use 32 characters or fewer'), findsOneWidget);
       expect(find.text('Invalid email address'), findsOneWidget);
-      expect(find.text('Usernames need 3–30 characters.'), findsOneWidget);
     });
 
-    testWidgets(
-        'valid details move on to the password step, and back keeps '
-        'them', (tester) async {
-      await show(tester, const RegisterPage());
+    testWidgets('valid details email a code and show the code step',
+        (tester) async {
+      await showRegister(tester);
+      await toCodeStep(tester);
 
-      await toPasswordStep(tester);
+      verify(() => repo.startSignUp('ada@example.com')).called(1);
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
+      expect(find.text('Check your email'), findsOneWidget);
+      expect(
+        find.text('We sent a 6-digit code to ada@example.com'),
+        findsOneWidget,
+      );
+      expect(find.byType(CodeBoxes), findsOneWidget);
+      expect(find.text('Resend code in 0:30'), findsOneWidget);
+      expect(field('Password'), findsNothing);
+    });
+
+    testWidgets('an email that has an account stays on step 1, saying so',
+        (tester) async {
+      when(() => repo.startSignUp(any())).thenAnswer(
+        (_) async => const Left(ServerFailure('User already exists')),
+      );
+      await showRegister(tester);
+      await toCodeStep(tester);
+
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
+      expect(find.text('User already exists'), findsOneWidget);
+    });
+
+    testWidgets('a wrong code stays on the code step; the right one moves on',
+        (tester) async {
+      await showRegister(tester);
+      await toCodeStep(tester);
+
+      await enterCode(tester, '654321');
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
+      expect(
+        find.text("That code isn't right. Check it and try again."),
+        findsOneWidget,
+      );
+
+      await enterCode(tester, '123456');
+      expect(find.text('STEP 3 OF 3'), findsOneWidget);
       expect(find.text('Set a password'), findsOneWidget);
-      expect(find.text('STEP 2 OF 2'), findsOneWidget);
       expect(field('Password'), findsOneWidget);
       expect(field('Confirm password'), findsOneWidget);
       expect(find.byType(Checkbox), findsOneWidget);
+    });
+
+    testWidgets('resend sends a new code after the countdown', (tester) async {
+      await showRegister(tester);
+      await toCodeStep(tester);
+
+      await tester.pump(const Duration(seconds: 30));
+      await tapText(tester, 'Resend code');
+
+      verify(() => repo.startSignUp('ada@example.com')).called(2);
+      expect(find.text('A new code is on its way.'), findsOneWidget);
+      expect(find.text('Resend code in 0:30'), findsOneWidget);
+    });
+
+    testWidgets('back from the code keeps the details and sends no new code',
+        (tester) async {
+      await showRegister(tester);
+      await toCodeStep(tester);
+
+      await tapText(tester, 'Change email');
+      expect(find.text('Join FoxPassport'), findsOneWidget);
+      expect(find.text('Byron'), findsOneWidget);
+
+      await tapText(tester, 'Continue');
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
+      verify(() => repo.startSignUp(any())).called(1);
+    });
+
+    testWidgets('a different email sends a code to it', (tester) async {
+      await showRegister(tester);
+      await toCodeStep(tester);
+
+      await tapText(tester, 'Change email');
+      await tester.enterText(field('Email address'), 'ada@other.com');
+      await tapText(tester, 'Continue');
+
+      verify(() => repo.startSignUp('ada@other.com')).called(1);
+      expect(
+        find.text('We sent a 6-digit code to ada@other.com'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'back from the password goes to the details, and Continue '
+        'returns to it without a new code', (tester) async {
+      await showRegister(tester);
+      await toPasswordStep(tester);
 
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Join FoxPassport'), findsOneWidget);
-      expect(find.text('ada@example.com'), findsOneWidget);
+      expect(find.text('Lovelace'), findsOneWidget);
+
+      await tapText(tester, 'Continue');
+      expect(find.text('STEP 3 OF 3'), findsOneWidget);
+      verify(() => repo.startSignUp(any())).called(1);
+    });
+
+    testWidgets('Create account sends the names, the token and the password',
+        (tester) async {
+      await showRegister(tester);
+      await toPasswordStep(tester);
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'Create account');
+
+      verify(
+        () => repo.completeSignUp(
+          email: 'ada@example.com',
+          token: 'sign-up-token',
+          firstName: 'Ada',
+          middleName: 'Byron',
+          lastName: 'Lovelace',
+          password: 'Abcdefghijklmn1!',
+        ),
+      ).called(1);
+      expect(
+        find.text('Account created! Now pick a username.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the rules tick off as the password meets them',
         (tester) async {
-      await show(tester, const RegisterPage());
+      await showRegister(tester);
       await toPasswordStep(tester);
 
       bool ticked(String rule) => find
@@ -324,7 +557,7 @@ void authValidationTests() {
 
     testWidgets('Create account turns on only with every rule and a match',
         (tester) async {
-      await show(tester, const RegisterPage());
+      await showRegister(tester);
       await toPasswordStep(tester);
 
       expect(createButton(tester).onPressed, isNull);
@@ -349,7 +582,7 @@ void authValidationTests() {
 
     testWidgets('the terms checkbox is required and clears when ticked',
         (tester) async {
-      await show(tester, const RegisterPage());
+      await showRegister(tester);
       await toPasswordStep(tester);
       await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
       await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
@@ -357,6 +590,16 @@ void authValidationTests() {
 
       await tapText(tester, 'Create account');
       expect(find.text(termsMessage), findsOneWidget);
+      verifyNever(
+        () => repo.completeSignUp(
+          email: any(named: 'email'),
+          token: any(named: 'token'),
+          firstName: any(named: 'firstName'),
+          middleName: any(named: 'middleName'),
+          lastName: any(named: 'lastName'),
+          password: any(named: 'password'),
+        ),
+      );
 
       await tester.tap(find.byType(Checkbox));
       await tester.pumpAndSettle();
@@ -458,6 +701,7 @@ void authValidationTests() {
       );
       expect(find.text('Send code'), findsOneWidget);
       expect(find.text('Back to log in'), findsOneWidget);
+      expect(find.text('STEP 1 OF 3'), findsOneWidget);
     });
 
     testWidgets('reset asks for the email only when the link lacks it',
@@ -468,7 +712,9 @@ void authValidationTests() {
         findsOneWidget,
       );
       expect(field('Email address'), findsNothing);
-      expect(find.text('12+ characters'), findsOneWidget);
+      // The code alone: the password comes on step 3 (mobile#704).
+      expect(find.text('12+ characters'), findsNothing);
+      expect(find.text('STEP 2 OF 3'), findsOneWidget);
       expect(find.text('Resend code'), findsOneWidget);
 
       await show(tester, const ResetPasswordPage());

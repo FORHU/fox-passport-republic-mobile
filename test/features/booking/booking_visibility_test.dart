@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'pay_steps.dart';
+
 class _MockVisibility extends Mock implements VisibilityRepository {}
 
 class _MockGuests extends Mock implements GuestsRepository {}
@@ -66,7 +68,8 @@ class _FakeBookings extends BookingRepository {
   int paid = 0;
 
   @override
-  Future<void> pay(BookingReceipt booking) async => paid++;
+  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async =>
+      paid++;
 }
 
 void main() {
@@ -182,7 +185,7 @@ void main() {
     expect(find.text('Who can come?'), findsNothing);
     expect(find.text('Who can come'), findsNothing);
     await tap(tester, 'Continue to payment');
-    await tap(tester, 'Pay ₱105');
+    await payThrough(tester);
     expect(find.text("You're booked"), findsOneWidget);
     verifyNever(() => visibility.save(any(), any()));
   });
@@ -200,7 +203,7 @@ void main() {
     expect(find.text('Who can come'), findsOneWidget);
     expect(find.text('Private'), findsOneWidget);
     await tap(tester, 'Continue to payment');
-    await tap(tester, 'Pay ₱105');
+    await payThrough(tester);
     verifyNever(() => visibility.save(any(), any()));
   });
 
@@ -355,10 +358,32 @@ void main() {
     await tap(tester, 'Next');
     await tap(tester, 'Next');
     await tap(tester, 'Continue to payment');
-    await tap(tester, 'Pay ₱105');
+    await payThrough(tester);
+    expect(find.byKey(const ValueKey('pay-success')), findsNothing);
     expect(find.text("You're booked"), findsOneWidget);
     expect(bookings.paid, 1);
     verifyNever(() => visibility.save(any(), any()));
+  });
+
+  testWidgets('a paid booking says so before its page', (tester) async {
+    await start(tester);
+    await tap(tester, 'Next');
+    await tap(tester, 'Next');
+    await tap(tester, 'Continue to payment');
+    await tester.ensureVisible(find.byKey(const ValueKey('pay-terms')));
+    await tester.tap(find.byKey(const ValueKey('pay-terms')));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Pay ₱105');
+    await tester.tap(find.byKey(const ValueKey('pay-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Payment successful'), findsOneWidget);
+    expect(find.textContaining('₱105 paid for'), findsOneWidget);
+    await tester.tap(find.text('See my booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment successful'), findsNothing);
+    expect(find.text("You're booked"), findsOneWidget);
+    expect(bookings.paid, 1);
   });
 
   testWidgets('fits a narrow phone with large text', (tester) async {

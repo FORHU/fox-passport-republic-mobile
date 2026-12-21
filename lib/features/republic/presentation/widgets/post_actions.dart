@@ -21,6 +21,7 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/reports/report_sheet.dart';
+import 'package:flutter_template/shared/voice/open_chat.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -67,13 +68,18 @@ class PostActions {
     }
   }
 
-  /// Opens the venue, gear, service or event a post advertises.
+  /// Opens the venue, gear, service or event a post advertises. An event made
+  /// from a public package opens that package, where I'm in leads to its
+  /// dates (mobile#708); without one, the event's own read-only page.
   void openListing(Post post) {
     final item = post.listing;
     if (item == null) return;
+    final packageId = post.packageId;
     unawaited(
       switch (item.kind) {
         CatalogKind.venues => context.push(RouteNames.venueDetail, extra: item),
+        CatalogKind.events when packageId != null =>
+          context.push(RouteNames.eventById(packageId)),
         CatalogKind.events =>
           context.push(RouteNames.scheduledEventDetail, extra: item),
         _ => context.push(RouteNames.itemBooking, extra: item),
@@ -88,11 +94,12 @@ class PostActions {
     if (me != null && me.id == post.author.id) return;
     final l10n = context.l10n;
     try {
-      final id = await ref
-          .read(messagesRepositoryProvider)
-          .startWithUser(post.author.id);
+      await openChatWithUser(
+        context,
+        ref.read(messagesRepositoryProvider).startWithUser,
+        post.author.id,
+      );
       ref.invalidate(conversationsProvider);
-      if (context.mounted) unawaited(context.push(RouteNames.chat(id)));
     } on Object catch (e) {
       if (context.mounted) {
         showTopToast(

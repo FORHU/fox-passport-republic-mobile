@@ -246,6 +246,8 @@ class EventDraft {
     this.items = const [],
     this.marginPct = 20,
     this.placeId,
+    this.pinCleared = false,
+    this.pinChosen = false,
   });
 
   final String title;
@@ -273,6 +275,22 @@ class EventDraft {
   /// One of the host's own Places, held there instead of at a venue. An event
   /// has one or the other, never both.
   final String? placeId;
+
+  /// It was at a private Place, so the pin it held before is gone for good:
+  /// on the public map it would show where that Place is (api#840).
+  final bool pinCleared;
+
+  /// The host chose [lat] and [lng] since then.
+  final bool pinChosen;
+
+  /// The host still has to choose a public pin.
+  bool get needsPin => pinCleared && !pinChosen && placeId == null;
+
+  /// The venue, when its public listing has a spot to use as the pin.
+  PackageItem? get venueWithSpot {
+    final v = venue;
+    return v?.lat != null && v?.lng != null ? v : null;
+  }
 
   PackageItem? get venue => items.where((i) => i.isVenue).firstOrNull;
 
@@ -349,6 +367,8 @@ class EventDraft {
     int? marginPct,
     String? placeId,
     bool clearPlace = false,
+    bool clearPin = false,
+    bool choosePin = false,
   }) =>
       EventDraft(
         title: title ?? this.title,
@@ -359,13 +379,15 @@ class EventDraft {
         country: country ?? this.country,
         state: state ?? this.state,
         city: city ?? this.city,
-        lat: lat ?? this.lat,
-        lng: lng ?? this.lng,
+        lat: clearPin ? null : lat ?? this.lat,
+        lng: clearPin ? null : lng ?? this.lng,
         cancellationPolicyId: cancellationPolicyId ?? this.cancellationPolicyId,
         photos: photos ?? this.photos,
         items: items ?? this.items,
         marginPct: marginPct ?? this.marginPct,
         placeId: clearPlace ? null : placeId ?? this.placeId,
+        pinCleared: clearPin || pinCleared,
+        pinChosen: !clearPin && (choosePin || pinChosen),
       );
 
   /// The body for create and update, as the web sends it. Events are never

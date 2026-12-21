@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/features/home/presentation/widgets/category_labels.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -165,17 +165,20 @@ class _Groups extends StatelessWidget {
                 label: categoryLabel(l10n, c.name),
                 count: count(c),
                 icon: categoryIcon(c.name),
-                open: RouteNames.searchFor(kind.name),
+                open: kind == CatalogKind.venues
+                    ? RouteNames.searchFor(kind.name)
+                    : RouteNames.searchFor('providers', category: c.name),
               ),
         ]..sort((a, b) => b.count.compareTo(a.count));
 
     final sections = <(String, List<_Entry>)>[
       (l10n.allCategoriesOccasions, occasions),
+      // Gear and services are both what a Provider offers, so they are one
+      // list of categories.
       (
-        l10n.allCategoriesPeople,
-        group((c) => c.services, CatalogKind.services)
+        l10n.allCategoriesProviders,
+        group((c) => c.services + c.assets, CatalogKind.services),
       ),
-      (l10n.allCategoriesGear, group((c) => c.assets, CatalogKind.gear)),
       (l10n.allCategoriesVenues, group((c) => c.venues, CatalogKind.venues)),
     ];
 

@@ -123,6 +123,8 @@ class BookingGuests extends Equatable {
     this.locked = false,
     this.isMine = false,
     this.open = true,
+    this.started = false,
+    this.ended = false,
     this.total,
     this.doorTeam = const [],
   });
@@ -141,6 +143,8 @@ class BookingGuests extends Equatable {
       open: (status == 'pending' || status == 'confirmed') &&
           start != null &&
           start.isAfter(DateTime.now()),
+      started: start != null && !start.isAfter(DateTime.now()),
+      ended: status == 'cancelled' || status == 'completed',
       capacity: (json['guestCount'] as num?)?.toInt() ?? 0,
       locked: json['isGuestListLocked'] == true,
       isMine: userId != null && json['userId'] == userId,
@@ -162,6 +166,12 @@ class BookingGuests extends Equatable {
   /// The booking is live and hasn't started.
   final bool open;
 
+  /// The event has begun: the door team works from this list now.
+  final bool started;
+
+  /// Cancelled or over, so the list is only a record.
+  final bool ended;
+
   /// Who runs the door, for the one who booked; empty for anyone else.
   final List<DoorTeamMember> doorTeam;
 
@@ -171,14 +181,17 @@ class BookingGuests extends Equatable {
   /// How many are on the list, including those this person can't see.
   int get count => total ?? guests.length;
 
-  bool get canEdit => isMine && !locked;
+  bool get canEdit => isMine && !locked && !ended;
+
+  /// Nobody is taken off once the event starts (the API refuses it).
+  bool get canRemove => canEdit && !started;
 
   /// The person who booked can close the list, or open a closed one again.
   bool get canLock => isMine && open;
 
   @override
   List<Object?> get props =>
-      [guests, capacity, locked, isMine, open, total, doorTeam];
+      [guests, capacity, locked, isMine, open, started, ended, total, doorTeam];
 }
 
 /// Of [wanted], the guests [saved] doesn't have yet. Two guests with the same

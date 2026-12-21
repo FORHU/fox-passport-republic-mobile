@@ -1,3 +1,5 @@
+import 'package:flutter_template/shared/voice/domain/voice_note.dart';
+
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -11,6 +13,7 @@ class ChatMessage {
     this.reactions = const [],
     this.isRead = false,
     this.sharedPost,
+    this.voice,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -39,6 +42,9 @@ class ChatMessage {
     final reactions = (rawReactions as List? ?? const [])
         .map(MessageReaction.fromJson)
         .toList(growable: false);
+    final voiceUrl = attachments
+        .where((url) => (Uri.tryParse(url)?.path ?? url).endsWith('.m4a'))
+        .firstOrNull;
     return ChatMessage(
       id: id,
       senderId: senderId,
@@ -52,6 +58,20 @@ class ChatMessage {
       reactions: reactions,
       isRead: json['readAt'] != null,
       sharedPost: SharedPost.tryParse(json['sharedPost']),
+      voice: voiceUrl == null
+          ? null
+          : VoiceNote(
+              id: id,
+              url: voiceUrl,
+              // Both are empty on a message sent before the API kept them.
+              duration: Duration(
+                milliseconds: (json['voiceDurationMs'] as num?)?.toInt() ?? 0,
+              ),
+              waveform: [
+                for (final v in json['voiceWaveform'] as List? ?? const [])
+                  if (v is num) v.toDouble().clamp(0.0, 1.0),
+              ],
+            ),
     );
   }
 
@@ -68,6 +88,9 @@ class ChatMessage {
 
   /// A Republic post that was sent in this message.
   final SharedPost? sharedPost;
+
+  /// The recording, when this message is a voice note.
+  final VoiceNote? voice;
 }
 
 /// Just enough of a Republic post to show it as a card in a chat.

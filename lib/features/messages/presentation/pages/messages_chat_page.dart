@@ -13,14 +13,18 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_header.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_hold.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_composer.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_pay_bar.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/domain/voice_chat_rules.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -49,6 +53,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   bool _changingPayer = false;
   bool _requestResolved = false;
 
+  /// Their voice notes that were new when first shown, the ones I have
+  /// played since, and the one set to start by itself.
+  final _freshVoice = <String>{};
+  final _playedVoice = <String>{};
+  String? _autoplayVoice;
+
   /// The message being replied to, or edited, shown above the composer.
   ChatMessage? _replyTo;
   ChatMessage? _editing;
@@ -69,6 +79,27 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// One of their notes ended: the next new one from them starts by itself.
+  void _voicePlayed(ChatMessage message, List<ChatMessage> sorted) {
+    final from = sorted.indexWhere((m) => m.id == message.id);
+    final next = from < 0
+        ? null
+        : sorted
+            .skip(from + 1)
+            .where(
+              (m) =>
+                  m.senderId == message.senderId &&
+                  m.voice != null &&
+                  _freshVoice.contains(m.id) &&
+                  !_playedVoice.contains(m.id),
+            )
+            .firstOrNull;
+    setState(() {
+      _playedVoice.add(message.id);
+      _autoplayVoice = next?.id;
+    });
   }
 
   Future<void> _markRead() async {
@@ -118,6 +149,10 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         !_requestResolved;
     final typing = ref.watch(typingProvider).contains(conversation.id);
     final otherUserId = conversation.otherUserId;
+    // A one-to-one voice chat between citizens (not an event group chat).
+    final privateVoice = conversation.isVoiceOnly &&
+        !conversation.isGroup &&
+        !conversation.isInbox;
     final intro = isRequest
         ? ChatRequestIntro(
             conversation: conversation,
@@ -134,12 +169,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             conversation: conversation,
             onBack: () => context.pop(),
             onMenu: (buttonContext) => _onMenu(buttonContext, conversation),
+            onOpenProfile: _profileOpener(conversation),
           ),
           if (conversation.contextLabel != null)
             ChatBookingBanner(
               label: conversation.contextLabel!,
               onTap: () => context.go(RouteNames.tickets),
             ),
+          if (privateVoice) const VoiceChatBanner(),
           Expanded(
             child: messages.when(
               loading: () => Center(
@@ -189,6 +226,37 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     );
                   }
                   final mine = message.senderId == currentUserId;
+                  if (index == 0 &&
+                      privateVoice &&
+                      conversation.openedByVoiceRequest) {
+                    children.add(
+                      VoiceAcceptedLine(
+                        name: conversation.title,
+                        iAsked: mine,
+                      ),
+                    );
+                  }
+                  final voiceBubble = privateVoice &&
+                      message.voice != null &&
+                      message.content.isEmpty &&
+                      !message.isSystem;
+                  if (voiceBubble) {
+                    if (!mine && !message.isRead) _freshVoice.add(message.id);
+                    children.add(
+                      VoiceChatBubble(
+                        message: message,
+                        isMine: mine,
+                        unheard: !mine &&
+                            _freshVoice.contains(message.id) &&
+                            !_playedVoice.contains(message.id),
+                        autoplay: _autoplayVoice == message.id,
+                        onPlayed:
+                            mine ? null : () => _voicePlayed(message, sorted),
+                      ),
+                    );
+                    previousDate = date;
+                    continue;
+                  }
                   children.add(
                     ChatBubble(
                       message: message,
@@ -236,6 +304,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           ),
           SafeArea(
             top: false,
+            // The private voice composer fills the bottom inset itself.
+            bottom: !privateVoice || isRequest,
             child: isRequest
                 ? ChatRequestBar(
                     name: conversation.title,
@@ -255,13 +325,19 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                               onAction: _changingPayer ? null : _setVoicePayer,
                               onShop: () => showVoiceShopSheet(context),
                             ),
-                          VoiceComposer(
-                            onSend: _sendVoice,
-                            enabled: conversation.voice?.canSend ?? true,
-                            note: conversation.bookingId == null
-                                ? null
-                                : l10n.eventChatCloses,
-                          ),
+                          if (privateVoice)
+                            VoiceChatComposer(
+                              onSend: _sendRecording,
+                              enabled: conversation.voice?.canSend ?? true,
+                            )
+                          else
+                            VoiceComposer(
+                              onSend: _sendVoice,
+                              enabled: conversation.voice?.canSend ?? true,
+                              note: conversation.bookingId == null
+                                  ? null
+                                  : l10n.eventChatCloses,
+                            ),
                         ],
                       )
                     : DecoratedBox(
@@ -394,23 +470,31 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     }
   }
 
-  Future<void> _sendVoice(VoiceClip clip) async {
+  Future<bool> _sendRecording(VoiceRecording recording) =>
+      _sendVoice(recording.clip, waveform: recording.waveform);
+
+  Future<bool> _sendVoice(
+    VoiceClip clip, {
+    List<double> waveform = const [],
+  }) async {
     try {
       await ref
           .read(messagesRepositoryProvider)
-          .sendVoice(widget.conversationId, clip);
-      if (!mounted) return;
+          .sendVoice(widget.conversationId, clip, waveform: waveform);
+      if (!mounted) return true;
       ref
         ..invalidate(chatMessagesProvider(widget.conversationId))
         ..invalidate(conversationsProvider);
+      return true;
     } on AppException catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       // A refusal means the chat's payment state changed under us.
       ref.invalidate(conversationsProvider);
       _showError(error.message);
     } on Object {
       if (mounted) _showError(context.l10n.voiceSendFailed);
     }
+    return false;
   }
 
   Future<void> _setVoicePayer(VoicePayerAction action) async {
@@ -505,6 +589,18 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     );
   }
 
+  /// Tapping the header: the other person's profile, or nothing in a group
+  /// or an event/venue inbox.
+  VoidCallback? _profileOpener(Conversation conversation) {
+    final id = conversation.otherUserId;
+    if (id == null || conversation.isGroup || conversation.isInbox) return null;
+    return () => context.push(
+          hasFoxerRole(conversation.otherUserRoles)
+              ? RouteNames.foxerById(id)
+              : RouteNames.citizen(id),
+        );
+  }
+
   Future<void> _onMenu(
     BuildContext buttonContext,
     Conversation conversation,
@@ -524,6 +620,27 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             widget.conversationId,
             pinned: !conversation.isPinned,
           );
+        case ChatMenuChoice.block:
+          final blocked = await confirmBlock(
+            context,
+            ref,
+            userId: conversation.otherUserId!,
+            name: conversation.title,
+          );
+          if (blocked && mounted) {
+            ref.invalidate(conversationsProvider);
+            context.pop();
+          }
+          return;
+        case ChatMenuChoice.report:
+          await fileReport(
+            context,
+            ref,
+            target: ReportTarget.user,
+            id: conversation.otherUserId!,
+            title: conversation.title,
+          );
+          return;
       }
       ref.invalidate(conversationsProvider);
     } on AppException catch (error) {

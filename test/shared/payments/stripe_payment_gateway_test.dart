@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/config/environment.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/payments/stripe_payment_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +37,12 @@ class _FakeSheet implements PaymentSheetDriver {
     calls.add('present');
     await onPresent?.call();
   }
+
+  @override
+  Future<void> confirmCard({required String clientSecret}) async {
+    calls.add('card $clientSecret');
+    await onPresent?.call();
+  }
 }
 
 AppConfig _config({String stripeKey = '', bool mock = false}) => AppConfig(
@@ -45,6 +55,42 @@ AppConfig _config({String stripeKey = '', bool mock = false}) => AppConfig(
 
 void main() {
   group('StripePaymentGateway', () {
+    test('pays with the card on screen without opening the sheet', () async {
+      final sheet = _FakeSheet();
+      final gateway =
+          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+
+      final id =
+          await gateway.payWithCardField(clientSecret: 'pi_3Abc_secret_xyz');
+
+      expect(id, 'pi_3Abc');
+      expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
+    });
+
+    test('a closed bank check on the card field is a cancel', () async {
+      final gateway = StripePaymentGateway(
+        merchantName: 'Fox Passport',
+        sheet:
+            _FakeSheet(onPresent: () async => throw const PaymentCancelled()),
+      );
+
+      expect(
+        () => gateway.payWithCardField(clientSecret: 'pi_1_secret_2'),
+        throwsA(isA<PaymentCancelled>()),
+      );
+    });
+
+    test('no secret, no card payment', () async {
+      final gateway = StripePaymentGateway(
+        merchantName: 'Fox Passport',
+        sheet: _FakeSheet(),
+      );
+      expect(
+        () => gateway.payWithCardField(clientSecret: null),
+        throwsA(isA<ServerException>()),
+      );
+    });
+
     test('opens the sheet for the secret, and answers with the payment id',
         () async {
       final sheet = _FakeSheet();
@@ -124,6 +170,42 @@ void main() {
         throwsA(isA<ServerException>()),
       );
       expect(sheet.calls.where((c) => c == 'present'), isEmpty);
+    });
+
+    testWidgets(
+        "in the app it takes the card in our sheet, not Stripe's, and "
+        'closing it is a cancel', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SizedBox.expand()),
+        ),
+      );
+      final host = tester.element(find.byType(Scaffold));
+      final sheet = _FakeSheet();
+      final gateway = StripePaymentGateway(
+        merchantName: 'Fox Passport',
+        sheet: sheet,
+        hostContext: () => host,
+      );
+      Object? outcome;
+      unawaited(
+        gateway
+            .pay(clientSecret: 'pi_7_secret_y', amount: 500, currency: 'PHP')
+            .then<Object?>((id) => id, onError: (Object e) => e)
+            .then((v) => outcome = v),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('card-pay-sheet')), findsOneWidget);
+      expect(find.text('Pay ₱500.00'), findsOneWidget);
+      expect(sheet.calls, isEmpty, reason: "Stripe's sheet never opens");
+
+      Navigator.of(tester.element(find.byKey(const Key('card-pay-sheet'))))
+          .pop();
+      await tester.pumpAndSettle();
+      expect(outcome, isA<PaymentCancelled>());
+      expect(sheet.calls, isEmpty);
     });
   });
 

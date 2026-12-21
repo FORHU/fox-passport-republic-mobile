@@ -58,12 +58,14 @@ void main() {
         'name': ' ',
         'username': 'maria',
         'imgId': 'x.jpg',
+        'isDeleted': true,
       },
       'editedAt': '2026-01-01T00:00:00.000Z',
       'mediaUrls': const ['https://img/1.jpg', ''],
     });
     expect(post.author.name, 'maria');
     expect(post.author.imageUrl, 'x.jpg');
+    expect(post.author.isDeleted, isTrue);
     expect(post.likesCount, 3);
     expect(post.isLikedByMe, isTrue);
     expect(post.edited, isTrue);
@@ -72,8 +74,9 @@ void main() {
 
   test('loads a page, then appends the next without repeats', () async {
     var call = 0;
-    when(() => api.get(any(), query: any(named: 'query')))
-        .thenAnswer((_) async {
+    when(() => api.get(any(), query: any(named: 'query'))).thenAnswer((
+      _,
+    ) async {
       call++;
       return call == 1
           ? {
@@ -110,8 +113,9 @@ void main() {
     await container.read(feedControllerProvider(null).future);
     final controller = container.read(feedControllerProvider(null).notifier);
 
-    when(() => api.post(any(), any()))
-        .thenAnswer((_) async => {'success': true});
+    when(
+      () => api.post(any(), any()),
+    ).thenAnswer((_) async => {'success': true});
     expect(await controller.toggleLike('1'), isTrue);
     var post =
         container.read(feedControllerProvider(null)).requireValue.posts.single;

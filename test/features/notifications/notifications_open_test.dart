@@ -95,7 +95,11 @@ void main() {
     test('a booking goes to Tickets', () {
       expect(notificationRoute('/booking/b1'), '/tickets');
       expect(notificationRoute('/bookings/b1'), '/tickets');
-      expect(notificationRoute('/booking/fulfillment/asset/b1'), '/tickets');
+      // Gear and services open that booking's own page.
+      expect(
+        notificationRoute('/booking/fulfillment/asset/b1'),
+        '/bookings/item/asset/b1',
+      );
     });
 
     test('a conversation opens that chat, other message links the list', () {

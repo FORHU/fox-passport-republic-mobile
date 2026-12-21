@@ -48,6 +48,7 @@ class SecondaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.leading,
     this.expand = true,
     this.isLoading = false,
     super.key,
@@ -56,6 +57,10 @@ class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Drawn before the label in place of [icon], in its own colours: a
+  /// provider's logo, for example.
+  final Widget? leading;
   final bool expand;
   final bool isLoading;
 
@@ -67,6 +72,7 @@ class SecondaryButton extends StatelessWidget {
       isLoading: isLoading,
       label: label,
       icon: icon,
+      leading: leading,
       foreground: AppColors.textPrimary,
       fontSize: 14,
       decoration: BoxDecoration(
@@ -102,6 +108,7 @@ class _PressableButton extends StatefulWidget {
     required this.isLoading,
     this.fontSize = 15,
     this.icon,
+    this.leading,
   });
 
   final String label;
@@ -113,6 +120,7 @@ class _PressableButton extends StatefulWidget {
   final bool expand;
   final bool isLoading;
   final IconData? icon;
+  final Widget? leading;
 
   @override
   State<_PressableButton> createState() => _PressableButtonState();
@@ -164,7 +172,10 @@ class _PressableButtonState extends State<_PressableButton> {
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (widget.icon != null) ...[
+                      if (widget.leading != null) ...[
+                        widget.leading!,
+                        const Gap(AppSpacing.sm),
+                      ] else if (widget.icon != null) ...[
                         Icon(widget.icon, color: widget.foreground, size: 20),
                         const Gap(AppSpacing.sm),
                       ],

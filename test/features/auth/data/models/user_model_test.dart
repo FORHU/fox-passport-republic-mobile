@@ -99,5 +99,41 @@ void main() {
       expect(restored.hasPassword, isFalse);
       expect(restored.token, 't');
     });
+
+    // api#817: the name parts, and whether setup asks for a password.
+    test('reads the name parts and the password setup flag', () {
+      final user = UserModel.fromJson(const {
+        'data': {
+          'id': 'u1',
+          'email': 'ada@example.com',
+          'name': 'Ada Byron Lovelace',
+          'firstName': 'Ada',
+          'middleName': ' ',
+          'lastName': 'Lovelace',
+          'hasPassword': true,
+          'needsCredentialSetup': true,
+          'needsPasswordSetup': false,
+        },
+      });
+
+      expect(user.firstName, 'Ada');
+      expect(user.middleName, isNull);
+      expect(user.lastName, 'Lovelace');
+      expect(user.needsPasswordSetup, isFalse);
+      expect(UserModel.fromJson(user.toJson()), user);
+    });
+
+    test('without the flag, setup asks a password of an account with none', () {
+      final user = UserModel.fromJson(const {
+        'id': 'u1',
+        'email': 'g@example.com',
+        'name': 'G',
+        'hasPassword': false,
+        'needsCredentialSetup': true,
+      });
+
+      expect(user.needsPasswordSetup, isTrue);
+      expect(user.firstName, isNull);
+    });
   });
 }

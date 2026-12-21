@@ -11,6 +11,7 @@ import 'package:flutter_template/features/spaces/domain/event_draft.dart';
 import 'package:flutter_template/features/spaces/domain/listing_draft.dart';
 import 'package:flutter_template/features/spaces/domain/partner_models.dart';
 import 'package:flutter_template/features/spaces/domain/provider_kind.dart';
+import 'package:flutter_template/features/spaces/domain/reschedule_preview.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/domain/team_models.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
@@ -160,6 +161,34 @@ class SpacesRepository {
     await _api.post(ApiEndpoints.eventReplace(transactionId), {
       'kind': kind.name,
       'itemId': itemId,
+    });
+  }
+
+  /// What moving [eventId] to [startAt] would mean. The event keeps its
+  /// length and price.
+  Future<ReschedulePreview> previewReschedule(
+    String eventId,
+    DateTime startAt,
+  ) async {
+    final body = await _api.get(
+      ApiEndpoints.eventReschedulePreview(eventId),
+      query: {'startAt': startAt.toUtc().toIso8601String()},
+    );
+    final data = body is Map ? body['data'] : null;
+    return ReschedulePreview.fromJson(
+      data is Map ? data.cast<String, dynamic>() : const {},
+    );
+  }
+
+  /// Proposes the new start; the citizen is told and accepts or declines.
+  Future<void> proposeReschedule(
+    String eventId,
+    DateTime startAt, {
+    String note = '',
+  }) async {
+    await _api.post(ApiEndpoints.eventReschedule(eventId), {
+      'startAt': startAt.toUtc().toIso8601String(),
+      if (note.trim().isNotEmpty) 'note': note.trim(),
     });
   }
 
@@ -744,6 +773,25 @@ class SpacesRepository {
   /// Saves changes to an event. Its status does not change.
   Future<void> updateEvent(String id, EventDraft draft) async {
     await _api.put(ApiEndpoints.eventById(id), draft.toJson());
+  }
+
+  /// Saves the map pin the host chose after the event left a private Place
+  /// (api#840). Sent once it is off the Place, since the API ignores one sent
+  /// earlier, and only when the API asks for it: an older API doesn't know
+  /// `confirmPin`.
+  Future<void> saveChosenPin(String id, EventDraft draft) async {
+    final lat = draft.lat;
+    final lng = draft.lng;
+    if (draft.placeId != null || !draft.pinChosen) return;
+    if (lat == null || lng == null) return;
+    final res = await _api.get(ApiEndpoints.eventById(id));
+    final template =
+        res is Map && res['template'] is Map ? res['template'] as Map : res;
+    if (template is! Map || template['needsNewPin'] != true) return;
+    await _api.put(
+      ApiEndpoints.eventById(id),
+      {'lat': lat, 'lng': lng, 'confirmPin': true},
+    );
   }
 
   /// Sends a draft for review. The API only allows it for a draft.

@@ -13,17 +13,30 @@ class Ticket extends Equatable {
     this.guestCount = 1,
     this.ticketCode,
     this.templateId,
+    this.hostId,
     this.hasReview = false,
     this.isSample = false,
     this.lat,
     this.lng,
+    this.imageUrl,
+    this.venueName,
+    this.venueAddress,
+    this.isPrivatePlace = false,
+    this.placeNotes,
     this.cachedAt,
   });
 
   /// Reads a booking as `GET /bookings/upcoming` returns it.
+  ///
+  /// An event at a private Place has an `event.place` (api#840): its name and
+  /// city for everyone, its address, spot and notes only while this person may
+  /// see them. Then it is the one place read, whatever else the event carries.
   factory Ticket.fromBooking(Map<String, dynamic> json) {
     final event = json['event'];
     final eventMap = event is Map ? event.cast<String, dynamic>() : null;
+    final placeJson = eventMap?['place'];
+    final place = placeJson is Map ? placeJson.cast<String, dynamic>() : null;
+    final at = place ?? eventMap;
     final start = DateTime.tryParse('${json['startAt']}')?.toLocal();
     final end = DateTime.tryParse('${json['endAt']}')?.toLocal();
     return Ticket(
@@ -32,21 +45,34 @@ class Ticket extends Equatable {
       startAt: start ?? DateTime.now(),
       endAt: end ?? start ?? DateTime.now(),
       status: (json['status'] ?? 'pending').toString(),
-      city: (eventMap?['targetCity'] ?? eventMap?['city'])?.toString(),
+      city: (place?['city'] ?? eventMap?['targetCity'] ?? eventMap?['city'])
+          ?.toString(),
       guestCount: (json['guestCount'] as num?)?.toInt() ?? 1,
       ticketCode: json['ticketCode']?.toString(),
       templateId: eventMap?['templateId']?.toString(),
+      hostId: eventMap?['organizerId']?.toString(),
       hasReview: json['hasReview'] == true,
-      lat: (eventMap?['lat'] as num?)?.toDouble(),
-      lng: (eventMap?['lng'] as num?)?.toDouble(),
+      lat: (at?['lat'] as num?)?.toDouble(),
+      lng: (at?['lng'] as num?)?.toDouble(),
+      imageUrl: _text(eventMap?['imageUrl']),
+      venueName: _text(place?['name'] ?? eventMap?['venueName']),
+      venueAddress: place == null
+          ? _text(eventMap?['venueAddress'])
+          : _placeAddress(place),
+      isPrivatePlace: place != null || eventMap?['placeId'] != null,
+      placeNotes: _text(place?['notes']),
     );
   }
 
   /// Reads a ticket saved on the phone by [toCache], marked as the saved copy
-  /// it is, made at [cachedAt].
+  /// it is, made at [cachedAt]. A copy saved by an older version doesn't say
+  /// whether it was at a private Place, so without a venue its spot is left
+  /// out.
   factory Ticket.fromCache(Map<String, dynamic> json, DateTime cachedAt) {
     final start = DateTime.tryParse('${json['startAt']}')?.toLocal();
     final end = DateTime.tryParse('${json['endAt']}')?.toLocal();
+    final private = json['isPrivatePlace'] as bool?;
+    final hasSpot = !(private ?? json['venueName'] == null);
     return Ticket(
       id: '${json['id']}',
       eventName: '${json['eventName'] ?? ''}',
@@ -57,9 +83,14 @@ class Ticket extends Equatable {
       guestCount: (json['guestCount'] as num?)?.toInt() ?? 1,
       ticketCode: json['ticketCode'] as String?,
       templateId: json['templateId'] as String?,
+      hostId: json['hostId'] as String?,
       hasReview: json['hasReview'] == true,
-      lat: (json['lat'] as num?)?.toDouble(),
-      lng: (json['lng'] as num?)?.toDouble(),
+      lat: hasSpot ? (json['lat'] as num?)?.toDouble() : null,
+      lng: hasSpot ? (json['lng'] as num?)?.toDouble() : null,
+      imageUrl: _text(json['imageUrl']),
+      venueName: _text(json['venueName']),
+      venueAddress: (private ?? false) ? null : _text(json['venueAddress']),
+      isPrivatePlace: private ?? false,
       cachedAt: cachedAt,
     );
   }
@@ -96,6 +127,10 @@ class Ticket extends Equatable {
   /// Null for a booking made straight on a venue, gear or a service.
   final String? templateId;
 
+  /// The event's host (its Event Foxer), to ask about the booking. Null on a
+  /// sample and on a ticket saved before this was kept.
+  final String? hostId;
+
   /// The person already reviewed this booking.
   final bool hasReview;
   final bool isSample;
@@ -104,6 +139,58 @@ class Ticket extends Equatable {
   /// confirmed booking; null before that, and null on an older API.
   final double? lat;
   final double? lng;
+
+  /// The event's photo (the venue's, else the package's); null when it has
+  /// none or on an older API.
+  final String? imageUrl;
+
+  /// The booked venue's name and "address, city". The API gives them only for
+  /// a confirmed booking, like [lat] and [lng]. At a private Place, its name,
+  /// and its address only while this person may see it.
+  final String? venueName;
+  final String? venueAddress;
+
+  /// The event is at someone's private Place (api#840): where exactly is never
+  /// saved on the phone.
+  final bool isPrivatePlace;
+
+  /// The Place's own directions, such as a gate code. Shown, never saved.
+  final String? placeNotes;
+
+  /// The saved copy of a ticket at a private Place: where exactly was left out
+  /// and needs a connection.
+  bool get isPlaceWithheldOffline => isPrivatePlace && cachedAt != null;
+
+  /// This ticket without where its private Place is.
+  Ticket withoutPlace() => Ticket(
+        id: id,
+        eventName: eventName,
+        startAt: startAt,
+        endAt: endAt,
+        status: status,
+        city: city,
+        guestCount: guestCount,
+        ticketCode: ticketCode,
+        templateId: templateId,
+        hostId: hostId,
+        hasReview: hasReview,
+        isSample: isSample,
+        imageUrl: imageUrl,
+        venueName: venueName,
+        isPrivatePlace: isPrivatePlace,
+        cachedAt: cachedAt,
+      );
+
+  static String? _placeAddress(Map<String, dynamic> place) {
+    final line = _text(place['addressLine']);
+    if (line == null) return null;
+    return [line, _text(place['city'])].whereType<String>().join(', ');
+  }
+
+  static String? _text(Object? value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
+  }
 
   /// Both coordinates are known.
   bool get hasPin => lat != null && lng != null;
@@ -135,7 +222,8 @@ class Ticket extends Equatable {
   /// said: when it was saved.
   final DateTime? cachedAt;
 
-  /// What is saved to show this ticket with no signal.
+  /// What is saved to show this ticket with no signal. Never where a private
+  /// Place is: the right to see it can end while the phone is offline.
   Map<String, dynamic> toCache() => {
         'id': id,
         'eventName': eventName,
@@ -146,9 +234,14 @@ class Ticket extends Equatable {
         'guestCount': guestCount,
         'ticketCode': ticketCode,
         'templateId': templateId,
+        'hostId': hostId,
         'hasReview': hasReview,
-        'lat': lat,
-        'lng': lng,
+        'lat': isPrivatePlace ? null : lat,
+        'lng': isPrivatePlace ? null : lng,
+        'imageUrl': imageUrl,
+        'venueName': venueName,
+        'venueAddress': isPrivatePlace ? null : venueAddress,
+        'isPrivatePlace': isPrivatePlace,
       };
 
   /// Whole calendar days from [now] to the start; 0 is today.
@@ -170,10 +263,16 @@ class Ticket extends Equatable {
         guestCount,
         ticketCode,
         templateId,
+        hostId,
         hasReview,
         isSample,
         lat,
         lng,
+        imageUrl,
+        venueName,
+        venueAddress,
+        isPrivatePlace,
+        placeNotes,
         cachedAt,
       ];
 }

@@ -1,0 +1,159 @@
+/// A gear or service booking as the API returns it, seen by the citizen who
+/// booked it or the Supplier whose listing it is.
+class ItemBookingRecord {
+  const ItemBookingRecord({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.status,
+    required this.total,
+    required this.currency,
+    required this.userId,
+    required this.ownerId,
+    this.citizenName,
+    this.disputeReason,
+    this.providerCancelReason,
+    this.cancellationTerms = const ItemCancellationTerms(
+      name: null,
+      rules: [],
+      hasSnapshot: false,
+    ),
+    this.refund,
+  });
+
+  factory ItemBookingRecord.fromJson(
+    String kind,
+    Map<String, dynamic> json,
+  ) {
+    final listing = (json[kind == 'asset' ? 'asset' : 'service'] as Map?)
+            ?.cast<String, dynamic>() ??
+        const <String, dynamic>{};
+    final user = (json['user'] as Map?)?.cast<String, dynamic>();
+    final snapshot = json['cancellationPolicySnapshot'];
+    final hasSnapshot = snapshot is Map;
+    final policy =
+        (hasSnapshot ? snapshot : listing['cancellationPolicy']) as Map?;
+    final policyMap = policy?.cast<String, dynamic>();
+    final rules = policyMap?['rules'];
+    final refunds = json['refunds'];
+    DateTime? date(Object? v) => DateTime.tryParse('$v')?.toLocal();
+    String? text(Object? v) {
+      final t = v is String ? v.trim() : '';
+      return t.isEmpty ? null : t;
+    }
+
+    final start = date(json[kind == 'asset' ? 'startDate' : 'scheduledDate']);
+    return ItemBookingRecord(
+      id: '${json['id']}',
+      kind: kind,
+      title: text(listing['name']) ?? '',
+      start: start ?? DateTime.now(),
+      end: date(json['endDate']) ?? start ?? DateTime.now(),
+      status: '${json['status'] ?? ''}',
+      total: num.tryParse('${json['totalAmount']}') ?? 0,
+      currency: text(listing['currency']) ?? 'PHP',
+      userId: '${json['userId'] ?? user?['id'] ?? ''}',
+      ownerId: '${listing['ownerId'] ?? ''}',
+      citizenName: text(user?['name']),
+      disputeReason: text(json['disputeReason']),
+      providerCancelReason: text(json['providerCancelReason']),
+      cancellationTerms: ItemCancellationTerms(
+        name: text(policyMap?['name']),
+        rules: [
+          if (rules is List)
+            for (final rule in rules)
+              if (rule is Map)
+                ItemCancellationRule.fromJson(rule.cast<String, dynamic>()),
+        ],
+        hasSnapshot: hasSnapshot,
+      ),
+      refund: switch (refunds) {
+        [final Map<dynamic, dynamic> latest, ...] =>
+          ItemBookingRefund.fromJson(latest.cast<String, dynamic>()),
+        _ => null,
+      },
+    );
+  }
+
+  final String id;
+
+  /// `asset` (gear) or `service`.
+  final String kind;
+  final String title;
+  final DateTime start;
+  final DateTime end;
+
+  /// `pending`, `confirmed`, `active`, `completed`, `cancelled` or `disputed`.
+  final String status;
+  final num total;
+  final String currency;
+  final String userId;
+  final String ownerId;
+  final String? citizenName;
+  final String? disputeReason;
+  final String? providerCancelReason;
+  final ItemCancellationTerms cancellationTerms;
+
+  /// The latest refund. Only a single booking's read carries it, not the lists.
+  final ItemBookingRefund? refund;
+
+  bool get isGear => kind == 'asset';
+
+  /// Still running: it can be reported or cancelled by its Supplier.
+  bool get isOpen =>
+      !const {'completed', 'cancelled', 'disputed'}.contains(status);
+
+  /// Paid and under way, so the citizen can say it arrived.
+  bool get canConfirmArrival => status == 'confirmed' || status == 'active';
+}
+
+/// What the API recorded about money going back.
+class ItemBookingRefund {
+  const ItemBookingRefund({required this.status, required this.amount});
+
+  factory ItemBookingRefund.fromJson(Map<String, dynamic> json) =>
+      ItemBookingRefund(
+        status: '${json['status']}',
+        amount: num.tryParse('${json['amount']}') ?? 0,
+      );
+
+  /// `pending`, `succeeded` or `failed`.
+  final String status;
+  final num amount;
+}
+
+/// The agreed cancellation terms, or the live listing policy for older rows.
+class ItemCancellationTerms {
+  const ItemCancellationTerms({
+    required this.name,
+    required this.rules,
+    required this.hasSnapshot,
+  });
+
+  final String? name;
+  final List<ItemCancellationRule> rules;
+
+  /// An empty snapshot means the customer explicitly agreed to no policy.
+  /// False means the API uses the current listing policy for a legacy booking.
+  final bool hasSnapshot;
+
+  bool get hasNoPolicy => rules.isEmpty;
+}
+
+class ItemCancellationRule {
+  const ItemCancellationRule({
+    required this.hoursBeforeEvent,
+    required this.refundPercent,
+  });
+
+  factory ItemCancellationRule.fromJson(Map<String, dynamic> json) =>
+      ItemCancellationRule(
+        hoursBeforeEvent: num.tryParse('${json['hoursBeforeEvent']}') ?? 0,
+        refundPercent: num.tryParse('${json['refundPercent']}') ?? 0,
+      );
+
+  final num hoursBeforeEvent;
+  final num refundPercent;
+}

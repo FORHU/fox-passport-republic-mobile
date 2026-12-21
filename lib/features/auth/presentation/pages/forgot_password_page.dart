@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/validators.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/auth/presentation/widgets/auth_flow_widgets.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_page_shell.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -11,7 +12,7 @@ import 'package:flutter_template/shared/widgets/modern_text_field.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
 
-/// Step 1 of password recovery: request a reset code by email.
+/// Step 1 of 3 of password recovery: request a reset code by email.
 class ForgotPasswordPage extends ConsumerStatefulWidget {
   const ForgotPasswordPage({super.key});
 
@@ -64,6 +65,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const AuthStepBar(step: 1, total: 3),
             ModernTextField(
               label: l10n.authEmailAddress,
               hint: l10n.authEmailPlaceholder,
