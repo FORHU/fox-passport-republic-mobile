@@ -516,17 +516,14 @@ void main() {
       }
     });
 
-    testWidgets('has no Calendar button: the calendar is a tab', (
+    testWidgets('has no Calendar or Add venue button: both are tabs', (
       tester,
     ) async {
       await pump(tester, const VenueOverviewPage());
 
       expect(find.text('Calendar'), findsNothing);
-      // The same floating Add venue as the Venues tab.
-      expect(
-        find.widgetWithText(FloatingActionButton, 'Add venue'),
-        findsOneWidget,
-      );
+      // Add venue lives on the Venues tab only.
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
     testWidgets('getting started is one line once a step is done', (
