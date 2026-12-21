@@ -116,10 +116,11 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     final l10n = context.l10n;
     final fox = context.fox;
     final events = ref.watch(myEventsProvider);
+    final commission = ref.watch(commissionPctProvider).asData?.value;
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(title: l10n.spaceTabEvents),
+      appBar: const SpaceHeaderBar(),
       body: events.when(
         loading: () => Center(
           child: CircularProgressIndicator(color: fox.primaryStrong),
@@ -159,53 +160,48 @@ class _EventsPageState extends ConsumerState<EventsPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      FoxButton(
-                        label: l10n.eventsNewOnWeb,
-                        icon: Icons.add_rounded,
-                        expand: true,
-                        onPressed: () =>
-                            context.push(RouteNames.spaceEventStudio),
+                      Text(
+                        l10n.spaceTabEvents,
+                        style: AppTypography.screenTitle(color: fox.ink),
                       ),
-                      const SizedBox(height: 16),
-                      if (all.isNotEmpty) ...[
-                        ListingSearchField(
-                          controller: _search,
-                          hint: l10n.eventsSearchHint,
-                          onChanged: (v) => setState(() => _query = v),
-                          onClear: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.eventsSubtitle,
+                        style: AppTypography.body(size: 13, color: fox.muted),
+                      ),
                     ]),
                   ),
                 ),
                 if (all.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ListingFilterBar(
-                          counts: counts,
-                          total: all.length,
-                          selected: group,
-                          onSelected: (g) => setState(() => _group = g),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                          child: Text(
-                            shown.length == all.length
-                                ? l10n.eventsCount(all.length)
-                                : l10n.eventsCountOf(shown.length, all.length),
-                            style: AppTypography.label(),
-                          ),
-                        ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ListingFilterBar(
+                        counts: counts,
+                        total: all.length,
+                        selected: group,
+                        onSelected: (g) => setState(() => _group = g),
+                      ),
+                    ),
+                  ),
+                // Search is for finding one among many, so a short list has
+                // none.
+                if (all.length > 5)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    sliver: SliverToBoxAdapter(
+                      child: ListingSearchField(
+                        controller: _search,
+                        hint: l10n.eventsSearchHint,
+                        onChanged: (v) => setState(() => _query = v),
+                        onClear: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
                     ),
                   ),
                 if (shown.isEmpty)
@@ -233,11 +229,24 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                       itemBuilder: (context, i) {
                         return PackageCard(
                           listing: shown[i],
+                          commissionPct: commission,
                           onTap: () => _openEvent(context, shown[i]),
                         );
                       },
                     ),
                   ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                  sliver: SliverToBoxAdapter(
+                    child: FoxButton(
+                      label: l10n.eventsNewPackage,
+                      icon: Icons.add_rounded,
+                      expand: true,
+                      onPressed: () =>
+                          context.push(RouteNames.spaceEventStudio),
+                    ),
+                  ),
+                ),
               ],
             ),
           );

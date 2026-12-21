@@ -12582,4 +12582,101 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supplierWithdrawalReviewAccepted =>
       'Updated booking price accepted.';
+
+  @override
+  String overviewHi(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String eventOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return 'Event Owner of $_temp0';
+  }
+
+  @override
+  String get eventsSubtitle => 'Packages you build and run';
+
+  @override
+  String get eventsNewPackage => 'New package';
+
+  @override
+  String pkgWithCommission(String line, String pct) {
+    return '$line · your commission $pct%';
+  }
+
+  @override
+  String eventKpiLivePackages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Live packages',
+      one: 'Live package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventKpiCommission => 'Commission';
+
+  @override
+  String eventBidsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bids waiting for your answer',
+      one: '1 bid waiting for your answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bidsSubtitle => 'Providers offering to fill your open slots';
+
+  @override
+  String get bidsAcceptHint =>
+      'Accepting sets the agreed price and asks them to confirm. The others are told it is filled.';
+
+  @override
+  String get pkgOpenBadge => 'Open';
+
+  @override
+  String get pkgYourCommission => 'Your commission';
+
+  @override
+  String pkgCommissionOfPrices(String pct) {
+    return '$pct% of supplier prices';
+  }
+
+  @override
+  String get earningsSubtitleEvent => 'What you earn as the Event Owner';
+
+  @override
+  String get earningsPaidOut => 'Paid out so far';
+
+  @override
+  String earningsPendingPayouts(String amount) {
+    return '$amount is still on its way';
+  }
+
+  @override
+  String get earningsYourRate => 'Your rate';
+
+  @override
+  String get earningsPayouts => 'Payouts';
+
+  @override
+  String pkgKindRequired(String kind) {
+    return '$kind, required';
+  }
+
+  @override
+  String pkgKindOptional(String kind) {
+    return '$kind, optional';
+  }
 }

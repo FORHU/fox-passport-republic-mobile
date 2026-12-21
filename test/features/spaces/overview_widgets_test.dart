@@ -208,7 +208,7 @@ void main() {
   });
 
   group('NeedsYouCard', () {
-    testWidgets('shows what waits, with a count, and one main button', (
+    testWidgets('shows what waits, its eyebrow and one main button', (
       tester,
     ) async {
       var opened = 0;
@@ -218,29 +218,14 @@ void main() {
             title: '2 requests need an answer',
             text: 'Answer in 3 days or they expire.',
             action: 'Review requests',
-            count: 2,
             onAction: () => opened++,
           ),
         ),
       );
       expect(find.text('2 requests need an answer'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      expect(find.text('NEEDS YOU'), findsOneWidget);
       await tester.tap(find.text('Review requests'));
       expect(opened, 1);
-    });
-
-    testWidgets('has no count badge when nothing is counted', (tester) async {
-      await tester.pumpWidget(
-        _app(
-          NeedsYouCard(
-            title: 'Title',
-            text: 'Text',
-            action: 'Go',
-            onAction: () {},
-          ),
-        ),
-      );
-      expect(find.text('0'), findsNothing);
     });
   });
 

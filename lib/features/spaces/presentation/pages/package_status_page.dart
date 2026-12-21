@@ -8,6 +8,7 @@ import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/package_invite.dart';
 import 'package:flutter_template/features/spaces/domain/package_standing.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/listing_status.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/package_status_line.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -46,13 +47,46 @@ class PackageStatusPage extends ConsumerWidget {
       backgroundColor: fox.ground,
       appBar: AppBar(
         backgroundColor: fox.ground,
-        title: Text(
-          event.asData?.value.name.isNotEmpty ?? false
-              ? event.asData!.value.name
-              : l10n.pkgStatusTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.display(size: 20),
+        toolbarHeight: 64,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Material(
+              color: fox.surface,
+              shape: CircleBorder(side: BorderSide(color: fox.line)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => context.pop(),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 26,
+                    color: fox.ink,
+                    semanticLabel:
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                event.asData?.value.name.isNotEmpty ?? false
+                    ? event.asData!.value.name
+                    : l10n.pkgStatusTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.sectionTitle(color: fox.ink, size: 20),
+              ),
+            ),
+            if (event.asData?.value case final e?) ...[
+              const SizedBox(width: 8),
+              _stageChip(l10n, fox, e),
+            ],
+          ],
         ),
       ),
       body: event.when(
@@ -69,6 +103,22 @@ class PackageStatusPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The package's state next to its name: "Open" while Suppliers are still
+/// answering, otherwise the listing's own status.
+Widget _stageChip(AppLocalizations l10n, FoxColors fox, SpaceListing e) {
+  final stage = e.package?.stage;
+  if (stage == PackageStage.building || stage == PackageStage.ready) {
+    return StatusChip(
+      label: l10n.pkgOpenBadge,
+      colors: FoxPair(fox.goldSoft, fox.socialText),
+    );
+  }
+  final label = listingStatusLabel(l10n, e.status);
+  return label == null
+      ? const SizedBox.shrink()
+      : StatusChip(label: label, colors: listingStatusPair(fox, e.status));
 }
 
 class _Body extends ConsumerWidget {
@@ -88,6 +138,7 @@ class _Body extends ConsumerWidget {
     ];
 
     final fox = context.fox;
+    final commission = ref.watch(commissionPctProvider).asData?.value;
     final ready = package.stage == PackageStage.ready;
     final building = package.stage == PackageStage.building;
     // Why Submit is locked, while the package is still being built.
@@ -118,39 +169,71 @@ class _Body extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                _StageHeader(package: package),
-                const SizedBox(height: 20),
-                Text(
-                  l10n.bookedEventSuppliers.toUpperCase(),
-                  style: AppTypography.label(color: fox.muted),
-                ),
-                const SizedBox(height: 8),
+                _StageBanner(package: package),
+                const SizedBox(height: 14),
                 if (lines.isEmpty)
                   Text(
                     l10n.pkgNoLines,
                     style: AppTypography.body(color: fox.muted),
                   )
                 else
-                  for (final line in lines)
-                    _LineCard(
-                      line: line,
-                      onMessage: onMessage == null ||
-                              line.supplierId == null ||
-                              !line.waiting
-                          ? null
-                          : () => _message(context, line),
-                      onSwap: line.required && line.needsAction
-                          ? () => unawaited(_openBuilder(context, ref))
-                          : null,
+                  Container(
+                    decoration: BoxDecoration(
+                      color: fox.surface,
+                      borderRadius: AppRadius.brCard,
+                      border: Border.all(color: fox.line),
                     ),
-                const SizedBox(height: 20),
-                Text(
-                  l10n.pkgNextTitle.toUpperCase(),
-                  style: AppTypography.label(color: fox.muted),
-                ),
-                const SizedBox(height: 8),
-                _Steps(package: package),
-                const SizedBox(height: 16),
+                    child: Column(
+                      children: [
+                        for (final (i, line) in lines.indexed) ...[
+                          if (i > 0) Divider(height: 1, color: fox.line),
+                          _LineRow(
+                            line: line,
+                            onMessage: onMessage == null ||
+                                    line.supplierId == null ||
+                                    !line.waiting
+                                ? null
+                                : () => _message(context, line),
+                            onSwap: line.required && line.needsAction
+                                ? () => unawaited(_openBuilder(context, ref))
+                                : null,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                if (commission != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: fox.surface,
+                      borderRadius: AppRadius.brCard,
+                      border: Border.all(color: fox.line),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.pkgYourCommission,
+                            style: AppTypography.body(
+                              size: 13,
+                              color: fox.muted,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          l10n.pkgCommissionOfPrices('$commission'),
+                          style: AppTypography.cardTitle(color: fox.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
                 FoxButton(
                   label: l10n.pkgOpenBuilder,
                   variant: FoxButtonVariant.secondary,
@@ -246,9 +329,9 @@ class _Body extends ConsumerWidget {
   }
 }
 
-/// The stage, in a bordered card: what is going on and what it waits for.
-class _StageHeader extends StatelessWidget {
-  const _StageHeader({required this.package});
+/// What the package waits for, in one tinted line under its name.
+class _StageBanner extends StatelessWidget {
+  const _StageBanner({required this.package});
 
   final PackageStanding package;
 
@@ -256,76 +339,50 @@ class _StageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final waiting = package.waiting.length;
-    final toSwap = package.toSwap.length;
-    final (eyebrow, title, body, color) = switch (package.stage) {
+    final (text, colors) = switch (package.stage) {
       PackageStage.building => (
-          l10n.pkgStageBuilding,
-          package.lines.isEmpty
-              ? l10n.pkgHeadEmpty
-              : toSwap > 0
-                  ? l10n.pkgHeadToSwap(toSwap)
-                  : l10n.pkgHeadWaiting(waiting),
           l10n.pkgBodyBuilding,
-          toSwap > 0 ? fox.danger : fox.gold,
+          FoxPair(fox.goldSoft, fox.socialText),
         ),
       PackageStage.ready => (
-          l10n.pkgStageReady,
           l10n.pkgHeadReady,
-          l10n.pkgBodyReady,
-          fox.success,
+          FoxPair(fox.successSoft, fox.successText),
         ),
       PackageStage.inReview => (
-          l10n.pkgStageInReview,
           l10n.pkgHeadInReview,
-          l10n.pkgBodyInReview,
-          fox.muted,
+          FoxPair(fox.sunken, fox.ink),
         ),
       PackageStage.live => (
-          l10n.pkgStageLive,
           l10n.pkgHeadLive,
-          l10n.pkgBodyLive,
-          fox.success,
+          FoxPair(fox.successSoft, fox.successText),
         ),
       PackageStage.rejected => (
-          l10n.pkgStageRejected,
           l10n.pkgHeadRejected,
-          l10n.pkgBodyRejected,
-          fox.danger,
+          FoxPair(fox.primarySoft, fox.primaryText),
         ),
       PackageStage.archived => (
-          l10n.pkgStageArchived,
           l10n.pkgHeadArchived,
-          null,
-          fox.muted,
+          FoxPair(fox.sunken, fox.muted),
         ),
     };
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: fox.surface,
-        borderRadius: AppRadius.brCard,
-        border: Border.all(color: color),
+        color: colors.background,
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(eyebrow.toUpperCase(), style: AppTypography.label(color: color)),
-          const SizedBox(height: 6),
-          Text(title, style: AppTypography.display(size: 20)),
-          if (body != null) ...[
-            const SizedBox(height: 6),
-            Text(body, style: AppTypography.body(size: 13)),
-          ],
-        ],
+      child: Text(
+        text,
+        style: AppTypography.cardTitle(color: colors.foreground, size: 13),
       ),
     );
   }
 }
 
-/// One Supplier and their answer.
-class _LineCard extends StatelessWidget {
-  const _LineCard({required this.line, this.onMessage, this.onSwap});
+/// One Supplier and their answer, as a row of the package's list: a tile in
+/// the kind's colour, the name and what it is, and the answer.
+class _LineRow extends StatelessWidget {
+  const _LineRow({required this.line, this.onMessage, this.onSwap});
 
   final PackageLine line;
   final VoidCallback? onMessage;
@@ -342,74 +399,85 @@ class _LineCard extends StatelessWidget {
       PackageLineKind.gear => l10n.pkgKindGear,
       PackageLineKind.service => l10n.pkgKindService,
     };
+    // The kind's tint, as the Foxer mockups draw it: Venue blue, Gear orange,
+    // Services teal.
+    final (tint, icon) = switch (line.kind) {
+      PackageLineKind.venue => (fox.roleVenue, Icons.storefront_rounded),
+      PackageLineKind.gear => (fox.roleGear, Icons.inventory_2_rounded),
+      PackageLineKind.service => (fox.roleService, Icons.work_rounded),
+    };
     final detail = _detail(l10n, fox, line, DateTime.now());
-    final attention = line.required && line.needsAction;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: fox.surface,
-        borderRadius: AppRadius.brCard,
-        border: Border.all(
-          color: attention ? fox.danger : fox.line,
-        ),
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: tint.background,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: tint.foreground),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   line.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.display(size: 15),
+                  style: AppTypography.cardTitle(color: fox.ink, size: 15),
                 ),
-              ),
-              const SizedBox(width: 8),
+                const SizedBox(height: 2),
+                Text(
+                  line.required
+                      ? l10n.pkgKindRequired(kind)
+                      : l10n.pkgKindOptional(kind),
+                  style: AppTypography.body(size: 12, color: fox.muted),
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    detail.$1,
+                    style: AppTypography.body(size: 12, color: detail.$2),
+                  ),
+                ],
+                if (onMessage != null)
+                  TextButton(
+                    onPressed: onMessage,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      padding: EdgeInsets.zero,
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Text(l10n.pkgMessage(line.name)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
               _AnswerChip(line.status),
+              if (onSwap != null)
+                TextButton.icon(
+                  onPressed: onSwap,
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                  label: Text(l10n.pkgSwap),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    foregroundColor: fox.primaryStrong,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            line.required ? kind : '$kind · ${l10n.pkgOptionalNote}',
-            style: AppTypography.body(size: 12),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              detail.$1,
-              style: AppTypography.body(size: 12, color: detail.$2),
-            ),
-          ],
-          if (onSwap != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onSwap,
-                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: Text(l10n.pkgSwap),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(44, 44),
-                  padding: EdgeInsets.zero,
-                  foregroundColor: fox.danger,
-                ),
-              ),
-            ),
-          if (onMessage != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: onMessage,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(44, 44),
-                  padding: EdgeInsets.zero,
-                ),
-                child: Text(l10n.pkgMessage(line.name)),
-              ),
-            ),
         ],
       ),
     );
@@ -453,117 +521,28 @@ class _AnswerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final (label, icon, color) = switch (status) {
+    final (label, icon, colors) = switch (status) {
       InviteStatus.accepted || InviteStatus.other => (
           l10n.esInviteAccepted,
           Icons.check_rounded,
-          fox.success
+          FoxPair(fox.successSoft, fox.successText),
         ),
       InviteStatus.pending => (
           l10n.esInviteWaiting,
           Icons.schedule_rounded,
-          fox.gold
+          FoxPair(fox.goldSoft, fox.socialText),
         ),
       InviteStatus.declined => (
           l10n.esInviteDeclined,
           Icons.close_rounded,
-          fox.danger
+          FoxPair(fox.primarySoft, fox.primaryText),
         ),
       InviteStatus.expired => (
           l10n.esInviteExpired,
           Icons.timer_off_outlined,
-          fox.muted
+          FoxPair(fox.sunken, fox.muted),
         ),
     };
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 4),
-        Text(label, style: AppTypography.body(size: 12, color: color)),
-      ],
-    );
-  }
-}
-
-/// Suppliers → send → admin → live, each done, current or still to come.
-class _Steps extends StatelessWidget {
-  const _Steps({required this.package});
-
-  final PackageStanding package;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final fox = context.fox;
-    final stage = package.stage;
-    final sent = stage == PackageStage.inReview ||
-        stage == PackageStage.live ||
-        stage == PackageStage.rejected;
-    final done = [
-      package.allAccepted || sent,
-      sent,
-      stage == PackageStage.live,
-      stage == PackageStage.live,
-    ];
-    final labels = [
-      l10n.pkgStepSuppliers,
-      l10n.pkgStepSend,
-      l10n.pkgStepReview,
-      l10n.pkgStepLive,
-    ];
-    final current = done.indexOf(false);
-
-    return Column(
-      children: [
-        for (var i = 0; i < labels.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                _stepIcon(
-                  fox,
-                  done: done[i],
-                  current: i == current,
-                  // The admin said no.
-                  failed: stage == PackageStage.rejected && i == 2,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    labels[i],
-                    style: AppTypography.body(
-                      color: done[i] || i == current ? fox.ink : fox.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _stepIcon(
-    FoxColors fox, {
-    required bool done,
-    required bool current,
-    required bool failed,
-  }) {
-    if (failed) {
-      return Icon(Icons.close_rounded, size: 20, color: fox.danger);
-    }
-    if (done) {
-      return Icon(
-        Icons.check_circle_rounded,
-        size: 20,
-        color: fox.success,
-      );
-    }
-    return Icon(
-      current ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-      size: 20,
-      color: current ? fox.primaryStrong : fox.muted,
-    );
+    return StatusChip(label: label, colors: colors, icon: icon);
   }
 }

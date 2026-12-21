@@ -317,6 +317,16 @@ class SpacesRepository {
     return StripeStatus.fromJson(body);
   }
 
+  /// The Event Foxer's one commission rate, in percent; null when the API
+  /// does not send one.
+  Future<num?> commissionPct() async {
+    final body = await _api.get('${ApiEndpoints.profile}/commission');
+    final data =
+        body is Map && body['data'] is Map ? body['data'] as Map : body;
+    final pct = data is Map ? data['commissionPct'] : null;
+    return pct is num ? pct : null;
+  }
+
   /// A single-use link to Stripe's payout setup form for the person's own
   /// account, which the API creates on the first call. Reads
   /// `{ data: { url } }`; throws [FormatException] without an https link.
@@ -1108,6 +1118,17 @@ final FutureProvider<PayoutSummary> payoutsProvider =
     FutureProvider.autoDispose<PayoutSummary>(
   (ref) => ref.watch(spacesRepositoryProvider).payouts(),
 );
+
+/// The Event Foxer's commission rate; a failure reads as "unknown" so a card
+/// that shows it still draws.
+final FutureProvider<num?> commissionPctProvider =
+    FutureProvider.autoDispose<num?>((ref) async {
+  try {
+    return await ref.watch(spacesRepositoryProvider).commissionPct();
+  } on Object {
+    return null;
+  }
+});
 
 final FutureProvider<StripeStatus> stripeStatusProvider =
     FutureProvider.autoDispose<StripeStatus>(

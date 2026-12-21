@@ -21207,6 +21207,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated booking price accepted.'**
   String get supplierWithdrawalReviewAccepted;
+
+  /// No description provided for @overviewHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, {name}'**
+  String overviewHi(String name);
+
+  /// No description provided for @eventOwnerOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Owner of {count, plural, =1{1 package} other{{count} packages}}'**
+  String eventOwnerOf(int count);
+
+  /// No description provided for @eventsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages you build and run'**
+  String get eventsSubtitle;
+
+  /// No description provided for @eventsNewPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'New package'**
+  String get eventsNewPackage;
+
+  /// No description provided for @pkgWithCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'{line} · your commission {pct}%'**
+  String pkgWithCommission(String line, String pct);
+
+  /// No description provided for @eventKpiLivePackages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Live package} other{Live packages}}'**
+  String eventKpiLivePackages(int count);
+
+  /// No description provided for @eventKpiCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission'**
+  String get eventKpiCommission;
+
+  /// No description provided for @eventBidsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bid waiting for your answer} other{{count} bids waiting for your answer}}'**
+  String eventBidsWaiting(int count);
+
+  /// No description provided for @bidsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers offering to fill your open slots'**
+  String get bidsSubtitle;
+
+  /// No description provided for @bidsAcceptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting sets the agreed price and asks them to confirm. The others are told it is filled.'**
+  String get bidsAcceptHint;
+
+  /// No description provided for @pkgOpenBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get pkgOpenBadge;
+
+  /// No description provided for @pkgYourCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Your commission'**
+  String get pkgYourCommission;
+
+  /// No description provided for @pkgCommissionOfPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% of supplier prices'**
+  String pkgCommissionOfPrices(String pct);
+
+  /// No description provided for @earningsSubtitleEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'What you earn as the Event Owner'**
+  String get earningsSubtitleEvent;
+
+  /// No description provided for @earningsPaidOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid out so far'**
+  String get earningsPaidOut;
+
+  /// No description provided for @earningsPendingPayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is still on its way'**
+  String earningsPendingPayouts(String amount);
+
+  /// No description provided for @earningsYourRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rate'**
+  String get earningsYourRate;
+
+  /// No description provided for @earningsPayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts'**
+  String get earningsPayouts;
+
+  /// No description provided for @pkgKindRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, required'**
+  String pkgKindRequired(String kind);
+
+  /// No description provided for @pkgKindOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, optional'**
+  String pkgKindOptional(String kind);
 }
 
 class _AppLocalizationsDelegate

@@ -452,7 +452,7 @@ void main() {
     router.go(RouteNames.spaceEvent);
     await settle(tester);
 
-    await tester.tap(find.text('New event'));
+    await tester.tap(find.text('New package'));
     await settle(tester);
     expect(find.byType(EventStudioPage), findsOneWidget);
     expect(find.text('New event'), findsOneWidget);
