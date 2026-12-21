@@ -3896,6 +3896,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Approved. Pay the difference on the web to confirm the change.';
 
   @override
+  String get editRequestAwaitsPayment =>
+      'Approved. Pay the difference to confirm the change. Until then your booking stays as it is.';
+
+  @override
+  String get editRequestKeepsPrice =>
+      'What you already booked keeps its price. You only pay for what you add.';
+
+  @override
+  String get changePriceLoading => 'Working out the price…';
+
+  @override
+  String get changePriceAdded => 'Added';
+
+  @override
+  String get changePriceFee => 'Service fee on what is added';
+
+  @override
+  String get changePriceRefund => 'Refund for what is removed';
+
+  @override
+  String changePriceRefundPart(String percent) {
+    return 'Refund for what is removed ($percent%, by the cancellation policy)';
+  }
+
+  @override
+  String get changePriceNoRefund => 'None, by the cancellation policy';
+
+  @override
+  String get changePriceDue => 'To pay';
+
+  @override
+  String get changePriceToPay => 'To pay once approved';
+
+  @override
+  String get changePriceToRefund => 'Refunded once approved';
+
+  @override
+  String get changePriceDifference => 'Price difference';
+
+  @override
+  String get changePriceNone => 'None';
+
+  @override
+  String get changePriceNewTotal => 'New booking total';
+
+  @override
+  String get changePriceMoved =>
+      'The price has changed. Nothing was sent. Check it, then send again.';
+
+  @override
+  String get changePriceRetry => 'Try again';
+
+  @override
   String get editRequestDeclined => 'The venue declined';
 
   @override

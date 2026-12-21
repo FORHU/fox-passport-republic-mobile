@@ -1,3 +1,57 @@
+/// What a change to a booking costs, as the API quotes it (api#851). What was
+/// already booked keeps its price: only what is added is charged, and only
+/// what is taken off is refunded.
+class BookingChangePrice {
+  const BookingChangePrice({
+    required this.currency,
+    required this.added,
+    required this.addedFee,
+    required this.refund,
+    required this.refundPercent,
+    required this.takesOff,
+    required this.delta,
+    required this.newTotal,
+  });
+
+  /// Null when [json] isn't a quote (a request made before they were stored).
+  static BookingChangePrice? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final added = json['added'];
+    final removed = json['removed'];
+    if (added is! Map || removed is! Map) return null;
+    num money(Object? v) => num.tryParse('$v') ?? 0;
+    final lines = json['lines'];
+    return BookingChangePrice(
+      currency: '${json['currency'] ?? 'PHP'}',
+      added: money(added['itemsAmount']),
+      addedFee: money(added['platformFeeAmount']),
+      refund: money(removed['totalAmount']),
+      refundPercent: money(removed['refundPercent']),
+      takesOff: lines is List &&
+          lines.any((l) => l is Map && l['kind'] == 'reduction'),
+      delta: money(json['priceDelta']),
+      newTotal: money(json['newTotal']),
+    );
+  }
+
+  final String currency;
+
+  /// Bought now, before the service fee on it.
+  final num added;
+  final num addedFee;
+
+  /// Given back, after the cancellation policy.
+  final num refund;
+  final num refundPercent;
+
+  /// Something is taken off, even if the policy gives nothing back for it.
+  final bool takesOff;
+
+  /// Paid when positive, refunded when negative.
+  final num delta;
+  final num newTotal;
+}
+
 /// A request to change a booking (its guests or dates), and where the venue
 /// has got to with it.
 class EditRequest {
@@ -15,6 +69,7 @@ class EditRequest {
     this.canApprove = false,
     this.deltaClientSecret,
     this.applied = false,
+    this.price,
   });
 
   factory EditRequest.fromJson(Map<String, dynamic> json) {
@@ -39,6 +94,7 @@ class EditRequest {
       canApprove: json['canApprove'] == true,
       deltaClientSecret: text('deltaClientSecret'),
       applied: json['appliedAt'] != null,
+      price: BookingChangePrice.fromJson(json['priceQuote']),
     );
   }
 
@@ -64,6 +120,9 @@ class EditRequest {
 
   /// The change has taken effect on the booking.
   final bool applied;
+
+  /// The price it was asked for at; null from an API without quotes.
+  final BookingChangePrice? price;
 
   bool get isPending => status == 'pending';
 

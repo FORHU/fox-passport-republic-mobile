@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/change_price_rows.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
@@ -372,6 +373,16 @@ class _BodyState extends ConsumerState<_Body> {
                       l10n.itemPassDifferencePaid,
                     )
                 : null,
+            onWithdraw: isCitizen && change.canWithdraw
+                ? () => _run(
+                      context,
+                      ref,
+                      () => ref
+                          .read(editRequestsRepositoryProvider)
+                          .withdraw(change.id),
+                      l10n.editRequestWithdrawn,
+                    )
+                : null,
           ),
         ],
         const SizedBox(height: 24),
@@ -488,6 +499,7 @@ class _ChangeCard extends StatelessWidget {
     this.onApprove,
     this.onDecline,
     this.onPay,
+    this.onWithdraw,
   });
 
   final EditRequest change;
@@ -495,6 +507,7 @@ class _ChangeCard extends StatelessWidget {
   final VoidCallback? onApprove;
   final VoidCallback? onDecline;
   final VoidCallback? onPay;
+  final VoidCallback? onWithdraw;
 
   @override
   Widget build(BuildContext context) {
@@ -528,7 +541,10 @@ class _ChangeCard extends StatelessWidget {
                   dates.format(change.proposedEnd ?? start),
                 ),
               ),
-            if (change.proposedTotal != change.currentTotal)
+            if (change.price case final price?
+                when change.isPending || change.awaitsPayment)
+              ChangePriceRows(price: price, approved: change.awaitsPayment)
+            else if (change.proposedTotal != change.currentTotal)
               Text(
                 l10n.itemChangeTotal(
                   formatMoney(change.currentTotal, currency),
@@ -575,6 +591,12 @@ class _ChangeCard extends StatelessWidget {
                 ),
               ),
             ],
+            if (onWithdraw != null)
+              TextButton(
+                key: const Key('item-change-withdraw'),
+                onPressed: onWithdraw,
+                child: Text(l10n.editRequestWithdraw),
+              ),
           ],
         ),
       ),

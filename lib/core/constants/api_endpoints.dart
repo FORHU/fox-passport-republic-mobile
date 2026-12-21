@@ -330,6 +330,10 @@ class ApiEndpoints {
   static String bookingCloseGuests(String id) => '/bookings/$id/finalize';
   static String bookingReopenGuests(String id) => '/bookings/$id/reopen-guests';
   static const String bookingEditRequests = '/booking-edit-requests';
+
+  /// What a change would cost, without asking for it (api#851).
+  static const String bookingEditRequestPreview =
+      '/booking-edit-requests/preview';
   static String bookingEditRequestWithdraw(String id) =>
       '/booking-edit-requests/$id/withdraw';
 

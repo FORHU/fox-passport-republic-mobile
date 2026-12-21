@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/change_price_rows.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -43,13 +49,82 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
   final _reason = TextEditingController();
   bool _busy = false;
 
+  /// The API's price for exactly this change.
+  BookingChangePrice? _price;
+  String? _priceError;
+  bool _pricing = false;
+
+  /// The API can't price a change before it is sent (from before api#851).
+  bool _unpriced = false;
+  bool _priceMoved = false;
+  Timer? _wait;
+  int _asked = 0;
+
   @override
   void dispose() {
+    _wait?.cancel();
     _reason.dispose();
     super.dispose();
   }
 
   bool get _changed => _guests != widget.ticket.guestCount || _range != null;
+
+  ({int? guests, DateTime? start, DateTime? end}) get _change {
+    final ticket = widget.ticket;
+    final range = _range;
+    return (
+      guests: _guests == ticket.guestCount ? null : _guests,
+      start: range == null ? null : _withTime(range.start, ticket.startAt),
+      end: range == null ? null : _withTime(range.end, ticket.endAt),
+    );
+  }
+
+  void _setGuests(int guests) {
+    _guests = guests;
+    _reprice();
+  }
+
+  /// Asks for the price of what is picked now, once the taps stop.
+  void _reprice({bool moved = false}) {
+    _wait?.cancel();
+    final asked = ++_asked;
+    setState(() {
+      _price = null;
+      _priceError = null;
+      _priceMoved = moved;
+      _pricing = _changed;
+    });
+    if (!_changed) return;
+    _wait = Timer(
+      const Duration(milliseconds: 300),
+      () => unawaited(_loadPrice(asked)),
+    );
+  }
+
+  Future<void> _loadPrice(int asked) async {
+    final failed = context.l10n.apiActionFailed;
+    BookingChangePrice? price;
+    String? error;
+    try {
+      final change = _change;
+      price = await ref.read(editRequestsRepositoryProvider).preview(
+            widget.ticket.id,
+            guests: change.guests,
+            start: change.start,
+            end: change.end,
+          );
+    } on Object catch (e) {
+      error = e is AppException ? e.message : failed;
+    }
+    // Something else was picked meanwhile: its own price is on the way.
+    if (!mounted || asked != _asked) return;
+    setState(() {
+      _pricing = false;
+      _price = price;
+      _priceError = error;
+      _unpriced = price == null && error == null;
+    });
+  }
 
   Future<void> _pickDates() async {
     final now = DateTime.now();
@@ -63,26 +138,34 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
             end: widget.ticket.endAt,
           ),
     );
-    if (picked != null && mounted) setState(() => _range = picked);
+    if (picked == null || !mounted) return;
+    _range = picked;
+    _reprice();
   }
 
   /// A picked day keeps the booking's own time of day.
-  DateTime _withTime(DateTime day, DateTime time) =>
-      DateTime(day.year, day.month, day.day, time.hour, time.minute);
+  DateTime _withTime(DateTime day, DateTime time) => DateTime(
+        day.year,
+        day.month,
+        day.day,
+        time.hour,
+        time.minute,
+        time.second,
+      );
 
   Future<void> _send() async {
     final l10n = context.l10n;
     final ticket = widget.ticket;
-    final range = _range;
+    final change = _change;
     setState(() => _busy = true);
     try {
       await ref.read(editRequestsRepositoryProvider).create(
             ticket.id,
-            guests: _guests == ticket.guestCount ? null : _guests,
-            start:
-                range == null ? null : _withTime(range.start, ticket.startAt),
-            end: range == null ? null : _withTime(range.end, ticket.endAt),
+            guests: change.guests,
+            start: change.start,
+            end: change.end,
             reason: _reason.text,
+            quotedDelta: _price?.delta,
           );
       ref.invalidate(editRequestProvider(ticket.id));
       if (!mounted) return;
@@ -91,6 +174,10 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
+      if (isChangePriceMoved(e)) {
+        _reprice(moved: true);
+        return;
+      }
       showTopToast(
         context,
         e is AppException ? e.message : l10n.editRequestFailed,
@@ -115,6 +202,32 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
         e is AppException ? e.message : l10n.editRequestFailed,
       );
     }
+  }
+
+  Future<void> _pay(EditRequest request) async {
+    final l10n = context.l10n;
+    final repo = ref.read(editRequestsRepositoryProvider);
+    setState(() => _busy = true);
+    String? message;
+    try {
+      await ref.read(paymentGatewayProvider).pay(
+            clientSecret: request.deltaClientSecret,
+            amount: request.proposedTotal - request.currentTotal,
+            currency: request.price?.currency ?? kBaseCurrency,
+          );
+      await repo.confirmDeltaPayment(request.id);
+      message = l10n.itemPassDifferencePaid;
+    } on PaymentCancelled {
+      message = null;
+    } on Object catch (e) {
+      message = e is AppException ? e.message : l10n.apiActionFailed;
+    }
+    if (!mounted) return;
+    ref
+      ..invalidate(editRequestProvider(widget.ticket.id))
+      ..invalidate(upcomingTicketsProvider);
+    setState(() => _busy = false);
+    if (message != null) showTopToast(context, message);
   }
 
   @override
@@ -153,10 +266,12 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
                   e is AppException ? e.message : l10n.editRequestFailed,
                   style: AppTypography.body(color: AppColors.error),
                 ),
-                data: (request) => request != null && request.isPending
+                data: (request) => request != null &&
+                        (request.isPending || request.awaitsPayment)
                     ? _Pending(
                         request: request,
                         busy: _busy,
+                        onPay: () => _pay(request),
                         onWithdraw: () => _withdraw(request),
                       )
                     : _form(l10n, request),
@@ -165,6 +280,42 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
           ),
         ),
       ),
+    );
+  }
+
+  /// What the change costs, or why that isn't known.
+  Widget _priceOf(AppLocalizations l10n) {
+    final fox = context.fox;
+    final price = _price;
+    final error = _priceError;
+    final note = AppTypography.body(color: fox.muted);
+    if (!_changed) return Text(l10n.editRequestKeepsPrice, style: note);
+    if (_pricing) return Text(l10n.changePriceLoading, style: note);
+    if (error != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(error, style: AppTypography.body(color: fox.danger)),
+          TextButton(
+            onPressed: _reprice,
+            child: Text(l10n.changePriceRetry),
+          ),
+        ],
+      );
+    }
+    if (price == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_priceMoved) ...[
+          Text(
+            l10n.changePriceMoved,
+            style: AppTypography.body(color: fox.danger),
+          ),
+          const SizedBox(height: 8),
+        ],
+        ChangePriceRows(price: price),
+      ],
     );
   }
 
@@ -189,13 +340,13 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
             ),
             IconButton(
               tooltip: l10n.a11yDecrease(l10n.editRequestGuests),
-              onPressed: _guests > 1 ? () => setState(() => _guests--) : null,
+              onPressed: _guests > 1 ? () => _setGuests(_guests - 1) : null,
               icon: const Icon(Icons.remove_circle_outline_rounded),
             ),
             Text('$_guests', style: AppTypography.display(size: 18)),
             IconButton(
               tooltip: l10n.a11yIncrease(l10n.editRequestGuests),
-              onPressed: () => setState(() => _guests++),
+              onPressed: () => _setGuests(_guests + 1),
               icon: const Icon(Icons.add_circle_outline_rounded),
             ),
           ],
@@ -216,11 +367,16 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
           decoration: InputDecoration(hintText: l10n.editRequestReason),
         ),
         const SizedBox(height: 16),
+        _priceOf(l10n),
+        const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
-            onPressed: _busy || !_changed ? null : _send,
+            onPressed:
+                _busy || !_changed || _pricing || (_price == null && !_unpriced)
+                    ? null
+                    : _send,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.accent,
               foregroundColor: AppColors.onAccent,
@@ -239,11 +395,13 @@ class _Pending extends StatelessWidget {
     required this.request,
     required this.busy,
     required this.onWithdraw,
+    required this.onPay,
   });
 
   final EditRequest request;
   final bool busy;
   final VoidCallback onWithdraw;
+  final VoidCallback onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -252,6 +410,24 @@ class _Pending extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Outcome(request: request),
+        if (request.awaitsPayment && request.deltaClientSecret != null) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('edit-request-pay'),
+              onPressed: busy ? null : onPay,
+              child: Text(
+                l10n.itemChangePay(
+                  formatMoney(
+                    request.proposedTotal - request.currentTotal,
+                    request.price?.currency ?? kBaseCurrency,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         if (request.canWithdraw) ...[
           const SizedBox(height: 12),
           OutlinedButton(
@@ -281,7 +457,9 @@ class _Outcome extends ConsumerWidget {
     final label = switch (request.status) {
       'pending' => l10n.editRequestPending,
       'approved' => request.awaitsPayment
-          ? l10n.editRequestPayOnWeb
+          ? (request.deltaClientSecret == null
+              ? l10n.editRequestPayOnWeb
+              : l10n.editRequestAwaitsPayment)
           : l10n.editRequestApplied,
       'declined' => l10n.editRequestDeclined,
       'withdrawn' => l10n.editRequestWithdrawnStatus,
@@ -299,11 +477,15 @@ class _Outcome extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          '${money(request.currentTotal)} → ${money(request.proposedTotal)}'
-          ' (${delta >= 0 ? '+' : '−'}${money(delta.abs())})',
-          style: AppTypography.body(),
-        ),
+        if (request.price case final price?
+            when request.isPending || request.awaitsPayment)
+          ChangePriceRows(price: price, approved: request.awaitsPayment)
+        else
+          Text(
+            '${money(request.currentTotal)} → ${money(request.proposedTotal)}'
+            ' (${delta >= 0 ? '+' : '−'}${money(delta.abs())})',
+            style: AppTypography.body(),
+          ),
         if (request.declineReason != null) ...[
           const SizedBox(height: 4),
           Text(request.declineReason!, style: AppTypography.body()),

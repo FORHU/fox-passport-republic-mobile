@@ -7,6 +7,7 @@ import 'package:flutter_template/features/auth/domain/entities/user_entity.dart'
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/edit_request_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
@@ -26,6 +27,8 @@ Map<String, dynamic> _row({
   String status = 'pending',
   Object? appliedAt,
   bool canWithdraw = true,
+  Map<String, dynamic>? quote,
+  String? secret,
 }) =>
     {
       'id': 'e1',
@@ -37,13 +40,51 @@ Map<String, dynamic> _row({
       'declineReason': null,
       'appliedAt': appliedAt,
       'canWithdraw': canWithdraw,
+      'priceQuote': quote,
+      'deltaClientSecret': secret,
     };
 
+/// Four guests to five: one more at today's price.
+Map<String, dynamic> _quote({num delta = 525, num newTotal = 1525}) => {
+      'currency': 'PHP',
+      'currentTotal': 1000,
+      'added': {
+        'itemsAmount': 500,
+        'platformFeeAmount': 25,
+        'totalAmount': 525,
+      },
+      'removed': {'refundPercent': 100, 'totalAmount': 0},
+      'priceDelta': delta,
+      'newTotal': newTotal,
+      'lines': [
+        {'kind': 'addition', 'item': 'extra_guest'},
+      ],
+    };
+
+class _FakeGateway implements PaymentGateway {
+  final paid = <num>[];
+
+  @override
+  Future<String> pay({
+    required String? clientSecret,
+    required num amount,
+    required String currency,
+  }) async {
+    paid.add(amount);
+    return 'pi_1';
+  }
+}
+
 class _FakeRepo extends EditRequestsRepository {
-  _FakeRepo({this.current, this.createFails = false}) : super(_MockApi());
+  _FakeRepo({this.current, this.createFails = false, this.prices = const []})
+      : super(_MockApi());
 
   EditRequest? current;
   final bool createFails;
+
+  /// Answered in turn, the last one again; none means an API without prices.
+  final List<BookingChangePrice> prices;
+  int _previews = 0;
   final calls = <String>[];
 
   @override
@@ -54,16 +95,46 @@ class _FakeRepo extends EditRequestsRepository {
       current;
 
   @override
+  Future<BookingChangePrice?> preview(
+    String bookingId, {
+    int? guests,
+    DateTime? start,
+    DateTime? end,
+  }) async {
+    calls.add('preview guests=$guests');
+    if (prices.isEmpty) return null;
+    final i = _previews++;
+    return prices[i < prices.length ? i : prices.length - 1];
+  }
+
+  @override
   Future<EditRequest> create(
     String bookingId, {
     int? guests,
     DateTime? start,
     DateTime? end,
     String? reason,
+    num? quotedDelta,
   }) async {
-    calls.add('create $bookingId guests=$guests reason=$reason');
+    calls.add('create $bookingId guests=$guests reason=$reason'
+        '${quotedDelta == null ? '' : ' quoted=$quotedDelta'}');
+    if (prices.length > 1 && quotedDelta == prices.first.delta) {
+      throw const ServerException(
+        'The price has changed',
+        statusCode: 409,
+        body: {'code': 'PRICE_CHANGED'},
+      );
+    }
     if (createFails) throw const ServerException('Dates are not available');
     return current = EditRequest.fromJson(_row());
+  }
+
+  @override
+  Future<void> confirmDeltaPayment(String requestId) async {
+    calls.add('confirm $requestId');
+    current = EditRequest.fromJson(
+      _row(status: 'approved', appliedAt: '2030-01-01T00:00:00Z'),
+    );
   }
 
   @override
@@ -82,12 +153,17 @@ final _ticket = Ticket(
   guestCount: 4,
 );
 
-Future<void> _open(WidgetTester tester, _FakeRepo repo) async {
+Future<void> _open(
+  WidgetTester tester,
+  _FakeRepo repo, {
+  PaymentGateway? gateway,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authControllerProvider.overrideWith(_Session.new),
         editRequestsRepositoryProvider.overrideWithValue(repo),
+        if (gateway != null) paymentGatewayProvider.overrideWithValue(gateway),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -153,6 +229,25 @@ void main() {
       ).called(1);
     });
 
+    test("an API that can't price a change yet answers null", () async {
+      when(() => api.post(ApiEndpoints.bookingEditRequestPreview, any()))
+          .thenThrow(const ServerException('Not found', statusCode: 404));
+      expect(await EditRequestsRepository(api).preview('b1', guests: 6), null);
+    });
+
+    test('reads what the policy keeps', () {
+      final price = BookingChangePrice.fromJson({
+        ..._quote(delta: 0, newTotal: 1000),
+        'removed': {'refundPercent': 0, 'totalAmount': 0},
+        'lines': [
+          {'kind': 'reduction'},
+        ],
+      })!;
+      expect(price.takesOff, isTrue);
+      expect(price.refund, 0);
+      expect(BookingChangePrice.fromJson(null), isNull);
+    });
+
     test('no request yet is null', () async {
       when(
         () => api.get(
@@ -174,11 +269,15 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
       await tester.enterText(find.byType(TextField), 'bigger party');
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
 
-      expect(repo.calls, ['create b1 guests=5 reason=bigger party']);
+      // An API without prices: it is sent as before, with no price to check.
+      expect(repo.calls, [
+        'preview guests=5',
+        'create b1 guests=5 reason=bigger party',
+      ]);
       expect(find.text('Waiting for the venue'), findsOneWidget);
       expect(find.text('Withdraw request'), findsOneWidget);
     });
@@ -199,7 +298,7 @@ void main() {
     testWidgets('a refusal is shown and nothing changes', (tester) async {
       await _open(tester, _FakeRepo(createFails: true));
       await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Send request'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -221,6 +320,73 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('shows what a change costs, then sends that price back',
+        (tester) async {
+      final repo = _FakeRepo(prices: [BookingChangePrice.fromJson(_quote())!]);
+      await _open(tester, repo);
+      await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
+      await tester.pump();
+      final button = find.widgetWithText(ElevatedButton, 'Send request');
+      // Nothing to agree to until the price is there.
+      expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+      await tester.pumpAndSettle();
+
+      expect(find.text('To pay once approved'), findsOneWidget);
+      expect(find.textContaining('525'), findsWidgets);
+      expect(find.textContaining('1,525'), findsOneWidget);
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(repo.calls.last, 'create b1 guests=5 reason= quoted=525');
+    });
+
+    testWidgets('a price that moved is shown and nothing is sent',
+        (tester) async {
+      final repo = _FakeRepo(
+        prices: [
+          BookingChangePrice.fromJson(_quote())!,
+          BookingChangePrice.fromJson(_quote(delta: 630, newTotal: 1630))!,
+        ],
+      );
+      await _open(tester, repo);
+      await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
+      await tester.pumpAndSettle();
+      final button = find.widgetWithText(ElevatedButton, 'Send request');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'The price has changed. Nothing was sent. Check it, then send again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('1,630'), findsOneWidget);
+      expect(find.text('Waiting for the venue'), findsNothing);
+    });
+
+    testWidgets('an approved change is paid for here', (tester) async {
+      final gateway = _FakeGateway();
+      final repo = _FakeRepo(
+        current: EditRequest.fromJson(
+          _row(status: 'approved', secret: 'cs', quote: _quote()),
+        ),
+      );
+      await _open(tester, repo, gateway: gateway);
+      expect(find.text('Withdraw request'), findsOneWidget);
+      expect(find.text('To pay'), findsOneWidget);
+      final pay = find.byKey(const Key('edit-request-pay'));
+      await tester.ensureVisible(pay);
+      await tester.tap(pay);
+      await tester.pumpAndSettle();
+
+      expect(gateway.paid, [500]);
+      expect(repo.calls, ['confirm e1']);
+      expect(find.text('Approved. Your booking has changed.'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
     });
   });
 }

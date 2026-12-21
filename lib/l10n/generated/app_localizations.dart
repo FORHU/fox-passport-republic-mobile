@@ -6880,6 +6880,102 @@ abstract class AppLocalizations {
   /// **'Approved. Pay the difference on the web to confirm the change.'**
   String get editRequestPayOnWeb;
 
+  /// No description provided for @editRequestAwaitsPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. Pay the difference to confirm the change. Until then your booking stays as it is.'**
+  String get editRequestAwaitsPayment;
+
+  /// No description provided for @editRequestKeepsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'What you already booked keeps its price. You only pay for what you add.'**
+  String get editRequestKeepsPrice;
+
+  /// No description provided for @changePriceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out the price…'**
+  String get changePriceLoading;
+
+  /// No description provided for @changePriceAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get changePriceAdded;
+
+  /// No description provided for @changePriceFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee on what is added'**
+  String get changePriceFee;
+
+  /// No description provided for @changePriceRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund for what is removed'**
+  String get changePriceRefund;
+
+  /// No description provided for @changePriceRefundPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund for what is removed ({percent}%, by the cancellation policy)'**
+  String changePriceRefundPart(String percent);
+
+  /// No description provided for @changePriceNoRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'None, by the cancellation policy'**
+  String get changePriceNoRefund;
+
+  /// No description provided for @changePriceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get changePriceDue;
+
+  /// No description provided for @changePriceToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay once approved'**
+  String get changePriceToPay;
+
+  /// No description provided for @changePriceToRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded once approved'**
+  String get changePriceToRefund;
+
+  /// No description provided for @changePriceDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Price difference'**
+  String get changePriceDifference;
+
+  /// No description provided for @changePriceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get changePriceNone;
+
+  /// No description provided for @changePriceNewTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'New booking total'**
+  String get changePriceNewTotal;
+
+  /// No description provided for @changePriceMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The price has changed. Nothing was sent. Check it, then send again.'**
+  String get changePriceMoved;
+
+  /// No description provided for @changePriceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get changePriceRetry;
+
   /// No description provided for @editRequestDeclined.
   ///
   /// In en, this message translates to:
