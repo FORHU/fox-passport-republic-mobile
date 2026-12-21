@@ -72,6 +72,21 @@ void main() {
       expect(q.totalPaid, 26250);
       expect(q.estimatedRefund, 13125);
       expect(q.hasRefund, isTrue);
+      expect(q.wasReduced, isFalse);
+    });
+
+    test('says when less is booked than was paid', () {
+      CancelQuote quote(num stillBooked) => CancelQuote.fromJson({
+            'eligible': true,
+            'refundPercent': 50,
+            'totalPaid': '11025',
+            'stillBooked': stillBooked,
+            'estimatedRefund': 3150,
+          });
+
+      expect(quote(6300).wasReduced, isTrue);
+      expect(quote(6300).stillBooked, 6300);
+      expect(quote(11025).wasReduced, isFalse);
     });
   });
 

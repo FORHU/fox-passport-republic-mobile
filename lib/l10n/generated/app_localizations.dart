@@ -7006,6 +7006,12 @@ abstract class AppLocalizations {
   /// **'You paid'**
   String get cancelPaid;
 
+  /// No description provided for @cancelStillBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Still booked, after your changes'**
+  String get cancelStillBooked;
+
   /// No description provided for @cancelRefund.
   ///
   /// In en, this message translates to:
@@ -20613,6 +20619,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Approved. The booking changes once the citizen pays the difference.'**
   String get itemChangeAwaitsCitizen;
+
+  /// No description provided for @itemChangeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'New date: {date}'**
+  String itemChangeDate(String date);
+
+  /// No description provided for @itemChangeLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'New last day: {date}'**
+  String itemChangeLastDay(String date);
+
+  /// No description provided for @itemChangeQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'New quantity: {count}'**
+  String itemChangeQuantity(int count);
 
   /// No description provided for @itemChangeGuests.
   ///

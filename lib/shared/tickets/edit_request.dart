@@ -52,8 +52,15 @@ class BookingChangePrice {
   final num newTotal;
 }
 
-/// A request to change a booking (its guests or dates), and where the venue
-/// has got to with it.
+/// The last day a booking ending at [end] covers: one that ends at midnight
+/// ends with the day before it.
+DateTime lastDayBefore(DateTime end) =>
+    end.hour == 0 && end.minute == 0 && end.second == 0
+        ? DateTime(end.year, end.month, end.day - 1)
+        : end;
+
+/// A request to change a booking (its guests, quantity or dates), and where
+/// the venue has got to with it.
 class EditRequest {
   const EditRequest({
     required this.id,
@@ -61,6 +68,7 @@ class EditRequest {
     required this.currentTotal,
     required this.proposedTotal,
     this.proposedGuests,
+    this.proposedQuantity,
     this.proposedStart,
     this.proposedEnd,
     this.reason,
@@ -86,6 +94,7 @@ class EditRequest {
       currentTotal: money('currentTotalAmount'),
       proposedTotal: money('proposedTotalAmount'),
       proposedGuests: (json['proposedGuestCount'] as num?)?.toInt(),
+      proposedQuantity: (json['proposedQuantity'] as num?)?.toInt(),
       proposedStart: date('proposedStartDate'),
       proposedEnd: date('proposedEndDate'),
       reason: text('reason'),
@@ -105,6 +114,9 @@ class EditRequest {
   final num currentTotal;
   final num proposedTotal;
   final int? proposedGuests;
+
+  /// Units of gear.
+  final int? proposedQuantity;
   final DateTime? proposedStart;
   final DateTime? proposedEnd;
   final String? reason;

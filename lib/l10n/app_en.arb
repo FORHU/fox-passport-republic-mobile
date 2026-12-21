@@ -1312,6 +1312,7 @@
   "editRequestExpired": "This request expired",
   "cancelTitle": "Cancel this booking?",
   "cancelPaid": "You paid",
+  "cancelStillBooked": "Still booked, after your changes",
   "cancelRefund": "Refund",
   "cancelNoRefund": "None",
   "cancelNotEligible": "This booking can no longer be cancelled.",
@@ -4225,6 +4226,30 @@
   },
   "itemChangeWaitsForYou": "Waiting for your answer",
   "itemChangeAwaitsCitizen": "Approved. The booking changes once the citizen pays the difference.",
+  "itemChangeDate": "New date: {date}",
+  "@itemChangeDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeLastDay": "New last day: {date}",
+  "@itemChangeLastDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeQuantity": "New quantity: {count}",
+  "@itemChangeQuantity": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "itemChangeGuests": "New number of guests: {count}",
   "@itemChangeGuests": {
     "placeholders": {

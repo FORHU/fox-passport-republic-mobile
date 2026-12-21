@@ -33,11 +33,30 @@ class ChangeRequestCard extends StatelessWidget {
   final VoidCallback? onPay;
   final VoidCallback? onWithdraw;
 
+  /// The dates asked for. A request can move the first or the last day only.
+  String? _dates(BuildContext context) {
+    final l10n = context.l10n;
+    final day = DateFormat.yMMMd();
+    final first = switch (change.proposedStart) {
+      final start? => day.format(start),
+      null => null,
+    };
+    final last = switch (change.proposedEnd) {
+      final end? => day.format(lastDayBefore(end)),
+      null => null,
+    };
+    if (first == null) {
+      return last == null ? null : l10n.itemChangeLastDay(last);
+    }
+    return last == null || last == first
+        ? l10n.itemChangeDate(first)
+        : l10n.itemChangeDates(first, last);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final dates = DateFormat.yMMMd();
     final status = switch (change.status) {
       'pending' =>
         forProvider ? l10n.itemChangeWaitsForYou : l10n.itemChangePending,
@@ -61,13 +80,9 @@ class ChangeRequestCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(status, style: AppTypography.body(color: fox.muted)),
-            if (change.proposedStart case final start?)
-              Text(
-                l10n.itemChangeDates(
-                  dates.format(start),
-                  dates.format(change.proposedEnd ?? start),
-                ),
-              ),
+            if (_dates(context) case final asked?) Text(asked),
+            if (change.proposedQuantity case final quantity?)
+              Text(l10n.itemChangeQuantity(quantity)),
             if (change.proposedGuests case final guests?)
               Text(l10n.itemChangeGuests(guests)),
             if (change.price case final price?

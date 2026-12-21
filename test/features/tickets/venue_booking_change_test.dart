@@ -17,13 +17,14 @@ EditRequest _change({
   String status = 'pending',
   bool canApprove = true,
   String? appliedAt,
+  Map<String, Object?> asked = const {'proposedGuestCount': 80},
 }) =>
     EditRequest.fromJson({
       'id': 'r1',
       'status': status,
       'currentTotalAmount': '1000',
       'proposedTotalAmount': '1525',
-      'proposedGuestCount': 80,
+      ...asked,
       'reason': 'More people',
       'canApprove': canApprove,
       'appliedAt': appliedAt,
@@ -91,6 +92,33 @@ void main() {
     expect(find.textContaining('1,525'), findsOneWidget);
     expect(find.text('“More people”'), findsOneWidget);
   });
+
+  for (final (asked, shown) in [
+    // Midnight ends the day before it.
+    ({'proposedEndDate': '2027-03-05T00:00:00'}, 'New last day: Mar 4, 2027'),
+    (
+      {
+        'proposedStartDate': '2027-03-03T00:00:00',
+        'proposedEndDate': '2027-03-05T00:00:00',
+      },
+      'New dates: Mar 3, 2027 – Mar 4, 2027',
+    ),
+    (
+      {
+        'proposedStartDate': '2027-03-03T10:00:00',
+        'proposedEndDate': '2027-03-03T14:00:00',
+      },
+      'New date: Mar 3, 2027',
+    ),
+    ({'proposedQuantity': 3}, 'New quantity: 3'),
+  ]) {
+    testWidgets('says what is asked: $shown', (tester) async {
+      when(() => changes.latest('b1'))
+          .thenAnswer((_) async => _change(asked: asked));
+      await open(tester);
+      expect(find.text(shown), findsOneWidget);
+    });
+  }
 
   testWidgets('approving twice sends one answer, then shows how it stands',
       (tester) async {

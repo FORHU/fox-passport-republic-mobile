@@ -3964,6 +3964,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelPaid => 'You paid';
 
   @override
+  String get cancelStillBooked => 'Still booked, after your changes';
+
+  @override
   String get cancelRefund => 'Refund';
 
   @override
@@ -12201,6 +12204,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get itemChangeAwaitsCitizen =>
       'Approved. The booking changes once the citizen pays the difference.';
+
+  @override
+  String itemChangeDate(String date) {
+    return 'New date: $date';
+  }
+
+  @override
+  String itemChangeLastDay(String date) {
+    return 'New last day: $date';
+  }
+
+  @override
+  String itemChangeQuantity(int count) {
+    return 'New quantity: $count';
+  }
 
   @override
   String itemChangeGuests(int count) {

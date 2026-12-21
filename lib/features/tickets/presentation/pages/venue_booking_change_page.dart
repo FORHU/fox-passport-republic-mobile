@@ -116,7 +116,10 @@ class _BodyState extends ConsumerState<_Body> {
     final start = booking.start;
     if (start == null) return null;
     final dates = DateFormat.yMMMd();
-    final end = booking.end ?? start;
+    final end = switch (booking.end) {
+      final end? when end.isAfter(start) => lastDayBefore(end),
+      _ => start,
+    };
     final guests = booking.guests;
     return [
       if (DateUtils.isSameDay(start, end))
