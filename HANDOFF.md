@@ -1,4 +1,4 @@
-# HANDOFF: FoxPassport mobile redesign ("Night out")
+# HANDOFF: FoxPassport mobile redesign (light theme)
 
 For: Claude Code (Sonnet 5.5), working in `fox-passport-republic-mobile`.
 From: Paul (design), 10 Dec 2026.
@@ -10,7 +10,7 @@ Work in this order, one pull request per phase:
 
 | Phase | What | Canvas section |
 |---|---|---|
-| 0 | Global design tokens: Night out palette, type, radii, elevation, shared components | 0 (Palettes) |
+| 0 | Global design tokens: light palette, type, radii, elevation, shared components | 0 (Palettes) |
 | 1 | Bottom navigation redesign | every screen |
 | 2 | Home tab: browse, search, area, map, notifications, wallet | 1 |
 | 3 | Watch a video: player, comments, share | 2 |
@@ -39,7 +39,7 @@ Out of scope for now: Section 8 "Host your own event" (`FlowCreate`, `FlowSent`)
 
 The redesign replaces the current dark, lime look. Update these in the Phase 0 PR so future sessions are not sent back to the old design:
 
-1. `CLAUDE.md`, "Design" section: say that `HANDOFF.md` (this file) and the Night out tokens are the source of truth for colour, and that the dark/lime rules are superseded.
+1. `CLAUDE.md`, "Design" section: say that `HANDOFF.md` (this file) and the light tokens are the source of truth for colour, and that the dark/lime rules are superseded.
 2. `docs/mobile-design.md` §2 (Tokens) and the "no shadows, no gradients" rule: replace them with the tables in Phase 0, or add a note at the top pointing here.
 3. `docs/CITIZEN_CORE_PORT_PLAN.md`, milestone 11: the bottom bar is **Home · Republic · Bookings · Messages · Passport**, not Home · Search · Bookings · Messages · Passport. Search moves into the Home header and the Map becomes a floating button on Home (see Phase 1).
 
@@ -56,12 +56,12 @@ Do this:
 1. **Add a `FoxColors` `ThemeExtension`** in `lib/theme/tokens/fox_colors.dart` with every token below, a `light` and a `dark` instance, and `copyWith` / `lerp`.
 2. **Add `context.fox`** (an extension on `BuildContext`, next to the existing `context.l10n` helpers in `lib/core/utils/context_extensions.dart`) returning `Theme.of(context).extension<FoxColors>()!`.
 3. **Build `AppTheme.light`** from `FoxColors.light`, and keep `AppTheme.dark` building from `FoxColors.dark`. `MaterialApp` uses `themeMode: ThemeMode.light` for now. The mockups are all light mode.
-4. **Re-point the legacy `AppColors` constants to Night out light values** (mapping in 0.4). This flips every screen that hasn't been migrated yet to a legible light look in one step, instead of leaving dark screens inside a light app.
+4. **Re-point the legacy `AppColors` constants to the light values** (mapping in 0.4). This flips every screen that hasn't been migrated yet to a legible light look in one step, instead of leaving dark screens inside a light app.
 5. **New and redesigned code uses `context.fox.*` only.** Don't add new `AppColors` call sites. Remove `AppColors` once nothing uses it (not part of this phase).
 
 Sweep after re-pointing: search for widgets that put `AppColors.textPrimary` (now dark ink) on top of photos or video, and for `Colors.white` / `Colors.black` literals. On media, text must stay white: use `fox.onMedia`.
 
-### 0.2 Night out: core tokens
+### 0.2 Light theme: core tokens
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -794,4 +794,4 @@ Switching a space changes the Passport tab's content and the ☰ menu. Whether i
 2. **Directions provider:** which routing provider and plan (Google Directions, Mapbox, OSRM)? Is transit ("Commute") required at launch?
 3. **API support:** endpoints for comment replies, comment likes and pins, Follow tag, and Search recommendations. Which exist today?
 4. **Ratio chips on Home tiles:** the Home mockup prints the media ratio ("9:16", "16:9") on each tile. Was that a reviewer annotation (don't ship) or a real label?
-5. **Dark mode:** the Night out dark tokens are defined. When should the dark theme and a toggle ship?
+5. **Dark mode:** the dark tokens are defined. When should the dark theme and a toggle ship?

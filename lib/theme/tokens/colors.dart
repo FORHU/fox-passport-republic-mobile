@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Legacy colour tokens, re-pointed to the "Night out" light palette
+/// Legacy colour tokens, re-pointed to the light palette
 /// (`HANDOFF.md` §0.4).
 ///
 /// The source of truth is now `FoxColors` (`fox_colors.dart`), read with

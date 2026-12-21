@@ -24,7 +24,7 @@ class FoxPair {
   int get hashCode => Object.hash(background, foreground);
 }
 
-/// Design tokens: the "Night out" colours. Source of truth: `HANDOFF.md`,
+/// Design tokens: the light colours. Source of truth: `HANDOFF.md`,
 /// Phase 0 (§0.2 core tokens, §0.3 extended tokens).
 ///
 /// Read them with `context.fox` (see `lib/core/utils/context_extensions.dart`).
