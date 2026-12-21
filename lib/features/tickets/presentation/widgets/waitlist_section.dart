@@ -170,7 +170,20 @@ class _WaitlistCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.body(size: 12, color: fox.muted),
                       ),
-                    if (entry.joinedAt case final joined?)
+                    if (entry.heldUntil case final until?
+                        when until.isAfter(DateTime.now()))
+                      Text(
+                        l10n.waitlistHeldUntil(
+                          DateFormat.jm(locale).format(until),
+                        ),
+                        key: Key('waitlist-held-${entry.id}'),
+                        style: AppTypography.body(
+                          size: 12,
+                          weight: FontWeight.w700,
+                          color: fox.primaryStrong,
+                        ),
+                      )
+                    else if (entry.joinedAt case final joined?)
                       Text(
                         l10n.waitlistJoinedOn(
                           DateFormat.yMMMd(locale).format(joined),

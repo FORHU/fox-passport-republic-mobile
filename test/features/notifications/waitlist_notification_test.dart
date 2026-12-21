@@ -48,6 +48,14 @@ void main() {
       expect(n.link, isNull);
     });
 
+    test('a released hold opens the event too (api#865)', () {
+      final n = UserNotification.fromJson(
+        _json('waitlist_hold_ended', {'templateId': 't1'}),
+      );
+
+      expect(n.eventTemplateId, 't1');
+    });
+
     test('no other kind does, whatever its metadata says', () {
       expect(
         UserNotification.fromJson(
