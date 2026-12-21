@@ -5,14 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/listing_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/listing_filters.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/package_status_line.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/package_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -56,7 +55,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     final l10n = context.l10n;
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.fox.surface,
       builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -115,14 +114,15 @@ class _EventsPageState extends ConsumerState<EventsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final events = ref.watch(myEventsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: SpaceAppBar(title: l10n.spaceTabEvents),
       body: events.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -144,8 +144,8 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           ];
 
           return RefreshIndicator(
-            color: AppColors.accent,
-            backgroundColor: AppColors.surface,
+            color: fox.primaryStrong,
+            backgroundColor: fox.surface,
             onRefresh: () async {
               ref.invalidate(myEventsProvider);
               try {
@@ -162,14 +162,12 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      FilledButton.icon(
+                      FoxButton(
+                        label: l10n.eventsNewOnWeb,
+                        icon: Icons.add_rounded,
+                        expand: true,
                         onPressed: () =>
                             context.push(RouteNames.spaceEventStudio),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(l10n.eventsNewOnWeb),
                       ),
                       const SizedBox(height: 16),
                       if (all.isNotEmpty) ...[
@@ -222,7 +220,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                             ? l10n.listingsEventsEmpty
                             : l10n.eventsNoMatch,
                         textAlign: TextAlign.center,
-                        style: AppTypography.body(color: AppColors.textMuted),
+                        style: AppTypography.body(color: fox.muted),
                       ),
                     ),
                   )
@@ -233,14 +231,8 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                       itemCount: shown.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
-                        final package = shown[i].package;
-                        final line = package == null
-                            ? null
-                            : packageStatusLine(l10n, package);
-                        return ListingCard(
+                        return PackageCard(
                           listing: shown[i],
-                          detail: line?.text,
-                          detailColor: line?.color ?? AppColors.textSecondary,
                           onTap: () => _openEvent(context, shown[i]),
                         );
                       },

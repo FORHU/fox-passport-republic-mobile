@@ -5,16 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/data/new_foxer.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
-import 'package:flutter_template/features/spaces/domain/earnings_trend.dart';
 import 'package:flutter_template/features/spaces/domain/package_standing.dart';
 import 'package:flutter_template/features/spaces/domain/partner_models.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/presentation/controllers/payout_setup_controller.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/earnings_card.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/featured_photo_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/first_steps_card.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/listing_status.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/overview_header.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/package_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_home_widgets.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour.dart';
@@ -23,7 +20,6 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:go_router/go_router.dart';
 
 /// The Event space's first screen, laid out like every other Foxer space: a
@@ -57,6 +53,7 @@ class EventOverviewPage extends ConsumerWidget {
     SpaceListing event,
     PackageStanding package,
   ) {
+    final fox = context.fox;
     final swap = package.toSwap.firstOrNull;
     // Whoever hasn't accepted yet, waiting or with an answer the app doesn't
     // know.
@@ -65,18 +62,18 @@ class EventOverviewPage extends ConsumerWidget {
     final (icon, color, text) = swap != null
         ? (
             Icons.swap_horiz_rounded,
-            AppColors.error,
+            fox.danger,
             l10n.pkgHomeSwap(event.name, swap.name),
           )
         : package.stage == PackageStage.ready
             ? (
                 Icons.send_rounded,
-                AppColors.success,
+                fox.success,
                 l10n.pkgHomeReady(event.name),
               )
             : (
                 Icons.schedule_rounded,
-                AppColors.warning,
+                fox.gold,
                 waiting == null
                     ? l10n.pkgLineNoSuppliers
                     : l10n.pkgHomeWaiting(event.name, waiting.name),
@@ -92,6 +89,7 @@ class EventOverviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final events = ref.watch(myEventsProvider);
     final invites = ref.watch(partnersWaitingProvider(PartnerSide.eventFoxer));
     final partners = ref.watch(partnersProvider);
@@ -111,6 +109,27 @@ class EventOverviewPage extends ConsumerWidget {
         for (final i in e.issues) (event: e, issue: i),
     ];
     const maxNeedRows = 5;
+    // The first is the card at the top; the rest are rows under it.
+    final restNeeds = needs.skip(1).toList();
+    String needText(({EventNeedingAttention event, AttentionIssue issue}) n) =>
+        switch (n.issue.reason) {
+          AttentionReason.declined when n.issue.busy => l10n.eventNeedsBusy(
+              n.issue.supplierName,
+              n.event.eventName,
+            ),
+          AttentionReason.declined => l10n.eventNeedsDeclined(
+              n.issue.supplierName,
+              n.event.eventName,
+            ),
+          AttentionReason.dateBlocked => l10n.eventNeedsDateBlocked(
+              n.issue.supplierName,
+              n.event.eventName,
+            ),
+          AttentionReason.unavailable => l10n.eventNeedsUnavailable(
+              n.issue.itemName,
+              n.event.eventName,
+            ),
+        };
 
     final all = events.asData?.value ?? const [];
     int inGroup(String group) => all.where((e) => e.group == group).length;
@@ -168,7 +187,7 @@ class EventOverviewPage extends ConsumerWidget {
         isNew && events.hasValue && partners.hasValue && stripe.hasValue;
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: SpaceAppBar(title: l10n.spaceTabOverview),
       // A floating "New event", as the Venue dashboard's "Add venue". The
       // calendar is a tab in the bar below, so it has no button here.
@@ -178,15 +197,15 @@ class EventOverviewPage extends ConsumerWidget {
           // Spaces keep their tabs alive side by side (mobile#581).
           heroTag: 'fab-event-overview',
           onPressed: () => context.push(RouteNames.spaceEventStudio),
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
+          backgroundColor: fox.primaryStrong,
+          foregroundColor: fox.onPrimary,
           icon: const Icon(Icons.add_rounded),
           label: Text(l10n.eventsNewOnWeb),
         ),
       ),
       body: RefreshIndicator(
-        color: AppColors.accent,
-        backgroundColor: AppColors.surface,
+        color: fox.primaryStrong,
+        backgroundColor: fox.surface,
         onRefresh: () async {
           ref
             ..invalidate(partnersProvider)
@@ -210,7 +229,19 @@ class EventOverviewPage extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  HomeSectionHeader(title: l10n.overviewAttention),
+                  if (needs.isNotEmpty) ...[
+                    NeedsYouCard(
+                      title: l10n.eventNeedsTitle(needs.length),
+                      text: needText(needs.first),
+                      action: l10n.eventNeedsFix,
+                      count: needs.length,
+                      onAction: () => context.push(
+                        RouteNames.bookedEvent(needs.first.event.eventId),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ] else
+                    HomeSectionHeader(title: l10n.overviewAttention),
                   if (partners.hasValue &&
                       events.hasValue &&
                       !needsAsync.isLoading &&
@@ -218,42 +249,22 @@ class EventOverviewPage extends ConsumerWidget {
                     AllClearCard(text: l10n.overviewAllClear),
                   // The most urgent first: a booked, paying event that has
                   // lost a Supplier.
-                  for (final n in needs.take(maxNeedRows))
+                  for (final n in restNeeds.take(maxNeedRows))
                     AttentionRow(
                       icon: Icons.swap_horiz_rounded,
-                      color: AppColors.error,
-                      text: switch (n.issue.reason) {
-                        AttentionReason.declined when n.issue.busy =>
-                          l10n.eventNeedsBusy(
-                            n.issue.supplierName,
-                            n.event.eventName,
-                          ),
-                        AttentionReason.declined => l10n.eventNeedsDeclined(
-                            n.issue.supplierName,
-                            n.event.eventName,
-                          ),
-                        AttentionReason.dateBlocked =>
-                          l10n.eventNeedsDateBlocked(
-                            n.issue.supplierName,
-                            n.event.eventName,
-                          ),
-                        AttentionReason.unavailable =>
-                          l10n.eventNeedsUnavailable(
-                            n.issue.itemName,
-                            n.event.eventName,
-                          ),
-                      },
+                      color: fox.danger,
+                      text: needText(n),
                       onTap: () =>
                           context.push(RouteNames.bookedEvent(n.event.eventId)),
                     ),
-                  if (needs.length > maxNeedRows)
+                  if (restNeeds.length > maxNeedRows)
                     AttentionRow(
                       icon: Icons.more_horiz_rounded,
-                      color: AppColors.error,
-                      text: l10n.eventNeedsMore(needs.length - maxNeedRows),
+                      color: fox.danger,
+                      text: l10n.eventNeedsMore(restNeeds.length - maxNeedRows),
                       onTap: () => context.push(
                         RouteNames.bookedEvent(
-                          needs[maxNeedRows].event.eventId,
+                          restNeeds[maxNeedRows].event.eventId,
                         ),
                       ),
                     ),
@@ -262,7 +273,7 @@ class EventOverviewPage extends ConsumerWidget {
                   if (waitingPackages.length > maxPackageRows)
                     AttentionRow(
                       icon: Icons.more_horiz_rounded,
-                      color: AppColors.warning,
+                      color: fox.gold,
                       text: l10n.pkgHomeMore(
                         waitingPackages.length - maxPackageRows,
                       ),
@@ -271,28 +282,28 @@ class EventOverviewPage extends ConsumerWidget {
                   if (invites > 0)
                     AttentionRow(
                       icon: Icons.mail_outline_rounded,
-                      color: AppColors.warning,
+                      color: fox.gold,
                       text: l10n.eventsInvitesWaiting(invites),
                       onTap: () => context.push(RouteNames.spaceEventPartners),
                     ),
                   if (declined > 0)
                     AttentionRow(
                       icon: Icons.error_outline_rounded,
-                      color: AppColors.error,
+                      color: fox.danger,
                       text: l10n.eventsDeclined(declined),
                       onTap: () => showGroup('rejected'),
                     ),
                   if (inReview > 0)
                     AttentionRow(
                       icon: Icons.hourglass_top_rounded,
-                      color: AppColors.textSecondary,
+                      color: fox.muted,
                       text: l10n.eventsInReview(inReview),
                       onTap: () => showGroup('pending'),
                     ),
                   if (drafts > 0)
                     AttentionRow(
                       icon: Icons.edit_note_rounded,
-                      color: AppColors.textSecondary,
+                      color: fox.muted,
                       text: l10n.eventsDrafts(drafts),
                       onTap: () => showGroup('draft'),
                     ),
@@ -307,76 +318,63 @@ class EventOverviewPage extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
             ],
-            HomeSectionHeader(title: l10n.overviewNumbers),
-            payouts.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
-              data: (p) => tourTarget(
-                spaceTourId(NewFoxerSpace.event, 'dash-earnings'),
-                EarningsCard(
-                  paid: money.format(
-                    p.totals.paid,
-                    kBaseCurrency,
-                    locale: locale,
-                  ),
-                  pending: money.format(
-                    p.totals.pending,
-                    kBaseCurrency,
-                    locale: locale,
-                  ),
-                  change: monthChange(p.rows, DateTime.now()),
-                  weeks: p.rows.length < 3
-                      ? null
-                      : weeklyPaid(p.rows, DateTime.now()),
-                  onTap: () => context.go(RouteNames.spaceEventEarnings),
-                ),
-              ),
-            ),
             const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: KpiTile(
-                      label: l10n.eventKpiLive,
-                      onTap: () => context.go(RouteNames.spaceEventList),
-                      value: events.hasValue
-                          ? l10n.venueKpiLiveValue(inGroup('live'), all.length)
-                          : '—',
+            tourTarget(
+              spaceTourId(NewFoxerSpace.event, 'dash-earnings'),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: KpiTile(
+                        label: l10n.eventKpiLive,
+                        onTap: () => context.go(RouteNames.spaceEventList),
+                        value: events.hasValue
+                            ? l10n.venueKpiLiveValue(
+                                inGroup('live'),
+                                all.length,
+                              )
+                            : '—',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: KpiTile(
-                      label: l10n.listingStatusPending,
-                      onTap: () => showGroup('pending'),
-                      value: events.hasValue ? '$inReview' : '—',
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: KpiTile(
+                        label: l10n.listingStatusPending,
+                        onTap: () => showGroup('pending'),
+                        value: events.hasValue ? '$inReview' : '—',
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: KpiTile(
+                        label: l10n.venueKpiPaid,
+                        onTap: () => context.go(RouteNames.spaceEventEarnings),
+                        value: payouts.hasValue
+                            ? money.format(
+                                payouts.requireValue.totals.paid,
+                                kBaseCurrency,
+                                locale: locale,
+                              )
+                            : '—',
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (all.isNotEmpty) ...[
               HomeSectionHeader(
-                title: l10n.overviewMyEvents,
+                title: l10n.overviewYourPackages,
                 action: l10n.venueViewAll,
                 onAction: () => context.go(RouteNames.spaceEventList),
               ),
-              for (final event in all.take(2)) ...[
-                GestureDetector(
-                  onTap: () => context.push(
-                    RouteNames.spaceEventStudioEdit(event.id),
-                  ),
-                  child: FeaturedPhotoCard(
-                    dayLabel: (listingStatusLabel(l10n, event.status) ?? '')
-                        .toUpperCase(),
-                    title: event.name,
-                    subtitle: event.city,
-                    imageUrl: event.imageUrl,
-                  ),
+              for (final event in all.take(3)) ...[
+                PackageCard(
+                  listing: event,
+                  onTap: () => context.push(RouteNames.packageStatus(event.id)),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
               ],
             ],
           ],

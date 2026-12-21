@@ -6756,6 +6756,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bidReject => 'Decline';
 
   @override
+  String get bidLowest => 'Lowest';
+
+  @override
   String get bidAccepted => 'Accepted. They are on the event.';
 
   @override
@@ -8386,6 +8389,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overviewMyEvents => 'My events';
+
+  @override
+  String get overviewYourPackages => 'Your packages';
+
+  @override
+  String eventNeedsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suppliers need a swap',
+      one: '1 supplier needs a swap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventNeedsFix => 'Fix the package';
+
+  @override
+  String get pkgSwap => 'Swap';
+
+  @override
+  String pkgLockedSwap(String name) {
+    return 'Locked: $name said no. Swap them first.';
+  }
+
+  @override
+  String pkgLockedWaiting(String name) {
+    return 'Locked: waiting for $name to answer.';
+  }
 
   @override
   String get spaceOrganizer => 'Organizer';
