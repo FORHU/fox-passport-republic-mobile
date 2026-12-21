@@ -582,7 +582,9 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                     if (pins.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 196,
+                        height: homeMapCardHeight(
+                          MediaQuery.textScalerOf(context),
+                        ),
                         child: PageView.builder(
                           controller: _pages,
                           itemCount: pins.length,
@@ -1232,7 +1234,7 @@ class _PinCard extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       catalogSubtitle(l10n, item, locale: locale),
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body(size: 12, color: fox.muted),
                     ),
@@ -1274,6 +1276,11 @@ class _PinCard extends ConsumerWidget {
     );
   }
 }
+
+/// The card's height: room for its words at the phone's text size, which
+/// may be larger than standard (about 140 of its 204 points are text).
+double homeMapCardHeight(TextScaler scaler) =>
+    204 + math.max(0, scaler.scale(140) - 140);
 
 /// How many of the nearest pins the camera frames.
 const homeMapFramed = 8;

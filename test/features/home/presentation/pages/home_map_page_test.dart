@@ -479,6 +479,44 @@ void main() {
     expect(find.text("We couldn't find your location."), findsNothing);
   });
 
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('long names fit the card on an iPhone 13 (text x$scale)', (
+      tester,
+    ) async {
+      // A 2-pixel overflow showed on the phone with these names (mobile#748).
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final pins = [
+        _pin(
+          'Local test: Panagbenga Street Party',
+          CatalogKind.events,
+          16.413,
+          120.597,
+          category: 'social',
+          reel: 'p',
+        ),
+        _pin(
+          'Local test: Pine City Lens and Light Photography Studio',
+          CatalogKind.services,
+          16.411,
+          120.595,
+          category: 'photography',
+        ),
+      ];
+      final locator = _FakeLocator((lat: 16.4123, lng: 120.596));
+      await tester.pumpWidget(_app(pins: pins, locator: locator));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(PageView), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+
+      // An overflow would have failed the test by now.
+      expect(find.textContaining('2 OF 2'), findsOneWidget);
+    });
+  }
+
   testWidgets('a failed load says so', (tester) async {
     await tester.pumpWidget(_app(fails: true));
     await tester.pumpAndSettle();
