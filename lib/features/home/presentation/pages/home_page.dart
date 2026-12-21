@@ -20,9 +20,13 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
-/// Builds Home's video grid, a sliver, for the chosen occasion (null is All).
-/// The routes pass it in: the videos are the Republic's.
-typedef HomeVideoGridBuilder = Widget Function(Occasion? occasion);
+/// Builds Home's video grid, a sliver, for the chosen occasion and category
+/// (null is all of them). The routes pass it in: the videos are the
+/// Republic's.
+typedef HomeVideoGridBuilder = Widget Function(
+  Occasion? occasion,
+  String? category,
+);
 
 /// Home (HANDOFF Phase 2, `FlowHome`): the area, Tokens, Search and
 /// notifications, the occasion chips, and a grid of videos to scroll, with a
@@ -47,6 +51,10 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   Occasion? _occasion;
+
+  /// The category chosen in the row above the chips: `venues` or a Provider
+  /// category.
+  String? _category;
 
   @override
   Widget build(BuildContext context) {
@@ -88,16 +96,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     ),
                   ),
-                  // Venues and Provider categories, to book one thing
-                  // without an event; it scrolls away with the reels.
-                  const SliverToBoxAdapter(child: HomeShortcuts()),
+                  // Venues and every Provider category: one narrows the
+                  // reels below to it. It scrolls away with the reels.
+                  SliverToBoxAdapter(
+                    child: HomeShortcuts(
+                      selected: _category,
+                      onSelect: (c) => setState(() => _category = c),
+                    ),
+                  ),
                   SliverToBoxAdapter(
                     child: HomeOccasionChips(
                       selected: _occasion,
                       onSelect: (o) => setState(() => _occasion = o),
                     ),
                   ),
-                  widget.videoGrid(_occasion),
+                  widget.videoGrid(_occasion, _category),
                   // The last row clears the bottom bar and the Map button.
                   const SliverToBoxAdapter(
                     child: SizedBox(height: FoxBottomNav.overlap),

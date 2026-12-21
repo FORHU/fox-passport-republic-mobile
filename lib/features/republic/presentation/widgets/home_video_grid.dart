@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
@@ -20,11 +21,20 @@ class HomeVideoGrid extends ConsumerWidget {
     required this.onOpen,
     required this.labelFor,
     this.occasion,
+    this.category,
+    this.categoryLabel,
     super.key,
   });
 
   /// Only videos about an event of this occasion; null is all of them.
   final Occasion? occasion;
+
+  /// Only videos about this category, `venues` or a Provider category such
+  /// as `photography`; null is all of them. Combines with [occasion].
+  final String? category;
+
+  /// The words for [category], for the empty state.
+  final String? categoryLabel;
 
   final ValueChanged<Post> onOpen;
 
@@ -37,10 +47,24 @@ class HomeVideoGrid extends ConsumerWidget {
 
   /// A video post, of [occasion] when one is chosen. A post's occasion is the
   /// category of the event it is about; a post about no event is only in All.
-  static bool shows(Post post, Occasion? occasion) =>
+  static bool shows(Post post, Occasion? occasion, [String? category]) =>
       post.videoUrl != null &&
       (occasion == null ||
-          Occasion.fromName(post.listing?.category) == occasion);
+          Occasion.fromName(post.listing?.category) == occasion) &&
+      (category == null || isAbout(post, category));
+
+  /// Whether [post] is about [category]: its event's package contains it, or
+  /// it points at a listing of it (any venue, for `venues`).
+  static bool isAbout(Post post, String category) {
+    if (post.packageCategories.contains(category)) return true;
+    final listing = post.listing;
+    if (listing == null) return false;
+    return switch (listing.kind) {
+      CatalogKind.venues => category == 'venues',
+      CatalogKind.services || CatalogKind.gear => listing.category == category,
+      _ => false,
+    };
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,7 +85,7 @@ class HomeVideoGrid extends ConsumerWidget {
       data: (state) {
         final videos = [
           for (final p in state.posts)
-            if (shows(p, occasion)) p,
+            if (shows(p, occasion, category)) p,
         ];
 
         // shortcut: filters the Republic feed on the phone, so a rare
@@ -94,9 +118,11 @@ class HomeVideoGrid extends ConsumerWidget {
             child: AppStateView(
               kind: AppStateKind.empty,
               icon: Icons.videocam_off_outlined,
-              title: occasion == null
-                  ? l10n.homeGridEmpty
-                  : l10n.homeGridEmptyIn(labelFor(occasion!)),
+              title: category != null
+                  ? l10n.homeGridEmptyIn(categoryLabel ?? category!)
+                  : occasion == null
+                      ? l10n.homeGridEmpty
+                      : l10n.homeGridEmptyIn(labelFor(occasion!)),
             ),
           );
         }

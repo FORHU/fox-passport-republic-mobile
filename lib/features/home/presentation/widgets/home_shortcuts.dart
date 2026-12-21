@@ -1,37 +1,43 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/features/home/domain/home_categories.dart';
-import 'package:flutter_template/routes/route_names.dart';
-import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
+import 'package:flutter_template/shared/categories/provider_categories.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
-import 'package:go_router/go_router.dart';
 
-/// Home's "book directly" row: Venues, the busiest Provider categories, and
-/// More. Round icons, so it reads as places to go rather than a filter on the
-/// reels below. Until the categories arrive (or if they can't) it offers
-/// Venues and More, so the row never jumps in from nothing.
+/// Home's category row: Venues, then every Provider category with something
+/// listed, busiest first. Choosing one narrows the reels below to it, on Home;
+/// choosing it again shows every reel. Until the categories arrive (or if
+/// they can't) it offers Venues, so the row never jumps in from nothing.
 class HomeShortcuts extends ConsumerWidget {
-  const HomeShortcuts({super.key});
+  const HomeShortcuts({
+    required this.selected,
+    required this.onSelect,
+    super.key,
+  });
+
+  /// The chosen category, or null for all the reels.
+  final String? selected;
+
+  final ValueChanged<String?> onSelect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    // Venues and the four busiest Provider categories, then More.
-    final rows = singleBookings(ref.watch(categoriesProvider).asData?.value);
-    final shown = rows.isEmpty
-        ? const [
-            SingleBooking(
-              category: 'venues',
-              kind: CatalogKind.venues,
-              count: 0,
-            ),
-          ]
-        : rows;
+    final providers = providerCategories(
+      ref.watch(categoriesProvider).asData?.value ?? const [],
+    );
+    final shown = [
+      'venues',
+      for (final c in providers) c.name,
+      // A chosen category that has since gone still shows, so it can be
+      // cleared.
+      if (selected != null &&
+          selected != 'venues' &&
+          !providers.any((c) => c.name == selected))
+        selected!,
+    ];
     return SingleChildScrollView(
       key: const Key('home-shortcuts'),
       scrollDirection: Axis.horizontal,
@@ -39,25 +45,14 @@ class HomeShortcuts extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final r in shown)
+          for (final category in shown)
             _Shortcut(
-              key: Key('home-shortcut-${r.category}'),
-              icon: categoryIcon(r.category),
-              label: categoryLabel(l10n, r.category),
-              onTap: () => unawaited(
-                context.push(
-                  r.kind == CatalogKind.venues
-                      ? RouteNames.searchFor(CatalogKind.venues.name)
-                      : RouteNames.searchFor('providers', category: r.category),
-                ),
-              ),
+              key: Key('home-shortcut-$category'),
+              icon: categoryIcon(category),
+              label: categoryLabel(l10n, category),
+              selected: category == selected,
+              onTap: () => onSelect(category == selected ? null : category),
             ),
-          _Shortcut(
-            key: const Key('home-shortcut-more'),
-            icon: Icons.apps_rounded,
-            label: l10n.homeShortcutMore,
-            onTap: () => unawaited(context.push(RouteNames.allCategories)),
-          ),
         ],
       ),
     );
@@ -68,12 +63,14 @@ class _Shortcut extends StatelessWidget {
   const _Shortcut({
     required this.icon,
     required this.label,
+    required this.selected,
     required this.onTap,
     super.key,
   });
 
   final IconData icon;
   final String label;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -81,6 +78,7 @@ class _Shortcut extends StatelessWidget {
     final fox = context.fox;
     return Semantics(
       button: true,
+      selected: selected,
       label: label,
       excludeSemantics: true,
       child: InkWell(
@@ -94,13 +92,19 @@ class _Shortcut extends StatelessWidget {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: fox.surface,
+                    color: selected ? fox.ink : fox.surface,
                     shape: BoxShape.circle,
-                    border: Border.all(color: fox.line),
+                    border: Border.all(
+                      color: selected ? fox.ink : fox.line,
+                    ),
                   ),
                   child: SizedBox.square(
                     dimension: 52,
-                    child: Icon(icon, color: fox.primaryStrong, size: 24),
+                    child: Icon(
+                      icon,
+                      color: selected ? fox.onMedia : fox.primaryStrong,
+                      size: 24,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -109,7 +113,9 @@ class _Shortcut extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: AppTypography.caption(color: fox.ink),
+                  style: AppTypography.caption(
+                    color: fox.ink,
+                  ),
                 ),
               ],
             ),

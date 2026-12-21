@@ -919,8 +919,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RouteNames.home,
                 builder: (context, state) => HomePage(
-                  videoGrid: (occasion) => HomeVideoGrid(
+                  videoGrid: (occasion, category) => HomeVideoGrid(
                     occasion: occasion,
+                    category: category,
+                    categoryLabel: category == null
+                        ? null
+                        : categoryLabel(context.l10n, category),
                     labelFor: (o) => occasionLabel(context.l10n, o),
                     onOpen: (post) => unawaited(
                       context.push(RouteNames.videosAt(post.id)),
