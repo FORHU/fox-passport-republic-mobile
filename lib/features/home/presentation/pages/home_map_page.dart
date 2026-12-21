@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,6 +69,10 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
   String? _selectedId;
   bool _locating = false;
 
+  /// The category and pins the camera last framed, so it moves once per
+  /// change rather than on every rebuild.
+  String? _framed;
+
   @override
   void dispose() {
     _pages.dispose();
@@ -90,6 +95,25 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
         curve: Curves.easeOut,
       );
     }
+  }
+
+  /// Frames the nearest pins (the list is nearest first), so a category
+  /// whose Foxers are elsewhere does not leave an empty map.
+  void _frame(List<CatalogItem> pins) {
+    if (pins.isEmpty) return;
+    final near = pins.take(homeMapFramed).toList();
+    if (near.length == 1) {
+      unawaited(_map.moveTo(near.first.lat!, near.first.lng!, zoom: 14));
+      return;
+    }
+    unawaited(
+      _map.fit(
+        [for (final p in near) (lat: p.lat!, lng: p.lng!)],
+        // Room for the header and row above, the buttons and card below.
+        padding: const EdgeInsets.fromLTRB(48, 240, 48, 280),
+        maxZoom: 15,
+      ),
+    );
   }
 
   Future<void> _locate() async {
@@ -125,11 +149,23 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
       hasError: all.isNotEmpty && all.every((r) => r.hasError),
     );
     final seen = <String>{};
-    final events = [
-      for (final r in all)
-        for (final e in r.value?.items ?? const <CatalogItem>[])
-          if (e.hasPoint && seen.add('${e.kind.name}:${e.id}')) e,
-    ];
+    final from = area.hasPoint ? (lat: area.lat!, lng: area.lng!) : null;
+    final events = homeMapPins(
+      [
+        for (final r in all)
+          for (final e in r.value?.items ?? const <CatalogItem>[])
+            if (e.hasPoint && seen.add('${e.kind.name}:${e.id}')) e,
+      ],
+      from: category == null ? null : from,
+    );
+    // Another category (or its pins arrived): show them, nearest first.
+    final frame = '$category|${events.map((e) => e.id).join(',')}';
+    if (results.hasValue && !results.isLoading && frame != _framed) {
+      _framed = frame;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _frame(events);
+      });
+    }
     final selected = events.indexWhere((e) => e.id == _selectedId);
     final start = events.isNotEmpty
         ? (lat: events.first.lat!, lng: events.first.lng!)
@@ -580,4 +616,23 @@ List<CatalogQuery> homeMapQueries(String? category, {String? city}) {
           limit: HomeMapPage.limit,
         ),
   ];
+}
+
+/// How many of the nearest pins the camera frames.
+const homeMapFramed = 8;
+
+/// [pins] nearest [from] first; as they came when [from] is unknown.
+List<CatalogItem> homeMapPins(
+  List<CatalogItem> pins, {
+  ({double lat, double lng})? from,
+}) {
+  if (from == null) return pins;
+  double away(CatalogItem p) {
+    // Flat-earth distance is enough to order pins.
+    final dLat = p.lat! - from.lat;
+    final dLng = (p.lng! - from.lng) * math.cos(from.lat * math.pi / 180);
+    return dLat * dLat + dLng * dLng;
+  }
+
+  return [...pins]..sort((a, b) => away(a).compareTo(away(b)));
 }

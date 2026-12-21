@@ -231,6 +231,28 @@ void main() {
     expect(find.text('2 events near you'), findsOneWidget);
   });
 
+  test("a category's pins are nearest first, to frame the close ones", () {
+    CatalogItem at(String id, double lat, double lng) => CatalogItem(
+          id: id,
+          kind: CatalogKind.services,
+          title: id,
+          lat: lat,
+          lng: lng,
+        );
+    final pins = [
+      at('cebu', 10.31, 123.89),
+      at('makati', 14.55, 121.02),
+      at('baguio', 16.40, 120.59),
+    ];
+    const manila = (lat: 14.60, lng: 120.98);
+    expect(
+      homeMapPins(pins, from: manila).map((p) => p.id),
+      ['makati', 'baguio', 'cebu'],
+    );
+    // Without a place, as they came.
+    expect(homeMapPins(pins).map((p) => p.id), ['cebu', 'makati', 'baguio']);
+  });
+
   test('the map asks for venues near the area, and Providers anywhere', () {
     expect(homeMapQueries(null, city: 'Pasig').single.kind, CatalogKind.events);
     final venues = homeMapQueries('venues', city: 'Pasig').single;
