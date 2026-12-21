@@ -34,7 +34,7 @@ class OverviewGreeting extends ConsumerWidget {
             greeting,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.display(size: 22),
+            style: AppTypography.screenTitle(color: context.fox.ink),
           ),
         ],
       ),

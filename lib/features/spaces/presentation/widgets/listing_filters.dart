@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:flutter_template/shared/widgets/fox/fox_chips.dart';
 
 /// The order the status filters come in: what is live first, then what is
 /// still waiting on something.
@@ -86,14 +85,14 @@ class ListingFilterBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          _Chip(
+          _FilterChip(
             label: l10n.venuesFilterAll(total),
             selected: selected == null,
             onTap: () => onSelected(null),
           ),
           for (final group in listingGroupOrder)
             if (counts.containsKey(group))
-              _Chip(
+              _FilterChip(
                 label: '${listingGroupLabel(l10n, group)} ${counts[group]}',
                 selected: selected == group,
                 onTap: () => onSelected(group),
@@ -104,8 +103,8 @@ class ListingFilterBar extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -118,14 +117,6 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 8),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: selected,
-          onSelected: (_) => onTap(),
-          selectedColor: AppColors.accent,
-          labelStyle: AppTypography.label(
-            color: selected ? AppColors.onAccent : AppColors.textPrimary,
-          ),
-        ),
+        child: FoxChip(label: label, selected: selected, onTap: onTap),
       );
 }
