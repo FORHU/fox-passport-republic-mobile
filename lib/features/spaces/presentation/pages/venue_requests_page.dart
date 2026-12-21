@@ -13,6 +13,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/booking_de
 import 'package:flutter_template/features/spaces/presentation/widgets/package_invites.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 /// Asks why the person turns down [request] and whether to block the day
@@ -285,6 +287,14 @@ class _VenueRequestsPageState extends ConsumerState<VenueRequestsPage> {
               for (final request in list) ...[
                 VenueRequestCard(
                   request: request,
+                  // The venue's own requests have a screen of their own.
+                  onTap: provider == null
+                      ? () => unawaited(
+                            context.push(
+                              RouteNames.spaceVenueRequest(request.id),
+                            ),
+                          )
+                      : null,
                   onAccept: () => unawaited(
                     answerVenueRequest(context, ref, request, accept: true),
                   ),
@@ -362,10 +372,14 @@ class VenueRequestCard extends ConsumerWidget {
     required this.onAccept,
     required this.onDecline,
     this.onDeclineBooked,
+    this.onTap,
     super.key,
   });
 
   final VenueRequest request;
+
+  /// Opens the request on its own screen; null when there is none.
+  final VoidCallback? onTap;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
 
@@ -385,119 +399,123 @@ class VenueRequestCard extends ConsumerWidget {
         ? null
         : DateFormat.MMMd(locale).add_jm().format(request.replyBy!);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.brCard,
-        border: Border.all(
-          color: request.needsReply ? AppColors.accent : AppColors.border,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PhotoBox(url: request.imageUrl, width: 56, height: 56),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      request.venueName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(),
-                    ),
-                    Text(
-                      [request.eventName, if (when != null) when].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(size: 13),
-                    ),
-                    if (request.clientName != null)
-                      Text(
-                        l10n.requestFrom(request.clientName!),
-                        style: AppTypography.body(size: 12),
-                      ),
-                    _StatusChip(status: request.status),
-                  ],
-                ),
-              ),
-            ],
+    return InkWell(
+      borderRadius: AppRadius.brCard,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppRadius.brCard,
+          border: Border.all(
+            color: request.needsReply ? AppColors.accent : AppColors.border,
           ),
-          if (request.price != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              money.format(request.price!, kBaseCurrency, locale: locale),
-              style: AppTypography.display(size: 15),
-            ),
-          ],
-          if (request.needsReply) ...[
-            if (replyBy != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                l10n.requestReplyBy(replyBy),
-                style: AppTypography.body(size: 12, color: AppColors.warning),
-              ),
-            ],
-            const SizedBox(height: 12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                PhotoBox(url: request.imageUrl, width: 56, height: 56),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: onDecline,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.brPill,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        request.venueName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.display(),
                       ),
-                    ),
-                    child: Text(l10n.requestDecline),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: onAccept,
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.onAccent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.brPill,
+                      Text(
+                        [request.eventName, if (when != null) when].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(size: 13),
                       ),
-                    ),
-                    child: Text(l10n.requestAccept),
+                      if (request.clientName != null)
+                        Text(
+                          l10n.requestFrom(request.clientName!),
+                          style: AppTypography.body(size: 12),
+                        ),
+                      _StatusChip(status: request.status),
+                    ],
                   ),
                 ),
               ],
             ),
-          ],
-          if (onDeclineBooked != null) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: onDeclineBooked,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.brPill,
-                  ),
-                ),
-                child: Text(l10n.requestDeclineBooked),
+            if (request.price != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                money.format(request.price!, kBaseCurrency, locale: locale),
+                style: AppTypography.display(size: 15),
               ),
-            ),
+            ],
+            if (request.needsReply) ...[
+              if (replyBy != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.requestReplyBy(replyBy),
+                  style: AppTypography.body(size: 12, color: AppColors.warning),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onDecline,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppRadius.brPill,
+                        ),
+                      ),
+                      child: Text(l10n.requestDecline),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: onAccept,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppRadius.brPill,
+                        ),
+                      ),
+                      child: Text(l10n.requestAccept),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (onDeclineBooked != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: onDeclineBooked,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.brPill,
+                    ),
+                  ),
+                  child: Text(l10n.requestDeclineBooked),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

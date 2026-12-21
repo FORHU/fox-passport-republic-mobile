@@ -126,6 +126,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/venue_calend
 import 'package:flutter_template/features/spaces/presentation/pages/venue_hub_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_overview_page.dart';
+import 'package:flutter_template/features/spaces/presentation/pages/venue_request_detail_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_studio_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venues_page.dart';
@@ -1078,6 +1079,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'requests',
                     builder: (context, state) => const VenueRequestsPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) => VenueRequestDetailPage(
+                          requestId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'open-packages',

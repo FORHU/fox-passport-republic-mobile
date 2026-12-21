@@ -2485,6 +2485,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String venueNeedsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests need an answer',
+      one: '1 request needs an answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get venueNeedsText =>
+      'An Event Foxer wants your venue for a package. Answer in time or the request expires.';
+
+  @override
+  String get venueReviewRequests => 'Review requests';
+
+  @override
+  String get venueKpiUpcomingShort => 'Upcoming';
+
+  @override
+  String get venuePayoutSetupText =>
+      'Link your bank so earnings can reach you.';
+
+  @override
   String overviewGreetingMorning(String name) {
     return 'Good morning, $name';
   }
@@ -3394,6 +3419,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get requestDecline => 'Decline';
+
+  @override
+  String get requestDetailTitle => 'Request';
+
+  @override
+  String get requestWantsVenue => 'wants your venue in the package';
+
+  @override
+  String get requestRowVenue => 'Venue';
+
+  @override
+  String get requestRowDate => 'Date';
+
+  @override
+  String get requestRowPrice => 'Your price';
+
+  @override
+  String get requestRowAnswerBy => 'Answer by';
+
+  @override
+  String get requestAcceptFull => 'Accept request';
+
+  @override
+  String get requestDeclineHint =>
+      'If you decline, you pick a short reason and the Event Foxer can swap in another venue.';
+
+  @override
+  String get requestGone => 'This request is no longer here.';
 
   @override
   String get requestAccepted => 'Request accepted.';
