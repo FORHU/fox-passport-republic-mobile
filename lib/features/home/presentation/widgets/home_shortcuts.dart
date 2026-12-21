@@ -107,8 +107,13 @@ String homeMoreGroupLabel(AppLocalizations l10n, String id) => switch (id) {
 
 /// Every category the row does not cover, under headings, listed or not
 /// (mobile#748). Picking one narrows Home to it and closes the sheet.
+///
+/// With [withTop] (the map's Category button), it is every category: All
+/// and the row's own first, then the rest under their headings.
 class HomeMoreSheet extends ConsumerWidget {
-  const HomeMoreSheet({super.key});
+  const HomeMoreSheet({this.withTop = false, super.key});
+
+  final bool withTop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -118,6 +123,11 @@ class HomeMoreSheet extends ConsumerWidget {
       ref.watch(categoriesProvider).asData?.value ?? const [],
     );
     final selected = ref.watch(homeCategoryProvider);
+    void pick(String? id) {
+      ref.read(homeCategoryProvider.notifier).select(id);
+      Navigator.of(context).pop();
+    }
+
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -132,7 +142,9 @@ class HomeMoreSheet extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.homeMoreTitle,
+                      withTop
+                          ? l10n.homeMapCategoriesTitle
+                          : l10n.homeMoreTitle,
                       style: AppTypography.display(size: 20),
                     ),
                   ),
@@ -149,11 +161,42 @@ class HomeMoreSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.homeMoreHint,
-                style: AppTypography.body(size: 13, color: fox.muted),
-              ),
+              if (withTop) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 8),
+                  child: Text(
+                    l10n.homeMapCategoriesTop.toUpperCase(),
+                    style: AppTypography.eyebrow(color: fox.muted),
+                  ),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FoxChip(
+                      key: const Key('home-category-all'),
+                      icon: Icons.grid_view_rounded,
+                      label: l10n.homeCategoryAll,
+                      selected: selected == null,
+                      onTap: () => pick(null),
+                    ),
+                    for (final c in homeCategories)
+                      FoxChip(
+                        key: Key('home-category-${c.id}'),
+                        icon: homeCategoryIcon(c.id),
+                        label: homeCategoryLabel(l10n, c.id),
+                        selected: c.id == selected,
+                        onTap: () => pick(c.id),
+                      ),
+                  ],
+                ),
+              ] else ...[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.homeMoreHint,
+                  style: AppTypography.body(size: 13, color: fox.muted),
+                ),
+              ],
               for (final g in groups) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 16, bottom: 8),
@@ -172,10 +215,7 @@ class HomeMoreSheet extends ConsumerWidget {
                         key: Key('home-more-$name'),
                         label: categoryLabel(l10n, name),
                         selected: name == selected,
-                        onTap: () {
-                          ref.read(homeCategoryProvider.notifier).select(name);
-                          Navigator.of(context).pop();
-                        },
+                        onTap: () => pick(name),
                       ),
                   ],
                 ),

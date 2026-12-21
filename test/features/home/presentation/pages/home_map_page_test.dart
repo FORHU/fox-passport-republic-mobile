@@ -1,9 +1,13 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/home/data/home_map_repository.dart';
 import 'package:flutter_template/features/home/domain/home_map_pin.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
+import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/home_map_painters.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/l10n/generated/app_localizations_en.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -133,6 +137,7 @@ Widget _app({
       home: HomeMapPage(
         onDetails: onDetails ?? (_) {},
         onPlay: onPlay ?? (_) {},
+        unreadOf: (_) => 0,
       ),
     ),
   );
@@ -166,13 +171,26 @@ void main() {
     expect(find.byTooltip('Show where I am'), findsOneWidget);
   });
 
-  testWidgets('the header is the category row, with no bell', (tester) async {
+  testWidgets('the header stays; categories come from the Category button', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('home-shortcut-all')), findsOneWidget);
-    expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
-    expect(find.byIcon(Icons.notifications_rounded), findsNothing);
+    expect(find.byType(HomeHeader), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(HomeHeader),
+        matching: find.text('Pasig'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('home-shortcuts')), findsNothing);
+    final pill = find.byKey(const Key('home-map-category'));
+    expect(
+      find.descendant(of: pill, matching: find.text('All')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the top band fills the status-bar inset, opaque', (
@@ -255,10 +273,20 @@ void main() {
     await tester.pumpWidget(_app(asked: asked));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('home-shortcut-photo_video')));
+    await tester.tap(find.byKey(const Key('home-map-category')));
+    await tester.pumpAndSettle();
+    expect(find.text('Categories'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home-category-photo_video')));
     await tester.pumpAndSettle();
 
     expect(asked.last.categories, ['photography', 'videography']);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('home-map-category')),
+        matching: find.text('Photo & video'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('2 Foxers in this area'), findsOneWidget);
     expect(find.bySemanticsLabel('Reel Makers'), findsOneWidget);
     expect(find.bySemanticsLabel('Garden Wedding Fair'), findsNothing);
@@ -266,7 +294,9 @@ void main() {
     expect(pin.lng, 121.02);
 
     // All: everything again.
-    await tester.tap(find.byKey(const Key('home-shortcut-all')));
+    await tester.tap(find.byKey(const Key('home-map-category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-category-all')));
     await tester.pumpAndSettle();
     expect(find.text('3 in this area'), findsOneWidget);
   });
@@ -301,16 +331,48 @@ void main() {
     expect(find.text('3 near you'), findsNothing);
   });
 
-  testWidgets('the count chip names the area', (tester) async {
-    await tester.pumpWidget(_app());
+  testWidgets('pins are drawn by the map itself, so they stay put', (
+    tester,
+  ) async {
+    final locator = _FakeLocator((lat: 14.581, lng: 121.071));
+    await tester.pumpWidget(_app(locator: locator));
     await tester.pumpAndSettle();
 
-    final chip = find.byKey(const Key('home-map-count-chip'));
-    expect(
-      find.descendant(of: chip, matching: find.text('Pasig')),
-      findsOneWidget,
-    );
-    expect(find.byTooltip('Change area'), findsOneWidget);
+    final markers = _markers(tester);
+    expect(markers, isNotEmpty);
+    for (final m in markers) {
+      expect(m.painter, isNotNull, reason: 'drawn by the native map');
+      expect(m.id, isNotNull);
+    }
+    // Pins answer taps on the native map too; the phone's dot does not.
+    expect(markers.where((m) => m.onTap == null).single.id, 'me');
+    // The chosen pin is drawn last, on top, and looks chosen.
+    expect(markers.last.id, contains('Garden Wedding Fair:true'));
+  });
+
+  testWidgets('high up, pins cluster; tapping one zooms in and they part', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-map-cluster')), findsNothing);
+
+    // The camera rises: the three Pasig pins are one bubble.
+    tester.widget<FoxMap>(find.byType(FoxMap)).onZoom!(8);
+    await tester.pump();
+    expect(_markers(tester), hasLength(1));
+    final bubble = find.bySemanticsLabel('3 places here. Tap to zoom in.');
+    expect(bubble, findsOneWidget);
+    expect(find.bySemanticsLabel('Rooftop Hall'), findsNothing);
+
+    await tester.tap(bubble);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-map-cluster')), findsNothing);
+    expect(find.bySemanticsLabel('Rooftop Hall'), findsOneWidget);
+    expect(find.bySemanticsLabel('Lens & Light Studio'), findsOneWidget);
   });
 
   testWidgets('moving the map offers to search there, and does', (
@@ -449,6 +511,62 @@ void main() {
       homeMapKm((lat: 14.5995, lng: 120.9842), (lat: 16.4023, lng: 120.596)),
       closeTo(204, 3),
     );
+  });
+
+  test('pins cluster by how close they look at the zoom', () {
+    final pins = [
+      _pin('a', CatalogKind.venues, 14.58, 121.07),
+      _pin('b', CatalogKind.services, 14.57, 121.06),
+      _pin('c', CatalogKind.events, 14.4, 121),
+      _pin('d', CatalogKind.events, 14.58, 121.07),
+    ];
+    // High up: all crowd together.
+    expect(homeMapClusters(pins, 6), [
+      [0, 1, 2, 3],
+    ]);
+    // Closer: the far one parts.
+    expect(homeMapClusters(pins, 11), [
+      [0, 1, 3],
+      [2],
+    ]);
+    // Close: each on its own, but one spot stays one.
+    expect(homeMapClusters(pins, 14), [
+      [0, 3],
+      [1],
+      [2],
+    ]);
+    expect(homeMapClusters(pins, 18), homeMapGroups(pins));
+    expect(homeMapSameSpot(pins, [0, 3]), isTrue);
+    expect(homeMapSameSpot(pins, [0, 1]), isFalse);
+    final centre = homeMapCentre(pins, [0, 1]);
+    expect(centre.lat, closeTo(14.575, 1e-9));
+    expect(centre.lng, closeTo(121.065, 1e-9));
+  });
+
+  test('the drawings paint without a photo, with badges and clusters', () {
+    const colors = HomeMapPinColors(
+      ring: Colors.white,
+      selectedRing: Colors.orange,
+      ink: Colors.black,
+      onMedia: Colors.white,
+      primary: Colors.orange,
+      placeholder: Colors.grey,
+      muted: Colors.grey,
+    );
+    for (final painter in <CustomPainter>[
+      const HomeMapPinPainter(
+        colors: colors,
+        kindIcon: Icons.person_rounded,
+        selected: true,
+        hasReel: true,
+        count: 3,
+      ),
+      const HomeMapClusterPainter(colors: colors, count: 12, selected: false),
+    ]) {
+      final recorder = PictureRecorder();
+      painter.paint(Canvas(recorder), homeMapPinSize);
+      recorder.endRecording().dispose();
+    }
   });
 
   test('pins group by spot, in the order they came', () {

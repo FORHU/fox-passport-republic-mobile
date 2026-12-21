@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Offset;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -92,4 +93,64 @@ List<List<int>> homeMapGroups(List<HomeMapPin> pins) {
     groups.putIfAbsent(key, () => []).add(i);
   }
   return groups.values.toList();
+}
+
+/// From this zoom up, pins no longer cluster: each shows on its own, apart
+/// from those at the very same spot.
+const homeMapClusterUntil = 17.0;
+
+/// How close, in screen points, two pins may come before they cluster.
+const homeMapClusterRadius = 52.0;
+
+/// Pins that would crowd each other at [zoom], as lists of indexes into
+/// [pins]: each pin joins the first cluster within [radius] points of it,
+/// else starts one. Nearest-first pins lead their clusters. From
+/// [homeMapClusterUntil] up, only pins at one spot share ([homeMapGroups]).
+List<List<int>> homeMapClusters(
+  List<HomeMapPin> pins,
+  double zoom, {
+  double radius = homeMapClusterRadius,
+}) {
+  if (zoom >= homeMapClusterUntil) return homeMapGroups(pins);
+  // Web Mercator at Mapbox's 512-point tiles.
+  final world = 512 * math.pow(2, zoom);
+  Offset at(HomeMapPoint p) {
+    final sin = math.sin(p.lat * math.pi / 180).clamp(-0.9999, 0.9999);
+    return Offset(
+      (p.lng + 180) / 360 * world,
+      (0.5 - math.log((1 + sin) / (1 - sin)) / (4 * math.pi)) * world,
+    );
+  }
+
+  final clusters = <({Offset at, List<int> members})>[];
+  for (final (i, p) in pins.indexed) {
+    final here = at(p.at);
+    final home =
+        clusters.where((c) => (c.at - here).distance <= radius).firstOrNull;
+    if (home == null) {
+      clusters.add((at: here, members: [i]));
+    } else {
+      home.members.add(i);
+    }
+  }
+  return [for (final c in clusters) c.members];
+}
+
+/// True when every pin in [members] is at the same spot (to about 11 m).
+bool homeMapSameSpot(List<HomeMapPin> pins, List<int> members) {
+  String key(HomeMapPoint p) =>
+      '${p.lat.toStringAsFixed(4)},${p.lng.toStringAsFixed(4)}';
+  final first = key(pins[members.first].at);
+  return members.every((i) => key(pins[i].at) == first);
+}
+
+/// The middle of [members]' places: where a cluster's bubble sits.
+HomeMapPoint homeMapCentre(List<HomeMapPin> pins, List<int> members) {
+  var lat = 0.0;
+  var lng = 0.0;
+  for (final i in members) {
+    lat += pins[i].at.lat;
+    lng += pins[i].at.lng;
+  }
+  return (lat: lat / members.length, lng: lng / members.length);
 }

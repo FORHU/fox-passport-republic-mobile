@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/home/data/home_map_repository.dart';
 import 'package:flutter_template/features/home/domain/home_categories.dart';
 import 'package:flutter_template/features/home/domain/home_map_pin.dart';
 import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
+import 'package:flutter_template/features/home/presentation/widgets/home_map_painters.dart';
 import 'package:flutter_template/features/home/presentation/widgets/home_shortcuts.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -18,13 +22,13 @@ import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/location/area.dart';
-import 'package:flutter_template/shared/location/area_sheet.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -39,6 +43,7 @@ class HomeMapPage extends ConsumerStatefulWidget {
   const HomeMapPage({
     required this.onDetails,
     required this.onPlay,
+    required this.unreadOf,
     super.key,
   });
 
@@ -49,6 +54,9 @@ class HomeMapPage extends ConsumerStatefulWidget {
   /// Plays the video with this post id; the routes know the Republic's
   /// videos, Home doesn't.
   final ValueChanged<String> onPlay;
+
+  /// Unread notifications for the header's bell; the routes know the inbox.
+  final int Function(WidgetRef ref) unreadOf;
 
   @override
   ConsumerState<HomeMapPage> createState() => _HomeMapPageState();
@@ -94,6 +102,13 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
   /// The last pins shown, kept while the next ones load (same category).
   ({String? category, List<HomeMapPin> pins})? _last;
 
+  /// The camera's zoom: pins cluster when it is high above the ground.
+  double _zoom = 12;
+
+  /// Pins' photos, by URL, for the pins the native map draws itself.
+  final _photos = <String, ui.Image>{};
+  final _photosAsked = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -112,6 +127,9 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
   void dispose() {
     _life.dispose();
     _pages.dispose();
+    for (final photo in _photos.values) {
+      photo.dispose();
+    }
     super.dispose();
   }
 
@@ -154,18 +172,131 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
     }
   }
 
-  Future<void> _changeArea() async {
-    final before = ref.read(areaFilterProvider);
-    await showAreaSheet(context);
-    if (!mounted) return;
-    final after = ref.read(areaFilterProvider);
-    if (after.hasPoint &&
-        (after.lat != before.lat || after.lng != before.lng)) {
-      setState(() {
-        _preferArea = true;
-        _searchAt = null;
-      });
+  /// Loads the pins' photos for the drawings the native map shows; the
+  /// flat map (tests, no token) lays photo widgets instead.
+  void _loadPhotos(List<HomeMapPin> pins) {
+    if (!FoxMap.nativeSupported) return;
+    for (final pin in pins) {
+      final url = pin.item.imageUrl;
+      if (url == null || url.isEmpty || !_photosAsked.add(url)) continue;
+      final stream = CachedNetworkImageProvider(
+        resolveAssetUrl(url),
+        maxWidth: 180,
+        maxHeight: 180,
+      ).resolve(ImageConfiguration.empty);
+      late final ImageStreamListener listener;
+      listener = ImageStreamListener(
+        (info, _) {
+          stream.removeListener(listener);
+          final image = info.image.clone();
+          info.dispose();
+          if (!mounted) {
+            image.dispose();
+            return;
+          }
+          setState(() => _photos[url] = image);
+        },
+        // No photo: the pin keeps its plain disc.
+        onError: (_, __) => stream.removeListener(listener),
+      );
+      stream.addListener(listener);
     }
+  }
+
+  void _onZoom(double zoom) {
+    if (zoom != _zoom) setState(() => _zoom = zoom);
+  }
+
+  /// Opens a cluster: frames its pins close enough that they come apart.
+  void _openCluster(List<HomeMapPin> pins, List<int> members) {
+    _move(
+      () => _map.fit(
+        [for (final i in members) pins[i].at],
+        padding: const EdgeInsets.fromLTRB(64, 200, 64, 300),
+        maxZoom: homeMapClusterUntil + 1,
+      ),
+    );
+  }
+
+  /// The pins as markers the map keeps on their spots: a photo pin for one
+  /// place (with a count when several share it), a bubble for a cluster.
+  /// The one holding the chosen pin comes last, so it draws on top.
+  List<FoxMapMarker> _pinMarkers(
+    List<HomeMapPin> pins,
+    int selected,
+    HomeMapPinColors colors,
+    AppLocalizations l10n,
+  ) {
+    final rest = <FoxMapMarker>[];
+    FoxMapMarker? chosen;
+    for (final members in homeMapClusters(pins, _zoom)) {
+      final has = members.contains(selected);
+      final FoxMapMarker marker;
+      if (members.length == 1 || homeMapSameSpot(pins, members)) {
+        final shown = pins[has ? selected : members.first];
+        final photo = _photos[shown.item.imageUrl];
+        void tap() {
+          // A spot with several: each tap shows the next.
+          final at = members.indexOf(selected);
+          final next =
+              at < 0 ? members.first : members[(at + 1) % members.length];
+          _select(pins, next, fromPin: true);
+        }
+
+        marker = FoxMapMarker.sticky(
+          lat: shown.at.lat,
+          lng: shown.at.lng,
+          width: homeMapPinSize.width,
+          height: homeMapPinSize.height,
+          anchor: Alignment.bottomCenter,
+          id: 'pin:${_keyOf(shown)}:$has:${members.length}:${photo != null}',
+          painter: HomeMapPinPainter(
+            colors: colors,
+            kindIcon: homeMapKindIcon(shown.item.kind),
+            selected: has,
+            hasReel: shown.reelPostId != null,
+            count: members.length,
+            photo: photo,
+          ),
+          onTap: tap,
+          child: _Pin(
+            pin: shown,
+            count: members.length,
+            selected: has,
+            onTap: tap,
+          ),
+        );
+      } else {
+        final at = homeMapCentre(pins, members);
+        void tap() => _openCluster(pins, members);
+        final keys = members.map((i) => _keyOf(pins[i])).join(',');
+        marker = FoxMapMarker.sticky(
+          lat: at.lat,
+          lng: at.lng,
+          width: homeMapClusterSize.width,
+          height: homeMapClusterSize.height,
+          id: 'cluster:${keys.hashCode}:$has',
+          painter: HomeMapClusterPainter(
+            colors: colors,
+            count: members.length,
+            selected: has,
+          ),
+          onTap: tap,
+          child: _ClusterPin(
+            count: members.length,
+            selected: has,
+            label: l10n.homeMapCluster(members.length),
+            onTap: tap,
+          ),
+        );
+      }
+      if (has) {
+        chosen = marker;
+      } else {
+        rest.add(marker);
+      }
+    }
+    return [...rest, if (chosen != null) chosen];
   }
 
   /// The app moves the camera: where it settles is the new resting place.
@@ -237,6 +368,17 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
     ref.listen(homeCategoryProvider, (_, __) {
       setState(() => _selectedKey = null);
     });
+    // Another area picked in the header, away from the phone: its pins.
+    ref.listen(areaFilterProvider, (before, after) {
+      final me = _me;
+      if (me == null || !after.hasPoint || before == after) return;
+      if (homeMapKm(me, (lat: after.lat!, lng: after.lng!)) > 5) {
+        setState(() {
+          _preferArea = true;
+          _searchAt = null;
+        });
+      }
+    });
 
     final areaPoint = area.hasPoint ? (lat: area.lat!, lng: area.lng!) : null;
     final aroundMe = _searchAt == null && !_preferArea && _me != null;
@@ -262,12 +404,21 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
         if (!mounted) return;
         if (_searchAt == null) _frame(pins, me: aroundMe ? _me : null);
         if (_pages.hasClients && pins.isNotEmpty) _pages.jumpToPage(0);
+        _loadPhotos(pins);
       });
     }
 
     var selected = pins.indexWhere((p) => _keyOf(p) == _selectedKey);
     if (selected < 0 && pins.isNotEmpty) selected = 0;
-    final groups = homeMapGroups(pins);
+    final colors = HomeMapPinColors(
+      ring: fox.surface,
+      selectedRing: fox.primary,
+      ink: fox.ink,
+      onMedia: fox.onMedia,
+      primary: fox.primary,
+      placeholder: AppColors.surfaceRaised,
+      muted: fox.muted,
+    );
     final start = _me ?? (pins.isNotEmpty ? pins.first.at : from);
 
     final near = aroundMe &&
@@ -295,37 +446,22 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               centerLng: start.lng,
               pitch: 50,
               onIdle: _onIdle,
+              onZoom: _onZoom,
               markers: [
                 if (_me case final me?)
-                  FoxMapMarker(
+                  FoxMapMarker.sticky(
                     lat: me.lat,
                     lng: me.lng,
                     width: 44,
                     height: 44,
+                    id: 'me',
+                    painter: _MePainter(
+                      dot: fox.location,
+                      ring: fox.surface,
+                    ),
                     child: _MePin(label: l10n.homeMapYou),
                   ),
-                for (final group in groups)
-                  FoxMapMarker(
-                    lat: pins[group.first].at.lat,
-                    lng: pins[group.first].at.lng,
-                    width: 72,
-                    height: 80,
-                    anchor: Alignment.bottomCenter,
-                    child: _Pin(
-                      pin: pins[
-                          group.contains(selected) ? selected : group.first],
-                      count: group.length,
-                      selected: group.contains(selected),
-                      onTap: () {
-                        // A spot with several: each tap shows the next.
-                        final at = group.indexOf(selected);
-                        final next = at < 0
-                            ? group.first
-                            : group[(at + 1) % group.length];
-                        _select(pins, next, fromPin: true);
-                      },
-                    ),
-                  ),
+                ..._pinMarkers(pins, selected, colors, l10n),
               ],
             ),
           ),
@@ -341,23 +477,18 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                 ColoredBox(
                   key: const Key('home-map-top'),
                   color: fox.ground,
-                  child: const SafeArea(
+                  child: SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: EdgeInsets.only(top: 4, bottom: 4),
-                      child: HomeShortcuts(),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                      child: HomeHeader(
+                        area: homeAreaLabel(l10n, area, source),
+                        unread: widget.unreadOf(ref),
+                      ),
                     ),
                   ),
                 ),
-                if (shown)
-                  Center(
-                    child: _CountChip(
-                      count: count,
-                      area: homeAreaLabel(l10n, area, source) ??
-                          l10n.homeMapChangeArea,
-                      onTap: _changeArea,
-                    ),
-                  ),
+                if (shown) Center(child: _CountChip(label: count)),
                 if (moved)
                   Center(
                     child: Padding(
@@ -401,8 +532,27 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
-                          const Spacer(),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _CategoryPill(
+                                category: category,
+                                onTap: () => unawaited(
+                                  showModalBottomSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    showDragHandle: true,
+                                    backgroundColor: fox.surface,
+                                    builder: (_) =>
+                                        const HomeMoreSheet(withTop: true),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           _ListPill(onTap: () => Navigator.of(context).pop()),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Align(
                               alignment: Alignment.centerRight,
@@ -508,6 +658,81 @@ class _MePin extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: fox.surface, width: 3),
               boxShadow: AppEffects.floatShadow,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The phone's dot as the native map draws it: a halo, then the dot.
+class _MePainter extends CustomPainter {
+  const _MePainter({required this.dot, required this.ring});
+
+  final Color dot;
+  final Color ring;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    canvas
+      ..drawCircle(c, 20, Paint()..color = dot.withValues(alpha: 0.2))
+      ..drawCircle(c, 9, Paint()..color = ring)
+      ..drawCircle(c, 6, Paint()..color = dot);
+  }
+
+  @override
+  bool shouldRepaint(_MePainter old) => old.dot != dot || old.ring != ring;
+}
+
+/// A cluster on the flat map: a bubble with how many pins it holds.
+class _ClusterPin extends StatelessWidget {
+  const _ClusterPin({
+    required this.count,
+    required this.selected,
+    required this.label,
+    required this.onTap,
+  });
+
+  final int count;
+  final bool selected;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Center(
+          child: Container(
+            key: const Key('home-map-cluster'),
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fox.primary,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? fox.ink : fox.surface,
+                width: 3,
+              ),
+              boxShadow: AppEffects.floatShadow,
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                '$count',
+                style: AppTypography.body(
+                  size: 15,
+                  color: fox.onMedia,
+                  weight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
@@ -684,71 +909,85 @@ class _TailPainter extends CustomPainter {
   bool shouldRepaint(_TailPainter old) => old.color != color;
 }
 
-/// "12 near you · Baguio": how many, and the area; tapping changes the area.
+/// "12 near you": how many pins, and whether they are close.
 class _CountChip extends StatelessWidget {
-  const _CountChip({
-    required this.count,
-    required this.area,
-    required this.onTap,
-  });
+  const _CountChip({required this.label});
 
-  final String count;
-  final String area;
-  final VoidCallback onTap;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Tooltip(
-        message: context.l10n.homeMapChangeArea,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.brPill,
-            boxShadow: AppEffects.floatShadow,
-          ),
-          child: Material(
-            key: const Key('home-map-count-chip'),
-            color: fox.surface,
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      count,
-                      style: AppTypography.body(
-                        size: 13,
-                        color: fox.ink,
-                        weight: FontWeight.w700,
-                      ),
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: AppRadius.brPill,
+        boxShadow: AppEffects.floatShadow,
+      ),
+      child: Text(
+        label,
+        style: AppTypography.body(
+          size: 13,
+          color: fox.ink,
+          weight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// The map's category choice: what is shown now; tapping opens every
+/// category (All, the row's, and the rest under their headings).
+class _CategoryPill extends StatelessWidget {
+  const _CategoryPill({required this.category, required this.onTap});
+
+  final String? category;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final id = category;
+    return Tooltip(
+      message: l10n.homeMapCategory,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.brPill,
+          boxShadow: AppEffects.floatShadow,
+        ),
+        child: Material(
+          key: const Key('home-map-category'),
+          color: fox.surface,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 8, 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    id == null ? Icons.grid_view_rounded : homeCategoryIcon(id),
+                    size: 18,
+                    color: fox.ink,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      id == null
+                          ? l10n.homeCategoryAll
+                          : homeCategoryLabel(l10n, id),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.display(size: 14, color: fox.ink),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        '·',
-                        style: AppTypography.body(size: 13, color: fox.muted),
-                      ),
-                    ),
-                    Icon(Icons.place_rounded, size: 14, color: fox.location),
-                    const SizedBox(width: 2),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 140),
-                      child: Text(
-                        area,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(size: 13, color: fox.ink),
-                      ),
-                    ),
-                    Icon(Icons.expand_more_rounded, size: 18, color: fox.muted),
-                  ],
-                ),
+                  ),
+                  Icon(Icons.expand_less_rounded, size: 18, color: fox.muted),
+                ],
               ),
             ),
           ),

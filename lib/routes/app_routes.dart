@@ -712,6 +712,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.homeMap,
         builder: (context, state) => HomeMapPage(
+          unreadOf: (ref) =>
+              ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
           onDetails: (item) => unawaited(_openPin(context, item)),
           // The pin's own video, alone in the player.
           onPlay: (postId) => unawaited(
