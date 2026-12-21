@@ -75,7 +75,7 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
     return (
       guests: _guests == ticket.guestCount ? null : _guests,
       start: range == null ? null : _withTime(range.start, ticket.startAt),
-      end: range == null ? null : _withTime(range.end, ticket.endAt),
+      end: range == null ? null : _endOn(range.end, ticket),
     );
   }
 
@@ -135,7 +135,7 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
       initialDateRange: _range ??
           DateTimeRange(
             start: widget.ticket.startAt,
-            end: widget.ticket.endAt,
+            end: widget.ticket.lastDay,
           ),
     );
     if (picked == null || !mounted) return;
@@ -152,6 +152,24 @@ class _EditRequestSheetState extends ConsumerState<_EditRequestSheet> {
         time.minute,
         time.second,
       );
+
+  /// The end moves by as many days as the last day did: one at midnight
+  /// belongs to the day before it, so [day] itself isn't its date.
+  DateTime _endOn(DateTime day, Ticket ticket) {
+    final end = ticket.endAt;
+    final last = ticket.lastDay;
+    final moved = DateTime.utc(day.year, day.month, day.day)
+        .difference(DateTime.utc(last.year, last.month, last.day))
+        .inDays;
+    return DateTime(
+      end.year,
+      end.month,
+      end.day + moved,
+      end.hour,
+      end.minute,
+      end.second,
+    );
+  }
 
   Future<void> _send() async {
     final l10n = context.l10n;
@@ -480,12 +498,18 @@ class _Outcome extends ConsumerWidget {
         if (request.price case final price?
             when request.isPending || request.awaitsPayment)
           ChangePriceRows(price: price, approved: request.awaitsPayment)
-        else
+        else if (request.isOpenOrApproved && delta != 0)
           Text(
             '${money(request.currentTotal)} → ${money(request.proposedTotal)}'
             ' (${delta >= 0 ? '+' : '−'}${money(delta.abs())})',
             style: AppTypography.body(),
           ),
+        if (request.awaitsPayment)
+          if (request.expiresAt case final by?)
+            Text(
+              l10n.itemChangePayBy(DateFormat.yMMMd().add_jm().format(by)),
+              style: AppTypography.body(color: AppColors.textPrimary),
+            ),
         if (request.declineReason != null) ...[
           const SizedBox(height: 4),
           Text(request.declineReason!, style: AppTypography.body()),

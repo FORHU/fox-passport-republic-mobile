@@ -9,6 +9,7 @@ import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
 import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
@@ -273,7 +274,10 @@ class _BodyState extends ConsumerState<_Body> {
     final repo = ref.read(itemBookingsRepositoryProvider);
     final change = ref.watch(itemEditRequestProvider(_key)).asData?.value;
     final dates = DateFormat.yMMMd();
-    final sameDay = DateUtils.isSameDay(booking.start, booking.end);
+    final lastDay = booking.end.isAfter(booking.start)
+        ? lastDayBefore(booking.end)
+        : booking.start;
+    final sameDay = DateUtils.isSameDay(booking.start, lastDay);
 
     return ListView(
       key: const Key('item-pass'),
@@ -289,7 +293,7 @@ class _BodyState extends ConsumerState<_Body> {
         Text(
           sameDay
               ? dates.format(booking.start)
-              : '${dates.format(booking.start)} – ${dates.format(booking.end)}',
+              : '${dates.format(booking.start)} – ${dates.format(lastDay)}',
           style: AppTypography.body(color: fox.muted),
         ),
         const SizedBox(height: 12),

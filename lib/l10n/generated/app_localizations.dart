@@ -20587,7 +20587,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemChangeClosed.
   ///
   /// In en, this message translates to:
-  /// **'Closed'**
+  /// **'Ended. The booking stays as it was.'**
   String get itemChangeClosed;
 
   /// No description provided for @itemChangeDates.
@@ -20619,6 +20619,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Approved. The booking changes once the citizen pays the difference.'**
   String get itemChangeAwaitsCitizen;
+
+  /// No description provided for @itemChangePayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {when}, or the change ends.'**
+  String itemChangePayBy(String when);
 
   /// No description provided for @itemChangeDate.
   ///

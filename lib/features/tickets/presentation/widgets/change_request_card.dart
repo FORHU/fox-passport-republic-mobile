@@ -88,13 +88,20 @@ class ChangeRequestCard extends StatelessWidget {
             if (change.price case final price?
                 when change.isPending || change.awaitsPayment)
               ChangePriceRows(price: price, approved: change.awaitsPayment)
-            else if (change.proposedTotal != change.currentTotal)
+            else if (change.isOpenOrApproved &&
+                change.proposedTotal != change.currentTotal)
               Text(
                 l10n.itemChangeTotal(
                   formatMoney(change.currentTotal, currency),
                   formatMoney(change.proposedTotal, currency),
                 ),
               ),
+            if (change.awaitsPayment)
+              if (change.expiresAt case final by?)
+                Text(
+                  l10n.itemChangePayBy(DateFormat.yMMMd().add_jm().format(by)),
+                  style: AppTypography.body(color: fox.ink),
+                ),
             if (change.reason case final why?) Text('“$why”'),
             if (change.declineReason case final why?)
               Text(l10n.itemChangeDeclineReason(why)),

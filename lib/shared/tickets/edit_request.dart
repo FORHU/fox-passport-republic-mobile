@@ -77,6 +77,7 @@ class EditRequest {
     this.canApprove = false,
     this.deltaClientSecret,
     this.applied = false,
+    this.expiresAt,
     this.price,
   });
 
@@ -103,6 +104,7 @@ class EditRequest {
       canApprove: json['canApprove'] == true,
       deltaClientSecret: text('deltaClientSecret'),
       applied: json['appliedAt'] != null,
+      expiresAt: date('expiresAt'),
       price: BookingChangePrice.fromJson(json['priceQuote']),
     );
   }
@@ -132,6 +134,12 @@ class EditRequest {
 
   /// The change has taken effect on the booking.
   final bool applied;
+
+  /// It can still change the booking, or has: its new total means something.
+  bool get isOpenOrApproved => isPending || status == 'approved';
+
+  /// When it ends if it isn't answered, or its difference paid, by then.
+  final DateTime? expiresAt;
 
   /// The price it was asked for at; null from an API without quotes.
   final BookingChangePrice? price;

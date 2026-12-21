@@ -12181,7 +12181,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemChangeDeclined => 'Declined';
 
   @override
-  String get itemChangeClosed => 'Closed';
+  String get itemChangeClosed => 'Ended. The booking stays as it was.';
 
   @override
   String itemChangeDates(String from, String to) {
@@ -12204,6 +12204,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get itemChangeAwaitsCitizen =>
       'Approved. The booking changes once the citizen pays the difference.';
+
+  @override
+  String itemChangePayBy(String when) {
+    return 'Pay by $when, or the change ends.';
+  }
 
   @override
   String itemChangeDate(String date) {

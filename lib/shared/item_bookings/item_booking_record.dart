@@ -69,11 +69,8 @@ class ItemBookingRecord {
         ],
         hasSnapshot: hasSnapshot,
       ),
-      refund: switch (refunds) {
-        [final Map<dynamic, dynamic> latest, ...] =>
-          ItemBookingRefund.fromJson(latest.cast<String, dynamic>()),
-        _ => null,
-      },
+      refund:
+          refunds is List ? ItemBookingRefund.ofCancellation(refunds) : null,
     );
   }
 
@@ -96,7 +93,8 @@ class ItemBookingRecord {
   final String? providerCancelReason;
   final ItemCancellationTerms cancellationTerms;
 
-  /// The latest refund. Only a single booking's read carries it, not the lists.
+  /// What cancelling gave back. Only a single booking's read carries it, not
+  /// the lists.
   final ItemBookingRefund? refund;
 
   bool get isGear => kind == 'asset';
@@ -113,11 +111,32 @@ class ItemBookingRecord {
 class ItemBookingRefund {
   const ItemBookingRefund({required this.status, required this.amount});
 
-  factory ItemBookingRefund.fromJson(Map<String, dynamic> json) =>
-      ItemBookingRefund(
-        status: '${json['status']}',
-        amount: num.tryParse('${json['amount']}') ?? 0,
-      );
+  /// Adds up a cancellation's refund rows: one per payment it came from, so a
+  /// booking whose change was paid for on its own has two. What a change gave
+  /// back earlier isn't part of it. A failed part is told first, then one still
+  /// on its way. Null when nothing was recorded.
+  static ItemBookingRefund? ofCancellation(List<dynamic> rows) {
+    final parts = [
+      for (final row in rows)
+        if (row is Map && row['editRequestId'] == null)
+          (
+            status: '${row['status']}',
+            amount: num.tryParse('${row['amount']}') ?? 0,
+          ),
+    ];
+    if (parts.isEmpty) return null;
+    num sum(Iterable<({String status, num amount})> of) =>
+        of.fold(0, (total, part) => total + part.amount);
+    final failed = parts.where((p) => p.status == 'failed');
+    if (failed.isNotEmpty) {
+      return ItemBookingRefund(status: 'failed', amount: sum(failed));
+    }
+    final settled = parts.every((p) => p.status == 'succeeded');
+    return ItemBookingRefund(
+      status: settled ? 'succeeded' : 'pending',
+      amount: sum(parts),
+    );
+  }
 
   /// `pending`, `succeeded` or `failed`.
   final String status;

@@ -27,6 +27,7 @@ Map<String, dynamic> _row({
   String status = 'pending',
   Object? appliedAt,
   bool canWithdraw = true,
+  String? expiresAt,
   Map<String, dynamic>? quote,
   String? secret,
 }) =>
@@ -40,6 +41,7 @@ Map<String, dynamic> _row({
       'declineReason': null,
       'appliedAt': appliedAt,
       'canWithdraw': canWithdraw,
+      'expiresAt': expiresAt,
       'priceQuote': quote,
       'deltaClientSecret': secret,
     };
@@ -87,6 +89,9 @@ class _FakeRepo extends EditRequestsRepository {
   int _previews = 0;
   final calls = <String>[];
 
+  /// The dates last priced.
+  (DateTime?, DateTime?)? asked;
+
   @override
   Future<EditRequest?> latest(
     String bookingId, {
@@ -102,6 +107,7 @@ class _FakeRepo extends EditRequestsRepository {
     DateTime? end,
   }) async {
     calls.add('preview guests=$guests');
+    asked = (start, end);
     if (prices.isEmpty) return null;
     final i = _previews++;
     return prices[i < prices.length ? i : prices.length - 1];
@@ -157,6 +163,7 @@ Future<void> _open(
   WidgetTester tester,
   _FakeRepo repo, {
   PaymentGateway? gateway,
+  Ticket? ticket,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -171,7 +178,7 @@ Future<void> _open(
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => showEditRequestSheet(context, _ticket),
+              onPressed: () => showEditRequestSheet(context, ticket ?? _ticket),
               child: const Text('open'),
             ),
           ),
@@ -282,6 +289,35 @@ void main() {
       expect(find.text('Withdraw request'), findsOneWidget);
     });
 
+    testWidgets('one more day, on a booking that ends at midnight',
+        (tester) async {
+      final repo = _FakeRepo();
+      final year = DateTime.now().year + 1;
+      // May 10 and 11: it ends when the 11th does.
+      await _open(
+        tester,
+        repo,
+        ticket: Ticket(
+          id: 'b1',
+          eventName: 'Hall',
+          startAt: DateTime(year, 5, 10),
+          endAt: DateTime(year, 5, 12),
+          status: 'confirmed',
+          guestCount: 4,
+        ),
+      );
+      await tester.tap(find.text('Change the dates'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10').first);
+      await tester.tap(find.text('12').first);
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(repo.asked, (DateTime(year, 5, 10), DateTime(year, 5, 13)));
+      expect(find.text('May 10 – May 12'), findsOneWidget);
+    });
+
     testWidgets('a pending request can be withdrawn', (tester) async {
       final repo = _FakeRepo(current: EditRequest.fromJson(_row()));
       await _open(tester, repo);
@@ -372,12 +408,18 @@ void main() {
       final gateway = _FakeGateway();
       final repo = _FakeRepo(
         current: EditRequest.fromJson(
-          _row(status: 'approved', secret: 'cs', quote: _quote()),
+          _row(
+            status: 'approved',
+            secret: 'cs',
+            quote: _quote(),
+            expiresAt: '2030-01-05T14:30:00',
+          ),
         ),
       );
       await _open(tester, repo, gateway: gateway);
       expect(find.text('Withdraw request'), findsOneWidget);
       expect(find.text('To pay'), findsOneWidget);
+      expect(find.textContaining('Pay by Jan 5, 2030'), findsOneWidget);
       final pay = find.byKey(const Key('edit-request-pay'));
       await tester.ensureVisible(pay);
       await tester.tap(pay);

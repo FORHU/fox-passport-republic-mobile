@@ -180,7 +180,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('This edit request has expired'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));
-    expect(find.text('Closed'), findsOneWidget);
+    expect(find.text('Ended. The booking stays as it was.'), findsOneWidget);
+    expect(find.textContaining('→'), findsNothing);
     expect(approve, findsNothing);
   });
 

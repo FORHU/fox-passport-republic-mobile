@@ -4193,7 +4193,7 @@
   "itemChangeAwaitsPayment": "Approved. Pay the difference to make the change.",
   "itemChangeApproved": "Approved",
   "itemChangeDeclined": "Declined",
-  "itemChangeClosed": "Closed",
+  "itemChangeClosed": "Ended. The booking stays as it was.",
   "itemChangeDates": "New dates: {from} – {to}",
   "@itemChangeDates": {
     "placeholders": {
@@ -4226,6 +4226,14 @@
   },
   "itemChangeWaitsForYou": "Waiting for your answer",
   "itemChangeAwaitsCitizen": "Approved. The booking changes once the citizen pays the difference.",
+  "itemChangePayBy": "Pay by {when}, or the change ends.",
+  "@itemChangePayBy": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "itemChangeDate": "New date: {date}",
   "@itemChangeDate": {
     "placeholders": {
