@@ -26,6 +26,7 @@ class NeedsYouCard extends StatelessWidget {
     required this.text,
     required this.action,
     required this.onAction,
+    this.count,
     super.key,
   });
 
@@ -35,6 +36,10 @@ class NeedsYouCard extends StatelessWidget {
   /// The label of the one main button.
   final String action;
   final VoidCallback onAction;
+
+  /// Not drawn: the mockups put the number in the title. Kept so the Venue and
+  /// Gear dashboards, which still pass it, compile until they drop it.
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
