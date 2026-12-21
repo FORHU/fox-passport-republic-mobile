@@ -7,12 +7,34 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockStorageService extends Mock implements StorageService {}
+
+/// The phone's position, or none (permission denied).
+class _FakeLocator implements DeviceLocator {
+  _FakeLocator(this.at);
+
+  final ({double lat, double lng})? at;
+  int asked = 0;
+
+  @override
+  Future<LocateResult> locate({bool prompt = true}) async {
+    asked++;
+    final at = this.at;
+    return at == null
+        ? const LocateResult(LocateOutcome.denied)
+        : LocateResult(LocateOutcome.ok, lat: at.lat, lng: at.lng);
+  }
+
+  @override
+  Future<DevicePlace> placeAt(double lat, double lng) async =>
+      const DevicePlace();
+}
 
 const _events = [
   CatalogItem(
@@ -70,6 +92,7 @@ Widget _app({
   List<CatalogQuery>? asked,
   ValueChanged<CatalogItem>? onDetails,
   bool fails = false,
+  DeviceLocator? locator,
 }) {
   final storage = MockStorageService();
   when(storage.readUserModel).thenReturn(null);
@@ -78,6 +101,7 @@ Widget _app({
     retry: (_, __) => null,
     overrides: [
       storageServiceProvider.overrideWithValue(storage),
+      deviceLocatorProvider.overrideWithValue(locator ?? _FakeLocator(null)),
       areaFilterProvider.overrideWithValue(
         const AreaFilter(city: 'Pasig', label: 'Pasig'),
       ),
@@ -263,6 +287,55 @@ void main() {
       homeMapQueries('host_dj').map((q) => (q.kind, q.category)).toList(),
       [(CatalogKind.services, 'mc'), (CatalogKind.services, 'dj')],
     );
+  });
+
+  testWidgets('the phone gets a pin, and the Foxers nearest it come first', (
+    tester,
+  ) async {
+    // Right next to the Garden Wedding Fair.
+    final locator = _FakeLocator((lat: 14.581, lng: 121.071));
+    await tester.pumpWidget(_app(locator: locator));
+    await tester.pumpAndSettle();
+
+    expect(locator.asked, greaterThan(0));
+    expect(find.byKey(const Key('home-map-me')), findsOneWidget);
+    expect(find.bySemanticsLabel('You are here'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Garden Wedding Fair'));
+    await tester.pumpAndSettle();
+    // Nearest first: the fair is the first card.
+    expect(find.text('1 OF 2'), findsOneWidget);
+  });
+
+  testWidgets('without the phone location there is no pin and no fuss', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('home-map-me')), findsNothing);
+    expect(find.bySemanticsLabel('Golden Hour Rooftop'), findsOneWidget);
+    expect(find.text("We couldn't find your location."), findsNothing);
+  });
+
+  test('the first view frames the phone and its nearest pins', () {
+    final pins = [
+      for (var i = 0; i < 10; i++)
+        CatalogItem(
+          id: 'p$i',
+          kind: CatalogKind.services,
+          title: 'P$i',
+          lat: 14.5 + i / 100,
+          lng: 121,
+        ),
+    ];
+    const me = (lat: 14.49, lng: 121.0);
+    final framed = homeMapFrame(pins, me: me);
+    expect(framed.first, me);
+    expect(framed, hasLength(homeMapFramed + 1));
+    expect(framed.last, (lat: pins[homeMapFramed - 1].lat!, lng: 121.0));
+    expect(homeMapFrame(pins), hasLength(homeMapFramed));
+    expect(homeMapFrame(const [], me: me), [me]);
   });
 
   testWidgets('a failed load says so', (tester) async {

@@ -69,6 +69,24 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
   String? _selectedId;
   bool _locating = false;
 
+  /// Where the phone is, once found: a pin of its own, and the point the
+  /// Foxers are ordered and framed from.
+  ({double lat, double lng})? _me;
+
+  @override
+  void initState() {
+    super.initState();
+    // The nearest Foxers are the first thing shown, so the map asks where
+    // the phone is as it opens. Without it the area is used, quietly.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_findMe()));
+  }
+
+  Future<void> _findMe() async {
+    final found = await ref.read(deviceLocatorProvider).locate();
+    if (!mounted || !found.isOk) return;
+    setState(() => _me = (lat: found.lat!, lng: found.lng!));
+  }
+
   /// The category and pins the camera last framed, so it moves once per
   /// change rather than on every rebuild.
   String? _framed;
@@ -97,18 +115,19 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
     }
   }
 
-  /// Frames the nearest pins (the list is nearest first), so a category
-  /// whose Foxers are elsewhere does not leave an empty map.
+  /// Frames the nearest pins (the list is nearest first), with the phone
+  /// when it is known, so a category whose Foxers are elsewhere does not
+  /// leave an empty map.
   void _frame(List<CatalogItem> pins) {
-    if (pins.isEmpty) return;
-    final near = pins.take(homeMapFramed).toList();
-    if (near.length == 1) {
-      unawaited(_map.moveTo(near.first.lat!, near.first.lng!, zoom: 14));
+    final points = homeMapFrame(pins, me: _me);
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      unawaited(_map.moveTo(points.first.lat, points.first.lng, zoom: 14));
       return;
     }
     unawaited(
       _map.fit(
-        [for (final p in near) (lat: p.lat!, lng: p.lng!)],
+        points,
         // Room for the header and row above, the buttons and card below.
         padding: const EdgeInsets.fromLTRB(48, 240, 48, 280),
         maxZoom: 15,
@@ -126,6 +145,7 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
       showTopToast(context, l10n.areaLocationFailed);
       return;
     }
+    setState(() => _me = (lat: found.lat!, lng: found.lng!));
     unawaited(_map.moveTo(found.lat!, found.lng!, zoom: 14));
   }
 
@@ -149,17 +169,19 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
       hasError: all.isNotEmpty && all.every((r) => r.hasError),
     );
     final seen = <String>{};
-    final from = area.hasPoint ? (lat: area.lat!, lng: area.lng!) : null;
+    // Nearest the phone first; else nearest the area chosen.
+    final from =
+        _me ?? (area.hasPoint ? (lat: area.lat!, lng: area.lng!) : null);
     final events = homeMapPins(
       [
         for (final r in all)
           for (final e in r.value?.items ?? const <CatalogItem>[])
             if (e.hasPoint && seen.add('${e.kind.name}:${e.id}')) e,
       ],
-      from: category == null ? null : from,
+      from: from,
     );
     // Another category (or its pins arrived): show them, nearest first.
-    final frame = '$category|${events.map((e) => e.id).join(',')}';
+    final frame = '$category|$_me|${events.map((e) => e.id).join(',')}';
     if (results.hasValue && !results.isLoading && frame != _framed) {
       _framed = frame;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -167,11 +189,12 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
       });
     }
     final selected = events.indexWhere((e) => e.id == _selectedId);
-    final start = events.isNotEmpty
-        ? (lat: events.first.lat!, lng: events.first.lng!)
-        : area.hasPoint
-            ? (lat: area.lat!, lng: area.lng!)
-            : _manila;
+    final start = _me ??
+        (events.isNotEmpty
+            ? (lat: events.first.lat!, lng: events.first.lng!)
+            : area.hasPoint
+                ? (lat: area.lat!, lng: area.lng!)
+                : _manila);
 
     return Scaffold(
       backgroundColor: fox.mapLand,
@@ -185,6 +208,14 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               pitch: 50,
               onTap: () => setState(() => _selectedId = null),
               markers: [
+                if (_me case final me?)
+                  FoxMapMarker(
+                    lat: me.lat,
+                    lng: me.lng,
+                    width: 44,
+                    height: 44,
+                    child: _MePin(label: l10n.homeMapYou),
+                  ),
                 for (final (i, e) in events.indexed)
                   FoxMapMarker(
                     lat: e.lat!,
@@ -323,6 +354,43 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
 
 /// A round photo with a white ring and a small tail; bigger, with a
 /// `primary` ring, when selected.
+/// Where the phone is: a dot in the location colour with a soft halo.
+class _MePin extends StatelessWidget {
+  const _MePin({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Semantics(
+      label: label,
+      child: Center(
+        key: const Key('home-map-me'),
+        child: Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: fox.location.withValues(alpha: 0.2),
+            shape: BoxShape.circle,
+          ),
+          child: Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              color: fox.location,
+              shape: BoxShape.circle,
+              border: Border.all(color: fox.surface, width: 3),
+              boxShadow: AppEffects.floatShadow,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Pin extends StatelessWidget {
   const _Pin({
     required this.event,
@@ -620,6 +688,18 @@ List<CatalogQuery> homeMapQueries(String? category, {String? city}) {
 
 /// How many of the nearest pins the camera frames.
 const homeMapFramed = 8;
+
+/// What the camera frames: the [homeMapFramed] nearest [pins] (already
+/// nearest first) and, when known, the phone ([me]), so the first view is
+/// the Foxers around the person.
+List<({double lat, double lng})> homeMapFrame(
+  List<CatalogItem> pins, {
+  ({double lat, double lng})? me,
+}) =>
+    [
+      if (me != null) me,
+      for (final p in pins.take(homeMapFramed)) (lat: p.lat!, lng: p.lng!),
+    ];
 
 /// [pins] nearest [from] first; as they came when [from] is unknown.
 List<CatalogItem> homeMapPins(
