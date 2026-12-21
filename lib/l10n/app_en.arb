@@ -1652,12 +1652,6 @@
   "homePlanning": "What are you planning?",
   "homeGridAll": "All",
   "homeGridMap": "Map",
-  "homeMapCount": "{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}",
-  "@homeMapCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
   "homeMapPager": "{index} of {total}",
   "@homeMapPager": {
     "placeholders": {
@@ -4113,6 +4107,26 @@
   "@homeGridEmptySearch": {"placeholders":{"words":{"type":"String"}}},
   "homeMapFoxers": "{count, plural, =0{No Foxers here yet} =1{1 Foxer near you} other{{count} Foxers near you}}",
   "@homeMapFoxers": {"placeholders":{"count":{"type":"int"}}},
+  "homeMapNearYou": "{count, plural, =0{Nothing near you yet} other{{count} near you}}",
+  "@homeMapNearYou": {"placeholders":{"count":{"type":"int"}}},
+  "homeMapInArea": "{count, plural, =0{Nothing in this area yet} other{{count} in this area}}",
+  "@homeMapInArea": {"placeholders":{"count":{"type":"int"}}},
+  "homeMapFoxersInArea": "{count, plural, =0{No Foxers in this area yet} =1{1 Foxer in this area} other{{count} Foxers in this area}}",
+  "@homeMapFoxersInArea": {"placeholders":{"count":{"type":"int"}}},
+  "homeMapChangeArea": "Change area",
+  "homeMapSearchArea": "Search this area",
+  "homeMapAway": "{distance} away",
+  "@homeMapAway": {"placeholders":{"distance":{"type":"String"}}},
+  "homeMapMeters": "{meters} m",
+  "@homeMapMeters": {"placeholders":{"meters":{"type":"int"}}},
+  "homeMapKilometers": "{km} km",
+  "@homeMapKilometers": {"placeholders":{"km":{"type":"String"}}},
+  "homeMapPinGroup": "{title} and {count} more here",
+  "@homeMapPinGroup": {"placeholders":{"title":{"type":"String"},"count":{"type":"int"}}},
+  "homeMapHasVideo": "Has a video",
+  "homeMapLocationOff": "Turn on location to see Foxers near you",
+  "homeMapLocationSettings": "Settings",
+  "homeMapLocationDismiss": "Not now",
   "allCategoriesProviders": "Providers",
   "conflictNote": "You already have {count, plural, =1{something} other{{count} things}} on these days: {names}{more}. This won't stop the booking, it's just a heads-up.",
   "@conflictNote": {

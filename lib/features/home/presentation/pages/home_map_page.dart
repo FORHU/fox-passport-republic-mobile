@@ -4,19 +4,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/home/data/home_map_repository.dart';
 import 'package:flutter_template/features/home/domain/home_categories.dart';
+import 'package:flutter_template/features/home/domain/home_map_pin.dart';
 import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/home/presentation/widgets/home_shortcuts.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart'
     hide categoryLabel;
-import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
-import 'package:flutter_template/shared/categories/provider_categories.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/location/area_sheet.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
@@ -26,17 +28,17 @@ import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/effects.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:intl/intl.dart';
 
-/// The Home map (HANDOFF Phase 2, `FlowMap`, `FlowMapPin`): events near the
-/// area as round photo pins. With a category chosen in Home's row (shared
-/// with Home), the pins are that category's Foxers' listings instead, each
-/// at its exact place (mobile#748). Tapping one selects it and shows its card;
-/// the cards page side to side with the pins.
+/// The Home map (HANDOFF Phase 2, `FlowMap`, `FlowMapPin`): what is around
+/// the person, nearest first (mobile#748). All shows events, venues and
+/// Foxers together; a category in Home's row (shared with Home) shows that
+/// category's Foxers, each at its own place. The nearest one's card shows
+/// from the start; the cards page side to side with the pins.
 class HomeMapPage extends ConsumerStatefulWidget {
   const HomeMapPage({
     required this.onDetails,
     required this.onPlay,
-    required this.unreadOf,
     super.key,
   });
 
@@ -44,69 +46,159 @@ class HomeMapPage extends ConsumerStatefulWidget {
   /// or a listing's.
   final ValueChanged<CatalogItem> onDetails;
 
-  /// Plays a video about the event when there is one; the routes know the
-  /// Republic's videos, Home doesn't.
-  final ValueChanged<CatalogItem> onPlay;
-
-  /// Unread notifications for the header's bell; the routes know the inbox.
-  final int Function(WidgetRef ref) unreadOf;
-
-  /// How many events the map asks for at once.
-  static const limit = 50;
+  /// Plays the video with this post id; the routes know the Republic's
+  /// videos, Home doesn't.
+  final ValueChanged<String> onPlay;
 
   @override
   ConsumerState<HomeMapPage> createState() => _HomeMapPageState();
 }
 
 class _HomeMapPageState extends ConsumerState<HomeMapPage> {
-  static const ({double lat, double lng}) _manila = (
-    lat: 14.5995,
-    lng: 120.9842,
-  );
+  static const HomeMapPoint _manila = (lat: 14.5995, lng: 120.9842);
+
+  /// How far, in km, the map must move before "Search this area" shows.
+  static const _searchAfterKm = 2.0;
 
   final _map = FoxMapController();
-  var _pages = PageController(viewportFraction: 0.92);
-  String? _selectedId;
+  final _pages = PageController(viewportFraction: 0.92);
+  late final AppLifecycleListener _life;
+
+  /// The selected pin, as `kind:id`; the nearest when none is chosen.
+  String? _selectedKey;
   bool _locating = false;
 
-  /// Where the phone is, once found: a pin of its own, and the point the
-  /// Foxers are ordered and framed from.
-  ({double lat, double lng})? _me;
+  /// Where the phone is, once found: a pin of its own, and the place the
+  /// pins are found, ordered and measured from.
+  HomeMapPoint? _me;
+
+  /// Why the phone's place is unknown, when the person can fix it.
+  LocateOutcome? _blocked;
+  bool _bannerClosed = false;
+
+  /// The middle of the map when the person last asked to search there.
+  HomeMapPoint? _searchAt;
+
+  /// The person picked another area: its pins, not the phone's.
+  bool _preferArea = false;
+
+  /// The camera's centre now, and where it settled after the app last moved
+  /// it; far enough apart, the person has moved the map.
+  HomeMapPoint? _center;
+  HomeMapPoint? _anchor;
+  bool _moving = false;
+
+  /// The pins the camera last framed, so it moves once per change.
+  String? _framed;
+
+  /// The last pins shown, kept while the next ones load (same category).
+  ({String? category, List<HomeMapPin> pins})? _last;
 
   @override
   void initState() {
     super.initState();
     // The nearest Foxers are the first thing shown, so the map asks where
-    // the phone is as it opens. Without it the area is used, quietly.
+    // the phone is as it opens. Without it the area is used.
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_findMe()));
+    // Back from Settings with location on: look again, without asking.
+    _life = AppLifecycleListener(
+      onResume: () {
+        if (_blocked != null) unawaited(_findMe(prompt: false));
+      },
+    );
   }
-
-  Future<void> _findMe() async {
-    final found = await ref.read(deviceLocatorProvider).locate();
-    if (!mounted || !found.isOk) return;
-    setState(() => _me = (lat: found.lat!, lng: found.lng!));
-  }
-
-  /// The category and pins the camera last framed, so it moves once per
-  /// change rather than on every rebuild.
-  String? _framed;
 
   @override
   void dispose() {
+    _life.dispose();
     _pages.dispose();
     super.dispose();
   }
 
-  void _select(List<CatalogItem> events, int index, {bool fromPin = false}) {
-    final event = events[index];
-    setState(() => _selectedId = event.id);
-    unawaited(_map.moveTo(event.lat!, event.lng!));
-    if (!fromPin) return;
-    if (!_pages.hasClients) {
-      // The cards aren't showing yet: open them on this pin's card.
-      _pages.dispose();
-      _pages = PageController(viewportFraction: 0.92, initialPage: index);
-    } else {
+  Future<void> _findMe({bool prompt = true}) async {
+    final found = await ref.read(deviceLocatorProvider).locate(prompt: prompt);
+    if (!mounted) return;
+    setState(() => _found(found));
+  }
+
+  void _found(LocateResult found) {
+    if (found.isOk) {
+      _me = (lat: found.lat!, lng: found.lng!);
+      _blocked = null;
+    } else if (found.outcome == LocateOutcome.denied ||
+        found.outcome == LocateOutcome.serviceOff) {
+      _blocked = found.outcome;
+    }
+  }
+
+  Future<void> _locate() async {
+    final l10n = context.l10n;
+    setState(() => _locating = true);
+    final found = await ref.read(deviceLocatorProvider).locate();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _found(found);
+      if (found.isOk) {
+        // Back to the pins around the phone.
+        _searchAt = null;
+        _preferArea = false;
+      } else {
+        _bannerClosed = false;
+      }
+    });
+    if (found.isOk) {
+      _move(() => _map.moveTo(found.lat!, found.lng!, zoom: 14));
+    } else if (_blocked == null) {
+      showTopToast(context, l10n.areaLocationFailed);
+    }
+  }
+
+  Future<void> _changeArea() async {
+    final before = ref.read(areaFilterProvider);
+    await showAreaSheet(context);
+    if (!mounted) return;
+    final after = ref.read(areaFilterProvider);
+    if (after.hasPoint &&
+        (after.lat != before.lat || after.lng != before.lng)) {
+      setState(() {
+        _preferArea = true;
+        _searchAt = null;
+      });
+    }
+  }
+
+  /// The app moves the camera: where it settles is the new resting place.
+  void _move(Future<void> Function() move) {
+    _moving = true;
+    unawaited(move());
+  }
+
+  void _onIdle(HomeMapPoint at) {
+    setState(() {
+      _center = at;
+      if (_moving || _anchor == null) {
+        _anchor = at;
+        _moving = false;
+      }
+    });
+  }
+
+  void _searchHere() {
+    final at = _center;
+    if (at == null) return;
+    setState(() {
+      _searchAt = at;
+      _anchor = at;
+      _selectedKey = null;
+    });
+  }
+
+  void _select(List<HomeMapPin> pins, int index, {bool fromPin = false}) {
+    final pin = pins[index];
+    setState(() => _selectedKey = _keyOf(pin));
+    _move(() => _map.moveTo(pin.at.lat, pin.at.lng));
+    if (fromPin && _pages.hasClients) {
       _pages.animateToPage(
         index,
         duration: const Duration(milliseconds: 250),
@@ -115,86 +207,82 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
     }
   }
 
-  /// Frames the nearest pins (the list is nearest first), with the phone
-  /// when it is known, so a category whose Foxers are elsewhere does not
-  /// leave an empty map.
-  void _frame(List<CatalogItem> pins) {
-    final points = homeMapFrame(pins, me: _me);
+  /// Frames the nearest pins, with the phone when they are found around
+  /// it, so the first view is what is close.
+  void _frame(List<HomeMapPin> pins, {HomeMapPoint? me}) {
+    final points = homeMapFrame(pins, me: me);
     if (points.isEmpty) return;
     if (points.length == 1) {
-      unawaited(_map.moveTo(points.first.lat, points.first.lng, zoom: 14));
+      _move(() => _map.moveTo(points.first.lat, points.first.lng, zoom: 14));
       return;
     }
-    unawaited(
-      _map.fit(
+    _move(
+      () => _map.fit(
         points,
-        // Room for the header and row above, the buttons and card below.
-        padding: const EdgeInsets.fromLTRB(48, 240, 48, 280),
+        // Room for the row and chip above, the buttons and card below.
+        padding: const EdgeInsets.fromLTRB(48, 200, 48, 300),
         maxZoom: 15,
       ),
     );
-  }
-
-  Future<void> _locate() async {
-    final l10n = context.l10n;
-    setState(() => _locating = true);
-    final found = await ref.read(deviceLocatorProvider).locate();
-    if (!mounted) return;
-    setState(() => _locating = false);
-    if (!found.isOk) {
-      showTopToast(context, l10n.areaLocationFailed);
-      return;
-    }
-    setState(() => _me = (lat: found.lat!, lng: found.lng!));
-    unawaited(_map.moveTo(found.lat!, found.lng!, zoom: 14));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
+    final locale = Localizations.localeOf(context).toString();
     final area = ref.watch(areaFilterProvider);
     final source = ref.watch(areaProvider.select((a) => a.source));
-    final unread = widget.unreadOf(ref);
     final category = ref.watch(homeCategoryProvider);
-    // Another category: other pins, none chosen.
     ref.listen(homeCategoryProvider, (_, __) {
-      setState(() => _selectedId = null);
+      setState(() => _selectedKey = null);
     });
-    final queries = homeMapQueries(category, city: area.city);
-    final all = [for (final q in queries) ref.watch(catalogProvider(q))];
-    final results = (
-      hasValue: all.any((r) => r.hasValue),
-      isLoading: all.any((r) => r.isLoading),
-      hasError: all.isNotEmpty && all.every((r) => r.hasError),
-    );
-    final seen = <String>{};
-    // Nearest the phone first; else nearest the area chosen.
+
+    final areaPoint = area.hasPoint ? (lat: area.lat!, lng: area.lng!) : null;
+    final aroundMe = _searchAt == null && !_preferArea && _me != null;
     final from =
-        _me ?? (area.hasPoint ? (lat: area.lat!, lng: area.lng!) : null);
-    final events = homeMapPins(
-      [
-        for (final r in all)
-          for (final e in r.value?.items ?? const <CatalogItem>[])
-            if (e.hasPoint && seen.add('${e.kind.name}:${e.id}')) e,
-      ],
-      from: from,
+        _searchAt ?? (aroundMe ? _me : null) ?? areaPoint ?? _me ?? _manila;
+    final query = HomeMapQuery(
+      at: from,
+      categories: category == null ? const [] : homeApiNames(category),
     );
-    // Another category (or its pins arrived): show them, nearest first.
-    final frame = '$category|$_me|${events.map((e) => e.id).join(',')}';
-    if (results.hasValue && !results.isLoading && frame != _framed) {
+    final result = ref.watch(homeMapPinsProvider(query));
+    if (result.value case final value?) {
+      _last = (category: category, pins: value);
+    }
+    final kept = _last?.category == category ? _last?.pins : null;
+    final pins = result.value ?? kept ?? const <HomeMapPin>[];
+    final shown = result.hasValue || kept != null;
+
+    // New pins: frame them, and start again from the nearest card.
+    final frame = '$category|$from|${pins.map(_keyOf).join(',')}';
+    if (result.hasValue && frame != _framed) {
       _framed = frame;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _frame(events);
+        if (!mounted) return;
+        if (_searchAt == null) _frame(pins, me: aroundMe ? _me : null);
+        if (_pages.hasClients && pins.isNotEmpty) _pages.jumpToPage(0);
       });
     }
-    final selected = events.indexWhere((e) => e.id == _selectedId);
-    final start = _me ??
-        (events.isNotEmpty
-            ? (lat: events.first.lat!, lng: events.first.lng!)
-            : area.hasPoint
-                ? (lat: area.lat!, lng: area.lng!)
-                : _manila);
+
+    var selected = pins.indexWhere((p) => _keyOf(p) == _selectedKey);
+    if (selected < 0 && pins.isNotEmpty) selected = 0;
+    final groups = homeMapGroups(pins);
+    final start = _me ?? (pins.isNotEmpty ? pins.first.at : from);
+
+    final near = aroundMe &&
+        pins.isNotEmpty &&
+        homeMapKm(_me!, pins.first.at) <= homeMapNearKm;
+    final count = category == null
+        ? (near
+            ? l10n.homeMapNearYou(pins.length)
+            : l10n.homeMapInArea(pins.length))
+        : (near
+            ? l10n.homeMapFoxers(pins.length)
+            : l10n.homeMapFoxersInArea(pins.length));
+    final moved = _center != null &&
+        _anchor != null &&
+        homeMapKm(_center!, _anchor!) > _searchAfterKm;
 
     return Scaffold(
       backgroundColor: fox.mapLand,
@@ -206,7 +294,7 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
               centerLat: start.lat,
               centerLng: start.lng,
               pitch: 50,
-              onTap: () => setState(() => _selectedId = null),
+              onIdle: _onIdle,
               markers: [
                 if (_me case final me?)
                   FoxMapMarker(
@@ -216,69 +304,89 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                     height: 44,
                     child: _MePin(label: l10n.homeMapYou),
                   ),
-                for (final (i, e) in events.indexed)
+                for (final group in groups)
                   FoxMapMarker(
-                    lat: e.lat!,
-                    lng: e.lng!,
-                    width: 64,
-                    height: 72,
+                    lat: pins[group.first].at.lat,
+                    lng: pins[group.first].at.lng,
+                    width: 72,
+                    height: 80,
                     anchor: Alignment.bottomCenter,
                     child: _Pin(
-                      event: e,
-                      selected: i == selected,
-                      onTap: () => _select(events, i, fromPin: true),
+                      pin: pins[
+                          group.contains(selected) ? selected : group.first],
+                      count: group.length,
+                      selected: group.contains(selected),
+                      onTap: () {
+                        // A spot with several: each tap shows the next.
+                        final at = group.indexOf(selected);
+                        final next = at < 0
+                            ? group.first
+                            : group[(at + 1) % group.length];
+                        _select(pins, next, fromPin: true);
+                      },
                     ),
                   ),
               ],
             ),
           ),
-          // The colour sits outside the SafeArea so it fills the status-bar
-          // inset too; opaque, so the map never shows through above the header.
-          ColoredBox(
-            color: fox.ground,
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                    child: HomeHeader(
-                      area: homeAreaLabel(l10n, area, source),
-                      unread: unread,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The colour fills the status-bar inset too; opaque, so the
+                // map never shows through behind the clock.
+                ColoredBox(
+                  key: const Key('home-map-top'),
+                  color: fox.ground,
+                  child: const SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 4, bottom: 4),
+                      child: HomeShortcuts(),
                     ),
                   ),
-                  const HomeShortcuts(),
-                  const SizedBox(height: 8),
-                  if (results.hasValue)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _CountChip(
-                          label: category == null
-                              ? l10n.homeMapCount(events.length)
-                              : l10n.homeMapFoxers(events.length),
-                        ),
-                      ),
+                ),
+                if (shown)
+                  Center(
+                    child: _CountChip(
+                      count: count,
+                      area: homeAreaLabel(l10n, area, source) ??
+                          l10n.homeMapChangeArea,
+                      onTap: _changeArea,
                     ),
-                ],
-              ),
+                  ),
+                if (moved)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _SearchAreaPill(onTap: _searchHere),
+                    ),
+                  ),
+                if (_blocked case final blocked? when !_bannerClosed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: _LocationBanner(
+                      onSettings: () => unawaited(
+                        ref.read(locationSettingsOpenerProvider)(blocked),
+                      ),
+                      onClose: () => setState(() => _bannerClosed = true),
+                    ),
+                  ),
+              ],
             ),
           ),
-          if (results.isLoading && !results.hasValue)
+          if (result.isLoading && !shown)
             Center(child: CircularProgressIndicator(color: fox.primary)),
-          if (results.hasError && !results.isLoading)
+          if (result.hasError && !result.isLoading && !shown)
             Center(
               child: AppStateView(
                 kind: AppStateKind.error,
                 title: l10n.apiLoadFailed,
                 actionLabel: l10n.retry,
-                onAction: () {
-                  for (final q in queries) {
-                    ref.invalidate(catalogProvider(q));
-                  }
-                },
+                onAction: () => ref.invalidate(homeMapPinsProvider(query)),
               ),
             ),
           Align(
@@ -321,23 +429,40 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                         ],
                       ),
                     ),
-                    if (selected >= 0) ...[
+                    if (pins.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       SizedBox(
                         height: 196,
                         child: PageView.builder(
                           controller: _pages,
-                          itemCount: events.length,
-                          onPageChanged: (i) => _select(events, i),
-                          itemBuilder: (context, i) => Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: _EventCard(
-                              event: events[i],
-                              position: l10n.homeMapPager(i + 1, events.length),
-                              onDetails: () => widget.onDetails(events[i]),
-                              onPlay: () => widget.onPlay(events[i]),
-                            ),
-                          ),
+                          itemCount: pins.length,
+                          onPageChanged: (i) => _select(pins, i),
+                          itemBuilder: (context, i) {
+                            final pin = pins[i];
+                            final me = _me;
+                            final reel = pin.reelPostId;
+                            return Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: _PinCard(
+                                pin: pin,
+                                position: l10n.homeMapPager(i + 1, pins.length),
+                                away: me == null
+                                    ? null
+                                    : l10n.homeMapAway(
+                                        homeMapDistance(
+                                          l10n,
+                                          homeMapKm(me, pin.at),
+                                          locale: locale,
+                                        ),
+                                      ),
+                                onDetails: () => widget.onDetails(pin.item),
+                                onPlay: reel == null
+                                    ? null
+                                    : () => widget.onPlay(reel),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -352,8 +477,8 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
   }
 }
 
-/// A round photo with a white ring and a small tail; bigger, with a
-/// `primary` ring, when selected.
+String _keyOf(HomeMapPin pin) => '${pin.item.kind.name}:${pin.item.id}';
+
 /// Where the phone is: a dot in the location colour with a soft halo.
 class _MePin extends StatelessWidget {
   const _MePin({required this.label});
@@ -391,43 +516,108 @@ class _MePin extends StatelessWidget {
   }
 }
 
+/// What a pin is, in a small badge: an event, a venue or a Foxer.
+IconData homeMapKindIcon(CatalogKind kind) => switch (kind) {
+      CatalogKind.events => Icons.celebration_rounded,
+      CatalogKind.venues => Icons.storefront_rounded,
+      _ => Icons.person_rounded,
+    };
+
+/// A round photo with a white ring and a small tail; bigger, with a
+/// `primary` ring, when selected. Badges: what it is (bottom right), a
+/// video (top left), and how many share the spot (top right).
 class _Pin extends StatelessWidget {
   const _Pin({
-    required this.event,
+    required this.pin,
+    required this.count,
     required this.selected,
     required this.onTap,
   });
 
-  final CatalogItem event;
+  final HomeMapPin pin;
+  final int count;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final fox = context.fox;
     final size = selected ? 60.0 : 48.0;
     final ring = selected ? fox.primary : fox.surface;
+    final title = pin.item.title;
     return Semantics(
       button: true,
       selected: selected,
-      label: event.title,
+      label: count > 1 ? l10n.homeMapPinGroup(title, count - 1) : title,
+      hint: pin.reelPostId == null ? null : l10n.homeMapHasVideo,
       child: GestureDetector(
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: size,
-              height: size,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: ring,
-                shape: BoxShape.circle,
-                boxShadow: AppEffects.floatShadow,
-              ),
-              child: ClipOval(
-                child: PhotoBox(url: event.imageUrl, radius: size),
-              ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: size,
+                  height: size,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: ring,
+                    shape: BoxShape.circle,
+                    boxShadow: AppEffects.floatShadow,
+                  ),
+                  child: ClipOval(
+                    child: PhotoBox(url: pin.item.imageUrl, radius: size),
+                  ),
+                ),
+                Positioned(
+                  right: -4,
+                  bottom: -2,
+                  child: _Badge(
+                    key: Key('home-map-kind-${pin.item.kind.name}'),
+                    color: fox.surface,
+                    child: Icon(
+                      homeMapKindIcon(pin.item.kind),
+                      size: 11,
+                      color: fox.ink,
+                    ),
+                  ),
+                ),
+                if (pin.reelPostId != null)
+                  Positioned(
+                    left: -4,
+                    top: -2,
+                    child: _Badge(
+                      key: const Key('home-map-reel'),
+                      color: fox.primary,
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        size: 12,
+                        color: fox.onMedia,
+                      ),
+                    ),
+                  ),
+                if (count > 1)
+                  Positioned(
+                    right: -6,
+                    top: -4,
+                    child: _Badge(
+                      key: const Key('home-map-count'),
+                      color: fox.ink,
+                      wide: true,
+                      child: Text(
+                        '$count',
+                        style: AppTypography.body(
+                          size: 11,
+                          color: fox.onMedia,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             CustomPaint(
               size: const Size(12, 7),
@@ -436,6 +626,41 @@ class _Pin extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.color,
+    required this.child,
+    this.wide = false,
+    super.key,
+  });
+
+  final Color color;
+  final Widget child;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: _box(context),
+    );
+  }
+
+  Widget _box(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      padding: EdgeInsets.symmetric(horizontal: wide ? 5 : 0),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: AppRadius.brPill,
+        border: Border.all(color: context.fox.surface, width: 1.5),
+        boxShadow: AppEffects.floatShadow,
+      ),
+      child: child,
     );
   }
 }
@@ -459,29 +684,167 @@ class _TailPainter extends CustomPainter {
   bool shouldRepaint(_TailPainter old) => old.color != color;
 }
 
+/// "12 near you · Baguio": how many, and the area; tapping changes the area.
 class _CountChip extends StatelessWidget {
-  const _CountChip({required this.label});
+  const _CountChip({
+    required this.count,
+    required this.area,
+    required this.onTap,
+  });
 
-  final String label;
+  final String count;
+  final String area;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Tooltip(
+        message: context.l10n.homeMapChangeArea,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.brPill,
+            boxShadow: AppEffects.floatShadow,
+          ),
+          child: Material(
+            key: const Key('home-map-count-chip'),
+            color: fox.surface,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      count,
+                      style: AppTypography.body(
+                        size: 13,
+                        color: fox.ink,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '·',
+                        style: AppTypography.body(size: 13, color: fox.muted),
+                      ),
+                    ),
+                    Icon(Icons.place_rounded, size: 14, color: fox.location),
+                    const SizedBox(width: 2),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: Text(
+                        area,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(size: 13, color: fox.ink),
+                      ),
+                    ),
+                    Icon(Icons.expand_more_rounded, size: 18, color: fox.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Search this area": after the person moves the map, its pins.
+class _SearchAreaPill extends StatelessWidget {
+  const _SearchAreaPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: fox.surface,
         borderRadius: AppRadius.brPill,
         boxShadow: AppEffects.floatShadow,
       ),
-      child: Text(
-        label,
-        style: AppTypography.body(
-          size: 13,
-          color: fox.ink,
-          weight: FontWeight.w700,
+      child: Material(
+        key: const Key('home-map-search-area'),
+        color: fox.ink,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.search_rounded, size: 16, color: fox.onMedia),
+                const SizedBox(width: 6),
+                Text(
+                  context.l10n.homeMapSearchArea,
+                  style: AppTypography.display(size: 13, color: fox.onMedia),
+                ),
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Location is off or not allowed: say what it gives, and where to turn it on.
+class _LocationBanner extends StatelessWidget {
+  const _LocationBanner({required this.onSettings, required this.onClose});
+
+  final VoidCallback onSettings;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    return Container(
+      key: const Key('home-map-location-banner'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppEffects.floatShadow,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.location_off_rounded, size: 20, color: fox.location),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              l10n.homeMapLocationOff,
+              style: AppTypography.body(size: 13, color: fox.ink),
+            ),
+          ),
+          TextButton(
+            onPressed: onSettings,
+            child: Text(
+              l10n.homeMapLocationSettings,
+              style: AppTypography.body(
+                size: 13,
+                color: fox.primaryText,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.homeMapLocationDismiss,
+            icon: Icon(Icons.close_rounded, size: 18, color: fox.muted),
+            onPressed: onClose,
+          ),
+        ],
       ),
     );
   }
@@ -527,39 +890,49 @@ class _ListPill extends StatelessWidget {
   }
 }
 
-/// The selected event: "3 of 10", photo, category, title, where and when,
-/// price, then Details and I'm in.
-class _EventCard extends ConsumerWidget {
-  const _EventCard({
-    required this.event,
+/// A pin's card: "3 of 10 · 1.2 km away", photo (with Play when it has a
+/// video), what it is, title, where, price, then Details and I'm in.
+class _PinCard extends ConsumerWidget {
+  const _PinCard({
+    required this.pin,
     required this.position,
     required this.onDetails,
-    required this.onPlay,
+    this.away,
+    this.onPlay,
   });
 
-  final CatalogItem event;
+  final HomeMapPin pin;
   final String position;
+  final String? away;
   final VoidCallback onDetails;
-  final VoidCallback onPlay;
+  final VoidCallback? onPlay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
-    final occasion = Occasion.fromName(event.category);
+    final item = pin.item;
+    final occasion = Occasion.fromName(item.category);
     // A listing says what it is: Venues, or its Provider category.
-    final kindLabel = switch (event.kind) {
+    final kindLabel = switch (item.kind) {
       CatalogKind.events => null,
       CatalogKind.venues => categoryLabel(l10n, 'venues'),
-      _ => event.category == null ? null : categoryLabel(l10n, event.category!),
+      _ => item.category == null ? null : categoryLabel(l10n, item.category!),
     };
     final price = catalogPriceLabel(
       l10n,
-      event,
+      item,
       locale: locale,
       formatter: ref.watch(moneyFormatterProvider),
     );
+    final photo = PhotoBox(
+      url: item.imageUrl,
+      width: 72,
+      height: 96,
+      radius: 12,
+    );
+    final play = onPlay;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -570,34 +943,33 @@ class _EventCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          EyebrowLabel(position),
+          EyebrowLabel(away == null ? position : '$position · $away'),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                button: true,
-                label: l10n.homeMapPlay(event.title),
-                child: GestureDetector(
-                  onTap: onPlay,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      PhotoBox(
-                        url: event.imageUrl,
-                        width: 72,
-                        height: 96,
-                        radius: 12,
-                      ),
-                      Icon(
-                        Icons.play_arrow_rounded,
-                        size: 32,
-                        color: fox.onMedia,
-                      ),
-                    ],
+              if (play == null)
+                photo
+              else
+                Semantics(
+                  button: true,
+                  label: l10n.homeMapPlay(item.title),
+                  child: GestureDetector(
+                    key: const Key('home-map-play'),
+                    onTap: play,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        photo,
+                        Icon(
+                          Icons.play_arrow_rounded,
+                          size: 32,
+                          color: fox.onMedia,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -613,14 +985,14 @@ class _EventCard extends ConsumerWidget {
                         ),
                       ),
                     Text(
-                      event.title,
+                      item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.display(color: fox.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      catalogSubtitle(l10n, event, locale: locale),
+                      catalogSubtitle(l10n, item, locale: locale),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body(size: 12, color: fox.muted),
@@ -664,55 +1036,23 @@ class _EventCard extends ConsumerWidget {
   }
 }
 
-/// What the map asks for: events near [city] for All; for a category, the
-/// listings of each API category behind it (venues near [city]; services and
-/// gear wherever they are, each pinned at its own place).
-List<CatalogQuery> homeMapQueries(String? category, {String? city}) {
-  if (category == null) {
-    return [
-      CatalogQuery(CatalogKind.events, city: city, limit: HomeMapPage.limit),
-    ];
-  }
-  return [
-    for (final name in homeApiNames(category))
-      if (name == 'venues')
-        CatalogQuery(CatalogKind.venues, city: city, limit: HomeMapPage.limit)
-      else
-        CatalogQuery(
-          providerKindFor(name),
-          category: name,
-          limit: HomeMapPage.limit,
-        ),
-  ];
-}
-
 /// How many of the nearest pins the camera frames.
 const homeMapFramed = 8;
 
 /// What the camera frames: the [homeMapFramed] nearest [pins] (already
 /// nearest first) and, when known, the phone ([me]), so the first view is
-/// the Foxers around the person.
-List<({double lat, double lng})> homeMapFrame(
-  List<CatalogItem> pins, {
-  ({double lat, double lng})? me,
-}) =>
-    [
+/// what is around the person.
+List<HomeMapPoint> homeMapFrame(List<HomeMapPin> pins, {HomeMapPoint? me}) => [
       if (me != null) me,
-      for (final p in pins.take(homeMapFramed)) (lat: p.lat!, lng: p.lng!),
+      for (final p in pins.take(homeMapFramed)) p.at,
     ];
 
-/// [pins] nearest [from] first; as they came when [from] is unknown.
-List<CatalogItem> homeMapPins(
-  List<CatalogItem> pins, {
-  ({double lat, double lng})? from,
-}) {
-  if (from == null) return pins;
-  double away(CatalogItem p) {
-    // Flat-earth distance is enough to order pins.
-    final dLat = p.lat! - from.lat;
-    final dLng = (p.lng! - from.lng) * math.cos(from.lat * math.pi / 180);
-    return dLat * dLat + dLng * dLng;
+/// "350 m" under a kilometre (to 50 m), "1.2 km" under ten, then "12 km".
+String homeMapDistance(AppLocalizations l10n, double km, {String? locale}) {
+  if (km < 0.975) {
+    return l10n.homeMapMeters(math.max(50, (km * 20).round() * 50));
   }
-
-  return [...pins]..sort((a, b) => away(a).compareTo(away(b)));
+  final format = NumberFormat.decimalPattern(locale)
+    ..maximumFractionDigits = km < 10 ? 1 : 0;
+  return l10n.homeMapKilometers(format.format(km));
 }

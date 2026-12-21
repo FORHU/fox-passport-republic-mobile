@@ -28,8 +28,6 @@ import 'package:flutter_template/features/gamification/presentation/pages/leader
 import 'package:flutter_template/features/gamification/presentation/pages/milestone_journey_page.dart';
 import 'package:flutter_template/features/gamification/presentation/pages/milestones_page.dart';
 import 'package:flutter_template/features/gamification/presentation/widgets/rewards_progress.dart';
-import 'package:flutter_template/features/home/domain/home_categories.dart';
-import 'package:flutter_template/features/home/presentation/controllers/home_filter.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_page.dart';
 import 'package:flutter_template/features/invitation/domain/invitation.dart';
@@ -72,7 +70,7 @@ import 'package:flutter_template/features/public_events/presentation/pages/publi
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
-import 'package:flutter_template/features/republic/data/feed_controller.dart';
+import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -714,30 +712,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.homeMap,
         builder: (context, state) => HomeMapPage(
-          unreadOf: (ref) =>
-              ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
           onDetails: (item) => unawaited(_openPin(context, item)),
-          // A video about the event or listing from the reels Home has
-          // loaded; its page when there is none yet.
-          onPlay: (item) {
-            final container = ProviderScope.containerOf(context, listen: false);
-            final category = container.read(homeCategoryProvider);
-            final tab = homeFeedTab(
-              categories: category == null ? const [] : homeApiNames(category),
-              search: container.read(homeSearchProvider),
-            );
-            final posts =
-                container.read(feedControllerProvider(tab)).value?.posts ??
-                    const [];
-            final post = posts
-                .where((p) => p.videoUrl != null && p.listing?.id == item.id)
-                .firstOrNull;
-            unawaited(
-              post == null
-                  ? _openPin(context, item)
-                  : context.push(RouteNames.videosAt(post.id, tab: tab)),
-            );
-          },
+          // The pin's own video, alone in the player.
+          onPlay: (postId) => unawaited(
+            context.push(
+              RouteNames.videosAt(
+                postId,
+                tab: RepublicRepository.postTab(postId),
+              ),
+            ),
+          ),
         ),
       ),
       GoRoute(
