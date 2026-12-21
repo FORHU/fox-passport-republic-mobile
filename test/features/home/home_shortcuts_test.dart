@@ -116,12 +116,68 @@ void main() {
     expect(_keys(tester), contains('home-shortcut-tents'));
   });
 
-  testWidgets('More says so when nothing else is listed', (tester) async {
+  testWidgets('More shows every category under headings, listed or not', (
+    tester,
+  ) async {
+    // Nothing listed anywhere yet: the sheet still has them all.
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('home-shortcut-more')));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing else is listed yet.'), findsOneWidget);
+
+    for (final heading in ['FOOD', 'LOOK', 'STAGE & GEAR', 'TALENT']) {
+      expect(find.text(heading), findsOneWidget, reason: heading);
+    }
+    expect(find.text('Cakes & desserts'), findsOneWidget);
+    expect(find.text('Bar & drinks'), findsOneWidget);
+    expect(find.text('Hair & makeup'), findsOneWidget);
+    expect(find.text('LED screens'), findsOneWidget);
+    expect(find.byKey(const Key('home-more-group-other')), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-more-guest_shuttles')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('EVENT TEAM'), findsOneWidget);
+    expect(find.text('Guest shuttles'), findsOneWidget);
+  });
+
+  testWidgets('the close button shuts More', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('home-shortcut-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-more-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('More categories'), findsNothing);
+  });
+
+  testWidgets('a listed category no heading names goes under Other', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(categories: [_c('fireworks', services: 1)]));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('home-shortcut-more')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-more-fireworks')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('OTHER'), findsOneWidget);
+    expect(find.text('Fireworks'), findsOneWidget);
+  });
+
+  test('each More category shows once, and none the row already has', () {
+    final row = {for (final c in homeCategories) ...c.apiNames};
+    final more = [for (final g in homeMoreGroups) ...g.categories];
+    expect(more.toSet(), hasLength(more.length));
+    expect(more.where(row.contains), isEmpty);
+    expect(more, isNot(contains('entertainment')));
+    expect(more, isNot(contains('other')));
   });
 }

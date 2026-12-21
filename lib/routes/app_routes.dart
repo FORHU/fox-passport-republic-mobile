@@ -933,6 +933,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     onOpen: (post) => unawaited(
                       context.push(RouteNames.videosAt(post.id, tab: feedTab)),
                     ),
+                    onOpenFoxer: (card) =>
+                        unawaited(_openPin(context, card.toCatalogItem())),
                   ),
                 ),
               ),

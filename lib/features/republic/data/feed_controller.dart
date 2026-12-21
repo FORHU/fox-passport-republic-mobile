@@ -10,6 +10,9 @@ import 'package:flutter_template/features/republic/data/viewer_place.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
 
+export 'package:flutter_template/features/republic/data/provider_cards_controller.dart'
+    show providerCardsProvider;
+
 class FeedSearchNotifier extends Notifier<String> {
   @override
   String build() => '';
@@ -484,3 +487,8 @@ String? homeFeedTab({
   String search = '',
 }) =>
     RepublicRepository.homeTab(categories: categories, search: search);
+
+/// The key of Home's Foxers without reels for [tab] (`providerCardsProvider`),
+/// or null when the grid shows none: while words are searched.
+String? homeCardsKey(String? tab) =>
+    RepublicRepository.homeTabCategories(tab)?.join(',');

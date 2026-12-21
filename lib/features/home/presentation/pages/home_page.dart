@@ -69,6 +69,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               backgroundColor: fox.surface,
               onRefresh: () async {
                 ref.invalidate(feedControllerProvider(feedTab));
+                final cards = homeCardsKey(feedTab);
+                if (cards != null) ref.invalidate(providerCardsProvider(cards));
                 try {
                   await ref.read(feedControllerProvider(feedTab).future);
                 } on Object {

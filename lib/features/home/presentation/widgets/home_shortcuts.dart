@@ -94,6 +94,19 @@ class HomeShortcuts extends ConsumerWidget {
 
 /// Every other Provider category with something listed. Picking one narrows
 /// Home to it and closes the sheet.
+/// The words over a group in the More sheet.
+String homeMoreGroupLabel(AppLocalizations l10n, String id) => switch (id) {
+      'food' => l10n.homeMoreGroupFood,
+      'look' => l10n.homeMoreGroupLook,
+      'stage' => l10n.homeMoreGroupStage,
+      'talent' => l10n.homeMoreGroupTalent,
+      'coverage' => l10n.homeMoreGroupCoverage,
+      'team' => l10n.homeMoreGroupTeam,
+      _ => l10n.homeMoreGroupOther,
+    };
+
+/// Every category the row does not cover, under headings, listed or not
+/// (mobile#748). Picking one narrows Home to it and closes the sheet.
 class HomeMoreSheet extends ConsumerWidget {
   const HomeMoreSheet({super.key});
 
@@ -101,43 +114,72 @@ class HomeMoreSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final more = homeMoreCategories(
+    final groups = homeMoreSheetGroups(
       ref.watch(categoriesProvider).asData?.value ?? const [],
     );
     final selected = ref.watch(homeCategoryProvider);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.homeMoreTitle, style: AppTypography.display(size: 20)),
-              const SizedBox(height: 4),
-              Text(
-                more.isEmpty ? l10n.homeMoreEmpty : l10n.homeMoreHint,
-                style: AppTypography.body(size: 13, color: fox.muted),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
                 children: [
-                  for (final c in more)
-                    FoxChip(
-                      key: Key('home-more-${c.name}'),
-                      label: categoryLabel(l10n, c.name),
-                      selected: c.name == selected,
-                      onTap: () {
-                        ref.read(homeCategoryProvider.notifier).select(c.name);
-                        Navigator.of(context).pop();
-                      },
+                  Expanded(
+                    child: Text(
+                      l10n.homeMoreTitle,
+                      style: AppTypography.display(size: 20),
                     ),
+                  ),
+                  IconButton(
+                    key: const Key('home-more-close'),
+                    tooltip:
+                        MaterialLocalizations.of(context).closeButtonTooltip,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      side: BorderSide(color: fox.line),
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(Icons.close_rounded, size: 18, color: fox.ink),
+                  ),
                 ],
               ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.homeMoreHint,
+                style: AppTypography.body(size: 13, color: fox.muted),
+              ),
+              for (final g in groups) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  child: Text(
+                    homeMoreGroupLabel(l10n, g.id).toUpperCase(),
+                    key: Key('home-more-group-${g.id}'),
+                    style: AppTypography.eyebrow(color: fox.muted),
+                  ),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final name in g.categories)
+                      FoxChip(
+                        key: Key('home-more-$name'),
+                        label: categoryLabel(l10n, name),
+                        selected: name == selected,
+                        onTap: () {
+                          ref.read(homeCategoryProvider.notifier).select(name);
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

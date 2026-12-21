@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/features/republic/domain/provider_card.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
@@ -15,10 +16,15 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 /// Home's video grid (HANDOFF Phase 2): the Republic's video posts and reels
 /// as 9:16 tiles, two to a row, loading more as it is scrolled. A sliver, so
 /// Home scrolls the header, the chips and the grid as one.
+///
+/// Foxers in the category with a listing but no reel yet show among them as
+/// photo tiles of the same size, one after every [cardEvery] reels and the
+/// rest after the last reel (mobile#748). Not while words are searched.
 class HomeVideoGrid extends ConsumerWidget {
   const HomeVideoGrid({
     required this.onOpen,
     required this.labelFor,
+    this.onOpenFoxer,
     this.feedTab,
     this.categoryLabel,
     this.search = '',
@@ -37,6 +43,9 @@ class HomeVideoGrid extends ConsumerWidget {
 
   final ValueChanged<Post> onOpen;
 
+  /// Opens the listing of a Foxer with no reel yet.
+  final ValueChanged<ProviderCard>? onOpenFoxer;
+
   /// The words for an occasion, shown under a tile's title.
   final String Function(Occasion occasion) labelFor;
 
@@ -46,6 +55,28 @@ class HomeVideoGrid extends ConsumerWidget {
 
   /// A post the grid shows: one with a video.
   static bool shows(Post post) => post.videoUrl != null;
+
+  /// A photo tile after every this many reels.
+  static const cardEvery = 3;
+
+  /// The tiles in order: [videos], with one of [cards] after every [every],
+  /// then, once there are no more videos to load ([videosDone]), the cards
+  /// left over. Each tile is a [Post] or a [ProviderCard].
+  static List<Object> mix(
+    List<Post> videos,
+    List<ProviderCard> cards, {
+    required bool videosDone,
+    int every = cardEvery,
+  }) {
+    final tiles = <Object>[];
+    var next = 0;
+    for (var i = 0; i < videos.length; i++) {
+      tiles.add(videos[i]);
+      if ((i + 1) % every == 0 && next < cards.length) tiles.add(cards[next++]);
+    }
+    if (videosDone) tiles.addAll(cards.skip(next));
+    return tiles;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,6 +99,14 @@ class HomeVideoGrid extends ConsumerWidget {
           for (final p in state.posts)
             if (shows(p)) p,
         ];
+        final cardsKey = homeCardsKey(feedTab);
+        final cardsAsync = cardsKey == null
+            ? null
+            : ref.watch(providerCardsProvider(cardsKey));
+        final cardsState = cardsAsync?.value;
+        final cards = cardsState?.cards ?? const <ProviderCard>[];
+        final videosDone = !state.hasMore || state.loadMoreFailed;
+        final tiles = mix(videos, cards, videosDone: videosDone);
 
         // Only posts with a video show, so a page of mostly words asks for
         // the next one.
@@ -80,10 +119,23 @@ class HomeVideoGrid extends ConsumerWidget {
           );
         }
 
+        // The next Foxers, once the ones loaded are nearly all placed.
+        void moreCards() {
+          if (cardsKey == null || cardsState == null) return;
+          if (!cardsState.hasMore || cardsState.loadingMore) return;
+          final placed = videosDone ? cards.length : videos.length ~/ cardEvery;
+          if (placed < cards.length - 2) return;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => unawaited(
+              ref.read(providerCardsProvider(cardsKey).notifier).loadMore(),
+            ),
+          );
+        }
+
         if (videos.length < _minVideos) more();
 
-        if (videos.isEmpty) {
-          if (state.loadMoreFailed) {
+        if (tiles.isEmpty) {
+          if (state.loadMoreFailed && cardsAsync?.isLoading != true) {
             return SliverToBoxAdapter(
               child: AppStateView(
                 kind: AppStateKind.error,
@@ -93,7 +145,10 @@ class HomeVideoGrid extends ConsumerWidget {
               ),
             );
           }
-          if (state.hasMore) return const _SkeletonGrid();
+          if (state.hasMore && !state.loadMoreFailed) {
+            return const _SkeletonGrid();
+          }
+          if (cardsAsync?.isLoading ?? false) return const _SkeletonGrid();
           return SliverToBoxAdapter(
             child: AppStateView(
               kind: AppStateKind.empty,
@@ -113,10 +168,29 @@ class HomeVideoGrid extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               sliver: SliverGrid.builder(
                 gridDelegate: _grid,
-                itemCount: videos.length,
+                itemCount: tiles.length,
                 itemBuilder: (context, i) {
-                  if (i >= videos.length - 4) more();
-                  final post = videos[i];
+                  if (i >= tiles.length - 4) {
+                    more();
+                    moreCards();
+                  }
+                  final tile = tiles[i];
+                  if (tile is ProviderCard) {
+                    final about = [
+                      if (tile.foxerName.isNotEmpty) tile.foxerName,
+                      if (tile.city != null) tile.city!,
+                    ].join(' · ');
+                    return PhotoTile(
+                      key: ValueKey('home-foxer-${tile.foxerId}'),
+                      title: tile.listingName,
+                      subtitle: about.isEmpty ? null : about,
+                      photoUrl: tile.photoUrl,
+                      badge: l10n.homeGridPhotos,
+                      onTap:
+                          onOpenFoxer == null ? null : () => onOpenFoxer!(tile),
+                    );
+                  }
+                  final post = tile as Post;
                   final about = Occasion.fromName(post.listing?.category);
                   final title = _title(post);
                   return VideoTile(

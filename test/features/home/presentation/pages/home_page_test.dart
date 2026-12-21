@@ -6,7 +6,9 @@ import 'package:flutter_template/features/home/presentation/pages/home_page.dart
 import 'package:flutter_template/features/home/presentation/widgets/home_search_field.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/republic/data/feed_controller.dart';
+import 'package:flutter_template/features/republic/data/provider_cards_controller.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
+import 'package:flutter_template/features/republic/domain/provider_card.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/home_video_grid.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -41,6 +43,26 @@ class _FakeFeed extends FeedController {
     return FeedState(posts: _posts, loadMoreFailed: loadMoreFailed);
   }
 }
+
+/// Foxers without reels that are already loaded, by category key.
+class _FakeCards extends ProviderCardsController {
+  _FakeCards(super.categories, this._cards);
+
+  final List<ProviderCard> _cards;
+
+  @override
+  Future<ProviderCardsState> build() async => ProviderCardsState(cards: _cards);
+}
+
+ProviderCard _foxer(String id, String listing, {String? city}) => ProviderCard(
+      foxerId: id,
+      foxerName: 'Foxer $id',
+      kind: CatalogKind.services,
+      listingId: 'l-$id',
+      listingName: listing,
+      category: 'photography',
+      listingCity: city,
+    );
 
 Post _video(String id, String content, {String? occasion}) => Post(
       id: id,
@@ -79,6 +101,8 @@ Widget _app({
   String? city,
   List<String?>? tabs,
   List<Post>? narrowed,
+  Map<String, List<ProviderCard>> cards = const {},
+  List<String>? cardKeys,
 }) {
   final storage = MockStorageService();
   when(storage.readUserModel).thenReturn(null);
@@ -96,6 +120,7 @@ Widget _app({
             search: search,
             labelFor: (o) => occasionLabel(context.l10n, o),
             onOpen: (post) => context.push(RouteNames.videosAt(post.id)),
+            onOpenFoxer: (card) => context.push('/listing/${card.listingId}'),
           ),
         ),
       ),
@@ -103,6 +128,11 @@ Widget _app({
         path: RouteNames.videos,
         builder: (context, state) =>
             Text('VIDEOS ${state.uri.queryParameters['post']}'),
+      ),
+      GoRoute(
+        path: '/listing/:id',
+        builder: (context, state) =>
+            Text('LISTING ${state.pathParameters['id']}'),
       ),
       GoRoute(
         path: RouteNames.search,
@@ -154,6 +184,10 @@ Widget _app({
       if (city != null)
         areaFilterProvider
             .overrideWithValue(AreaFilter(city: city, label: city)),
+      providerCardsProvider.overrideWith2((key) {
+        cardKeys?.add(key);
+        return _FakeCards(key, cards[key] ?? const []);
+      }),
       feedControllerProvider.overrideWith2((tab) {
         tabs?.add(tab);
         return _FakeFeed(
@@ -278,6 +312,92 @@ void main() {
     await tester.tap(find.byKey(const Key('home-shortcut-all')));
     await tester.pumpAndSettle();
     expect(find.text('Rooftop golden hour'), findsOneWidget);
+  });
+
+  testWidgets('Foxers with no reel show as photo tiles among the reels', (
+    tester,
+  ) async {
+    _phone(tester, size: const Size(400, 2000));
+    final keys = <String>[];
+    await tester.pumpWidget(
+      _app(
+        cardKeys: keys,
+        cards: {
+          '': [
+            _foxer('a', 'Studio portraits', city: 'Makati'),
+            _foxer('b', 'Event coverage'),
+          ],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Every category under All.
+    expect(keys, contains(''));
+    expect(find.byType(VideoTile), findsNWidgets(3));
+    expect(find.byType(PhotoTile), findsNWidgets(2));
+    expect(find.text('Photos'), findsNWidgets(2));
+    expect(find.text('Studio portraits'), findsOneWidget);
+    expect(find.text('Foxer a · Makati'), findsOneWidget);
+    expect(find.text('Foxer b'), findsOneWidget);
+  });
+
+  testWidgets('a category with Foxers but no reels shows their photos', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        cards: {
+          'photography,videography': [_foxer('a', 'Studio portraits')],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('home-shortcut-photo_video')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VideoTile), findsNothing);
+    expect(find.text('Studio portraits'), findsOneWidget);
+    expect(find.textContaining('No videos for'), findsNothing);
+  });
+
+  testWidgets('a photo tile opens the listing', (tester) async {
+    _phone(tester, size: const Size(400, 2000));
+    await tester.pumpWidget(
+      _app(
+        cards: {
+          '': [_foxer('a', 'Studio portraits')],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Studio portraits'));
+    await tester.pumpAndSettle();
+    expect(find.text('LISTING l-a'), findsOneWidget);
+  });
+
+  testWidgets('no photo tiles while searching', (tester) async {
+    _phone(tester);
+    final keys = <String>[];
+    await tester.pumpWidget(
+      _app(
+        cardKeys: keys,
+        narrowed: [_video('p9', 'Lights reel')],
+        cards: {
+          '': [_foxer('a', 'Studio portraits')],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('home-search')), 'lights');
+    await tester.pump(HomeSearchField.debounce);
+    await tester.pumpAndSettle();
+    expect(find.text('Lights reel'), findsOneWidget);
+    expect(find.byType(PhotoTile), findsNothing);
   });
 
   testWidgets('a category with no reels says so', (tester) async {

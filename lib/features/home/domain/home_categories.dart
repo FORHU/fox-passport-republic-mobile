@@ -161,3 +161,77 @@ List<CategorySummary> homeMoreCategories(List<CategorySummary> all) {
       if (!covered.contains(c.name)) c,
   ];
 }
+
+/// A heading in the More sheet and the categories under it.
+class HomeMoreGroup {
+  const HomeMoreGroup(this.id, this.categories);
+
+  /// `food`, `look`, `stage`, `talent`, `coverage`, `team` or `other`.
+  final String id;
+
+  /// API category names, in the order they show.
+  final List<String> categories;
+}
+
+/// Every Provider category the row does not cover, under a heading, whether
+/// or not anyone has listed in it yet (mobile#748). The legacy
+/// `entertainment` and the catch-all `other` are left out.
+const homeMoreGroups = [
+  HomeMoreGroup('food', ['cakes_desserts', 'mobile_bar', 'food_carts']),
+  HomeMoreGroup('look', [
+    'flowers',
+    'balloons',
+    'hair_makeup',
+    'gowns_suits',
+    'backdrops_props',
+  ]),
+  HomeMoreGroup('stage', [
+    'led_screens',
+    'stage_truss',
+    'special_effects',
+    'tents',
+    'furnitures',
+    'generators_power',
+    'linens_tableware',
+    'equipment',
+  ]),
+  HomeMoreGroup('talent', [
+    'live_band',
+    'solo_performer',
+    'dancers',
+    'kids_entertainers',
+  ]),
+  HomeMoreGroup('coverage', [
+    'photo_booth',
+    'drone_coverage',
+    'live_streaming',
+  ]),
+  HomeMoreGroup('team', [
+    'event_coordinators',
+    'ushers',
+    'security',
+    'cleaning',
+    'service_staff',
+    'bridal_cars',
+    'guest_shuttles',
+  ]),
+];
+
+/// The More sheet's groups: [homeMoreGroups], then, under `other`, any
+/// category with something listed that neither they nor the row name, such
+/// as one the API adds later.
+List<HomeMoreGroup> homeMoreSheetGroups(List<CategorySummary> all) {
+  final named = {
+    for (final g in homeMoreGroups) ...g.categories,
+    'entertainment',
+    'other',
+  };
+  final rest = [
+    for (final c in homeMoreCategories(all))
+      if (!named.contains(c.name)) c.name,
+  ];
+  return [
+    ...homeMoreGroups,
+    if (rest.isNotEmpty) HomeMoreGroup('other', rest),
+  ];
+}
