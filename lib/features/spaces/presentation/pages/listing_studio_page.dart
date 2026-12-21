@@ -14,6 +14,7 @@ import 'package:flutter_template/shared/catalog/provider_specialties.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
 import 'package:flutter_template/shared/widgets/app_button.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -22,14 +23,27 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
 /// Adds a service or a piece of gear, or edits one the person already has.
-/// One scrolling form: what it is, the price, where it is and its photos.
-class ListingStudioPage extends ConsumerWidget {
+/// Three short steps on one draft: Basics (what it is and where), Price, and
+/// Photos, where it is sent for review.
+class ListingStudioPage extends ConsumerStatefulWidget {
   const ListingStudioPage({required this.kind, this.listingId, super.key});
 
   final ProviderKind kind;
 
   /// The listing to edit; null to add a new one.
   final String? listingId;
+
+  @override
+  ConsumerState<ListingStudioPage> createState() => _ListingStudioPageState();
+}
+
+class _ListingStudioPageState extends ConsumerState<ListingStudioPage> {
+  ProviderKind get kind => widget.kind;
+  String? get listingId => widget.listingId;
+
+  /// The step showing: 0 Basics, 1 Price, 2 Photos.
+  int _step = 0;
+  static const _lastStep = 2;
 
   ListingTarget get _target => (kind: kind, id: listingId);
 
@@ -65,8 +79,9 @@ class ListingStudioPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final state = ref.watch(listingStudioProvider(_target));
     final controller = ref.read(listingStudioProvider(_target).notifier);
 
@@ -83,18 +98,29 @@ class ListingStudioPage extends ConsumerWidget {
         onAction: () => ref.invalidate(listingStudioProvider(_target)),
       );
     } else {
+      final steps = [
+        l10n.studioStepBasics,
+        l10n.studioStepPrice,
+        l10n.studioStepPhotos,
+      ];
       body = ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          _StepHeader(step: _step, labels: steps),
+          const SizedBox(height: 12),
           if (state.live) _LiveNote(text: l10n.listingLiveNote),
-          _BasicsCard(kind: kind, state: state, controller: controller),
-          _PriceCard(kind: kind, state: state, controller: controller),
-          _PlaceCard(kind: kind, state: state, controller: controller),
-          _PhotosCard(
-            state: state,
-            controller: controller,
-            canChange: listingId == null,
-          ),
+          if (_step == 0) ...[
+            _BasicsCard(kind: kind, state: state, controller: controller),
+            _PlaceCard(kind: kind, state: state, controller: controller),
+          ],
+          if (_step == 1)
+            _PriceCard(kind: kind, state: state, controller: controller),
+          if (_step == 2)
+            _PhotosCard(
+              state: state,
+              controller: controller,
+              canChange: listingId == null,
+            ),
         ],
       );
     }
@@ -133,15 +159,41 @@ class ListingStudioPage extends ConsumerWidget {
       bottomNavigationBar: state.loading || state.loadFailed
           ? null
           : StudioBar(
-              child: state.live
-                  ? AppButton(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_step < _lastStep)
+                    Row(
+                      children: [
+                        if (_step > 0) ...[
+                          Expanded(
+                            child: FoxButton(
+                              label: l10n.studioBack,
+                              variant: FoxButtonVariant.secondary,
+                              onPressed: () => setState(() => _step--),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Expanded(
+                          flex: 2,
+                          child: FoxButton(
+                            label: l10n.studioNext,
+                            onPressed: () => setState(() => _step++),
+                          ),
+                        ),
+                      ],
+                    )
+                  else if (state.live)
+                    AppButton(
                       label: l10n.studioSaveChanges,
                       isLoading: state.saving,
                       onPressed: ready
                           ? () => _save(context, ref, submit: true)
                           : null,
                     )
-                  : Column(
+                  else
+                    Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AppButton(
@@ -161,9 +213,66 @@ class ListingStudioPage extends ConsumerWidget {
                           ),
                           child: Text(l10n.studioSaveDraft),
                         ),
+                        if (!ready) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.studioIncomplete,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.body(
+                              size: 13,
+                              color: fox.muted,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
+                  if (_step == _lastStep)
+                    TextButton(
+                      onPressed: () => setState(() => _step--),
+                      child: Text(l10n.studioBack),
+                    ),
+                ],
+              ),
             ),
+    );
+  }
+}
+
+/// "Step 1 of 3 · Basics" with one bar segment per step.
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({required this.step, required this.labels});
+
+  final int step;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < labels.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i <= step ? fox.primaryStrong : fox.line,
+                    borderRadius: AppRadius.brPill,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.l10n.listingStepOf(step + 1, labels.length, labels[step]),
+          style: AppTypography.label(color: fox.muted),
+        ),
+      ],
     );
   }
 }

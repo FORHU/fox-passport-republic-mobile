@@ -123,6 +123,19 @@ void main() {
       expect(services.single.kind, RequestKind.service);
     });
 
+    test('switching a listing sends only its status', () async {
+      when(() => api.put(any(), any()))
+          .thenAnswer((_) async => <String, Object>{});
+
+      await repo.setListingStatus(ProviderKind.gear, 'g 1', on: false);
+      await repo.setListingStatus(ProviderKind.services, 's1', on: false);
+      await repo.setListingStatus(ProviderKind.services, 's1', on: true);
+
+      verify(() => api.put('/asset/g%201', {'status': 'archived'})).called(1);
+      verify(() => api.put('/service/s1', {'status': 'paused'})).called(1);
+      verify(() => api.put('/service/s1', {'status': 'available'})).called(1);
+    });
+
     test('says so when the response has no list for the kind', () async {
       when(() => api.get('/event-transactions/provider'))
           .thenAnswer((_) async => {'venues': <Object>[]});
@@ -302,25 +315,6 @@ void main() {
       expect(find.text('Add service'), findsOneWidget);
     });
 
-    testWidgets('shows the earnings card and My gear, two cards at most', (
-      tester,
-    ) async {
-      assets = const [
-        SpaceListing(id: 'g1', name: 'PA system', status: 'available'),
-        SpaceListing(id: 'g2', name: 'Stage lights', status: 'pending'),
-        SpaceListing(id: 'g3', name: 'Fog machine', status: 'draft'),
-      ];
-      await pump(tester, const ProviderOverviewPage(kind: ProviderKind.gear));
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Total earnings'), findsOneWidget);
-      expect(find.text('MY GEAR'), findsOneWidget);
-      expect(find.text('PA system'), findsOneWidget);
-      expect(find.text('Stage lights'), findsOneWidget);
-      expect(find.text('Fog machine'), findsNothing);
-    });
-
     testWidgets('getting started is one line once a step is done', (
       tester,
     ) async {
@@ -360,7 +354,7 @@ void main() {
       expect(find.text('Nothing confirmed yet.'), findsOneWidget);
     });
 
-    testWidgets('a request waiting can be accepted from the overview', (
+    testWidgets('requests waiting are one card that opens the requests', (
       tester,
     ) async {
       requests = [
@@ -371,17 +365,10 @@ void main() {
       ];
       await pump(tester, const ProviderOverviewPage(kind: ProviderKind.gear));
 
-      expect(find.text('PA system'), findsOneWidget);
-      await tester.tap(find.text('Accept').first);
-      await tester.pump();
-
-      verify(
-        () => repo.reviewVenueRequest(
-          'a1',
-          accept: true,
-          kind: RequestKind.asset,
-        ),
-      ).called(1);
+      expect(find.text('1 request needs your reply'), findsOneWidget);
+      // Answering happens on the requests screen, not here.
+      expect(find.text('Accept'), findsNothing);
+      expect(find.text('Review requests'), findsOneWidget);
     });
 
     testWidgets('confirmed jobs ahead are listed with their day', (
@@ -443,6 +430,102 @@ void main() {
 
       expect(find.text('DJ set'), findsOneWidget);
       expect(find.text('PA system'), findsNothing);
+    });
+
+    group('the pause switch', () {
+      const live =
+          SpaceListing(id: 'g1', name: 'PA system', status: 'available');
+
+      Finder toggle() => find.byType(Switch);
+
+      testWidgets('is on an approved listing and not on a draft', (
+        tester,
+      ) async {
+        assets = const [
+          live,
+          SpaceListing(id: 'g2', name: 'Fog machine', status: 'draft'),
+        ];
+        await pump(tester, const ProviderListingsPage(kind: ProviderKind.gear));
+
+        expect(toggle(), findsOneWidget);
+        expect(tester.widget<Switch>(toggle()).value, isTrue);
+      });
+
+      testWidgets('turning off asks first and keeps it on if cancelled', (
+        tester,
+      ) async {
+        assets = const [live];
+        await pump(tester, const ProviderListingsPage(kind: ProviderKind.gear));
+
+        await tester.tap(toggle());
+        await tester.pumpAndSettle();
+        expect(find.text('Turn off PA system?'), findsOneWidget);
+
+        await tester.tap(find.text('Keep it on'));
+        await tester.pumpAndSettle();
+
+        verifyNever(
+          () => repo.setListingStatus(ProviderKind.gear, 'g1', on: false),
+        );
+        expect(tester.widget<Switch>(toggle()).value, isTrue);
+      });
+
+      testWidgets('turning off sends the change once confirmed', (
+        tester,
+      ) async {
+        assets = const [live];
+        when(
+          () => repo.setListingStatus(ProviderKind.gear, 'g1', on: false),
+        ).thenAnswer((_) async {});
+        await pump(tester, const ProviderListingsPage(kind: ProviderKind.gear));
+
+        await tester.tap(toggle());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Turn off'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => repo.setListingStatus(ProviderKind.gear, 'g1', on: false),
+        ).called(1);
+      });
+
+      testWidgets('turning on needs no confirmation', (tester) async {
+        assets = const [
+          SpaceListing(id: 'g1', name: 'PA system', status: 'archived'),
+        ];
+        when(
+          () => repo.setListingStatus(ProviderKind.gear, 'g1', on: true),
+        ).thenAnswer((_) async {});
+        await pump(tester, const ProviderListingsPage(kind: ProviderKind.gear));
+
+        await tester.tap(toggle());
+        await tester.pumpAndSettle();
+
+        verify(
+          () => repo.setListingStatus(ProviderKind.gear, 'g1', on: true),
+        ).called(1);
+      });
+
+      testWidgets('a failed change puts the switch back and says so', (
+        tester,
+      ) async {
+        assets = const [live];
+        when(
+          () => repo.setListingStatus(ProviderKind.gear, 'g1', on: false),
+        ).thenThrow(Exception('down'));
+        await pump(tester, const ProviderListingsPage(kind: ProviderKind.gear));
+
+        await tester.tap(toggle());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Turn off'));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<Switch>(toggle()).value, isTrue);
+        expect(
+          find.textContaining("couldn't change that"),
+          findsOneWidget,
+        );
+      });
     });
 
     testWidgets('tapping a listing offers to edit it', (
