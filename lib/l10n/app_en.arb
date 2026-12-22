@@ -1305,11 +1305,29 @@
   "editRequestPending": "Waiting for the venue",
   "editRequestApplied": "Approved. Your booking has changed.",
   "editRequestPayOnWeb": "Approved. Pay the difference on the web to confirm the change.",
+  "editRequestAwaitsPayment": "Approved. Pay the difference to confirm the change. Until then your booking stays as it is.",
+  "editRequestKeepsPrice": "What you already booked keeps its price. You only pay for what you add.",
+  "changePriceLoading": "Working out the price…",
+  "changePriceAdded": "Added",
+  "changePriceFee": "Service fee on what is added",
+  "changePriceRefund": "Refund for what is removed",
+  "changePriceRefundPart": "Refund for what is removed ({percent}%, by the cancellation policy)",
+  "@changePriceRefundPart": {"placeholders": {"percent": {"type": "String"}}},
+  "changePriceNoRefund": "None, by the cancellation policy",
+  "changePriceDue": "To pay",
+  "changePriceToPay": "To pay once approved",
+  "changePriceToRefund": "Refunded once approved",
+  "changePriceDifference": "Price difference",
+  "changePriceNone": "None",
+  "changePriceNewTotal": "New booking total",
+  "changePriceMoved": "The price has changed. Nothing was sent. Check it, then send again.",
+  "changePriceRetry": "Try again",
   "editRequestDeclined": "The venue declined",
   "editRequestWithdrawnStatus": "You withdrew this request",
   "editRequestExpired": "This request expired",
   "cancelTitle": "Cancel this booking?",
   "cancelPaid": "You paid",
+  "cancelStillBooked": "Still booked, after your changes",
   "cancelRefund": "Refund",
   "cancelNoRefund": "None",
   "cancelNotEligible": "This booking can no longer be cancelled.",
@@ -4249,7 +4267,7 @@
   "itemChangeAwaitsPayment": "Approved. Pay the difference to make the change.",
   "itemChangeApproved": "Approved",
   "itemChangeDeclined": "Declined",
-  "itemChangeClosed": "Closed",
+  "itemChangeClosed": "Ended. The booking stays as it was.",
   "itemChangeDates": "New dates: {from} – {to}",
   "@itemChangeDates": {
     "placeholders": {
@@ -4276,6 +4294,58 @@
   "@itemChangeDeclineReason": {
     "placeholders": {
       "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeWaitsForYou": "Waiting for your answer",
+  "itemChangeAwaitsCitizen": "Approved. The booking changes once the citizen pays the difference.",
+  "itemChangePayBy": "Pay by {when}, or the change ends.",
+  "@itemChangePayBy": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeDate": "New date: {date}",
+  "@itemChangeDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeLastDay": "New last day: {date}",
+  "@itemChangeLastDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "itemChangeQuantity": "New quantity: {count}",
+  "@itemChangeQuantity": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemChangeGuests": "New number of guests: {count}",
+  "@itemChangeGuests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "venueChangeTitle": "Booking change",
+  "venueChangeNone": "There is no change to answer on this booking.",
+  "venueChangeBookedNow": "Booked now: {dates}",
+  "@venueChangeBookedNow": {
+    "placeholders": {
+      "dates": {
         "type": "String"
       }
     }

@@ -135,6 +135,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/space_swit
 import 'package:flutter_template/features/spaces/presentation/widgets/venue_apply_strip.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/item_booking_detail_page.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
+import 'package:flutter_template/features/tickets/presentation/pages/venue_booking_change_page.dart';
 import 'package:flutter_template/features/venue/presentation/pages/venue_detail_page.dart';
 import 'package:flutter_template/features/welcome/presentation/pages/welcome_page.dart';
 import 'package:flutter_template/routes/fox_sheet_page.dart';
@@ -763,6 +764,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/public-requests/:id',
         builder: (context, state) =>
             PublicRequestPage(requestId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/venue-booking-change/:bookingId',
+        builder: (context, state) => VenueBookingChangePage(
+          bookingId: state.pathParameters['bookingId']!,
+        ),
       ),
       GoRoute(
         path: '/public-agreement/:bookingId',

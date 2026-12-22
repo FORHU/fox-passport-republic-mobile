@@ -263,6 +263,11 @@ class RouteNames {
   /// use an invitation (api#840).
   static String bookingGuests(String bookingId) =>
       '/booking-guests/${Uri.encodeComponent(bookingId)}';
+
+  /// A change a citizen asked for on a booking at the person's venue, to
+  /// approve or decline (mobile#746).
+  static String venueBookingChange(String bookingId) =>
+      '/venue-booking-change/${Uri.encodeComponent(bookingId)}';
   static String perkCode(String redemptionId) =>
       '/perk-code/${Uri.encodeComponent(redemptionId)}';
 

@@ -3949,6 +3949,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Approved. Pay the difference on the web to confirm the change.';
 
   @override
+  String get editRequestAwaitsPayment =>
+      'Approved. Pay the difference to confirm the change. Until then your booking stays as it is.';
+
+  @override
+  String get editRequestKeepsPrice =>
+      'What you already booked keeps its price. You only pay for what you add.';
+
+  @override
+  String get changePriceLoading => 'Working out the price…';
+
+  @override
+  String get changePriceAdded => 'Added';
+
+  @override
+  String get changePriceFee => 'Service fee on what is added';
+
+  @override
+  String get changePriceRefund => 'Refund for what is removed';
+
+  @override
+  String changePriceRefundPart(String percent) {
+    return 'Refund for what is removed ($percent%, by the cancellation policy)';
+  }
+
+  @override
+  String get changePriceNoRefund => 'None, by the cancellation policy';
+
+  @override
+  String get changePriceDue => 'To pay';
+
+  @override
+  String get changePriceToPay => 'To pay once approved';
+
+  @override
+  String get changePriceToRefund => 'Refunded once approved';
+
+  @override
+  String get changePriceDifference => 'Price difference';
+
+  @override
+  String get changePriceNone => 'None';
+
+  @override
+  String get changePriceNewTotal => 'New booking total';
+
+  @override
+  String get changePriceMoved =>
+      'The price has changed. Nothing was sent. Check it, then send again.';
+
+  @override
+  String get changePriceRetry => 'Try again';
+
+  @override
   String get editRequestDeclined => 'The venue declined';
 
   @override
@@ -3962,6 +4015,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelPaid => 'You paid';
+
+  @override
+  String get cancelStillBooked => 'Still booked, after your changes';
 
   @override
   String get cancelRefund => 'Refund';
@@ -12322,7 +12378,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemChangeDeclined => 'Declined';
 
   @override
-  String get itemChangeClosed => 'Closed';
+  String get itemChangeClosed => 'Ended. The booking stays as it was.';
 
   @override
   String itemChangeDates(String from, String to) {
@@ -12337,6 +12393,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String itemChangeDeclineReason(String reason) {
     return 'Why: $reason';
+  }
+
+  @override
+  String get itemChangeWaitsForYou => 'Waiting for your answer';
+
+  @override
+  String get itemChangeAwaitsCitizen =>
+      'Approved. The booking changes once the citizen pays the difference.';
+
+  @override
+  String itemChangePayBy(String when) {
+    return 'Pay by $when, or the change ends.';
+  }
+
+  @override
+  String itemChangeDate(String date) {
+    return 'New date: $date';
+  }
+
+  @override
+  String itemChangeLastDay(String date) {
+    return 'New last day: $date';
+  }
+
+  @override
+  String itemChangeQuantity(int count) {
+    return 'New quantity: $count';
+  }
+
+  @override
+  String itemChangeGuests(int count) {
+    return 'New number of guests: $count';
+  }
+
+  @override
+  String get venueChangeTitle => 'Booking change';
+
+  @override
+  String get venueChangeNone => 'There is no change to answer on this booking.';
+
+  @override
+  String venueChangeBookedNow(String dates) {
+    return 'Booked now: $dates';
   }
 
   @override
