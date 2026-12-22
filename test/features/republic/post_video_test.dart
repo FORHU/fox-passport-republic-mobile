@@ -197,6 +197,21 @@ void main() {
       expect(add.onPressed, isNull);
     });
 
+    testWidgets('anyone without a Foxer role posts a video without photos', (
+      tester,
+    ) async {
+      picker.video = _clip();
+      await open(tester);
+
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
+
+      final photos = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Photos 0 of 4'),
+      );
+      expect(photos.onPressed, isNull);
+    });
+
     testWidgets('says so when the video is over the limit', (tester) async {
       picker.tooLarge = true;
       await open(tester);
