@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
-import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/listing_draft.dart';
 import 'package:flutter_template/features/spaces/domain/provider_kind.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
 
 /// Which listing the studio is for: a kind, and the id to edit (null to add).
