@@ -136,9 +136,11 @@ class ItemSummaryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (category != null)
+                if (category case final category? when category.isNotEmpty)
                   Text(
-                    category!.toUpperCase(),
+                    category.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.label(color: AppColors.accent),
                   ),
                 Text(

@@ -55,6 +55,8 @@ const _service = CatalogItem(
   kind: CatalogKind.services,
   title: 'Sample DJ set',
   price: 6000,
+  category: 'photography',
+  host: 'Derek Perez',
   isSample: true,
 );
 
@@ -164,6 +166,8 @@ void main() {
 
   testWidgets('a service needs where it is before Review', (tester) async {
     await open(tester, _service);
+    // Who it is booked from, by name.
+    expect(find.text('DEREK PEREZ · PHOTOS'), findsOneWidget);
     await pickDay(tester);
     await tapBar(tester, 'Next');
 
