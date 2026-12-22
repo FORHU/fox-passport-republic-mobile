@@ -203,10 +203,19 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                 final sorted = [...items]
                   ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
                 if (sorted.isEmpty && intro == null && !typing) {
+                  // An event's chat is there before anyone else is in it
+                  // (api#877), so it says who comes and what to do.
                   return Center(
-                    child: Text(
-                      l10n.messagesEmpty,
-                      style: AppTypography.body(color: fox.muted),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Text(
+                        conversation.bookingId == null
+                            ? l10n.chatEmpty
+                            : l10n.eventChatEmpty,
+                        key: const Key('chat-empty'),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body(color: fox.muted),
+                      ),
                     ),
                   );
                 }
