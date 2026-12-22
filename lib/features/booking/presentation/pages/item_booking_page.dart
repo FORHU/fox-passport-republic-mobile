@@ -405,18 +405,22 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
               const SizedBox(height: 12),
               TextField(
                 controller: _address,
-                decoration: InputDecoration(hintText: l10n.itemBookAddress),
+                // A label, not a hint: it stays once the address is typed.
+                decoration: InputDecoration(labelText: l10n.itemBookAddress),
               ),
             ],
-          ] else
+          ] else ...[
+            // The question stays above the place once it is typed.
+            _Section(l10n.itemBookLocation),
             TextField(
               controller: _location,
               onSubmitted: (_) => unawaited(_loadBlocked()),
               decoration: InputDecoration(
-                hintText: l10n.itemBookLocation,
+                hintText: l10n.itemBookLocationHint,
                 prefixIcon: const Icon(Icons.place_outlined),
               ),
             ),
+          ],
           const SizedBox(height: 24),
           _Section(l10n.itemBookNotesTitle),
           TextField(
@@ -475,12 +479,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           const SizedBox(height: 24),
           _Section(l10n.itemBookReviewPrice),
           _PriceBox(
+            label: item.title,
             pricing: _pricing,
             loading: _priceLoading,
             error: _priceError,
             currency: item.currency,
             start: _start,
-            days: _days,
             locale: locale,
             l10n: l10n,
             formatter: money,
@@ -870,23 +874,24 @@ class _ConflictNote extends StatelessWidget {
 
 class _PriceBox extends StatelessWidget {
   const _PriceBox({
+    required this.label,
     required this.pricing,
     required this.loading,
     required this.error,
     required this.currency,
     required this.start,
-    required this.days,
     required this.locale,
     required this.l10n,
     required this.formatter,
   });
 
+  /// What is booked, for the first line ("Baguio Lechon and Buffet").
+  final String label;
   final VenuePricing? pricing;
   final bool loading;
   final String? error;
   final String currency;
   final DateTime? start;
-  final int days;
   final String locale;
   final AppLocalizations l10n;
   final MoneyFormatter formatter;
@@ -938,11 +943,8 @@ class _PriceBox extends StatelessWidget {
     } else if (p != null) {
       content = Column(
         children: [
-          row(
-            DateFormat('EEE d MMM', locale).format(start!),
-            l10n.bookDayCount(days),
-          ),
-          row(l10n.bookPackage, m(p.itemsTotal)),
+          // The day is on the When line above; this is what it costs.
+          row(label, m(p.itemsTotal)),
           if (p.discountAmount > 0)
             row(l10n.bookDiscount, '-${m(p.discountAmount)}'),
           row(l10n.bookServiceFee, m(p.platformFeeAmount)),

@@ -1860,6 +1860,7 @@
   "itemBookAbout": "About this",
   "itemBookPriceFrom": "From",
   "itemBookDetailsTitle": "The details",
+  "itemBookLocationHint": "Venue or address",
   "itemBookNotesTitle": "Anything the Provider should know?",
   "itemBookNotesHint": "Optional. Timing, setup, anything to plan for",
   "itemBookReviewWhen": "When",
