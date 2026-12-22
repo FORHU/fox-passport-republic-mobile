@@ -22,6 +22,7 @@ import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/components/button_theme.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -513,8 +514,14 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         ? null
         : money.format(price.totalAmount, widget.item.currency, locale: locale);
 
+    // The app's buttons fill the width; beside the day and total this one
+    // takes only what its label needs.
     Widget button(String label, VoidCallback? onTap) => ElevatedButton(
           onPressed: onTap,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(0, AppButtonTheme.height),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+          ),
           child: _busy
               ? const SizedBox(
                   width: 20,

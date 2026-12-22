@@ -9,6 +9,7 @@ import 'package:flutter_template/features/booking/presentation/pages/item_bookin
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
+import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -69,6 +70,7 @@ void main() {
     WidgetTester tester,
     CatalogItem item, {
     bool signedIn = true,
+    ThemeData? theme,
   }) async {
     tester.view
       ..physicalSize = const Size(800, 2400)
@@ -85,6 +87,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          theme: theme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ItemBookingPage(item: item),
@@ -224,5 +227,23 @@ void main() {
 
     expect(gateway.paid, 1);
     expect(find.text("You're booked"), findsOneWidget);
+  });
+
+  // On the phone the page was blank: the app's buttons are full width, and
+  // "Next" sat in a row beside the day and total.
+  testWidgets('with the app theme, every step lays out', (tester) async {
+    await open(tester, _gear, theme: AppTheme.light);
+    expect(tester.takeException(), isNull);
+    expect(find.text('When is it?'), findsOneWidget);
+
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Next');
+    expect(tester.takeException(), isNull);
+    expect(counter(tester), '3 OF 3');
+
+    await tapBar(tester, 'Continue to payment');
+    expect(tester.takeException(), isNull);
+    expect(find.text('Secured by Stripe'), findsOneWidget);
   });
 }
