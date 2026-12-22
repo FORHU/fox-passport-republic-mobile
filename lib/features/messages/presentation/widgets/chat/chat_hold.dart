@@ -64,56 +64,61 @@ Future<MessageAction?> showMessageHold(
     pageBuilder: (dialogContext, _, __) {
       void pick(MessageAction action) =>
           Navigator.of(dialogContext).pop(action);
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment:
-                mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            children: [
-              ReactionPicker(
-                reactions: reactions,
-                highlighted: current == null || current < 0 ? null : current,
-                onPick: (r) => pick(ReactAction(r.emoji)),
-              ),
-              const SizedBox(height: 10),
-              Transform.scale(
-                scale: 1.03,
-                child: ChatBubble(
-                  message: message,
-                  isMine: mine,
-                  showTime: false,
+      // A dialog has no Material of its own: without one the lifted bubble's
+      // text falls back to Flutter's yellow double underline.
+      return Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment:
+                  mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                ReactionPicker(
+                  reactions: reactions,
+                  highlighted: current == null || current < 0 ? null : current,
+                  onPick: (r) => pick(ReactAction(r.emoji)),
                 ),
-              ),
-              if (mine || !voiceOnly) ...[
-                const SizedBox(height: 6),
-                FoxPopoverMenu(
-                  width: 220,
-                  items: [
-                    if (!voiceOnly)
-                      FoxMenuItem(
-                        icon: Icons.reply_rounded,
-                        label: l10n.messageReply,
-                        onTap: () => pick(const ReplyAction()),
-                      ),
-                    if (!voiceOnly && mine && message.content.isNotEmpty)
-                      FoxMenuItem(
-                        icon: Icons.edit_outlined,
-                        label: l10n.messageEdit,
-                        onTap: () => pick(const EditAction()),
-                      ),
-                    if (mine)
-                      FoxMenuItem(
-                        icon: Icons.delete_outline_rounded,
-                        label: l10n.messageDelete,
-                        destructive: true,
-                        onTap: () => pick(const DeleteAction()),
-                      ),
-                  ],
+                const SizedBox(height: 10),
+                Transform.scale(
+                  scale: 1.03,
+                  child: ChatBubble(
+                    message: message,
+                    isMine: mine,
+                    showTime: false,
+                  ),
                 ),
+                if (mine || !voiceOnly) ...[
+                  const SizedBox(height: 6),
+                  FoxPopoverMenu(
+                    width: 220,
+                    items: [
+                      if (!voiceOnly)
+                        FoxMenuItem(
+                          icon: Icons.reply_rounded,
+                          label: l10n.messageReply,
+                          onTap: () => pick(const ReplyAction()),
+                        ),
+                      if (!voiceOnly && mine && message.content.isNotEmpty)
+                        FoxMenuItem(
+                          icon: Icons.edit_outlined,
+                          label: l10n.messageEdit,
+                          onTap: () => pick(const EditAction()),
+                        ),
+                      if (mine)
+                        FoxMenuItem(
+                          icon: Icons.delete_outline_rounded,
+                          label: l10n.messageDelete,
+                          destructive: true,
+                          onTap: () => pick(const DeleteAction()),
+                        ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       );
