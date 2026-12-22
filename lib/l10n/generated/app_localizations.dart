@@ -14092,6 +14092,78 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get providerListingEdit;
 
+  /// No description provided for @providerSwitchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is available'**
+  String providerSwitchLabel(String name);
+
+  /// No description provided for @providerPauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off {name}?'**
+  String providerPauseTitle(String name);
+
+  /// No description provided for @providerPauseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxers who use it in a package are told it is no longer available. You can turn it back on any time.'**
+  String get providerPauseBody;
+
+  /// No description provided for @providerPauseKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it on'**
+  String get providerPauseKeep;
+
+  /// No description provided for @providerPauseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get providerPauseConfirm;
+
+  /// No description provided for @providerNeedsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxers and Citizens want what you supply. Answer in time or the request expires.'**
+  String get providerNeedsText;
+
+  /// No description provided for @providerReviewRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requests'**
+  String get providerReviewRequests;
+
+  /// No description provided for @providerOpenPackagesRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open packages: apply with a listing you already have'**
+  String get providerOpenPackagesRow;
+
+  /// No description provided for @studioStepPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get studioStepPrice;
+
+  /// No description provided for @listingStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total} · {name}'**
+  String listingStepOf(int n, int total, String name);
+
+  /// No description provided for @studioIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the basics, price and a photo to send it for review.'**
+  String get studioIncomplete;
+
+  /// No description provided for @providerSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t change that. Check your connection and try again.'**
+  String get providerSwitchFailed;
+
   /// No description provided for @listingTitleNewService.
   ///
   /// In en, this message translates to:

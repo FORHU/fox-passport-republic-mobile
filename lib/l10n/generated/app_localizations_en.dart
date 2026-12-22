@@ -8083,6 +8083,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerListingEdit => 'Edit';
 
   @override
+  String providerSwitchLabel(String name) {
+    return '$name is available';
+  }
+
+  @override
+  String providerPauseTitle(String name) {
+    return 'Turn off $name?';
+  }
+
+  @override
+  String get providerPauseBody =>
+      'Event Foxers who use it in a package are told it is no longer available. You can turn it back on any time.';
+
+  @override
+  String get providerPauseKeep => 'Keep it on';
+
+  @override
+  String get providerPauseConfirm => 'Turn off';
+
+  @override
+  String get providerNeedsText =>
+      'Event Foxers and Citizens want what you supply. Answer in time or the request expires.';
+
+  @override
+  String get providerReviewRequests => 'Review requests';
+
+  @override
+  String get providerOpenPackagesRow =>
+      'Open packages: apply with a listing you already have';
+
+  @override
+  String get studioStepPrice => 'Price';
+
+  @override
+  String listingStepOf(int n, int total, String name) {
+    return 'Step $n of $total · $name';
+  }
+
+  @override
+  String get studioIncomplete =>
+      'Fill in the basics, price and a photo to send it for review.';
+
+  @override
+  String get providerSwitchFailed =>
+      'We couldn\'t change that. Check your connection and try again.';
+
+  @override
   String get listingTitleNewService => 'Add a service';
 
   @override
