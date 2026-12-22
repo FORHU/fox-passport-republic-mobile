@@ -43,12 +43,17 @@ class HomeMapPage extends ConsumerStatefulWidget {
     required this.onDetails,
     required this.onPlay,
     required this.unreadOf,
+    this.onProvider,
     super.key,
   });
 
-  /// Opens the event's page (Details, and I'm in, which books from there),
-  /// or a listing's.
+  /// I'm in: the event's page, the venue's, or a Provider's listing's
+  /// booking. Details too, except on a Provider's pin.
   final ValueChanged<CatalogItem> onDetails;
+
+  /// Details on a Provider's pin: their profile, by user id. Without it, or
+  /// without the id, Details does what I'm in does.
+  final ValueChanged<String>? onProvider;
 
   /// Plays the video with this post id; the routes know the Republic's
   /// videos, Home doesn't.
@@ -599,7 +604,18 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
                                           locale: locale,
                                         ),
                                       ),
-                                onDetails: () => widget.onDetails(pin.item),
+                                onDetails: () {
+                                  final owner = pin.ownerId;
+                                  final open = widget.onProvider;
+                                  if (pin.isProvider &&
+                                      owner != null &&
+                                      open != null) {
+                                    open(owner);
+                                  } else {
+                                    widget.onDetails(pin.item);
+                                  }
+                                },
+                                onImIn: () => widget.onDetails(pin.item),
                                 onPlay: reel == null
                                     ? null
                                     : () => widget.onPlay(reel),
@@ -1129,6 +1145,7 @@ class _PinCard extends ConsumerWidget {
     required this.pin,
     required this.position,
     required this.onDetails,
+    required this.onImIn,
     this.away,
     this.onPlay,
   });
@@ -1136,7 +1153,12 @@ class _PinCard extends ConsumerWidget {
   final HomeMapPin pin;
   final String position;
   final String? away;
+
+  /// What it is: a Provider's profile, or the event's or venue's page.
   final VoidCallback onDetails;
+
+  /// Book or join it.
+  final VoidCallback onImIn;
   final VoidCallback? onPlay;
 
   @override
@@ -1146,12 +1168,20 @@ class _PinCard extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toString();
     final item = pin.item;
     final occasion = Occasion.fromName(item.category);
-    // A listing says what it is: Venues, or its Provider category.
+    // A listing says what it is: Venues, or who the Provider is and what
+    // they do ("Derek Perez · Catering").
+    final category =
+        item.category == null ? null : categoryLabel(l10n, item.category!);
+    final provider = item.host?.trim();
     final kindLabel = switch (item.kind) {
       CatalogKind.events => null,
       CatalogKind.venues => categoryLabel(l10n, 'venues'),
-      _ => item.category == null ? null : categoryLabel(l10n, item.category!),
+      _ => [
+          if (provider != null && provider.isNotEmpty) provider,
+          if (category != null) category,
+        ].join(' · '),
     };
+    final kindLine = kindLabel == null || kindLabel.isEmpty ? null : kindLabel;
     final price = catalogPriceLabel(
       l10n,
       item,
@@ -1207,9 +1237,11 @@ class _PinCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (occasion != null || kindLabel != null)
+                    if (occasion != null || kindLine != null)
                       Text(
-                        kindLabel ?? occasionLabel(l10n, occasion!),
+                        kindLine ?? occasionLabel(l10n, occasion!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTypography.body(
                           size: 12,
                           color: fox.primaryText,
@@ -1257,7 +1289,7 @@ class _PinCard extends ConsumerWidget {
                   label: l10n.homeMapImIn,
                   height: 40,
                   expand: true,
-                  onPressed: onDetails,
+                  onPressed: onImIn,
                 ),
               ),
             ],

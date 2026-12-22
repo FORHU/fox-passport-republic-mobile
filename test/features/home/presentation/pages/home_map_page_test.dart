@@ -51,6 +51,8 @@ HomeMapPin _pin(
   double lng, {
   String? category,
   String? reel,
+  String? host,
+  String? owner,
 }) =>
     HomeMapPin(
       item: CatalogItem(
@@ -59,10 +61,12 @@ HomeMapPin _pin(
         title: id,
         city: 'Pasig',
         category: category,
+        host: host,
         lat: lat,
         lng: lng,
       ),
       reelPostId: reel,
+      ownerId: owner,
     );
 
 /// All: an event, a venue and a Foxer, nearest the phone first.
@@ -105,6 +109,7 @@ final List<HomeMapPin> _photographers = [
 Widget _app({
   List<HomeMapQuery>? asked,
   ValueChanged<CatalogItem>? onDetails,
+  ValueChanged<String>? onProvider,
   ValueChanged<String>? onPlay,
   bool fails = false,
   DeviceLocator? locator,
@@ -140,6 +145,7 @@ Widget _app({
       supportedLocales: AppLocalizations.supportedLocales,
       home: HomeMapPage(
         onDetails: onDetails ?? (_) {},
+        onProvider: onProvider,
         onPlay: onPlay ?? (_) {},
         unreadOf: (_) => 0,
       ),
@@ -236,6 +242,65 @@ void main() {
     expect(find.text('1 OF 3'), findsOneWidget);
     await tester.tap(find.text('Details').first);
     expect(opened?.id, 'Garden Wedding Fair');
+  });
+
+  group("a Provider's pin", () {
+    final pins = [
+      _pin(
+        'Lens & Light Studio',
+        CatalogKind.services,
+        14.56,
+        121.02,
+        category: 'photography',
+        host: 'Derek Perez',
+        owner: 'u-derek',
+      ),
+    ];
+
+    testWidgets('says who the Provider is and what they do', (tester) async {
+      await tester.pumpWidget(_app(pins: pins));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Derek Perez · Photos'), findsOneWidget);
+    });
+
+    testWidgets("Details opens the Provider's profile; I'm in books", (
+      tester,
+    ) async {
+      String? profile;
+      CatalogItem? booked;
+      await tester.pumpWidget(
+        _app(
+          pins: pins,
+          onProvider: (id) => profile = id,
+          onDetails: (item) => booked = item,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Details'));
+      expect(profile, 'u-derek');
+      expect(booked, isNull);
+
+      await tester.tap(find.text("I'm in"));
+      expect(booked?.id, 'Lens & Light Studio');
+    });
+
+    testWidgets("an event's Details still opens the event", (tester) async {
+      String? profile;
+      CatalogItem? opened;
+      await tester.pumpWidget(
+        _app(
+          onProvider: (id) => profile = id,
+          onDetails: (item) => opened = item,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Details').first);
+      expect(opened?.id, 'Garden Wedding Fair');
+      expect(profile, isNull);
+    });
   });
 
   testWidgets('tapping a pin brings it to the middle and shows its card', (
@@ -737,9 +802,11 @@ void main() {
       'price': 56160,
       'billingRate': null,
       'imageUrl': 'https://x/y.jpg',
+      'ownerId': 'u-ana',
       'ownerName': 'Ana',
       'reelPostId': 'p1',
     })!;
+    expect(event.ownerId, 'u-ana');
     expect(event.item.kind, CatalogKind.events);
     expect(event.item.price, 56160);
     expect(event.item.host, 'Ana');

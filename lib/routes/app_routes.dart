@@ -715,6 +715,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           unreadOf: (ref) =>
               ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
           onDetails: (item) => unawaited(_openPin(context, item)),
+          onProvider: (id) =>
+              unawaited(context.push('${RouteNames.foxer}/$id')),
           // The pin's own video, alone in the player.
           onPlay: (postId) => unawaited(
             context.push(

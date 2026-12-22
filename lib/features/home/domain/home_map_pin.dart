@@ -10,10 +10,18 @@ typedef HomeMapPoint = ({double lat, double lng});
 /// One pin on the Home map (api#871 `GET /feed/map`): an event, venue or a
 /// Foxer's listing, with the reel about it when there is one.
 class HomeMapPin extends Equatable {
-  const HomeMapPin({required this.item, this.reelPostId});
+  const HomeMapPin({required this.item, this.reelPostId, this.ownerId});
 
-  /// What the card shows and Details opens. Always has a place.
+  /// What the card shows and I'm in opens. Always has a place.
   final CatalogItem item;
+
+  /// The user id of who runs it (`item.host` is their name): a Provider's
+  /// pin opens their profile from Details. Null when the API did not say.
+  final String? ownerId;
+
+  /// A Provider's listing (gear or a service), not an event or a venue.
+  bool get isProvider =>
+      item.kind == CatalogKind.gear || item.kind == CatalogKind.services;
 
   /// The newest video about it, played by the card's Play; null hides Play.
   final String? reelPostId;
@@ -33,6 +41,7 @@ class HomeMapPin extends Equatable {
       _ => CatalogKind.services,
     };
     final reel = json['reelPostId'];
+    final owner = json['ownerId'];
     return HomeMapPin(
       item: CatalogItem(
         id: id,
@@ -48,11 +57,12 @@ class HomeMapPin extends Equatable {
         lng: lng,
       ),
       reelPostId: reel is String && reel.isNotEmpty ? reel : null,
+      ownerId: owner is String && owner.isNotEmpty ? owner : null,
     );
   }
 
   @override
-  List<Object?> get props => [item, reelPostId];
+  List<Object?> get props => [item, reelPostId, ownerId];
 }
 
 /// What the map asks for: the pins nearest [at] (the phone, the area, or
