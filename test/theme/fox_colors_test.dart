@@ -73,7 +73,7 @@ void main() {
     });
   }
 
-  test('light is the Night out palette from HANDOFF §0.2', () {
+  test('the light palette is the one in HANDOFF §0.2', () {
     expect(FoxColors.light.primaryStrong, const Color(0xFFD1323F));
     expect(FoxColors.light.ink, const Color(0xFF1B1740));
     expect(FoxColors.light.ground, const Color(0xFFF7F6FF));

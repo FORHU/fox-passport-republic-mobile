@@ -21,7 +21,7 @@ import 'package:intl/intl.dart';
 /// The notifications, filtered by kind (mobile#587): All, Invitations,
 /// Bookings, Payments, Messages, Social and Account. Each chip keeps its own
 /// unread count, so a guest looking for an invitation sees at a glance where
-/// it is. Night out look (`FlowNotifs`): back + title, a chip row, then rows.
+/// it is. Light look (`FlowNotifs`): back + title, a chip row, then rows.
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
