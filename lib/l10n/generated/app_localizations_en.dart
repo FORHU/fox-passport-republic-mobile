@@ -3205,7 +3205,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get studioNext => 'Next';
+  String get studioNext => 'Continue';
 
   @override
   String get studioBack => 'Back';
@@ -3224,6 +3224,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studioSaveDraftShort => 'Save draft';
+
+  @override
+  String studioStepLabel(int n, String name) {
+    return '$n · $name';
+  }
+
+  @override
+  String studioNoteDraft(int n, int total) {
+    return 'Step $n of $total · Nothing is public until you submit it for review.';
+  }
+
+  @override
+  String studioNoteLive(int n, int total) {
+    return 'Step $n of $total · Changes show once you save them.';
+  }
 
   @override
   String get studioDraftNeedsName =>
@@ -7140,11 +7155,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamActionFailed => 'That didn\'t go through. Try again.';
 
   @override
-  String studioStepOf(int n, int total) {
-    return 'STEP $n OF $total';
-  }
-
-  @override
   String get roleApplyTitle => 'Apply';
 
   @override
@@ -8359,6 +8369,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listingQuantity => 'How many do you have?';
+
+  @override
+  String get listingQuantityHint => 'We stop bookings when they are all out.';
+
+  @override
+  String get listingQuantityLess => 'One fewer';
+
+  @override
+  String get listingQuantityMore => 'One more';
 
   @override
   String get listingCondition => 'Condition';

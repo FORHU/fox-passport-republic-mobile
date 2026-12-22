@@ -14,8 +14,9 @@ import 'package:flutter_template/features/spaces/presentation/widgets/studio_med
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/provider_specialties.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// Adds a service or a piece of gear, or edits one the person already has,
 /// in the steps every studio shares: Basics (what it is and where), Price,
@@ -97,8 +98,10 @@ class ListingStudioPage extends ConsumerWidget {
       onBack: controller.back,
       onNext: controller.next,
       actions: [
-        TextButton(
+        FoxIconButton(
           key: const ValueKey('listing-preview'),
+          icon: Icons.visibility_outlined,
+          tooltip: l10n.listingPreview,
           // Pushed over the form, so going back finds it as it was. The
           // draft is read at the tap, not from the last build.
           onPressed: () => Navigator.of(context).push(
@@ -109,14 +112,11 @@ class ListingStudioPage extends ConsumerWidget {
               ),
             ),
           ),
-          child: Text(l10n.listingPreview),
         ),
       ],
       finalActions: StudioFinalActions(
         submitLabel: state.live ? l10n.studioSaveChanges : l10n.studioSubmit,
         onSubmit: ready ? () => _save(context, ref, submit: true) : null,
-        onBack: controller.back,
-        onDraft: state.live ? null : () => _save(context, ref, submit: false),
         saving: state.saving,
       ),
       children: [
@@ -240,13 +240,15 @@ class _ReviewStep extends StatelessWidget {
   }
 }
 
-class _Dropdown extends StatelessWidget {
-  const _Dropdown({
+/// A field's name above a row of choices, as the boards draw "Type".
+class _ChipChoice extends StatelessWidget {
+  const _ChipChoice({
     required this.label,
     required this.value,
     required this.options,
     required this.labelOf,
     required this.onChanged,
+    this.chipKey,
   });
 
   final String label;
@@ -255,22 +257,96 @@ class _Dropdown extends StatelessWidget {
   final String Function(String) labelOf;
   final ValueChanged<String> onChanged;
 
+  /// Prefix for each chip's key, for tests.
+  final String? chipKey;
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: DropdownButtonFormField<String>(
-          initialValue: options.contains(value) ? value : null,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: label),
-          items: [
-            for (final o in options)
-              DropdownMenuItem(value: o, child: Text(labelOf(o))),
-          ],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      );
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppTypography.display(size: 13, color: fox.ink)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final o in options)
+                FoxChip(
+                  key: chipKey == null ? null : ValueKey('$chipKey-$o'),
+                  label: labelOf(o),
+                  selected: o == value,
+                  onTap: () => onChanged(o),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "How many do you have?" with − and + either side of the number.
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.listingQuantity,
+                  style: AppTypography.display(size: 13, color: fox.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.listingQuantityHint,
+                  style: AppTypography.body(size: 12, color: fox.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          FoxIconButton(
+            key: const ValueKey('listing-quantity-less'),
+            icon: Icons.remove_rounded,
+            tooltip: l10n.listingQuantityLess,
+            onPressed: value > 1 ? () => onChanged(value - 1) : null,
+          ),
+          SizedBox(
+            width: 44,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: AppTypography.display(size: 18, color: fox.ink).copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          FoxIconButton(
+            key: const ValueKey('listing-quantity-more'),
+            icon: Icons.add_rounded,
+            tooltip: l10n.listingQuantityMore,
+            onPressed: () => onChanged(value + 1),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BasicsCard extends ConsumerWidget {
@@ -287,13 +363,13 @@ class _BasicsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final d = state.draft;
     final roles = ref.watch(heldRolesProvider);
     // The catalog's subcategories for this kind, by main category (api#506).
     final catalog = ref.watch(providerSpecialtiesProvider).value;
     final names = <String, String>{
-      for (final s in catalog ?? const <ProviderSpecialty>[])
-        s.slug: s.fullName,
+      for (final s in catalog ?? const <ProviderSpecialty>[]) s.slug: s.name,
     };
     final all = listingCategoryOptions(
       gear: kind.isGear,
@@ -311,17 +387,18 @@ class _BasicsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Dropdown(
-            label: l10n.listingCategory,
-            value: d.category,
-            options: categories,
-            labelOf: (c) => names[c] ?? listingCategoryLabel(l10n, c),
-            onChanged: (v) => controller.edit((x) => x.copyWith(category: v)),
-          ),
           StudioField(
             label: l10n.listingName,
             value: d.name,
             onChanged: (v) => controller.edit((x) => x.copyWith(name: v)),
+          ),
+          _ChipChoice(
+            label: l10n.listingCategory,
+            value: d.category,
+            options: categories,
+            chipKey: 'listing-category',
+            labelOf: (c) => names[c] ?? listingCategoryLabel(l10n, c),
+            onChanged: (v) => controller.edit((x) => x.copyWith(category: v)),
           ),
           StudioField(
             label: l10n.listingDescription,
@@ -337,9 +414,13 @@ class _BasicsCard extends ConsumerWidget {
               type: MaterialType.transparency,
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(l10n.listingTravel),
+                title: Text(
+                  l10n.listingTravel,
+                  style: AppTypography.body(color: fox.ink),
+                ),
                 value: d.willingToTravel,
-                activeThumbColor: AppColors.accent,
+                activeThumbColor: fox.onPrimary,
+                activeTrackColor: fox.success,
                 onChanged: (v) =>
                     controller.edit((x) => x.copyWith(willingToTravel: v)),
               ),
@@ -364,12 +445,32 @@ class _PriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final d = state.draft;
+    // The board offers two ways to charge; a rate saved before (monthly,
+    // say) stays offered so it is never lost by opening the form.
+    final rates = [
+      ...kind.isGear
+          ? const ['hourly', 'daily', 'weekly']
+          : const ['one_time', 'hourly'],
+    ];
+    if (!rates.contains(d.billingRate)) rates.add(d.billingRate);
     return StudioCard(
-      title: l10n.listingPriceTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            l10n.listingBilling,
+            style: AppTypography.display(size: 13, color: fox.ink),
+          ),
+          const SizedBox(height: 6),
+          SegmentedControl(
+            labels: [for (final r in rates) listingRateLabel(l10n, r)],
+            selected: rates.indexOf(d.billingRate),
+            onChanged: (i) =>
+                controller.edit((x) => x.copyWith(billingRate: rates[i])),
+          ),
+          const SizedBox(height: 16),
           StudioField(
             label: l10n.listingPrice(d.currency),
             value: plainNumber(d.price),
@@ -383,27 +484,12 @@ class _PriceCard extends StatelessWidget {
               );
             },
           ),
-          _Dropdown(
-            label: l10n.listingBilling,
-            value: d.billingRate,
-            options: billingRates,
-            labelOf: (r) => listingRateLabel(l10n, r),
-            onChanged: (v) =>
-                controller.edit((x) => x.copyWith(billingRate: v)),
-          ),
           if (kind.isGear) ...[
-            StudioField(
-              label: l10n.listingQuantity,
-              value: '${d.quantity}',
-              number: true,
-              onChanged: (v) {
-                final n = int.tryParse(v.trim());
-                if (n != null && n >= 1) {
-                  controller.edit((x) => x.copyWith(quantity: n));
-                }
-              },
+            _QuantityStepper(
+              value: d.quantity,
+              onChanged: (n) => controller.edit((x) => x.copyWith(quantity: n)),
             ),
-            _Dropdown(
+            _ChipChoice(
               label: l10n.listingCondition,
               value: d.condition,
               options: gearConditions,

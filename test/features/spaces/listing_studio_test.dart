@@ -10,6 +10,7 @@ import 'package:flutter_template/features/spaces/domain/provider_kind.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
 import 'package:flutter_template/features/spaces/presentation/controllers/listing_studio_controller.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/listing_studio_page.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
@@ -317,7 +318,7 @@ void main() {
       await openDraft(tester);
       expect(find.text('I will travel to the event'), findsNothing);
 
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(find.text('How many do you have?'), findsOneWidget);
       expect(find.text('Condition'), findsOneWidget);
@@ -329,18 +330,69 @@ void main() {
       await openDraft(tester);
 
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.text('Continue'));
         // The photo keeps loading, so the frames never settle.
         await tester.pump(const Duration(milliseconds: 500));
       }
-      expect(find.text('Next'), findsNothing);
+      expect(find.text('Continue'), findsNothing);
       expect(find.text('PA system'), findsOneWidget);
       final send = find.widgetWithText(FoxButton, 'Send for review');
       expect(tester.widget<FoxButton>(send).onPressed, isNotNull);
 
-      await tester.tap(find.widgetWithText(FoxButton, 'Back'));
+      await tester.tap(find.byKey(const ValueKey('studio-back')));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Add a video'), findsOneWidget);
+    });
+
+    testWidgets('back on a later step goes to the step before, not out', (
+      tester,
+    ) async {
+      await openDraft(tester);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('How many do you have?'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('studio-back')));
+      await tester.pumpAndSettle();
+      expect(find.text('How many do you have?'), findsNothing);
+      expect(find.widgetWithText(StudioField, 'Name'), findsOneWidget);
+    });
+
+    testWidgets('the stepper counts and the rate is one tap', (tester) async {
+      when(
+        () => repo.updateListing(
+          any(),
+          any(),
+          any(),
+          live: any(named: 'live'),
+          submit: any(named: 'submit'),
+        ),
+      ).thenAnswer((_) async {});
+      await openDraft(tester);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('listing-quantity-more')));
+      await tester.pump();
+      expect(find.text('5'), findsOneWidget);
+      await tester.tap(find.text('Per day'));
+      await tester.pump();
+
+      await tester.tap(find.text('Save draft'));
+      await tester.pumpAndSettle();
+      verify(
+        () => repo.updateListing(
+          ProviderKind.gear,
+          'g1',
+          any(
+            that: isA<ListingDraft>()
+                .having((d) => d.quantity, 'quantity', 5)
+                .having((d) => d.billingRate, 'billingRate', 'daily'),
+          ),
+          live: false,
+          submit: false,
+        ),
+      ).called(1);
     });
 
     testWidgets('Next on an empty step stays and lists what it needs', (
@@ -349,7 +401,7 @@ void main() {
       await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
       expect(find.text('Add gear'), findsOneWidget);
 
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(
         find.textContaining('Category, Name, Description'),
@@ -376,11 +428,11 @@ void main() {
         () => repo.createListing(any(), any(), submit: any(named: 'submit')),
       );
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      final category = find.byType(FoxChip).last;
+      await tester.ensureVisible(category);
+      await tester.tap(category);
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownMenuItem<String>).last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Mixer');
+      await tester.enterText(find.widgetWithText(StudioField, 'Name'), 'Mixer');
       await tester.pump();
       await tester.tap(find.text('Save draft'));
       await tester.pumpAndSettle();
