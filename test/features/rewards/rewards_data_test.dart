@@ -102,6 +102,16 @@ void main() {
 
       expect(wallet.isEmpty, isFalse);
     });
+
+    test('the total is earned and bought Tokens together', () {
+      final wallet = WalletSummary.fromJson(
+        const {'coins': 1240, 'purchasedCoins': 250},
+      );
+
+      expect(wallet.totalCoins, 1490);
+      // Rewards are still paid from earned Tokens only.
+      expect(wallet.coins, 1240);
+    });
   });
 
   group('history titles', () {

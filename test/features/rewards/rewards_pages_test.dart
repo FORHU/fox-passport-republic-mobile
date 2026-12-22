@@ -171,6 +171,8 @@ void main() {
       await show(tester, const WalletPage());
 
       expect(find.text('1,240'), findsOneWidget);
+      // Nothing bought: the balance needs no split.
+      expect(find.textContaining('bought, for voice messages'), findsNothing);
       expect(find.text('60 pending'), findsOneWidget);
       expect(find.text('Attend event'), findsOneWidget);
       expect(find.text('+40'), findsOneWidget);
@@ -262,10 +264,11 @@ void main() {
 
       await show(tester, const WalletPage());
 
-      // The big number stays the earned Tokens that rewards are paid from.
-      expect(find.text('1,240'), findsOneWidget);
+      // The big number is every Token held; the line under it splits it.
+      expect(find.text('1,490'), findsOneWidget);
+      expect(find.text('1,240'), findsNothing);
       expect(
-        find.text('+ 250 bought Tokens, for voice messages'),
+        find.text('250 bought, for voice messages · 1,240 earned, for rewards'),
         findsOneWidget,
       );
       expect(find.text('Topped up Tokens'), findsOneWidget);
@@ -307,13 +310,15 @@ void main() {
       await tester.tap(find.text('Pay'));
       await tester.pumpAndSettle();
       expect(reads, 2);
-      expect(find.textContaining('bought Tokens'), findsNothing);
+      expect(find.text('1,240'), findsOneWidget);
+      expect(find.textContaining('bought, for voice messages'), findsNothing);
 
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(reads, 3);
+      expect(find.text('1,490'), findsOneWidget);
       expect(
-        find.text('+ 250 bought Tokens, for voice messages'),
+        find.text('250 bought, for voice messages · 1,240 earned, for rewards'),
         findsOneWidget,
       );
     });
@@ -384,6 +389,19 @@ void main() {
           ],
         },
       );
+    });
+
+    testWidgets('the balance card shows earned Tokens only, and says so', (
+      tester,
+    ) async {
+      when(() => api.get(ApiEndpoints.rewardsMe))
+          .thenAnswer((_) async => _wallet(coins: 300, bought: 250));
+
+      await show(tester, const RewardsPage());
+
+      expect(find.text('Earned, for rewards'), findsOneWidget);
+      expect(find.text('300 Tokens'), findsOneWidget);
+      expect(find.text('550 Tokens'), findsNothing);
     });
 
     testWidgets('an affordable reward can be redeemed', (tester) async {
@@ -507,6 +525,19 @@ void main() {
       expect(find.text('Wallet'), findsOneWidget);
       expect(find.text('1,240 Tokens'), findsOneWidget);
       expect(find.textContaining('Level'), findsNothing);
+    });
+
+    testWidgets('count bought Tokens too', (tester) async {
+      when(() => api.get(ApiEndpoints.rewardsMe))
+          .thenAnswer((_) async => _wallet(bought: 250));
+
+      await show(
+        tester,
+        const Scaffold(body: Column(children: [CoinsChip(), WalletRow()])),
+      );
+
+      expect(find.text('1,490'), findsOneWidget);
+      expect(find.text('1,490 Tokens'), findsOneWidget);
     });
 
     testWidgets('can hold their room while the balance loads', (tester) async {

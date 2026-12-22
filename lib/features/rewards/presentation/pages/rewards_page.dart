@@ -181,8 +181,10 @@ class _WalletCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Rewards are paid with earned Tokens only, so this is not
+                // the total the Tokens chip shows.
                 Text(
-                  l10n.rewardsBalanceLabel,
+                  l10n.rewardsEarnedLabel,
                   style: AppTypography.body(size: 12, color: fox.inkCardMuted),
                 ),
                 Text(

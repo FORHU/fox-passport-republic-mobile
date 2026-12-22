@@ -150,7 +150,7 @@ class _BalanceCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    format.format(summary.coins),
+                    format.format(summary.totalCoins),
                     style: AppTypography.display(size: 40, color: fox.ink),
                   ),
                 ),
@@ -165,12 +165,16 @@ class _BalanceCard extends StatelessWidget {
               ),
             ],
           ),
-          // Bought Tokens buy voice messages only, so they are not part of
-          // the balance that rewards are paid from.
+          // Bought Tokens buy voice messages only; earned ones pay for
+          // rewards too. With bought ones held, the balance says which is
+          // which.
           if (summary.purchasedCoins > 0) ...[
             const SizedBox(height: 8),
             Text(
-              l10n.rewardsBoughtBalance(format.format(summary.purchasedCoins)),
+              l10n.rewardsBalanceSplit(
+                format.format(summary.purchasedCoins),
+                format.format(summary.coins),
+              ),
               style: AppTypography.display(
                 size: 13,
                 color: fox.socialText,

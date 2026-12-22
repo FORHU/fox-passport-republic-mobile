@@ -121,6 +121,10 @@ class WalletSummary {
   /// voice messages.
   final List<WalletEntry> boughtHistory;
 
+  /// Every Token held, earned and bought: what the Tokens chip and the
+  /// Wallet's balance show. Only [coins] pay for rewards.
+  int get totalCoins => coins + purchasedCoins;
+
   /// Both histories as one, newest first, for the Wallet's list.
   List<WalletEntry> get allHistory => [...history, ...boughtHistory]
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
