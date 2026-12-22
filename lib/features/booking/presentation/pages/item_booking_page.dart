@@ -20,6 +20,8 @@ import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/location/address_locator.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/components/button_theme.dart';
@@ -44,7 +46,13 @@ class ItemBookingPage extends ConsumerStatefulWidget {
 class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   final _today = DateTime.now();
   late DateTime _month = DateTime(_today.year, _today.month);
-  final _address = TextEditingController();
+  // The delivery address, one box per part.
+  final _street = TextEditingController();
+  final _barangay = TextEditingController();
+  final _city = TextEditingController();
+  final _province = TextEditingController();
+  final _zip = TextEditingController();
+  bool _locating = false;
   final _location = TextEditingController();
   final _notes = TextEditingController();
 
@@ -97,7 +105,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   @override
   void dispose() {
-    _address.dispose();
+    for (final c in [_street, _barangay, _city, _province, _zip]) {
+      c.dispose();
+    }
     _location.dispose();
     _notes.dispose();
     super.dispose();
@@ -109,7 +119,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         days: _days,
         quantity: _quantity,
         delivery: _delivery,
-        address: _address.text,
+        address: _address,
         location: _location.text,
         notes: _notes.text,
       );
@@ -208,6 +218,46 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     _change(() => _end = day);
   }
 
+  /// "12 Session Road, Kayang-Hilltop, Baguio City, Benguet 2600".
+  String get _address {
+    String part(TextEditingController c) => c.text.trim();
+    final last =
+        [part(_province), part(_zip)].where((p) => p.isNotEmpty).join(' ');
+    return [part(_street), part(_barangay), part(_city), last]
+        .where((p) => p.isNotEmpty)
+        .join(', ');
+  }
+
+  /// Fills the address from where the phone is; every box stays editable.
+  Future<void> _useMyLocation() async {
+    final l10n = context.l10n;
+    setState(() => _locating = true);
+    final found = await ref.read(addressLocatorProvider).current();
+    if (!mounted) return;
+    setState(() => _locating = false);
+    switch (found.outcome) {
+      case LocateOutcome.ok:
+        final a = found.address;
+        void fill(TextEditingController c, String? value) {
+          if (value != null) c.text = value;
+        }
+        setState(() {
+          fill(_street, a.street);
+          fill(_barangay, a.barangay);
+          fill(_city, a.city);
+          fill(_province, a.province);
+          fill(_zip, a.postalCode);
+        });
+        showTopToast(context, l10n.itemBookLocationCheck);
+      case LocateOutcome.denied:
+        showTopToast(context, l10n.areaLocationDenied);
+      case LocateOutcome.serviceOff:
+        showTopToast(context, l10n.areaLocationOff);
+      case LocateOutcome.failed:
+        showTopToast(context, l10n.itemBookLocationFailed);
+    }
+  }
+
   void _change(VoidCallback change) {
     setState(change);
     unawaited(_reprice());
@@ -215,7 +265,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   String? _missing(AppLocalizations l10n) {
     if (_start == null) return l10n.itemBookNeedDate;
-    if (_isGear && _delivery && _address.text.trim().isEmpty) {
+    if (_isGear &&
+        _delivery &&
+        (_street.text.trim().isEmpty || _city.text.trim().isEmpty)) {
       return l10n.itemBookNeedAddress;
     }
     if (!_isGear && _location.text.trim().isEmpty) {
@@ -443,11 +495,65 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
               onSelectionChanged: (s) => setState(() => _delivery = s.first),
             ),
             if (_delivery) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _address,
-                // A label, not a hint: it stays once the address is typed.
-                decoration: InputDecoration(labelText: l10n.itemBookAddress),
+              const SizedBox(height: 24),
+              _Section(l10n.itemBookAddress),
+              OutlinedButton.icon(
+                key: const Key('item-book-use-location'),
+                onPressed: _locating ? null : _useMyLocation,
+                icon: _locating
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location),
+                label: Text(
+                  _locating ? l10n.itemBookLocating : l10n.itemBookUseLocation,
+                ),
+              ),
+              const SizedBox(height: 16),
+              // One box per part, each with a label that stays once typed.
+              _AddressField(
+                fieldKey: const Key('item-book-street'),
+                controller: _street,
+                label: l10n.itemBookStreet,
+                autofill: AutofillHints.streetAddressLine1,
+              ),
+              _AddressField(
+                fieldKey: const Key('item-book-barangay'),
+                controller: _barangay,
+                label: l10n.itemBookBarangay,
+                autofill: AutofillHints.sublocality,
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: _AddressField(
+                      fieldKey: const Key('item-book-city'),
+                      controller: _city,
+                      label: l10n.itemBookCity,
+                      autofill: AutofillHints.addressCity,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _AddressField(
+                      fieldKey: const Key('item-book-zip'),
+                      controller: _zip,
+                      label: l10n.itemBookZip,
+                      autofill: AutofillHints.postalCode,
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                ],
+              ),
+              _AddressField(
+                fieldKey: const Key('item-book-province'),
+                controller: _province,
+                label: l10n.itemBookProvince,
+                autofill: AutofillHints.addressState,
+                last: true,
               ),
             ],
           ] else ...[
@@ -494,7 +600,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                   ItemEditRow(
                     label: l10n.itemBookReviewGetting,
                     value: _delivery
-                        ? '${l10n.itemBookDelivery} · ${_address.text.trim()}'
+                        ? '${l10n.itemBookDelivery} · $_address'
                         : l10n.itemBookPickup,
                     onEdit: () => _go(_ItemStep.details),
                   ),
@@ -1057,6 +1163,46 @@ class ItemBookedView extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One part of the delivery address: an outlined box with a label that stays
+/// above the text once it is typed.
+class _AddressField extends StatelessWidget {
+  const _AddressField({
+    required this.fieldKey,
+    required this.controller,
+    required this.label,
+    required this.autofill,
+    this.keyboardType,
+    this.last = false,
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String label;
+  final String autofill;
+  final TextInputType? keyboardType;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 12),
+      child: TextField(
+        key: fieldKey,
+        controller: controller,
+        keyboardType: keyboardType,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: last ? TextInputAction.done : TextInputAction.next,
+        autofillHints: [autofill],
+        decoration: InputDecoration(
+          labelText: label,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          border: const OutlineInputBorder(),
         ),
       ),
     );
