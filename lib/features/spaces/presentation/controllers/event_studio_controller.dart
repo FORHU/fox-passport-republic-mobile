@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/event_draft.dart';
 import 'package:flutter_template/features/spaces/domain/package_invite.dart';
@@ -10,7 +11,7 @@ import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 
 /// The steps of the event studio, in order.
-enum EventStep { basics, location, photos, package, review }
+enum EventStep { basics, location, media, package, review }
 
 /// What came of adding something to the package.
 enum AddResult {
@@ -67,7 +68,23 @@ class EventStudioState {
     this.ownedVenueIds = const {},
     this.affiliations = const {},
     this.invites = const {},
+    this.dirty = false,
+    this.uploadingVideo = false,
+    this.videoError,
   });
+
+  /// Changes not saved: leaving asks first.
+  final bool dirty;
+
+  /// The API needs a title to keep a draft.
+  bool get canSaveDraft => draft.title.trim().isNotEmpty;
+
+  /// The video is uploading.
+  final bool uploadingVideo;
+
+  /// Why the last video did not go in: `large`, the server's words, or empty
+  /// for no reason given.
+  final String? videoError;
 
   final EventDraft draft;
 
@@ -168,8 +185,17 @@ class EventStudioState {
     Set<String>? ownedVenueIds,
     Map<String, VenueAccess>? affiliations,
     Map<String, LineInvite>? invites,
+    bool? dirty,
+    bool? uploadingVideo,
+    String? videoError,
+    bool clearVideoError = false,
   }) =>
       EventStudioState(
+        // Any change to the draft is unsaved until saved; loading and saving
+        // say otherwise.
+        dirty: dirty ?? (draft != null || this.dirty),
+        uploadingVideo: uploadingVideo ?? this.uploadingVideo,
+        videoError: clearVideoError ? null : videoError ?? this.videoError,
         draft: draft ?? this.draft,
         baseline: baseline ?? this.baseline,
         step: step ?? this.step,
@@ -225,6 +251,7 @@ class EventStudioController extends Notifier<EventStudioState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         draft: detail.draft,
+        dirty: false,
         baseline: detail.draft.items,
         invites: detail.invites,
         eventId: detail.id,
@@ -589,6 +616,31 @@ class EventStudioController extends Notifier<EventStudioState> {
     }
   }
 
+  /// Uploads the event's video and shows it, in place of any before it.
+  Future<void> addVideo(PickedMedia video) async {
+    if (state.uploadingVideo) return;
+    state = state.copyWith(uploadingVideo: true, clearVideoError: true);
+    try {
+      final uploaded = await _repo.uploadVideo(video);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        uploadingVideo: false,
+        draft: state.draft.copyWith(video: uploaded),
+      );
+    } on Object catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        uploadingVideo: false,
+        videoError: e is AppException ? e.message : '',
+      );
+    }
+  }
+
+  /// The chosen video was too big to send.
+  void videoTooLarge() => state = state.copyWith(videoError: 'large');
+
+  void removeVideo() => edit((d) => d.copyWith(clearVideo: true));
+
   /// Saves the event, and with [submit] sends it for review. It is created
   /// once and updated after, so a retry never makes a second event. Nothing is
   /// submitted if the API refused any package item, so an event never goes for
@@ -639,6 +691,7 @@ class EventStudioController extends Notifier<EventStudioState> {
             if (!refused.contains(i.name)) i,
         ],
         problems: problems,
+        dirty: false,
       );
       await _reloadInvites(id);
       if (!ref.mounted) return SaveOutcome.failed;

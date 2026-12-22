@@ -272,6 +272,7 @@ class EventDetail {
         lng: _num(raw['lng']),
         cancellationPolicyId: _text(raw['cancellationPolicyId']),
         photos: photos,
+        video: DraftVideo.tryParse(raw['video']),
         items: items,
         placeId: _text(raw['placeId']),
         pinCleared: raw['placeId'] != null || raw['needsNewPin'] == true,

@@ -1840,9 +1840,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esStepLocation => 'Location';
 
   @override
-  String get esStepPhotos => 'Photos';
-
-  @override
   String get esStepPackage => 'Package';
 
   @override
@@ -2875,15 +2872,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioStepLocation => 'Location';
 
   @override
-  String get studioStepPhotos => 'Photos';
-
-  @override
-  String get studioStepDetails => 'What\'s included';
-
-  @override
-  String get studioStepPricing => 'Pricing';
-
-  @override
   String get studioStepAvailability => 'Availability';
 
   @override
@@ -3051,9 +3039,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get studioPhotosHint =>
       'Add 1 to 5 photos. You can pick several at once. The first is the cover.';
-
-  @override
-  String get studioAddPhoto => 'Add photo';
 
   @override
   String get studioAddPhotos => 'Add photos';
@@ -3249,7 +3234,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studioLeaveBody =>
-      'Your changes to this venue aren\'t saved yet. Save them as a draft to come back to later.';
+      'Your changes aren\'t saved yet. Save them as a draft to come back to later.';
 
   @override
   String get studioLeaveKeep => 'Keep editing';
@@ -8001,6 +7986,56 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get studioStepMedia => 'Photos & video';
+
+  @override
+  String get studioStepOffer => 'What you offer';
+
+  @override
+  String get studioPhotoRemove => 'Remove photo';
+
+  @override
+  String get studioVideoTitle => 'Video';
+
+  @override
+  String get studioVideoHint =>
+      'Optional. One clip up to 30 seconds, played at the top of your page. The cover stays a photo.';
+
+  @override
+  String get studioAddVideo => 'Add a video';
+
+  @override
+  String get studioVideoUploading =>
+      'Uploading your video. This can take a minute.';
+
+  @override
+  String get studioVideoRemove => 'Remove video';
+
+  @override
+  String get studioVideoFailed => 'The video didn\'t upload. Try again.';
+
+  @override
+  String studioVideoFailedWhy(String why) {
+    return 'The video didn\'t upload: $why';
+  }
+
+  @override
+  String get studioVideoTooLarge =>
+      'That video is over 100 MB. Pick a shorter one.';
+
+  @override
+  String esGuestsLine(int count) {
+    return 'Up to $count guests';
+  }
+
+  @override
+  String get listingDraftNeedsName =>
+      'Add a name and a category to save a draft.';
+
+  @override
+  String get listingVideoPlay => 'Play video';
+
+  @override
   String get esCardDetails => 'Details';
 
   @override
@@ -8283,15 +8318,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioStepPrice => 'Price';
 
   @override
-  String listingStepOf(int n, int total, String name) {
-    return 'Step $n of $total · $name';
-  }
-
-  @override
-  String get studioIncomplete =>
-      'Fill in the basics, price and a photo to send it for review.';
-
-  @override
   String get providerSwitchFailed =>
       'We couldn\'t change that. Check your connection and try again.';
 
@@ -8345,8 +8371,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optional for gear. It helps people nearby find it.';
 
   @override
-  String get listingPhotosLocked =>
-      'Photos cannot be changed after the listing is saved.';
+  String get listingMissingPlace => 'Town and country';
 
   @override
   String get listingPreview => 'Preview';

@@ -13,6 +13,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/listing_stud
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -106,6 +107,32 @@ void main() {
       expect(gear.containsKey('isWillingToTravel'), isFalse);
       // Gear's place is optional, so it is left out when empty.
       expect(gear.containsKey('city'), isFalse);
+    });
+
+    test('a video is read from the API and sent as videoFileId', () {
+      final read = ListingDraft.fromJson(const {
+        'name': 'PA system',
+        'video': {'id': 'v1', 'url': 'https://x.test/v.mp4'},
+      });
+      expect(read.video?.fileId, 'v1');
+      expect(read.video?.posterUrl, 'https://x.test/v.jpg');
+      expect(read.toJson(ProviderKind.gear)['videoFileId'], 'v1');
+
+      // Never had one: the key is left out. Removed: sent as null.
+      expect(
+        _gear.toJson(ProviderKind.gear).containsKey('videoFileId'),
+        isFalse,
+      );
+      final removed = read.copyWith(clearVideo: true);
+      expect(
+        removed.toJson(ProviderKind.gear),
+        containsPair('videoFileId', null),
+      );
+      // A new video after removing one is sent, not the removal.
+      final replaced = removed.copyWith(
+        video: const DraftVideo(fileId: 'v2', url: 'https://x.test/w.mp4'),
+      );
+      expect(replaced.toJson(ProviderKind.gear)['videoFileId'], 'v2');
     });
 
     test('an edit leaves out the photos and, when live, the status', () {
@@ -275,10 +302,19 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('gear asks how many and in what condition', (tester) async {
-      await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
+    /// Opens a saved draft of [_gear], so every step can be reached.
+    Future<void> openDraft(WidgetTester tester) async {
+      when(() => repo.listingDetail(ProviderKind.gear, 'g1'))
+          .thenAnswer((_) async => (draft: _gear, status: 'draft'));
+      await open(
+        tester,
+        const ListingStudioPage(kind: ProviderKind.gear, listingId: 'g1'),
+      );
+      await tester.pumpAndSettle();
+    }
 
-      expect(find.text('Add gear'), findsOneWidget);
+    testWidgets('gear asks how many and in what condition', (tester) async {
+      await openDraft(tester);
       expect(find.text('I will travel to the event'), findsNothing);
 
       await tester.tap(find.text('Next'));
@@ -287,24 +323,75 @@ void main() {
       expect(find.text('Condition'), findsOneWidget);
     });
 
-    testWidgets('goes through three steps and back', (tester) async {
+    testWidgets('goes through four steps to the review and back', (
+      tester,
+    ) async {
+      await openDraft(tester);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Next'));
+        // The photo keeps loading, so the frames never settle.
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.text('Next'), findsNothing);
+      expect(find.text('PA system'), findsOneWidget);
+      final send = find.widgetWithText(FoxButton, 'Send for review');
+      expect(tester.widget<FoxButton>(send).onPressed, isNotNull);
+
+      await tester.tap(find.widgetWithText(FoxButton, 'Back'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Add a video'), findsOneWidget);
+    });
+
+    testWidgets('Next on an empty step stays and lists what it needs', (
+      tester,
+    ) async {
+      await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
+      expect(find.text('Add gear'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Category, Name, Description'),
+        findsOneWidget,
+      );
+      expect(find.text('How many do you have?'), findsNothing);
+    });
+
+    testWidgets('a draft saves with only a name and a category', (
+      tester,
+    ) async {
+      when(
+        () => repo.createListing(any(), any(), submit: any(named: 'submit')),
+      ).thenAnswer((_) async => 'n1');
       await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
 
-      expect(find.text('Step 1 of 3 · Basics'), findsOneWidget);
-      expect(find.text('Back'), findsNothing);
-
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.text('Save draft'));
       await tester.pumpAndSettle();
-      expect(find.text('Step 2 of 3 · Price'), findsOneWidget);
+      expect(
+        find.text('Add a name and a category to save a draft.'),
+        findsOneWidget,
+      );
+      verifyNever(
+        () => repo.createListing(any(), any(), submit: any(named: 'submit')),
+      );
 
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
       await tester.pumpAndSettle();
-      expect(find.text('Step 3 of 3 · Photos'), findsOneWidget);
-      expect(find.text('Next'), findsNothing);
+      await tester.tap(find.byType(DropdownMenuItem<String>).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Mixer');
+      await tester.pump();
+      await tester.tap(find.text('Save draft'));
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Back'));
-      await tester.pumpAndSettle();
-      expect(find.text('Step 2 of 3 · Price'), findsOneWidget);
+      verify(
+        () => repo.createListing(
+          ProviderKind.gear,
+          any(that: isA<ListingDraft>().having((d) => d.name, 'name', 'Mixer')),
+          submit: false,
+        ),
+      ).called(1);
     });
 
     testWidgets('a service asks whether you travel, not how many', (
@@ -317,16 +404,25 @@ void main() {
       expect(find.text('How many do you have?'), findsNothing);
     });
 
-    testWidgets('Submit waits until the listing is complete', (tester) async {
-      await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
-      await tester.tap(find.text('Next'));
+    testWidgets('jumping to the review stops at the first step not done', (
+      tester,
+    ) async {
+      when(() => repo.listingDetail(ProviderKind.gear, 'g2')).thenAnswer(
+        (_) async => (
+          draft: _gear.copyWith(description: '', photos: const []),
+          status: 'draft',
+        ),
+      );
+      await open(
+        tester,
+        const ListingStudioPage(kind: ProviderKind.gear, listingId: 'g2'),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.byKey(const ValueKey('studio-step-3')));
       await tester.pumpAndSettle();
-
-      final button = find.widgetWithText(ElevatedButton, 'Send for review');
-      expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
-      expect(find.textContaining('to send it for review'), findsOneWidget);
+      // Stopped on Basics, which lacks the description.
+      expect(find.textContaining('Description'), findsWidgets);
+      expect(find.text('Send for review'), findsNothing);
     });
 
     testWidgets('fits a narrow screen', (tester) async {

@@ -14,6 +14,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/event_studio
 import 'package:flutter_template/features/spaces/presentation/widgets/studio_chrome.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -546,21 +547,21 @@ void main() {
       await goToStep(tester, 'Review');
 
       final send = tester.getSize(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
-      final back = tester.getSize(find.widgetWithText(OutlinedButton, 'Back'));
+      final back = tester.getSize(find.widgetWithText(FoxButton, 'Back'));
       final draft = tester.getSize(
-        find.widgetWithText(OutlinedButton, 'Save as draft'),
+        find.widgetWithText(FoxButton, 'Save as draft'),
       );
       // On a 360 wide screen the main button spans it (less the margins) and
       // is not squeezed next to the others.
       expect(send.width, greaterThan(300));
       expect(back.width + draft.width, lessThan(send.width));
       final sendTop = tester
-          .getTopLeft(find.widgetWithText(ElevatedButton, 'Send for review'))
+          .getTopLeft(find.widgetWithText(FoxButton, 'Send for review'))
           .dy;
       final backTop =
-          tester.getTopLeft(find.widgetWithText(OutlinedButton, 'Back')).dy;
+          tester.getTopLeft(find.widgetWithText(FoxButton, 'Back')).dy;
       expect(sendTop, lessThan(backTop));
     });
 
@@ -568,8 +569,8 @@ void main() {
       await pump(tester);
       await goToStep(tester, 'Review');
 
-      final send = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+      final send = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
       expect(send.onPressed, isNull);
       expect(find.text('Save as draft'), findsOneWidget);
@@ -582,8 +583,8 @@ void main() {
       await fillIn(tester);
 
       expect(find.text('60% ready'), findsOneWidget);
-      final send = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+      final send = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
       expect(send.onPressed, isNotNull);
 
@@ -639,8 +640,8 @@ void main() {
       expect(find.text('Say what kind of event it is'), findsOneWidget);
       expect(
         tester
-            .widget<ElevatedButton>(
-              find.widgetWithText(ElevatedButton, 'Send for review'),
+            .widget<FoxButton>(
+              find.widgetWithText(FoxButton, 'Send for review'),
             )
             .onPressed,
         isNull,
@@ -863,7 +864,8 @@ void main() {
       await goToStep(tester, 'Photos');
 
       expect(find.text('Up to 5 photos. Five is recommended.'), findsOneWidget);
-      expect(find.text('Add photo'), findsOneWidget);
+      expect(find.text('Add photos'), findsOneWidget);
+      expect(find.text('Add a video'), findsOneWidget);
     });
   });
 

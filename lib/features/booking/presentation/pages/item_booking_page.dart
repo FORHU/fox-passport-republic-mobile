@@ -22,6 +22,7 @@ import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/video/listing_video.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/components/button_theme.dart';
@@ -359,6 +360,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                 rate,
             ].join(' · '),
           ),
+          if (item.videoUrl case final video?) ...[
+            const SizedBox(height: 16),
+            // Smaller than on a venue page: this step is for the dates.
+            ListingVideo(url: video, maxHeight: 280),
+          ],
           const SizedBox(height: 20),
           Text(l10n.bookWhenTitle, style: AppTypography.display(size: 24)),
           const SizedBox(height: 16),

@@ -11,6 +11,7 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart'
 import 'package:flutter_template/shared/catalog/listing_header.dart';
 import 'package:flutter_template/shared/catalog/provider_specialties.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/video/listing_video.dart';
 import 'package:flutter_template/shared/widgets/app_button.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -94,6 +95,10 @@ class ListingPreviewPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Banner(text: l10n.listingPreviewBanner),
+                  if (draft.video != null) ...[
+                    const SizedBox(height: 16),
+                    ListingVideo(url: draft.video!.url),
+                  ],
                   _Heading(l10n.listingPreviewAbout),
                   Text(
                     description.isEmpty
