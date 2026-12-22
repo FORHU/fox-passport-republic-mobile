@@ -42,10 +42,19 @@ class DeviceAddress {
 
 /// Where the device is as an address, or why it could not be found.
 class AddressLookup {
-  const AddressLookup(this.outcome, [this.address = const DeviceAddress()]);
+  const AddressLookup(
+    this.outcome, [
+    this.address = const DeviceAddress(),
+    this.lat,
+    this.lng,
+  ]);
 
   final LocateOutcome outcome;
   final DeviceAddress address;
+
+  /// The position the address was read from; null when none was found.
+  final double? lat;
+  final double? lng;
 }
 
 /// Finds the address the device is at. An interface so tests need no
@@ -94,6 +103,8 @@ class GeolocatorAddressLocator implements AddressLocator {
     return AddressLookup(
       address.isEmpty ? LocateOutcome.failed : LocateOutcome.ok,
       address,
+      lat,
+      lng,
     );
   }
 
