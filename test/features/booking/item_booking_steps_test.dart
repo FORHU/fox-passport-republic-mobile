@@ -143,6 +143,40 @@ void main() {
     expect(find.text('See the breakdown'), findsOneWidget);
   });
 
+  testWidgets('like an event, a first and a last day count every day between',
+      (tester) async {
+    await open(tester, _gear);
+    String summary() =>
+        tester.widget<Text>(find.byKey(const Key('item-book-summary'))).data!;
+
+    // No separate day counter under the calendar.
+    expect(find.text('How many days?'), findsNothing);
+
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('1 day'));
+
+    await tester.tap(find.text('14').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('5 days'));
+    expect(summary(), contains('–'));
+
+    // A third tap starts again from that day.
+    await tester.tap(find.text('20').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('1 day'));
+
+    // A day before the first one starts again from there too.
+    await tester.tap(find.text('12').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('1 day'));
+    await tester.tap(find.text('13').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('2 days'));
+  });
+
   testWidgets('Back goes one step back, and the first step closes', (
     tester,
   ) async {

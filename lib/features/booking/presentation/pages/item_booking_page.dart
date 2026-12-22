@@ -48,8 +48,21 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   final _location = TextEditingController();
   final _notes = TextEditingController();
 
+  /// The first day, and the last when more than one day is booked.
   DateTime? _start;
-  int _days = 1;
+  DateTime? _end;
+
+  static const _maxDays = 60;
+
+  /// Every day from the first to the last, both counted.
+  int get _days => _end == null || _start == null
+      ? 1
+      : DateTime.utc(_end!.year, _end!.month, _end!.day)
+              .difference(
+                DateTime.utc(_start!.year, _start!.month, _start!.day),
+              )
+              .inDays +
+          1;
   int _quantity = 1;
   bool _delivery = false;
 
@@ -163,6 +176,36 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         setState(() => _priceLoading = false);
       }
     }
+  }
+
+  /// Like the event calendar: the first tap picks the first day, a later
+  /// tap the last, and every day in between counts. A tap before the first
+  /// day, or past a booked day, starts again from that day.
+  void _pickDay(DateTime day) {
+    final start = _start;
+    final makesRange = start != null &&
+        _end == null &&
+        day.isAfter(start) &&
+        !_blocked.any((u) {
+          final d = DateTime(u.year, u.month, u.day);
+          return d.isAfter(start) && !d.isAfter(day);
+        });
+    if (!makesRange) {
+      _change(() {
+        _start = day;
+        _end = null;
+      });
+      return;
+    }
+    final days = DateTime.utc(day.year, day.month, day.day)
+            .difference(DateTime.utc(start.year, start.month, start.day))
+            .inDays +
+        1;
+    if (days > _maxDays) {
+      showTopToast(context, context.l10n.bookMaxDays(_maxDays));
+      return;
+    }
+    _change(() => _end = day);
   }
 
   void _change(VoidCallback change) {
@@ -318,12 +361,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     );
   }
 
-  /// "Sat 13 Dec · 2 days", once a day is picked.
+  /// "Sat 13 Dec · 1 day" or "13 Dec – 15 Dec · 3 days", once picked.
   String? _whenLabel(AppLocalizations l10n, String locale) {
     final start = _start;
     if (start == null) return null;
-    return '${DateFormat('EEE d MMM', locale).format(start)} · '
-        '${l10n.bookDayCount(_days)}';
+    final end = _end;
+    final dates = end == null
+        ? DateFormat('EEE d MMM', locale).format(start)
+        : '${DateFormat('d MMM', locale).format(start)} – '
+            '${DateFormat('d MMM', locale).format(end)}';
+    return '$dates · ${l10n.bookDayCount(_days)}';
   }
 
   Widget _body(AppLocalizations l10n, String locale, MoneyFormatter money) {
@@ -363,16 +410,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             month: _month,
             today: _today,
             selected: _start,
+            rangeEnd: _end,
             unavailable: _blocked,
-            onSelect: (d) => _change(() => _start = d),
+            onSelect: _pickDay,
             onMonthChanged: (m) => setState(() => _month = m),
-          ),
-          const SizedBox(height: 20),
-          _Stepper(
-            label: l10n.itemBookDays,
-            value: l10n.bookDayCount(_days),
-            onMinus: _days > 1 ? () => _change(() => _days--) : null,
-            onPlus: _days < 60 ? () => _change(() => _days++) : null,
           ),
           if (_conflicts.isNotEmpty) ...[
             const SizedBox(height: 20),
@@ -619,47 +660,6 @@ class _Section extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Text(text, style: AppTypography.display(size: 18)),
       );
-}
-
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.label,
-    required this.value,
-    required this.onMinus,
-    required this.onPlus,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback? onMinus;
-  final VoidCallback? onPlus;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: AppTypography.body())),
-        IconButton.outlined(
-          tooltip: context.l10n.a11yDecrease(label),
-          onPressed: onMinus,
-          icon: const Icon(Icons.remove_rounded),
-        ),
-        SizedBox(
-          width: 72,
-          child: Text(
-            value,
-            textAlign: TextAlign.center,
-            style: AppTypography.display(),
-          ),
-        ),
-        IconButton.outlined(
-          tooltip: context.l10n.a11yIncrease(label),
-          onPressed: onPlus,
-          icon: const Icon(Icons.add_rounded),
-        ),
-      ],
-    );
-  }
 }
 
 /// Refuses a number above [max] as it is typed, keeping what was there.
