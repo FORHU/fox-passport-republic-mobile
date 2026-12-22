@@ -158,6 +158,23 @@ void main() {
     expect(find.text('package ev-w1'), findsOneWidget);
   });
 
+  testWidgets('a spot held for you says until when (api#865)', (
+    tester,
+  ) async {
+    rows = [
+      {
+        ..._row('w1', name: 'Garden Birthday'),
+        'offerExpiresAt':
+            DateTime.now().add(const Duration(hours: 2)).toIso8601String(),
+      },
+    ];
+    await pump(tester, width: 320);
+    expect(find.byKey(const Key('waitlist-held-w1')), findsOneWidget);
+    expect(find.textContaining('Spot held for you until'), findsOneWidget);
+    expect(find.textContaining('On the waitlist since'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows nothing when on no waitlist', (tester) async {
     rows = [];
     await pump(tester);

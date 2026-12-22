@@ -262,9 +262,12 @@ class _Loaded extends ConsumerWidget {
             now: DateTime.now(),
           );
     final openingNotice = _openingNotice(context, package, opening);
-    final bookable = package.isPriced && !package.isFull && opening.isOpen;
+    // A spot held for you (api#865) is counted as taken, but it's yours.
+    final held = waitlist.isHeld;
+    final bookable =
+        package.isPriced && (!package.isFull || held) && opening.isOpen;
     // The only thing left to do on a full event is to wait for a place.
-    final waiting = package.isFull && !package.isSample;
+    final waiting = package.isFull && !package.isSample && !held;
     // Every event has a venue (api#477) or the host's own Place: name it
     // wherever the place shows.
     final venueName = package.items
@@ -471,7 +474,16 @@ class _Loaded extends ConsumerWidget {
                             ),
                         ],
                       ],
-                      if (package.isFull) ...[
+                      if (held) ...[
+                        const SizedBox(height: 16),
+                        _Notice(
+                          text: l10n.eventWaitlistHeld(
+                            DateFormat.jm(
+                              Localizations.localeOf(context).toString(),
+                            ).format(waitlist.heldUntil!),
+                          ),
+                        ),
+                      ] else if (package.isFull) ...[
                         const SizedBox(height: 16),
                         _Notice(
                           text: !waiting

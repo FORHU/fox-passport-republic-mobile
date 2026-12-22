@@ -130,6 +130,24 @@ void main() {
       expect(s.position, 4);
     });
 
+    test('reads a spot held for you (api#865)', () {
+      final held = WaitlistStatus.fromJson(const {
+        'isOnWaitlist': true,
+        'position': 1,
+        'entryId': 'w1',
+        'totalWaiting': 2,
+        'offerExpiresAt': '2099-01-01T10:00:00.000Z',
+      });
+      expect(held.heldUntil, DateTime.utc(2099, 1, 1, 10).toLocal());
+      expect(held.isHeld, isTrue);
+      final waiting = WaitlistStatus.fromJson(const {
+        'isOnWaitlist': true,
+        'offerExpiresAt': null,
+      });
+      expect(waiting.heldUntil, isNull);
+      expect(waiting.isHeld, isFalse);
+    });
+
     test('not on it, or an empty answer, is not on the waitlist', () {
       final none = WaitlistStatus.fromJson(const {
         'isOnWaitlist': false,
@@ -323,6 +341,49 @@ void main() {
       expect(find.textContaining('A spot opened up'), findsOneWidget);
       expect(find.textContaining("I'm in"), findsOneWidget);
       expect(find.text('Join waitlist'), findsNothing);
+    });
+
+    testWidgets('a spot held for you on a full event can be booked', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        // The held spot counts as taken, so the event reads as full.
+        attendees: 10,
+        status: WaitlistStatus(
+          isOnWaitlist: true,
+          position: 1,
+          entryId: 'w9',
+          totalWaiting: 2,
+          heldUntil: DateTime.now().add(const Duration(hours: 2)),
+        ),
+      );
+
+      expect(
+        find.textContaining('A spot is held for you until'),
+        findsOneWidget,
+      );
+      expect(find.textContaining("I'm in"), findsOneWidget);
+      expect(find.text('Leave waitlist'), findsNothing);
+      expect(find.textContaining('This event is full.'), findsNothing);
+    });
+
+    testWidgets('a hold that ran out is the waitlist again', (tester) async {
+      await open(
+        tester,
+        attendees: 10,
+        status: WaitlistStatus(
+          isOnWaitlist: true,
+          position: 1,
+          entryId: 'w9',
+          totalWaiting: 2,
+          heldUntil: DateTime.now().subtract(const Duration(minutes: 1)),
+        ),
+      );
+
+      expect(find.textContaining('A spot is held for you'), findsNothing);
+      expect(find.text('Leave waitlist'), findsOneWidget);
+      expect(find.textContaining('held for you for 2 hours'), findsOneWidget);
     });
 
     testWidgets('an event with room has no waitlist at all', (tester) async {

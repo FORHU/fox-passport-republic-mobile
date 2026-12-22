@@ -57,7 +57,10 @@ class UserNotification extends Equatable {
   final String? eventTemplateId;
 
   static String? _waitlistTemplateOf(Object? type, Object? metadata) {
-    if (type != waitlistSpotType || metadata is! Map) return null;
+    if ((type != waitlistSpotType && type != waitlistHoldEndedType) ||
+        metadata is! Map) {
+      return null;
+    }
     final id = metadata['templateId'];
     return id is String && id.isNotEmpty ? id : null;
   }
@@ -105,6 +108,9 @@ class UserNotification extends Equatable {
 
   /// The `type` the API gives a waitlist notification.
   static const waitlistSpotType = 'waitlist_spot_available';
+
+  /// The spot held for you went to the next person (api#865).
+  static const waitlistHoldEndedType = 'waitlist_hold_ended';
 
   /// A Republic reaction, comment or mention names its post, not a link:
   /// the post's own address, with its comments open for the ones about them.
