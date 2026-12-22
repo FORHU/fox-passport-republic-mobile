@@ -113,7 +113,7 @@ void main() {
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 EVENTS'), findsOneWidget);
+    expect(find.text('1 EVENT'), findsOneWidget);
     expect(find.text('Rooftop Launch Night'), findsOneWidget);
     expect(find.text('Sky Hall'), findsNothing);
   });
@@ -175,6 +175,11 @@ void main() {
 
     expect(find.text('People'), findsOneWidget);
     expect(find.text('Providers'), findsOneWidget);
+    // Side by side, each as wide as its label.
+    expect(
+      tester.getCenter(find.text('People')).dy,
+      tester.getCenter(find.text('Providers')).dy,
+    );
     expect(find.text('Gear'), findsNothing);
     expect(find.text('Services'), findsNothing);
 
@@ -197,7 +202,7 @@ void main() {
     expect(find.text('Sound system'), findsOneWidget);
     expect(find.text('People'), findsOneWidget);
     expect(find.text('2 PROVIDERS'), findsNothing, reason: 'services empty');
-    expect(find.text('1 PROVIDERS'), findsOneWidget);
+    expect(find.text('1 PROVIDER'), findsOneWidget);
   });
 
   testWidgets('a category opens Providers narrowed to it', (tester) async {
@@ -357,7 +362,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('RECOMMENDED'), findsNothing);
-    expect(find.text('1 EVENTS'), findsOneWidget, reason: 'its kind is used');
+    expect(find.text('1 EVENT'), findsOneWidget, reason: 'its kind is used');
 
     // The pick is remembered under Recent next time the box is empty.
     await tester.enterText(find.byType(TextField), '');

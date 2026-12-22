@@ -164,6 +164,19 @@ void main() {
       expect(find.text('Redeem'), findsOneWidget);
     });
 
+    testWidgets('Open wallet sits at the end of the balance card', (
+      tester,
+    ) async {
+      await show(tester, const RewardsPage());
+
+      final screen =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(
+        tester.getRect(find.text('Open wallet')).right,
+        greaterThan(screen - 64),
+      );
+    });
+
     testWidgets('one that is not affordable yet shows how far away', (
       tester,
     ) async {
@@ -215,6 +228,11 @@ void main() {
 
       // 300 now, 100 for the reward, 200 after.
       expect(find.text('REDEEM REWARD'), findsOneWidget);
+      // The sheet draws its own handle, so the theme's is off.
+      expect(
+        tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+        isFalse,
+      );
       expect(find.text('200'), findsOneWidget);
       expect(find.text('Redeem for 100 Tokens'), findsOneWidget);
 

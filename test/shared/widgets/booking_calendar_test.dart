@@ -46,4 +46,33 @@ void main() {
     expect(find.byKey(const ValueKey('band')), findsNothing);
     expect(find.text('Covered'), findsNothing);
   });
+
+  // The legend says struck out is Booked; past days were struck out too, so
+  // on the 22nd most of the month looked taken.
+  testWidgets('past days are faint, only booked days are struck out', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: BookingCalendar(
+            month: DateTime(2026, 12),
+            today: DateTime(2026, 12, 22),
+            selected: null,
+            unavailable: {DateTime(2026, 12, 25)},
+            onSelect: (_) {},
+            onMonthChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    TextDecoration? lineOf(String day) =>
+        tester.widget<Text>(find.text(day)).style?.decoration;
+    expect(lineOf('10'), isNot(TextDecoration.lineThrough)); // Past.
+    expect(lineOf('25'), TextDecoration.lineThrough); // Booked.
+    expect(lineOf('26'), isNot(TextDecoration.lineThrough)); // Free.
+  });
 }

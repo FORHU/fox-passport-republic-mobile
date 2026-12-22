@@ -76,7 +76,10 @@ class BookingConfirmedView extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '$when · ${l10n.guestsCount(selection.guests)}',
+                [
+                  if (when.isNotEmpty) when,
+                  l10n.guestsCount(selection.guests),
+                ].join(' · '),
                 style: AppTypography.body(),
               ),
               Padding(

@@ -197,23 +197,27 @@ class _WalletCard extends StatelessWidget {
           const SizedBox(width: 8),
           // Shrinks before the balance does when the text is large.
           Flexible(
-            child: Material(
-              color: fox.surface,
-              shape: const StadiumBorder(),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => context.push(RouteNames.wallet),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        l10n.rewardsOpenWalletShort,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.button(color: fox.ink, size: 13.5),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Material(
+                color: fox.surface,
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => context.push(RouteNames.wallet),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          l10n.rewardsOpenWalletShort,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              AppTypography.button(color: fox.ink, size: 13.5),
+                        ),
                       ),
                     ),
                   ),
