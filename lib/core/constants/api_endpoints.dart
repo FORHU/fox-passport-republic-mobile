@@ -291,6 +291,9 @@ class ApiEndpoints {
   static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';
   static const String bookingsAvailability = '/bookings/availability';
   static const String venuePricePreview = '/bookings/venue-price-preview';
+
+  /// A package's price for its dates and left-out items (api#850).
+  static const String packagePricePreview = '/bookings/package-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
