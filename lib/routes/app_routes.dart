@@ -69,7 +69,7 @@ import 'package:flutter_template/features/public_events/presentation/pages/publi
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
-import 'package:flutter_template/features/republic/data/feed_controller.dart';
+import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -710,30 +710,24 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => HomeMapPage(
           unreadOf: (ref) =>
               ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
-          onDetails: (event) =>
-              unawaited(context.push(RouteNames.eventDetail, extra: event)),
-          // A video about the event from the Republic feed Home has loaded;
-          // the event's page when there is none yet.
-          onPlay: (event) {
-            final posts = ProviderScope.containerOf(context, listen: false)
-                    .read(feedControllerProvider(null))
-                    .value
-                    ?.posts ??
-                const [];
-            final post = posts
-                .where((p) => p.videoUrl != null && p.listing?.id == event.id)
-                .firstOrNull;
-            unawaited(
-              post == null
-                  ? context.push(RouteNames.eventDetail, extra: event)
-                  : context.push(RouteNames.videosAt(post.id)),
-            );
-          },
+          onDetails: (item) => unawaited(_openPin(context, item)),
+          onProvider: (id) =>
+              unawaited(context.push('${RouteNames.foxer}/$id')),
+          // The pin's own video, alone in the player.
+          onPlay: (postId) => unawaited(
+            context.push(
+              RouteNames.videosAt(
+                postId,
+                tab: RepublicRepository.postTab(postId),
+              ),
+            ),
+          ),
         ),
       ),
       GoRoute(
         path: RouteNames.videos,
         builder: (context, state) => VideosPage(
+          tab: state.uri.queryParameters['tab'],
           initialPostId: state.uri.queryParameters['post'],
           onBack: () => context.pop(),
         ),
@@ -921,12 +915,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RouteNames.home,
                 builder: (context, state) => HomePage(
-                  videoGrid: (occasion) => HomeVideoGrid(
-                    occasion: occasion,
+                  videoGrid: (feedTab, categoryLabel, search) => HomeVideoGrid(
+                    feedTab: feedTab,
+                    categoryLabel: categoryLabel,
+                    search: search,
                     labelFor: (o) => occasionLabel(context.l10n, o),
                     onOpen: (post) => unawaited(
-                      context.push(RouteNames.videosAt(post.id)),
+                      context.push(RouteNames.videosAt(post.id, tab: feedTab)),
                     ),
+                    onOpenFoxer: (card) =>
+                        unawaited(_openPin(context, card.toCatalogItem())),
                   ),
                 ),
               ),
@@ -1368,3 +1366,15 @@ StatefulShellRoute _providerShell(ProviderKind kind) {
 
 /// A venue's reviews, for the Reviews tab of a Foxer's profile.
 Widget _venueReviews(String listingId) => ReviewsSection(listingId: listingId);
+
+/// Opens a map pin's page: an event's, a venue's, or a Provider listing's
+/// booking page.
+Future<Object?> _openPin(BuildContext context, CatalogItem item) =>
+    switch (item.kind) {
+      CatalogKind.venues => context.push(RouteNames.venueDetail, extra: item),
+      CatalogKind.gear ||
+      CatalogKind.services =>
+        context.push(RouteNames.itemBooking, extra: item),
+      CatalogKind.foxers => context.push(RouteNames.foxer, extra: item),
+      CatalogKind.events => context.push(RouteNames.eventDetail, extra: item),
+    };

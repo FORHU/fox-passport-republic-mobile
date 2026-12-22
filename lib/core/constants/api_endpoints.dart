@@ -371,6 +371,12 @@ class ApiEndpoints {
   static String feedHide(String id) => '/feed/$id/hide';
   static const String feedSaved = '/feed/saved';
   static const String feedReels = '/feed/reels';
+
+  /// Foxers with a listing in a category and no reel yet (api#871).
+  static const String feedProviders = '/feed/providers';
+
+  /// The Home map's pins near a place: events, venues and Foxers (api#871).
+  static const String feedMap = '/feed/map';
   static const String feedNewCount = '/feed/new-count';
   static const String feedMentionSearch = '/feed/mentions/search';
   static const String reports = '/reports';

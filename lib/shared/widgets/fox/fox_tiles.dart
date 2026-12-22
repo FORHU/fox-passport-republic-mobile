@@ -132,6 +132,140 @@ class VideoTile extends StatelessWidget {
   }
 }
 
+/// A 9:16 photo tile for the Home grid, the same size as [VideoTile]: for a
+/// Foxer with no reel yet (mobile#748). The photo fills the tile, a [badge]
+/// at the top left says it is photos, and the title and [subtitle] sit at
+/// the foot on a scrim. Without a photo, the title's first letter stands in.
+class PhotoTile extends StatelessWidget {
+  const PhotoTile({
+    required this.title,
+    required this.badge,
+    required this.onTap,
+    this.photoUrl,
+    this.subtitle,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? photoUrl;
+
+  /// What the tile is, such as "Photos".
+  final String badge;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final url = photoUrl;
+    final initial = title.trim().isEmpty ? '?' : title.trim()[0].toUpperCase();
+    return Semantics(
+      button: true,
+      label: [title, if (subtitle != null) subtitle!, badge].join('\n'),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: AspectRatio(
+        aspectRatio: 9 / 16,
+        child: ClipRRect(
+          borderRadius: AppRadius.brTile,
+          child: Material(
+            color: fox.mediaBg,
+            child: InkWell(
+              onTap: onTap,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (url != null && url.isNotEmpty)
+                    NetworkImageBox(url: url, onMedia: true)
+                  else
+                    Center(
+                      child: Text(
+                        initial,
+                        style: AppTypography.display(
+                          size: 56,
+                          color: fox.onMedia.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.55, 1],
+                        colors: [
+                          fox.mediaScrim.withValues(alpha: 0),
+                          fox.mediaScrim,
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: fox.glassOnMedia,
+                        borderRadius: AppRadius.brPill,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.photo_outlined,
+                            size: 13,
+                            color: fox.onMedia,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            badge,
+                            style: AppTypography.display(
+                              size: 11,
+                              color: fox.onMedia,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.cardTitle(color: fox.onMedia),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption(color: fox.onMedia),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A Passport stamp (`HANDOFF.md` §0.7): on a `surface` card with a
 /// `goldLine` border, a `goldSoft` stamp with a dashed `gold` outline holding
 /// the area code and date in `socialText`; the place and event below.

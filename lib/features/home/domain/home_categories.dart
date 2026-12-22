@@ -1,5 +1,6 @@
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
+import 'package:flutter_template/shared/categories/provider_categories.dart';
 
 /// One round icon in "Or book just one thing".
 class SingleBooking {
@@ -119,4 +120,118 @@ List<SingleBooking> singleBookings(
       ),
     ...rows,
   ].take(limit).toList();
+}
+
+/// One round icon in Home's category row (mobile#748): what an event needs
+/// most, in planning order. [apiNames] are the API categories it stands for.
+class HomeCategory {
+  const HomeCategory(this.id, this.apiNames);
+
+  final String id;
+  final List<String> apiNames;
+}
+
+/// Venues, then the Providers nearly every event books. Everything else is
+/// under More.
+const List<HomeCategory> homeCategories = [
+  HomeCategory('venues', ['venues']),
+  HomeCategory('catering', ['catering']),
+  HomeCategory('photo_video', ['photography', 'videography']),
+  HomeCategory('sound', ['sound_system']),
+  HomeCategory('lights', ['lighting']),
+  HomeCategory('host_dj', ['mc', 'dj']),
+  HomeCategory('decor', ['decorations', 'design']),
+];
+
+/// The API categories behind a chosen [id]: a row category's, or [id]
+/// itself for one picked under More.
+List<String> homeApiNames(String id) {
+  for (final c in homeCategories) {
+    if (c.id == id) return c.apiNames;
+  }
+  return [id];
+}
+
+/// The Provider categories under More: every one with something listed that
+/// the row does not already cover, busiest first.
+List<CategorySummary> homeMoreCategories(List<CategorySummary> all) {
+  final covered = {for (final c in homeCategories) ...c.apiNames};
+  return [
+    for (final c in providerCategories(all))
+      if (!covered.contains(c.name)) c,
+  ];
+}
+
+/// A heading in the More sheet and the categories under it.
+class HomeMoreGroup {
+  const HomeMoreGroup(this.id, this.categories);
+
+  /// `food`, `look`, `stage`, `talent`, `coverage`, `team` or `other`.
+  final String id;
+
+  /// API category names, in the order they show.
+  final List<String> categories;
+}
+
+/// Every Provider category the row does not cover, under a heading, whether
+/// or not anyone has listed in it yet (mobile#748). The legacy
+/// `entertainment` and the catch-all `other` are left out.
+const homeMoreGroups = [
+  HomeMoreGroup('food', ['cakes_desserts', 'mobile_bar', 'food_carts']),
+  HomeMoreGroup('look', [
+    'flowers',
+    'balloons',
+    'hair_makeup',
+    'gowns_suits',
+    'backdrops_props',
+  ]),
+  HomeMoreGroup('stage', [
+    'led_screens',
+    'stage_truss',
+    'special_effects',
+    'tents',
+    'furnitures',
+    'generators_power',
+    'linens_tableware',
+    'equipment',
+  ]),
+  HomeMoreGroup('talent', [
+    'live_band',
+    'solo_performer',
+    'dancers',
+    'kids_entertainers',
+  ]),
+  HomeMoreGroup('coverage', [
+    'photo_booth',
+    'drone_coverage',
+    'live_streaming',
+  ]),
+  HomeMoreGroup('team', [
+    'event_coordinators',
+    'ushers',
+    'security',
+    'cleaning',
+    'service_staff',
+    'bridal_cars',
+    'guest_shuttles',
+  ]),
+];
+
+/// The More sheet's groups: [homeMoreGroups], then, under `other`, any
+/// category with something listed that neither they nor the row name, such
+/// as one the API adds later.
+List<HomeMoreGroup> homeMoreSheetGroups(List<CategorySummary> all) {
+  final named = {
+    for (final g in homeMoreGroups) ...g.categories,
+    'entertainment',
+    'other',
+  };
+  final rest = [
+    for (final c in homeMoreCategories(all))
+      if (!named.contains(c.name)) c.name,
+  ];
+  return [
+    ...homeMoreGroups,
+    if (rest.isNotEmpty) HomeMoreGroup('other', rest),
+  ];
 }
