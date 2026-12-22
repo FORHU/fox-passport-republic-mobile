@@ -165,6 +165,16 @@ void main() {
       expect(find.textContaining('+'), findsNothing);
     });
 
+    test('says morning before noon, afternoon before 5 pm, then evening', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(overviewGreeting(l10n, 'Ada', 0), 'Good morning, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 11), 'Good morning, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 12), 'Good afternoon, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 16), 'Good afternoon, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 17), 'Good evening, Ada');
+      expect(overviewGreeting(l10n, '', 9), 'Welcome back');
+    });
+
     testWidgets('has nothing to name when there is no name', (tester) async {
       await tester.pumpWidget(_app(const OverviewGreeting()));
       await tester.pump();

@@ -134,7 +134,7 @@ class VenueOverviewPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(title: l10n.spaceTabOverview),
+      appBar: const SpaceHeaderBar(),
       body: RefreshIndicator(
         color: fox.primaryStrong,
         backgroundColor: fox.surface,
@@ -144,7 +144,10 @@ class VenueOverviewPage extends ConsumerWidget {
           // Room at the end so the floating bar never covers a card.
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           children: [
-            const OverviewGreeting(),
+            OverviewGreeting(
+              subtitle:
+                  venues.hasValue ? l10n.venueMayorOf(myVenues.length) : null,
+            ),
             const SizedBox(height: 8),
             tourTarget(
               spaceTourId(NewFoxerSpace.venue, 'dash-needs'),

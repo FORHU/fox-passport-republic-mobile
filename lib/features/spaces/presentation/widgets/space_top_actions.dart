@@ -3,91 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_switcher.dart';
 import 'package:flutter_template/routes/route_names.dart';
-import 'package:flutter_template/shared/widgets/avatar_image.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
-
-/// What every space screen has at the right of its top bar: the person's
-/// photo, which opens Settings (the way to Profile and Sign out, which a space
-/// has no tab for). With
-/// [showSwitcher] the space the person is in comes first and opens the
-/// switcher (Citizen or another role's space); only More turns it on, where
-/// switching lives.
-class SpaceTopActions extends ConsumerWidget {
-  const SpaceTopActions({this.showSwitcher = false, super.key});
-
-  final bool showSwitcher;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authControllerProvider).user;
-    final name = user?.name ?? '';
-    final spaces = ref.watch(availableSpacesProvider);
-    final active = ref.watch(activeSpaceProvider);
-    final roles = ref.watch(heldRolesProvider);
-    final fox = context.fox;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (showSwitcher && spaces.length > 1)
-          Tooltip(
-            message: context.l10n.spaceSwitchTitle,
-            child: TextButton(
-              onPressed: () => unawaited(showSpaceSheet(context)),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                foregroundColor: fox.ink,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    active.icon,
-                    size: 18,
-                    color: spacePair(context.fox, active).foreground,
-                  ),
-                  const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 96),
-                    child: Text(
-                      spaceLabel(context.l10n, active, roles: roles),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(
-                        size: 13,
-                        color: fox.ink,
-                      ),
-                    ),
-                  ),
-                  const Icon(Icons.expand_more_rounded, size: 18),
-                ],
-              ),
-            ),
-          ),
-        // No Tokens here: a Foxer earns Tokens only as a citizen, so the
-        // balance lives in the Citizen space.
-        IconButton(
-          tooltip: context.l10n.settingsTitle,
-          onPressed: () => context.push(RouteNames.settings),
-          icon: AvatarImage(
-            url: user?.imageUrl,
-            radius: 14,
-            fallback: Text(
-              name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-              style: AppTypography.display(size: 12, color: fox.primaryStrong),
-            ),
-          ),
-        ),
-        const SizedBox(width: 4),
-      ],
-    );
-  }
-}
 
 /// How many notifications are unread, for the dot on the bell. Spaces cannot
 /// import the notifications feature, so the app fills this in
@@ -95,13 +15,20 @@ class SpaceTopActions extends ConsumerWidget {
 final spaceUnreadProvider = Provider<int>((ref) => 0);
 
 /// The top row of a space's tab screens, as the Foxer mockups draw it: the
-/// space the person is in, which opens the switcher, and the bell. The photo
-/// and Settings stay on More.
+/// space the person is in, which opens the switcher, and the bell. Settings
+/// (the way to Profile) is a row on More. With [title] the screen's name sits
+/// under the row; a page opened over a tab also gets a back button.
 class SpaceHeaderBar extends ConsumerWidget implements PreferredSizeWidget {
-  const SpaceHeaderBar({super.key});
+  const SpaceHeaderBar({this.title, super.key});
+
+  final String? title;
+
+  static const double _rowHeight = 64;
+  static const double _titleHeight = 44;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize =>
+      Size.fromHeight(_rowHeight + (title == null ? 0 : _titleHeight));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -114,10 +41,28 @@ class SpaceHeaderBar extends ConsumerWidget implements PreferredSizeWidget {
     final pair = spacePair(fox, active);
     final label = spaceLabel(l10n, active, roles: roles);
 
+    final canPop = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+
     return AppBar(
-      toolbarHeight: 64,
-      titleSpacing: 16,
-      automaticallyImplyLeading: false,
+      toolbarHeight: _rowHeight,
+      titleSpacing: canPop ? 0 : 16,
+      automaticallyImplyLeading: canPop,
+      bottom: title == null
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(_titleHeight),
+              child: Container(
+                height: _titleHeight,
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  title!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.screenTitle(color: fox.ink),
+                ),
+              ),
+            ),
       title: Align(
         alignment: Alignment.centerLeft,
         child: Semantics(
@@ -214,37 +159,6 @@ class SpaceHeaderBar extends ConsumerWidget implements PreferredSizeWidget {
         ),
         const SizedBox(width: 16),
       ],
-    );
-  }
-}
-
-/// The top bar of a space's screens: the title and the photo, and the space
-/// switcher on More ([showSwitcher]).
-class SpaceAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const SpaceAppBar({
-    required this.title,
-    this.showSwitcher = false,
-    super.key,
-  });
-
-  final String title;
-  final bool showSwitcher;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) {
-    // The title sits at the left, in line with the content below it, so the
-    // bar has no empty stretch there.
-    return AppBar(
-      centerTitle: false,
-      titleSpacing: 16,
-      title: Text(
-        title,
-        style: AppTypography.sheetTitle(color: context.fox.ink),
-      ),
-      actions: [SpaceTopActions(showSwitcher: showSwitcher)],
     );
   }
 }

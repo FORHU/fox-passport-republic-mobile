@@ -890,13 +890,11 @@ void main() {
         'Requests',
         'Check-in',
         'Messages',
-        'Switch space',
+        'Settings',
         'Manage on the web',
       ]) {
         expect(find.text(row), findsOneWidget, reason: row);
       }
-      // The photo in the corner opens Settings, so it has no row here.
-      expect(find.text('Settings'), findsNothing);
     });
 
     testWidgets('has no requests to go public while public events are off', (
@@ -943,10 +941,10 @@ void main() {
       expect(find.text('Take the tour'), findsOneWidget);
     });
 
-    testWidgets('has the space switcher in the top bar too', (tester) async {
+    testWidgets('has the space switcher in the header', (tester) async {
       await pump(tester, const VenueMorePage());
 
-      expect(find.byTooltip('Switch space'), findsOneWidget);
+      expect(find.bySemanticsLabel('Switch space'), findsOneWidget);
     });
 
     testWidgets('shows how many requests need a reply', (tester) async {
@@ -973,7 +971,7 @@ void main() {
       }
       expect(top('GROW'), lessThan(top('Partners')));
       expect(top('YOU'), lessThan(top('Passport')));
-      expect(top('ACCOUNT'), lessThan(top('Switch space')));
+      expect(top('ACCOUNT'), lessThan(top('Settings')));
       // Grow is a tidy two by two: Team and Leaderboard share the second row.
       expect(top('Partners'), top('Promotions'));
       expect(top('Team'), top('Leaderboard'));
