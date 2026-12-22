@@ -4450,6 +4450,36 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 draft to finish} other{{count} drafts to finish}}'**
   String overviewVenuesDrafts(int count);
 
+  /// No description provided for @venueNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 request needs an answer} other{{count} requests need an answer}}'**
+  String venueNeedsTitle(int count);
+
+  /// No description provided for @venueNeedsText.
+  ///
+  /// In en, this message translates to:
+  /// **'An Event Foxer wants your venue for a package. Answer in time or the request expires.'**
+  String get venueNeedsText;
+
+  /// No description provided for @venueReviewRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requests'**
+  String get venueReviewRequests;
+
+  /// No description provided for @venueKpiUpcomingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get venueKpiUpcomingShort;
+
+  /// No description provided for @venuePayoutSetupText.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your bank so earnings can reach you.'**
+  String get venuePayoutSetupText;
+
   /// No description provided for @overviewGreetingMorning.
   ///
   /// In en, this message translates to:
@@ -6021,6 +6051,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Decline'**
   String get requestDecline;
+
+  /// No description provided for @requestDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get requestDetailTitle;
+
+  /// No description provided for @requestWantsVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'wants your venue in the package'**
+  String get requestWantsVenue;
+
+  /// No description provided for @requestRowVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get requestRowVenue;
+
+  /// No description provided for @requestRowDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get requestRowDate;
+
+  /// No description provided for @requestRowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get requestRowPrice;
+
+  /// No description provided for @requestRowAnswerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by'**
+  String get requestRowAnswerBy;
+
+  /// No description provided for @requestAcceptFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept request'**
+  String get requestAcceptFull;
+
+  /// No description provided for @requestDeclineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you decline, you pick a short reason and the Event Foxer can swap in another venue.'**
+  String get requestDeclineHint;
+
+  /// No description provided for @requestGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer here.'**
+  String get requestGone;
 
   /// No description provided for @requestAccepted.
   ///
