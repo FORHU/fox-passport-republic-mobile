@@ -5,15 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart'
     show catalogPriceLabel;
-import 'package:flutter_template/shared/catalog/listing_header.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
@@ -26,8 +28,9 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// One piece of gear or one service: what it is and costs, the days, and the
-/// price as you choose, with "Book" pinned to the bottom.
+/// One piece of gear or one service, booked step by step like an event:
+/// when (1 of 3), the details (2 of 3), Review (3 of 3), then Pay and
+/// "You're booked". The day and total stay in the bar at the bottom.
 class ItemBookingPage extends ConsumerStatefulWidget {
   const ItemBookingPage({required this.item, super.key});
 
@@ -64,6 +67,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   /// unchanged; after any edit the old booking holds the old dates and amount.
   ItemBookingRequest? _receiptFor;
   bool _busy = false;
+
+  _ItemStep _step = _ItemStep.when;
+
+  /// The Terms of Service and cancellation policy are agreed to.
+  bool _agreed = false;
 
   bool get _isGear => widget.item.kind == CatalogKind.gear;
 
@@ -212,6 +220,54 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     }
   }
 
+  /// Steps 1 to 3 have a counter; Pay has none.
+  static const _counted = 3;
+
+  void _go(_ItemStep step) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _step = step);
+  }
+
+  /// Back one step; the first step closes the page.
+  void _back() {
+    switch (_step) {
+      case _ItemStep.when:
+        context.pop();
+      case _ItemStep.details:
+        _go(_ItemStep.when);
+      case _ItemStep.review:
+        _go(_ItemStep.details);
+      case _ItemStep.pay:
+        _go(_ItemStep.review);
+    }
+  }
+
+  /// Leaves the details step only once they are complete.
+  void _fromDetails() {
+    final missing = _missing(context.l10n);
+    if (missing != null) {
+      showTopToast(context, missing);
+      return;
+    }
+    _go(_ItemStep.review);
+  }
+
+  /// Signed out, Review says so instead of opening Pay.
+  void _fromReview() {
+    if (ref.read(authControllerProvider).user == null) {
+      showTopToast(context, context.l10n.itemBookSignIn);
+      return;
+    }
+    _go(_ItemStep.pay);
+  }
+
+  Future<void> _openTerms() async {
+    final opened = await openWebApp('/terms');
+    if (!opened && mounted) {
+      showTopToast(context, context.l10n.registerLegalUnavailable);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -223,175 +279,321 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       return ItemBookedView(receipt: _receipt!, l10n: l10n, locale: locale);
     }
 
-    final rate = catalogPriceLabel(
-      l10n,
-      item,
-      locale: locale,
-      formatter: money,
-    );
-    final price = _pricing;
+    final filled = switch (_step) {
+      _ItemStep.when => 1,
+      _ItemStep.details => 2,
+      _ItemStep.review => 3,
+      _ItemStep.pay => 0,
+    };
 
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  // A short photo, so the content after the calendar peeks
-                  // above the Pay bar: a screen that ends right on the
-                  // calendar's last row reads as finished, not as scrollable.
-                  ListingHeader(
-                    title: item.title,
-                    imageUrl: item.imageUrl,
-                    category: item.category == null
-                        ? null
-                        : categoryLabel(l10n, item.category!),
-                    subtitle: [
-                      if (item.city != null) item.city!,
-                      if (rate != null) rate,
-                    ].join(' · '),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Section(l10n.bookWhenTitle),
-                        BookingCalendar(
-                          month: _month,
-                          today: _today,
-                          selected: _start,
-                          unavailable: _blocked,
-                          onSelect: (d) => _change(() => _start = d),
-                          onMonthChanged: (m) => setState(() => _month = m),
-                        ),
-                        const SizedBox(height: 20),
-                        _Stepper(
-                          label: l10n.itemBookDays,
-                          value: l10n.bookDayCount(_days),
-                          onMinus:
-                              _days > 1 ? () => _change(() => _days--) : null,
-                          onPlus:
-                              _days < 60 ? () => _change(() => _days++) : null,
-                        ),
-                        if (_isGear) ...[
-                          const SizedBox(height: 12),
-                          _QuantityStepper(
-                            label: l10n.itemBookQuantity,
-                            value: _quantity,
-                            onChanged: (v) => _change(() => _quantity = v),
-                          ),
-                          const SizedBox(height: 20),
-                          SegmentedButton<bool>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(
-                                value: false,
-                                label: Text(l10n.itemBookPickup),
-                              ),
-                              ButtonSegment(
-                                value: true,
-                                label: Text(l10n.itemBookDelivery),
-                              ),
-                            ],
-                            selected: {_delivery},
-                            onSelectionChanged: (s) =>
-                                setState(() => _delivery = s.first),
-                          ),
-                          if (_delivery) ...[
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _address,
-                              decoration: InputDecoration(
-                                hintText: l10n.itemBookAddress,
-                              ),
-                            ),
-                          ],
-                        ] else ...[
-                          const SizedBox(height: 20),
-                          TextField(
-                            controller: _location,
-                            onSubmitted: (_) => unawaited(_loadBlocked()),
-                            decoration: InputDecoration(
-                              hintText: l10n.itemBookLocation,
-                              prefixIcon: const Icon(Icons.place_outlined),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 20),
-                        _Section(l10n.bookNotesTitle),
-                        TextField(
-                          controller: _notes,
-                          maxLines: 3,
-                          decoration: InputDecoration(
-                            hintText: l10n.bookNotesHint,
-                          ),
-                        ),
-                        if (_conflicts.isNotEmpty) ...[
-                          const SizedBox(height: 20),
-                          _ConflictNote(_conflicts),
-                        ],
-                        const SizedBox(height: 24),
-                        _PriceBox(
-                          pricing: price,
-                          loading: _priceLoading,
-                          error: _priceError,
-                          currency: item.currency,
-                          start: _start,
-                          days: _days,
-                          locale: locale,
-                          l10n: l10n,
-                          formatter: money,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+    return PopScope(
+      canPop: _step == _ItemStep.when,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.canvas,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              ItemStepHeader(
+                title: switch (_step) {
+                  _ItemStep.review => l10n.bookReviewTitle,
+                  _ItemStep.pay => l10n.bookPayTitle,
+                  _ => item.title,
+                },
+                first: _step == _ItemStep.when,
+                onLeading: _back,
+                filled: filled,
+                steps: _counted,
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed:
-                      _busy || (_start != null && price == null) ? null : _book,
-                  child: _busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          price == null
-                              ? l10n.itemBookBook
-                              : l10n.bookPayAmount(
-                                  money.format(
-                                    price.totalAmount,
-                                    item.currency,
-                                    locale: locale,
-                                  ),
-                                ),
-                        ),
-                ),
-              ),
-            ),
-          ],
+              Expanded(child: _body(l10n, locale, money)),
+              _bottomBar(l10n, locale, money),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// "Sat 13 Dec · 2 days", once a day is picked.
+  String? _whenLabel(AppLocalizations l10n, String locale) {
+    final start = _start;
+    if (start == null) return null;
+    return '${DateFormat('EEE d MMM', locale).format(start)} · '
+        '${l10n.bookDayCount(_days)}';
+  }
+
+  Widget _body(AppLocalizations l10n, String locale, MoneyFormatter money) {
+    final item = widget.item;
+    Widget list(List<Widget> children) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: children,
+        );
+
+    return switch (_step) {
+      _ItemStep.when => list([
+          ItemSummaryCard(
+            title: item.title,
+            imageUrl: item.imageUrl,
+            category: item.category == null
+                ? null
+                : categoryLabel(l10n, item.category!),
+            subtitle: [
+              if (item.city != null) item.city!,
+              if (catalogPriceLabel(
+                l10n,
+                item,
+                locale: locale,
+                formatter: money,
+              )
+                  case final rate?)
+                rate,
+            ].join(' · '),
+          ),
+          const SizedBox(height: 20),
+          Text(l10n.bookWhenTitle, style: AppTypography.display(size: 24)),
+          const SizedBox(height: 16),
+          BookingCalendar(
+            month: _month,
+            today: _today,
+            selected: _start,
+            unavailable: _blocked,
+            onSelect: (d) => _change(() => _start = d),
+            onMonthChanged: (m) => setState(() => _month = m),
+          ),
+          const SizedBox(height: 20),
+          _Stepper(
+            label: l10n.itemBookDays,
+            value: l10n.bookDayCount(_days),
+            onMinus: _days > 1 ? () => _change(() => _days--) : null,
+            onPlus: _days < 60 ? () => _change(() => _days++) : null,
+          ),
+          if (_conflicts.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _ConflictNote(_conflicts),
+          ],
+        ]),
+      _ItemStep.details => list([
+          Text(
+            l10n.itemBookDetailsTitle,
+            style: AppTypography.display(size: 24),
+          ),
+          const SizedBox(height: 16),
+          if (_isGear) ...[
+            _QuantityStepper(
+              label: l10n.itemBookQuantity,
+              value: _quantity,
+              onChanged: (v) => _change(() => _quantity = v),
+            ),
+            const SizedBox(height: 20),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, label: Text(l10n.itemBookPickup)),
+                ButtonSegment(value: true, label: Text(l10n.itemBookDelivery)),
+              ],
+              selected: {_delivery},
+              onSelectionChanged: (s) => setState(() => _delivery = s.first),
+            ),
+            if (_delivery) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _address,
+                decoration: InputDecoration(hintText: l10n.itemBookAddress),
+              ),
+            ],
+          ] else
+            TextField(
+              controller: _location,
+              onSubmitted: (_) => unawaited(_loadBlocked()),
+              decoration: InputDecoration(
+                hintText: l10n.itemBookLocation,
+                prefixIcon: const Icon(Icons.place_outlined),
+              ),
+            ),
+          const SizedBox(height: 24),
+          _Section(l10n.itemBookNotesTitle),
+          TextField(
+            controller: _notes,
+            maxLines: 3,
+            decoration: InputDecoration(hintText: l10n.itemBookNotesHint),
+          ),
+        ]),
+      _ItemStep.review => list([
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppRadius.brMd,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                ItemEditRow(
+                  label: l10n.itemBookReviewWhen,
+                  value: _whenLabel(l10n, locale) ?? '',
+                  onEdit: () => _go(_ItemStep.when),
+                ),
+                if (_isGear) ...[
+                  ItemEditRow(
+                    label: l10n.itemBookReviewQuantity,
+                    value: '$_quantity',
+                    onEdit: () => _go(_ItemStep.details),
+                  ),
+                  ItemEditRow(
+                    label: l10n.itemBookReviewGetting,
+                    value: _delivery
+                        ? '${l10n.itemBookDelivery} · ${_address.text.trim()}'
+                        : l10n.itemBookPickup,
+                    onEdit: () => _go(_ItemStep.details),
+                  ),
+                ] else
+                  ItemEditRow(
+                    label: l10n.itemBookReviewWhere,
+                    value: _location.text.trim(),
+                    onEdit: () => _go(_ItemStep.details),
+                  ),
+                if (_notes.text.trim().isNotEmpty)
+                  ItemEditRow(
+                    label: l10n.itemBookReviewNote,
+                    value: _notes.text.trim(),
+                    onEdit: () => _go(_ItemStep.details),
+                  ),
+              ],
+            ),
+          ),
+          if (_conflicts.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _ConflictNote(_conflicts),
+          ],
+          const SizedBox(height: 24),
+          _Section(l10n.itemBookReviewPrice),
+          _PriceBox(
+            pricing: _pricing,
+            loading: _priceLoading,
+            error: _priceError,
+            currency: item.currency,
+            start: _start,
+            days: _days,
+            locale: locale,
+            l10n: l10n,
+            formatter: money,
+          ),
+        ]),
+      _ItemStep.pay => ItemPayStep(
+          total: _pricing?.totalAmount ?? 0,
+          currency: item.currency,
+          title: item.title,
+          when: _whenLabel(l10n, locale) ?? '',
+          locale: locale,
+          formatter: money,
+          onPay: _agreed && !_busy ? _book : null,
+          onBreakdown: () => _go(_ItemStep.review),
+          terms: PayTermsCheckbox(
+            value: _agreed,
+            onChanged: (v) => setState(() => _agreed = v),
+            onTerms: _openTerms,
+            onCancellation: () => _go(_ItemStep.review),
+          ),
+        ),
+    };
+  }
+
+  /// The day and the total stay in view on every step, with the step's
+  /// button beside them.
+  Widget _bottomBar(
+    AppLocalizations l10n,
+    String locale,
+    MoneyFormatter money,
+  ) {
+    final price = _pricing;
+    final total = price == null
+        ? null
+        : money.format(price.totalAmount, widget.item.currency, locale: locale);
+
+    Widget button(String label, VoidCallback? onTap) => ElevatedButton(
+          onPressed: onTap,
+          child: _busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(label),
+        );
+
+    final Widget body;
+    if (_step == _ItemStep.pay) {
+      body = SizedBox(
+        width: double.infinity,
+        child: button(
+          l10n.bookPayAmount(total ?? ''),
+          _agreed && !_busy && price != null ? _book : null,
+        ),
+      );
+    } else {
+      final (label, onTap) = switch (_step) {
+        _ItemStep.when => (
+            l10n.bookNext,
+            _start == null ? null : () => _go(_ItemStep.details),
+          ),
+        _ItemStep.details => (l10n.bookNext, _fromDetails),
+        _ => (l10n.bookContinuePay, price == null ? null : _fromReview),
+      };
+      body = Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _whenLabel(l10n, locale) ?? l10n.bookPickDate,
+                  key: const Key('item-book-summary'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.display(size: 15),
+                ),
+                if (_start != null)
+                  Text(
+                    _priceLoading && price == null
+                        ? '…'
+                        : total == null
+                            ? (_priceError ?? '')
+                            : '${l10n.bookTotal} $total',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(
+                      size: 13,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          button(label, onTap),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(top: false, child: body),
     );
   }
 
   /// True once payment went through (the receipt is only shown then).
   bool _paid = false;
 }
+
+/// Gear or service booking, one step at a time.
+enum _ItemStep { when, details, review, pay }
 
 class _Section extends StatelessWidget {
   const _Section(this.text);

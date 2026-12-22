@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
+import 'package:flutter_template/core/services/api_service.dart';
+import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
+import 'package:flutter_template/features/booking/presentation/pages/item_booking_page.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/payments/payment_gateway.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockApi extends Mock implements ApiService {}
+
+class _Session extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+        user: UserEntity(id: 'me', email: 'a@b.co', name: 'Ada'),
+      );
+}
+
+class _Guest extends AuthController {
+  @override
+  AuthState build() => const AuthState();
+}
+
+/// Pays at once, and counts the payments.
+class _Gateway implements PaymentGateway {
+  int paid = 0;
+
+  @override
+  Future<String> pay({
+    required String? clientSecret,
+    required num amount,
+    required String currency,
+  }) async {
+    paid++;
+    return 'pi_test';
+  }
+}
+
+const _gear = CatalogItem(
+  id: 'sample-gear',
+  kind: CatalogKind.gear,
+  title: 'Sample speaker',
+  price: 500,
+  billingRate: 'daily',
+  isSample: true,
+);
+const _service = CatalogItem(
+  id: 'sample-svc',
+  kind: CatalogKind.services,
+  title: 'Sample DJ set',
+  price: 6000,
+  isSample: true,
+);
+
+void main() {
+  late _Gateway gateway;
+
+  setUp(() {
+    AppConfig.instance = const AppConfig.prod();
+    gateway = _Gateway();
+  });
+
+  Future<void> open(
+    WidgetTester tester,
+    CatalogItem item, {
+    bool signedIn = true,
+  }) async {
+    tester.view
+      ..physicalSize = const Size(800, 2400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          itemBookingRepositoryProvider.overrideWithValue(
+            ItemBookingRepository(_MockApi(), gateway),
+          ),
+          authControllerProvider.overrideWith(
+            signedIn ? _Session.new : _Guest.new,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ItemBookingPage(item: item),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pickDay(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('28').first);
+    await tester.pumpAndSettle();
+  }
+
+  Finder bar(String label) => find.widgetWithText(ElevatedButton, label);
+
+  Future<void> tapBar(WidgetTester tester, String label) async {
+    await tester.tap(bar(label));
+    await tester.pumpAndSettle();
+  }
+
+  String counter(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('item-book-counter'))).data!;
+
+  testWidgets('gear is booked in three counted steps, then Pay', (
+    tester,
+  ) async {
+    await open(tester, _gear);
+
+    expect(counter(tester), '1 OF 3');
+    expect(find.text('When is it?'), findsOneWidget);
+    // Next waits for a day.
+    expect(tester.widget<ElevatedButton>(bar('Next')).onPressed, isNull);
+
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    expect(counter(tester), '2 OF 3');
+    expect(find.text('The details'), findsOneWidget);
+    expect(find.text('Anything the Provider should know?'), findsOneWidget);
+
+    await tapBar(tester, 'Next');
+    expect(counter(tester), '3 OF 3');
+    expect(find.text('Review'), findsOneWidget);
+    expect(find.text('Pick up'), findsOneWidget);
+
+    await tapBar(tester, 'Continue to payment');
+    expect(find.byKey(const Key('item-book-counter')), findsNothing);
+    expect(find.text('Secured by Stripe'), findsOneWidget);
+    expect(find.text('See the breakdown'), findsOneWidget);
+  });
+
+  testWidgets('Back goes one step back, and the first step closes', (
+    tester,
+  ) async {
+    await open(tester, _gear);
+    expect(find.byTooltip('Close'), findsOneWidget);
+
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Next');
+    expect(counter(tester), '3 OF 3');
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(counter(tester), '2 OF 3');
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(counter(tester), '1 OF 3');
+    expect(find.byTooltip('Close'), findsOneWidget);
+  });
+
+  testWidgets('a service needs where it is before Review', (tester) async {
+    await open(tester, _service);
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+
+    await tapBar(tester, 'Next');
+    expect(find.text('Add where the event is.'), findsOneWidget);
+    expect(counter(tester), '2 OF 3');
+
+    await tester.enterText(find.byType(TextField).first, 'Baguio City');
+    await tapBar(tester, 'Next');
+    expect(counter(tester), '3 OF 3');
+    expect(find.text('Baguio City'), findsOneWidget);
+  });
+
+  testWidgets('a Review line goes back to the step that changes it', (
+    tester,
+  ) async {
+    await open(tester, _gear);
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Next');
+
+    await tester.tap(find.text('When'));
+    await tester.pumpAndSettle();
+    expect(counter(tester), '1 OF 3');
+  });
+
+  testWidgets('signed out, Review asks to sign in instead of opening Pay', (
+    tester,
+  ) async {
+    await open(tester, _gear, signedIn: false);
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Next');
+
+    await tapBar(tester, 'Continue to payment');
+    expect(find.text('Sign in to book.'), findsOneWidget);
+    expect(find.text('Secured by Stripe'), findsNothing);
+  });
+
+  testWidgets('Pay waits for the terms, then shows You are booked', (
+    tester,
+  ) async {
+    await open(tester, _gear);
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Continue to payment');
+
+    final pay = find.byWidgetPredicate(
+      (w) =>
+          w is ElevatedButton &&
+          w.child is Text &&
+          (w.child! as Text).data!.startsWith('Pay '),
+    );
+    expect(tester.widget<ElevatedButton>(pay).onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('pay-terms')));
+    await tester.pumpAndSettle();
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+
+    expect(gateway.paid, 1);
+    expect(find.text("You're booked"), findsOneWidget);
+  });
+}
