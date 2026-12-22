@@ -11878,6 +11878,12 @@ abstract class AppLocalizations {
   /// **'Decline'**
   String get bidReject;
 
+  /// No description provided for @bidLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get bidLowest;
+
   /// No description provided for @bidAccepted.
   ///
   /// In en, this message translates to:
@@ -14721,6 +14727,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My events'**
   String get overviewMyEvents;
+
+  /// No description provided for @overviewYourPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Your packages'**
+  String get overviewYourPackages;
+
+  /// No description provided for @eventNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 supplier needs a swap} other{{count} suppliers need a swap}}'**
+  String eventNeedsTitle(int count);
+
+  /// No description provided for @eventNeedsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the package'**
+  String get eventNeedsFix;
+
+  /// No description provided for @pkgSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get pkgSwap;
+
+  /// No description provided for @pkgLockedSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked: {name} said no. Swap them first.'**
+  String pkgLockedSwap(String name);
+
+  /// No description provided for @pkgLockedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked: waiting for {name} to answer.'**
+  String pkgLockedWaiting(String name);
 
   /// No description provided for @spaceOrganizer.
   ///

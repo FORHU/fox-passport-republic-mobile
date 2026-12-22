@@ -11,7 +11,6 @@ import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:intl/intl.dart';
@@ -32,6 +31,7 @@ class EarningsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final fox = context.fox;
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final money = ref.watch(moneyFormatterProvider);
@@ -42,11 +42,11 @@ class EarningsPage extends ConsumerWidget {
         money.format(amount, kBaseCurrency, locale: locale);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: SpaceAppBar(title: l10n.spaceTabEarnings),
       body: payouts.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -55,8 +55,8 @@ class EarningsPage extends ConsumerWidget {
           onAction: () => ref.invalidate(payoutsProvider),
         ),
         data: (summary) => RefreshIndicator(
-          color: AppColors.accent,
-          backgroundColor: AppColors.surface,
+          color: fox.primaryStrong,
+          backgroundColor: fox.surface,
           onRefresh: () async {
             ref
               ..invalidate(stripeStatusProvider)
@@ -102,7 +102,7 @@ class EarningsPage extends ConsumerWidget {
               if (summary.rows.isEmpty)
                 Text(
                   l10n.earningsNone,
-                  style: AppTypography.body(color: AppColors.textMuted),
+                  style: AppTypography.body(color: fox.muted),
                 )
               else
                 for (final row in summary.rows) ...[
@@ -125,12 +125,13 @@ class _Total extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.surface,
         borderRadius: AppRadius.brCard,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: fox.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,16 +160,17 @@ class _SetupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     final ready = status?.payoutsEnabled ?? false;
     final started = status?.hasAccount ?? false;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.surface,
         borderRadius: AppRadius.brCard,
         border: Border.all(
-          color: ready ? AppColors.success : AppColors.border,
+          color: ready ? fox.success : fox.line,
         ),
       ),
       child: Column(
@@ -180,7 +182,7 @@ class _SetupCard extends StatelessWidget {
                 ready
                     ? Icons.check_circle_rounded
                     : Icons.account_balance_outlined,
-                color: ready ? AppColors.success : AppColors.textMuted,
+                color: ready ? fox.success : fox.muted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -231,19 +233,20 @@ class _PayoutTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     final color = switch (row.status) {
-      'paid' => AppColors.success,
-      'failed' => AppColors.error,
-      _ => AppColors.warning,
+      'paid' => fox.success,
+      'failed' => fox.danger,
+      _ => fox.gold,
     };
     final when = row.paidAt ?? row.createdAt;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.surface,
         borderRadius: AppRadius.brMd,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: fox.line),
       ),
       child: Row(
         children: [

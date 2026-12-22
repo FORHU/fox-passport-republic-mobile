@@ -12,8 +12,9 @@ import 'package:flutter_template/features/spaces/presentation/widgets/package_st
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -38,12 +39,13 @@ class PackageStatusPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final event = ref.watch(packageStandingProvider(eventId));
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: AppBar(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: fox.ground,
         title: Text(
           event.asData?.value.name.isNotEmpty ?? false
               ? event.asData!.value.name
@@ -54,8 +56,8 @@ class PackageStatusPage extends ConsumerWidget {
         ),
       ),
       body: event.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -63,19 +65,7 @@ class PackageStatusPage extends ConsumerWidget {
           actionLabel: l10n.retry,
           onAction: () => ref.invalidate(packageStandingProvider(eventId)),
         ),
-        data: (e) => RefreshIndicator(
-          color: AppColors.accent,
-          backgroundColor: AppColors.surface,
-          onRefresh: () async {
-            ref.invalidate(packageStandingProvider(eventId));
-            try {
-              await ref.read(packageStandingProvider(eventId).future);
-            } on Object {
-              // The page shows its own error state with a retry.
-            }
-          },
-          child: _Body(event: e, onMessage: onMessage),
-        ),
+        data: (e) => _Body(event: e, onMessage: onMessage),
       ),
     );
   }
@@ -97,53 +87,113 @@ class _Body extends ConsumerWidget {
       ...package.lines.where((l) => !l.required),
     ];
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+    final fox = context.fox;
+    final ready = package.stage == PackageStage.ready;
+    final building = package.stage == PackageStage.building;
+    // Why Submit is locked, while the package is still being built.
+    final blocker = package.toSwap.firstOrNull ??
+        package.waiting.firstOrNull ??
+        package.lines.where((l) => l.required && !l.accepted).firstOrNull;
+    final lockedWhy = !building || package.lines.isEmpty || blocker == null
+        ? null
+        : package.toSwap.isNotEmpty
+            ? l10n.pkgLockedSwap(blocker.name)
+            : l10n.pkgLockedWaiting(blocker.name);
+
+    return Column(
       children: [
-        _StageHeader(package: package),
-        const SizedBox(height: 20),
-        Text(
-          l10n.bookedEventSuppliers.toUpperCase(),
-          style: AppTypography.label(),
-        ),
-        const SizedBox(height: 8),
-        if (lines.isEmpty)
-          Text(
-            l10n.pkgNoLines,
-            style: AppTypography.body(color: AppColors.textMuted),
-          )
-        else
-          for (final line in lines)
-            _LineCard(
-              line: line,
-              onMessage:
-                  onMessage == null || line.supplierId == null || !line.waiting
-                      ? null
-                      : () => _message(context, line),
+        Expanded(
+          child: RefreshIndicator(
+            color: fox.primaryStrong,
+            backgroundColor: fox.surface,
+            onRefresh: () async {
+              ref.invalidate(packageStandingProvider(event.id));
+              try {
+                await ref.read(packageStandingProvider(event.id).future);
+              } on Object {
+                // The page shows its own error state with a retry.
+              }
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                _StageHeader(package: package),
+                const SizedBox(height: 20),
+                Text(
+                  l10n.bookedEventSuppliers.toUpperCase(),
+                  style: AppTypography.label(color: fox.muted),
+                ),
+                const SizedBox(height: 8),
+                if (lines.isEmpty)
+                  Text(
+                    l10n.pkgNoLines,
+                    style: AppTypography.body(color: fox.muted),
+                  )
+                else
+                  for (final line in lines)
+                    _LineCard(
+                      line: line,
+                      onMessage: onMessage == null ||
+                              line.supplierId == null ||
+                              !line.waiting
+                          ? null
+                          : () => _message(context, line),
+                      onSwap: line.required && line.needsAction
+                          ? () => unawaited(_openBuilder(context, ref))
+                          : null,
+                    ),
+                const SizedBox(height: 20),
+                Text(
+                  l10n.pkgNextTitle.toUpperCase(),
+                  style: AppTypography.label(color: fox.muted),
+                ),
+                const SizedBox(height: 8),
+                _Steps(package: package),
+                const SizedBox(height: 16),
+                FoxButton(
+                  label: l10n.pkgOpenBuilder,
+                  variant: FoxButtonVariant.secondary,
+                  expand: true,
+                  onPressed: () => unawaited(_openBuilder(context, ref)),
+                ),
+              ],
             ),
-        const SizedBox(height: 20),
-        Text(l10n.pkgNextTitle.toUpperCase(), style: AppTypography.label()),
-        const SizedBox(height: 8),
-        _Steps(package: package),
-        const SizedBox(height: 24),
-        if (package.stage == PackageStage.ready) ...[
-          FilledButton(
-            onPressed: () => unawaited(_submit(context, ref)),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-            child: Text(l10n.esSubmit),
           ),
-          const SizedBox(height: 10),
-        ],
-        OutlinedButton(
-          onPressed: () => unawaited(_openBuilder(context, ref)),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
-          child: Text(l10n.pkgOpenBuilder),
         ),
+        if (ready || lockedWhy != null)
+          Container(
+            decoration: BoxDecoration(
+              color: fox.surface,
+              border: Border(top: BorderSide(color: fox.line)),
+            ),
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FoxButton(
+                      label: l10n.esSubmit,
+                      expand: true,
+                      onPressed:
+                          ready ? () => unawaited(_submit(context, ref)) : null,
+                    ),
+                    if (lockedWhy != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        lockedWhy,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body(size: 13, color: fox.muted),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -205,6 +255,7 @@ class _StageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final waiting = package.waiting.length;
     final toSwap = package.toSwap.length;
     final (eyebrow, title, body, color) = switch (package.stage) {
@@ -216,43 +267,43 @@ class _StageHeader extends StatelessWidget {
                   ? l10n.pkgHeadToSwap(toSwap)
                   : l10n.pkgHeadWaiting(waiting),
           l10n.pkgBodyBuilding,
-          toSwap > 0 ? AppColors.error : AppColors.warning,
+          toSwap > 0 ? fox.danger : fox.gold,
         ),
       PackageStage.ready => (
           l10n.pkgStageReady,
           l10n.pkgHeadReady,
           l10n.pkgBodyReady,
-          AppColors.success,
+          fox.success,
         ),
       PackageStage.inReview => (
           l10n.pkgStageInReview,
           l10n.pkgHeadInReview,
           l10n.pkgBodyInReview,
-          AppColors.textSecondary,
+          fox.muted,
         ),
       PackageStage.live => (
           l10n.pkgStageLive,
           l10n.pkgHeadLive,
           l10n.pkgBodyLive,
-          AppColors.success,
+          fox.success,
         ),
       PackageStage.rejected => (
           l10n.pkgStageRejected,
           l10n.pkgHeadRejected,
           l10n.pkgBodyRejected,
-          AppColors.error,
+          fox.danger,
         ),
       PackageStage.archived => (
           l10n.pkgStageArchived,
           l10n.pkgHeadArchived,
           null,
-          AppColors.textMuted,
+          fox.muted,
         ),
     };
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.surface,
         borderRadius: AppRadius.brCard,
         border: Border.all(color: color),
       ),
@@ -274,30 +325,34 @@ class _StageHeader extends StatelessWidget {
 
 /// One Supplier and their answer.
 class _LineCard extends StatelessWidget {
-  const _LineCard({required this.line, this.onMessage});
+  const _LineCard({required this.line, this.onMessage, this.onSwap});
 
   final PackageLine line;
   final VoidCallback? onMessage;
 
+  /// Replaces a Supplier who said no.
+  final VoidCallback? onSwap;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final kind = switch (line.kind) {
       PackageLineKind.venue => l10n.pkgKindVenue,
       PackageLineKind.gear => l10n.pkgKindGear,
       PackageLineKind.service => l10n.pkgKindService,
     };
-    final detail = _detail(l10n, line, DateTime.now());
+    final detail = _detail(l10n, fox, line, DateTime.now());
     final attention = line.required && line.needsAction;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.surface,
         borderRadius: AppRadius.brCard,
         border: Border.all(
-          color: attention ? AppColors.error : AppColors.border,
+          color: attention ? fox.danger : fox.line,
         ),
       ),
       child: Column(
@@ -329,6 +384,20 @@ class _LineCard extends StatelessWidget {
               style: AppTypography.body(size: 12, color: detail.$2),
             ),
           ],
+          if (onSwap != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onSwap,
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: Text(l10n.pkgSwap),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: EdgeInsets.zero,
+                  foregroundColor: fox.danger,
+                ),
+              ),
+            ),
           if (onMessage != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -349,6 +418,7 @@ class _LineCard extends StatelessWidget {
   /// Days left while waiting, the reason for a decline, or that it expired.
   static (String, Color)? _detail(
     AppLocalizations l10n,
+    FoxColors fox,
     PackageLine line,
     DateTime now,
   ) {
@@ -360,13 +430,13 @@ class _LineCard extends StatelessWidget {
         if (left == null) return null;
         return (
           left == 0 ? l10n.esExpiresToday : l10n.esExpiresIn(left),
-          AppColors.warning,
+          fox.gold,
         );
       case InviteStatus.declined:
         final text = lineDeclineText(l10n, invite);
-        return text == null ? null : (text, AppColors.textPrimary);
+        return text == null ? null : (text, fox.ink);
       case InviteStatus.expired:
-        return (l10n.pkgExpiredNote, AppColors.textMuted);
+        return (l10n.pkgExpiredNote, fox.muted);
       case InviteStatus.accepted:
       case InviteStatus.other:
         return null;
@@ -382,26 +452,27 @@ class _AnswerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final (label, icon, color) = switch (status) {
       InviteStatus.accepted || InviteStatus.other => (
           l10n.esInviteAccepted,
           Icons.check_rounded,
-          AppColors.success
+          fox.success
         ),
       InviteStatus.pending => (
           l10n.esInviteWaiting,
           Icons.schedule_rounded,
-          AppColors.warning
+          fox.gold
         ),
       InviteStatus.declined => (
           l10n.esInviteDeclined,
           Icons.close_rounded,
-          AppColors.error
+          fox.danger
         ),
       InviteStatus.expired => (
           l10n.esInviteExpired,
           Icons.timer_off_outlined,
-          AppColors.textMuted
+          fox.muted
         ),
     };
     return Row(
@@ -424,6 +495,7 @@ class _Steps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final stage = package.stage;
     final sent = stage == PackageStage.inReview ||
         stage == PackageStage.live ||
@@ -450,6 +522,7 @@ class _Steps extends StatelessWidget {
             child: Row(
               children: [
                 _stepIcon(
+                  fox,
                   done: done[i],
                   current: i == current,
                   // The admin said no.
@@ -460,9 +533,7 @@ class _Steps extends StatelessWidget {
                   child: Text(
                     labels[i],
                     style: AppTypography.body(
-                      color: done[i] || i == current
-                          ? AppColors.textPrimary
-                          : AppColors.textMuted,
+                      color: done[i] || i == current ? fox.ink : fox.muted,
                     ),
                   ),
                 ),
@@ -473,25 +544,26 @@ class _Steps extends StatelessWidget {
     );
   }
 
-  Widget _stepIcon({
+  Widget _stepIcon(
+    FoxColors fox, {
     required bool done,
     required bool current,
     required bool failed,
   }) {
     if (failed) {
-      return const Icon(Icons.close_rounded, size: 20, color: AppColors.error);
+      return Icon(Icons.close_rounded, size: 20, color: fox.danger);
     }
     if (done) {
-      return const Icon(
+      return Icon(
         Icons.check_circle_rounded,
         size: 20,
-        color: AppColors.success,
+        color: fox.success,
       );
     }
     return Icon(
       current ? Icons.radio_button_checked : Icons.radio_button_unchecked,
       size: 20,
-      color: current ? AppColors.accent : AppColors.textMuted,
+      color: current ? fox.primaryStrong : fox.muted,
     );
   }
 }
