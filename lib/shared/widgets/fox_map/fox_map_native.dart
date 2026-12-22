@@ -175,7 +175,7 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
           for (final e in fresh)
             PointAnnotationOptions(
               geometry: _point(e.value.$1.lat, e.value.$1.lng),
-              image: await _render(e.value.$1, ratio),
+              image: await renderFoxMapMarker(e.value.$1, ratio),
               iconAnchor: _iconAnchor(e.value.$1.anchor),
               // Later markers on top: the caller lists the chosen one last.
               symbolSortKey: e.value.$2.toDouble(),
@@ -203,24 +203,6 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     if (_pinAgain) {
       _pinAgain = false;
       await _syncPins();
-    }
-  }
-
-  /// A painted marker as a PNG at the screen's pixel ratio: iOS reads it at
-  /// that scale, so it shows at the marker's size.
-  static Future<Uint8List> _render(FoxMapMarker m, double ratio) async {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(ratio);
-    m.painter!.paint(canvas, ui.Size(m.width, m.height));
-    final image = await recorder.endRecording().toImage(
-          (m.width * ratio).ceil(),
-          (m.height * ratio).ceil(),
-        );
-    try {
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      return data!.buffer.asUint8List();
-    } finally {
-      image.dispose();
     }
   }
 
@@ -529,5 +511,24 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
         FoxMapMarkers(markers: _overlay, positions: _positions),
       ],
     );
+  }
+}
+
+/// A painted marker as a PNG at the screen's pixel ratio: iOS reads it at
+/// that scale, so it shows at the marker's size.
+@visibleForTesting
+Future<Uint8List> renderFoxMapMarker(FoxMapMarker m, double ratio) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(ratio);
+  m.painter!.paint(canvas, ui.Size(m.width, m.height));
+  final image = await recorder.endRecording().toImage(
+        (m.width * ratio).ceil(),
+        (m.height * ratio).ceil(),
+      );
+  try {
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  } finally {
+    image.dispose();
   }
 }

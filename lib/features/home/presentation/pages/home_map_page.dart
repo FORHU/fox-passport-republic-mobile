@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/home/data/home_map_photos.dart';
 import 'package:flutter_template/features/home/data/home_map_repository.dart';
 import 'package:flutter_template/features/home/domain/home_categories.dart';
 import 'package:flutter_template/features/home/domain/home_map_pin.dart';
@@ -173,33 +172,25 @@ class _HomeMapPageState extends ConsumerState<HomeMapPage> {
   }
 
   /// Loads the pins' photos for the drawings the native map shows; the
-  /// flat map (tests, no token) lays photo widgets instead.
+  /// flat map (tests, no token) lays photo widgets instead. Each URL is
+  /// asked for once; one that fails may be asked again with the next pins.
   void _loadPhotos(List<HomeMapPin> pins) {
     if (!FoxMap.nativeSupported) return;
+    final load = ref.read(homeMapPhotoLoaderProvider);
     for (final pin in pins) {
       final url = pin.item.imageUrl;
       if (url == null || url.isEmpty || !_photosAsked.add(url)) continue;
-      final stream = CachedNetworkImageProvider(
-        resolveAssetUrl(url),
-        maxWidth: 180,
-        maxHeight: 180,
-      ).resolve(ImageConfiguration.empty);
-      late final ImageStreamListener listener;
-      listener = ImageStreamListener(
-        (info, _) {
-          stream.removeListener(listener);
-          final image = info.image.clone();
-          info.dispose();
-          if (!mounted) {
-            image.dispose();
-            return;
-          }
-          setState(() => _photos[url] = image);
-        },
-        // No photo: the pin keeps its plain disc.
-        onError: (_, __) => stream.removeListener(listener),
-      );
-      stream.addListener(listener);
+      load(url).then((image) {
+        if (image == null) {
+          _photosAsked.remove(url);
+          return;
+        }
+        if (!mounted) {
+          image.dispose();
+          return;
+        }
+        setState(() => _photos[url] = image);
+      }).ignore();
     }
   }
 

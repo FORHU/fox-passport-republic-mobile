@@ -1,8 +1,9 @@
-import 'dart:ui' show PictureRecorder;
+import 'dart:ui' show Image, PictureRecorder, instantiateImageCodec;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Image;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
+import 'package:flutter_template/features/home/data/home_map_photos.dart';
 import 'package:flutter_template/features/home/data/home_map_repository.dart';
 import 'package:flutter_template/features/home/domain/home_map_pin.dart';
 import 'package:flutter_template/features/home/presentation/pages/home_map_page.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/widgets/fox_map/fox_map.dart';
+import 'package:flutter_template/shared/widgets/fox_map/fox_map_native.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -108,6 +110,7 @@ Widget _app({
   DeviceLocator? locator,
   List<HomeMapPin>? pins,
   List<LocateOutcome>? opened,
+  HomeMapPhotoLoader? photos,
 }) {
   final storage = MockStorageService();
   when(storage.readUserModel).thenReturn(null);
@@ -120,6 +123,7 @@ Widget _app({
       locationSettingsOpenerProvider.overrideWithValue(
         (outcome) async => opened?.add(outcome),
       ),
+      if (photos != null) homeMapPhotoLoaderProvider.overrideWithValue(photos),
       areaFilterProvider.overrideWithValue(
         const AreaFilter(city: 'Pasig', label: 'Pasig'),
       ),
@@ -141,6 +145,13 @@ Widget _app({
       ),
     ),
   );
+}
+
+/// A small photo of one colour.
+Future<Image> _solidImage(Color color) {
+  final recorder = PictureRecorder();
+  Canvas(recorder).drawColor(color, BlendMode.src);
+  return recorder.endRecording().toImage(40, 30);
 }
 
 List<FoxMapMarker> _markers(WidgetTester tester) =>
@@ -516,6 +527,101 @@ void main() {
       expect(find.textContaining('2 OF 2'), findsOneWidget);
     });
   }
+
+  testWidgets('pins drawn by the native map get their photos', (
+    tester,
+  ) async {
+    // The photo loader runs only where the map draws pins itself.
+    FoxMap.nativeOverride = true;
+    final photo = (await tester.runAsync(() => _solidImage(Colors.red)))!;
+    addTearDown(photo.dispose);
+    final asked = <String>[];
+    final pins = [
+      const HomeMapPin(
+        item: CatalogItem(
+          id: 'hall',
+          kind: CatalogKind.venues,
+          title: 'Hall',
+          imageUrl: 'https://img.test/hall.jpg',
+          lat: 14.58,
+          lng: 121.07,
+        ),
+      ),
+      _pin('No photo', CatalogKind.services, 14.56, 121.02),
+    ];
+    await tester.pumpWidget(
+      _app(
+        pins: pins,
+        photos: (url) async {
+          asked.add(url);
+          return photo.clone();
+        },
+      ),
+    );
+    // Not pumpAndSettle: the card's photo placeholder shimmers until a
+    // network that tests do not have answers.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(asked, ['https://img.test/hall.jpg']);
+    final hall = _markers(tester).firstWhere((m) => m.id!.contains('hall'));
+    // A new id makes the native map draw the pin again, now with its photo.
+    expect(hall.id, endsWith(':true'));
+    expect((hall.painter! as HomeMapPinPainter).photo, isNotNull);
+    final other = _markers(tester).firstWhere((m) => m.id!.contains('No'));
+    expect((other.painter! as HomeMapPinPainter).photo, isNull);
+  });
+
+  testWidgets("the native map's drawing of a pin shows its photo", (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final photo = await _solidImage(Colors.red);
+      const colors = HomeMapPinColors(
+        ring: Colors.white,
+        selectedRing: Colors.orange,
+        ink: Colors.black,
+        onMedia: Colors.white,
+        primary: Colors.orange,
+        placeholder: Colors.grey,
+        muted: Colors.grey,
+      );
+      final marker = FoxMapMarker.sticky(
+        lat: 0,
+        lng: 0,
+        id: 'p',
+        width: homeMapPinSize.width,
+        height: homeMapPinSize.height,
+        anchor: Alignment.bottomCenter,
+        painter: HomeMapPinPainter(
+          colors: colors,
+          kindIcon: Icons.person_rounded,
+          selected: false,
+          hasReel: false,
+          count: 1,
+          photo: photo,
+        ),
+        child: const SizedBox(),
+      );
+      // The same steps the native map takes: paint, then a PNG at 3x.
+      final png = await renderFoxMapMarker(marker, 3);
+      final codec = await instantiateImageCodec(png);
+      final image = (await codec.getNextFrame()).image;
+      final data = (await image.toByteData())!;
+      // The middle of the photo circle (48 across, its bottom 7 above the tip).
+      const x = 36 * 3;
+      const y = (80 - 7 - 24) * 3;
+      final at = (y * image.width + x) * 4;
+      expect(
+        [data.getUint8(at), data.getUint8(at + 1), data.getUint8(at + 2)],
+        [244, 67, 54],
+      );
+      image.dispose();
+      codec.dispose();
+      photo.dispose();
+    });
+  });
 
   testWidgets('a failed load says so', (tester) async {
     await tester.pumpWidget(_app(fails: true));
