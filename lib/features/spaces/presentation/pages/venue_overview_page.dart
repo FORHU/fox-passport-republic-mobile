@@ -23,7 +23,6 @@ import 'package:flutter_template/shared/calendar/calendar_entry.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -378,60 +377,15 @@ class _UpcomingTile extends StatelessWidget {
     final isToday = entry.start.year == now.year &&
         entry.start.month == now.month &&
         entry.start.day == now.day;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.brMd,
-        border: Border.all(
-          color: isToday ? AppColors.accent : AppColors.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 48,
-            child: Column(
-              children: [
-                Text(
-                  isToday
-                      ? context.l10n.overviewToday.toUpperCase()
-                      : DateFormat.MMM(locale)
-                          .format(entry.start)
-                          .toUpperCase(),
-                  style: AppTypography.label(
-                    color: isToday ? AppColors.accent : AppColors.roleVenue,
-                  ),
-                ),
-                Text(
-                  '${entry.start.day}',
-                  style: AppTypography.display(size: 22),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.display(size: 15),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  DateFormat.jm(locale).format(entry.start),
-                  style: AppTypography.body(size: 12),
-                ),
-              ],
-            ),
-          ),
-          if (hold != null) VenueHoldChip(hold: hold),
-        ],
-      ),
+    return DateTileRow(
+      weekday: isToday
+          ? context.l10n.overviewToday.toUpperCase()
+          : DateFormat.MMM(locale).format(entry.start).toUpperCase(),
+      day: '${entry.start.day}',
+      title: entry.title,
+      subtitle: DateFormat.jm(locale).format(entry.start),
+      status: hold == null ? null : VenueHoldChip(hold: hold),
+      today: isToday,
     );
   }
 }
