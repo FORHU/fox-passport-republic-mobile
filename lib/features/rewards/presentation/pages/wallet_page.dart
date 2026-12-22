@@ -5,6 +5,8 @@ import 'package:flutter_template/features/rewards/data/rewards_repository.dart';
 import 'package:flutter_template/features/rewards/domain/wallet.dart';
 import 'package:flutter_template/features/rewards/presentation/widgets/wallet_entry_title.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
+import 'package:flutter_template/shared/payments/saved_cards_section.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
@@ -55,13 +57,17 @@ class WalletPage extends ConsumerWidget {
         ),
         data: (summary) => RefreshIndicator(
           color: fox.primary,
-          onRefresh: () => ref.refresh(walletProvider.future),
+          onRefresh: () {
+            ref.invalidate(savedCardsProvider);
+            return ref.refresh(walletProvider.future);
+          },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               _BalanceCard(summary: summary),
               const SizedBox(height: 20),
+              const SavedCardsSection(),
               if (summary.history.isEmpty)
                 _Empty(
                   onFind: () => context.push(RouteNames.search),
