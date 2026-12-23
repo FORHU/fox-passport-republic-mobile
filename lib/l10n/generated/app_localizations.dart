@@ -1774,6 +1774,18 @@ abstract class AppLocalizations {
   /// **'Room for 30 or more'**
   String get searchSuggestGroups;
 
+  /// No description provided for @searchSuggestFreeEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Free events to join'**
+  String get searchSuggestFreeEvents;
+
+  /// No description provided for @searchSuggestFreeEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Free entry'**
+  String get searchSuggestFreeEntry;
+
   /// No description provided for @searchEvents.
   ///
   /// In en, this message translates to:
@@ -8083,8 +8095,38 @@ abstract class AppLocalizations {
   /// No description provided for @placeAddress.
   ///
   /// In en, this message translates to:
-  /// **'Street address'**
+  /// **'House/Unit & Street'**
   String get placeAddress;
+
+  /// No description provided for @placeBarangay.
+  ///
+  /// In en, this message translates to:
+  /// **'Barangay'**
+  String get placeBarangay;
+
+  /// No description provided for @placeZip.
+  ///
+  /// In en, this message translates to:
+  /// **'ZIP code'**
+  String get placeZip;
+
+  /// No description provided for @placeFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled from where you are. Check it before you save.'**
+  String get placeFilled;
+
+  /// No description provided for @placeNoAddressFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find your address. Type it in instead.'**
+  String get placeNoAddressFound;
+
+  /// No description provided for @placeLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding where you are…'**
+  String get placeLocating;
 
   /// No description provided for @placeProvince.
   ///
@@ -8098,6 +8140,12 @@ abstract class AppLocalizations {
   /// **'City or town'**
   String get placeCity;
 
+  /// No description provided for @placeCityMunicipality.
+  ///
+  /// In en, this message translates to:
+  /// **'City/Municipality'**
+  String get placeCityMunicipality;
+
   /// No description provided for @placeNotes.
   ///
   /// In en, this message translates to:
@@ -8107,7 +8155,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeUseMyLocation.
   ///
   /// In en, this message translates to:
-  /// **'Pin it where I am now'**
+  /// **'Use my current location'**
   String get placeUseMyLocation;
 
   /// No description provided for @placePinFromDevice.
@@ -8137,7 +8185,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeRequired.
   ///
   /// In en, this message translates to:
-  /// **'Fill in the name, street address, province and city.'**
+  /// **'Fill in the name, street, province and city.'**
   String get placeRequired;
 
   /// No description provided for @placeNoPin.
@@ -11511,6 +11559,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Videos up to 100 MB. Video posts also show up in Home.'**
   String get republicComposeTrayNote;
+
+  /// No description provided for @republicComposeCitizenLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A post can have up to {count} photos, or one video.'**
+  String republicComposeCitizenLimit(int count);
 
   /// No description provided for @republicChooseVenue.
   ///
@@ -15472,6 +15526,54 @@ abstract class AppLocalizations {
   /// **'Redeem rewards'**
   String get rewardsRedeemRewards;
 
+  /// No description provided for @rewardsTopUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up Tokens'**
+  String get rewardsTopUp;
+
+  /// No description provided for @rewardsTopUpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up'**
+  String get rewardsTopUpShort;
+
+  /// No description provided for @rewardsBalanceSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'{bought} bought, for voice messages · {earned} earned, for rewards'**
+  String rewardsBalanceSplit(String bought, String earned);
+
+  /// No description provided for @rewardsEarnedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned, for rewards'**
+  String get rewardsEarnedLabel;
+
+  /// No description provided for @rewardsBoughtOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought Tokens · {date}'**
+  String rewardsBoughtOn(String date);
+
+  /// No description provided for @rewardsBoughtTopUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Topped up Tokens'**
+  String get rewardsBoughtTopUp;
+
+  /// No description provided for @rewardsVoiceMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 voice message} other{{count} voice messages}}'**
+  String rewardsVoiceMessages(int count);
+
+  /// No description provided for @rewardsVoiceRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice request'**
+  String get rewardsVoiceRequest;
+
   /// No description provided for @rewardsHistory.
   ///
   /// In en, this message translates to:
@@ -19417,7 +19519,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventChatBody.
   ///
   /// In en, this message translates to:
-  /// **'Talk with everyone who is going. Voice messages only.'**
+  /// **'Talk with everyone who is going. Guests send voice messages; the event\'s Foxers can also type.'**
   String get eventChatBody;
 
   /// No description provided for @eventChatOpen.
@@ -19437,6 +19539,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This chat closes when the event ends.'**
   String get eventChatCloses;
+
+  /// No description provided for @eventChatPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get eventChatPinned;
+
+  /// No description provided for @eventChatPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get eventChatPin;
+
+  /// No description provided for @eventChatUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get eventChatUnpin;
+
+  /// No description provided for @eventChatAdminsOnlyBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the event\'s Foxers can send right now.'**
+  String get eventChatAdminsOnlyBar;
+
+  /// No description provided for @eventChatMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this chat'**
+  String get eventChatMembers;
+
+  /// No description provided for @eventChatMembersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is going, and the event\'s Foxers'**
+  String get eventChatMembersHint;
+
+  /// No description provided for @eventChatAdminsOnlyTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Foxers can send'**
+  String get eventChatAdminsOnlyTurnOn;
+
+  /// No description provided for @eventChatAdminsOnlyTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Let everyone send'**
+  String get eventChatAdminsOnlyTurnOff;
+
+  /// No description provided for @eventChatAdminsOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests can still listen and react.'**
+  String get eventChatAdminsOnlyHint;
+
+  /// No description provided for @eventChatRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get eventChatRoleOwner;
+
+  /// No description provided for @eventChatRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxer'**
+  String get eventChatRoleAdmin;
+
+  /// No description provided for @eventChatRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of chat'**
+  String get eventChatRemove;
+
+  /// No description provided for @eventChatRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} out of this chat? They stay on the guest list.'**
+  String eventChatRemoveConfirm(String name);
+
+  /// No description provided for @eventChatRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get eventChatRecord;
+
+  /// No description provided for @eventChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone going joins here as they accept or join. Send the first voice message.'**
+  String get eventChatEmpty;
+
+  /// No description provided for @chatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet.'**
+  String get chatEmpty;
 
   /// No description provided for @voiceMessage.
   ///
@@ -20107,7 +20305,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceBalance.
   ///
   /// In en, this message translates to:
-  /// **'Balance'**
+  /// **'Bought Tokens, for voice messages'**
   String get voiceBalance;
 
   /// No description provided for @voiceNeed.
@@ -20824,6 +21022,12 @@ abstract class AppLocalizations {
   /// **'All'**
   String get homeCategoryAll;
 
+  /// No description provided for @homeCategoryEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get homeCategoryEvents;
+
   /// No description provided for @homeCategoryPhotoVideo.
   ///
   /// In en, this message translates to:
@@ -21118,6 +21322,60 @@ abstract class AppLocalizations {
   /// **'We couldn\'t find this booking.'**
   String get itemPassNotFound;
 
+  /// No description provided for @itemPassProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String itemPassProvider(String name);
+
+  /// No description provided for @itemPassProviderUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'See the Provider'**
+  String get itemPassProviderUnnamed;
+
+  /// No description provided for @itemPassDeliverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered to {place}'**
+  String itemPassDeliverTo(String place);
+
+  /// No description provided for @itemPassPickUpIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up in {place}'**
+  String itemPassPickUpIn(String place);
+
+  /// No description provided for @itemPassServiceAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {place}'**
+  String itemPassServiceAt(String place);
+
+  /// No description provided for @itemPassNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String itemPassNote(String note);
+
+  /// No description provided for @itemPassMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}'**
+  String itemPassMessage(String name);
+
+  /// No description provided for @itemPassMessageProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Message the Provider'**
+  String get itemPassMessageProvider;
+
+  /// No description provided for @itemPassMessageCitizen.
+  ///
+  /// In en, this message translates to:
+  /// **'Message them'**
+  String get itemPassMessageCitizen;
+
   /// No description provided for @itemPassBookedBy.
   ///
   /// In en, this message translates to:
@@ -21133,7 +21391,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemPassSupplierCancelled.
   ///
   /// In en, this message translates to:
-  /// **'Cancelled by the Supplier: {reason}'**
+  /// **'Cancelled by the Provider: {reason}'**
   String itemPassSupplierCancelled(String reason);
 
   /// No description provided for @itemPassGearArrived.

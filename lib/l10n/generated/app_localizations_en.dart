@@ -912,6 +912,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchSuggestGroups => 'Room for 30 or more';
 
   @override
+  String get searchSuggestFreeEvents => 'Free events to join';
+
+  @override
+  String get searchSuggestFreeEntry => 'Free entry';
+
+  @override
   String get searchEvents => 'Events';
 
   @override
@@ -4594,7 +4600,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeName => 'Place name';
 
   @override
-  String get placeAddress => 'Street address';
+  String get placeAddress => 'House/Unit & Street';
+
+  @override
+  String get placeBarangay => 'Barangay';
+
+  @override
+  String get placeZip => 'ZIP code';
+
+  @override
+  String get placeFilled =>
+      'Filled from where you are. Check it before you save.';
+
+  @override
+  String get placeNoAddressFound =>
+      'We couldn\'t find your address. Type it in instead.';
+
+  @override
+  String get placeLocating => 'Finding where you are…';
 
   @override
   String get placeProvince => 'Province';
@@ -4603,10 +4626,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeCity => 'City or town';
 
   @override
+  String get placeCityMunicipality => 'City/Municipality';
+
+  @override
   String get placeNotes => 'Notes (optional)';
 
   @override
-  String get placeUseMyLocation => 'Pin it where I am now';
+  String get placeUseMyLocation => 'Use my current location';
 
   @override
   String get placePinFromDevice => 'Pinned where you are';
@@ -4622,8 +4648,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeCitiesFailed => 'We couldn\'t load the cities.';
 
   @override
-  String get placeRequired =>
-      'Fill in the name, street address, province and city.';
+  String get placeRequired => 'Fill in the name, street, province and city.';
 
   @override
   String get placeNoPin =>
@@ -6564,6 +6589,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get republicComposeTrayNote =>
       'Videos up to 100 MB. Video posts also show up in Home.';
+
+  @override
+  String republicComposeCitizenLimit(int count) {
+    return 'A post can have up to $count photos, or one video.';
+  }
 
   @override
   String get republicChooseVenue => 'Choose a venue';
@@ -8860,6 +8890,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardsRedeemRewards => 'Redeem rewards';
+
+  @override
+  String get rewardsTopUp => 'Top up Tokens';
+
+  @override
+  String get rewardsTopUpShort => 'Top up';
+
+  @override
+  String rewardsBalanceSplit(String bought, String earned) {
+    return '$bought bought, for voice messages · $earned earned, for rewards';
+  }
+
+  @override
+  String get rewardsEarnedLabel => 'Earned, for rewards';
+
+  @override
+  String rewardsBoughtOn(String date) {
+    return 'Bought Tokens · $date';
+  }
+
+  @override
+  String get rewardsBoughtTopUp => 'Topped up Tokens';
+
+  @override
+  String rewardsVoiceMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice messages',
+      one: '1 voice message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rewardsVoiceRequest => 'Voice request';
 
   @override
   String get rewardsHistory => 'History';
@@ -11379,7 +11445,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventChatBody =>
-      'Talk with everyone who is going. Voice messages only.';
+      'Talk with everyone who is going. Guests send voice messages; the event\'s Foxers can also type.';
 
   @override
   String get eventChatOpen => 'Open group chat';
@@ -11389,6 +11455,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventChatCloses => 'This chat closes when the event ends.';
+
+  @override
+  String get eventChatPinned => 'Pinned';
+
+  @override
+  String get eventChatPin => 'Pin';
+
+  @override
+  String get eventChatUnpin => 'Unpin';
+
+  @override
+  String get eventChatAdminsOnlyBar =>
+      'Only the event\'s Foxers can send right now.';
+
+  @override
+  String get eventChatMembers => 'People in this chat';
+
+  @override
+  String get eventChatMembersHint => 'Who is going, and the event\'s Foxers';
+
+  @override
+  String get eventChatAdminsOnlyTurnOn => 'Only Foxers can send';
+
+  @override
+  String get eventChatAdminsOnlyTurnOff => 'Let everyone send';
+
+  @override
+  String get eventChatAdminsOnlyHint => 'Guests can still listen and react.';
+
+  @override
+  String get eventChatRoleOwner => 'Organizer';
+
+  @override
+  String get eventChatRoleAdmin => 'Foxer';
+
+  @override
+  String get eventChatRemove => 'Take out of chat';
+
+  @override
+  String eventChatRemoveConfirm(String name) {
+    return 'Take $name out of this chat? They stay on the guest list.';
+  }
+
+  @override
+  String get eventChatRecord => 'Record a voice message';
+
+  @override
+  String get eventChatEmpty =>
+      'Everyone going joins here as they accept or join. Send the first voice message.';
+
+  @override
+  String get chatEmpty => 'No messages yet.';
 
   @override
   String get voiceMessage => 'Voice message';
@@ -11793,10 +11911,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String voiceTokens(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Tokens',
+      other: '$countString Tokens',
       one: '1 Token',
     );
     return '$_temp0';
@@ -11845,7 +11967,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceSamplePrices => 'Sample prices';
 
   @override
-  String get voiceBalance => 'Balance';
+  String get voiceBalance => 'Bought Tokens, for voice messages';
 
   @override
   String voiceNeed(int count) {
@@ -12340,6 +12462,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCategoryAll => 'All';
 
   @override
+  String get homeCategoryEvents => 'Events';
+
+  @override
   String get homeCategoryPhotoVideo => 'Photo & video';
 
   @override
@@ -12544,6 +12669,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemPassNotFound => 'We couldn\'t find this booking.';
 
   @override
+  String itemPassProvider(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get itemPassProviderUnnamed => 'See the Provider';
+
+  @override
+  String itemPassDeliverTo(String place) {
+    return 'Delivered to $place';
+  }
+
+  @override
+  String itemPassPickUpIn(String place) {
+    return 'Pick up in $place';
+  }
+
+  @override
+  String itemPassServiceAt(String place) {
+    return 'At $place';
+  }
+
+  @override
+  String itemPassNote(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String itemPassMessage(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String get itemPassMessageProvider => 'Message the Provider';
+
+  @override
+  String get itemPassMessageCitizen => 'Message them';
+
+  @override
   String itemPassBookedBy(String name) {
     return 'Booked by $name';
   }
@@ -12555,7 +12719,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String itemPassSupplierCancelled(String reason) {
-    return 'Cancelled by the Supplier: $reason';
+    return 'Cancelled by the Provider: $reason';
   }
 
   @override
