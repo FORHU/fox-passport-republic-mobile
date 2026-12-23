@@ -392,6 +392,10 @@ class ApiEndpoints {
   // ── Payments ────────────────────────────────────────────────────────────
   static const String createPaymentIntent = '/payments/create-intent';
 
+  /// The signed-in person's saved cards (api#879).
+  static const String paymentCards = '/payments/cards';
+  static String paymentCard(String id) => '$paymentCards/$id';
+
   // ── Passport ────────────────────────────────────────────────────────────
   static const String passportMe = '/passport/me';
   static const String passportBadges = '/passport/badges';

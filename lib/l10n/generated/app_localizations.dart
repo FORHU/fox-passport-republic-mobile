@@ -21370,6 +21370,84 @@ abstract class AppLocalizations {
   /// **'The payment did not go through. Check the card and try again.'**
   String get cardSheetFailed;
 
+  /// No description provided for @cardSaveForNextTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this card for next time'**
+  String get cardSaveForNextTime;
+
+  /// No description provided for @cardSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} •••• {last4}'**
+  String cardSavedLabel(String brand, String last4);
+
+  /// No description provided for @cardExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String cardExpires(String date);
+
+  /// No description provided for @cardExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get cardExpired;
+
+  /// No description provided for @cardUseAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another card'**
+  String get cardUseAnother;
+
+  /// No description provided for @savedCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved cards'**
+  String get savedCardsTitle;
+
+  /// No description provided for @savedCardsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one when you pay, instead of typing it in. Stripe keeps the card; we only see its last 4 digits.'**
+  String get savedCardsNote;
+
+  /// No description provided for @savedCardsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get savedCardsRemove;
+
+  /// No description provided for @savedCardsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {card}?'**
+  String savedCardsRemoveTitle(String card);
+
+  /// No description provided for @savedCardsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll type it in again the next time you pay with it.'**
+  String get savedCardsRemoveBody;
+
+  /// No description provided for @savedCardsKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get savedCardsKeep;
+
+  /// No description provided for @savedCardsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Card removed'**
+  String get savedCardsRemoved;
+
+  /// No description provided for @savedCardsRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the card. Try again.'**
+  String get savedCardsRemoveFailed;
+
   /// No description provided for @apiActionFailed.
   ///
   /// In en, this message translates to:

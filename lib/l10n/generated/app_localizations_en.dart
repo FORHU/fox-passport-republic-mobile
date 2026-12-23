@@ -12695,6 +12695,53 @@ class AppLocalizationsEn extends AppLocalizations {
       'The payment did not go through. Check the card and try again.';
 
   @override
+  String get cardSaveForNextTime => 'Save this card for next time';
+
+  @override
+  String cardSavedLabel(String brand, String last4) {
+    return '$brand •••• $last4';
+  }
+
+  @override
+  String cardExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get cardExpired => 'Expired';
+
+  @override
+  String get cardUseAnother => 'Use another card';
+
+  @override
+  String get savedCardsTitle => 'Saved cards';
+
+  @override
+  String get savedCardsNote =>
+      'Pick one when you pay, instead of typing it in. Stripe keeps the card; we only see its last 4 digits.';
+
+  @override
+  String get savedCardsRemove => 'Remove';
+
+  @override
+  String savedCardsRemoveTitle(String card) {
+    return 'Remove $card?';
+  }
+
+  @override
+  String get savedCardsRemoveBody =>
+      'You\'ll type it in again the next time you pay with it.';
+
+  @override
+  String get savedCardsKeep => 'Keep';
+
+  @override
+  String get savedCardsRemoved => 'Card removed';
+
+  @override
+  String get savedCardsRemoveFailed => 'Couldn\'t remove the card. Try again.';
+
+  @override
   String get apiActionFailed => 'That didn\'t go through. Try again.';
 
   @override

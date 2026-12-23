@@ -5,6 +5,8 @@ import 'package:flutter_template/features/rewards/data/rewards_repository.dart';
 import 'package:flutter_template/features/rewards/domain/wallet.dart';
 import 'package:flutter_template/features/rewards/presentation/widgets/wallet_entry_title.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
+import 'package:flutter_template/shared/payments/saved_cards_section.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
@@ -81,7 +83,10 @@ class WalletPage extends ConsumerWidget {
           final entries = summary.allHistory;
           return RefreshIndicator(
             color: fox.primary,
-            onRefresh: () => ref.refresh(walletProvider.future),
+            onRefresh: () {
+              ref.invalidate(savedCardsProvider);
+              return ref.refresh(walletProvider.future);
+            },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -92,6 +97,7 @@ class WalletPage extends ConsumerWidget {
                   onRedeem: () => context.push(RouteNames.rewards),
                 ),
                 const SizedBox(height: 20),
+                const SavedCardsSection(),
                 // "No Tokens yet" only for someone who has none: Tokens
                 // whose rows the API didn't send aren't "none".
                 if (entries.isEmpty &&
