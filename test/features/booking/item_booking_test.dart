@@ -476,20 +476,23 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => ItemBookedView(
-              receipt: const BookingReceipt(
-                id: id,
-                reference: id,
-                totalAmount: 5250,
-                currency: 'PHP',
-                needsApproval: false,
+        ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => ItemBookedView(
+                receipt: const BookingReceipt(
+                  id: id,
+                  reference: id,
+                  totalAmount: 5250,
+                  currency: 'PHP',
+                  needsApproval: false,
+                ),
+                kind: 'asset',
+                l10n: AppLocalizations.of(context)!,
+                locale: 'en',
               ),
-              l10n: AppLocalizations.of(context)!,
-              locale: 'en',
             ),
           ),
         ),

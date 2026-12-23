@@ -1923,6 +1923,8 @@
   "itemBookBook": "Book",
   "itemBookedSub": "The owner has been told. Follow it in Messages.",
   "itemBookDone": "Done",
+  "itemBookedSeeBooking": "See your booking",
+  "itemBookedMessage": "Message the Provider",
   "itemBookSignIn": "Sign in to book.",
   "itemBookAbout": "About this",
   "itemBookPriceFrom": "From",

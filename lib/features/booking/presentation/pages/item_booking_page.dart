@@ -15,6 +15,7 @@ import 'package:flutter_template/features/booking/domain/schedule_conflict.dart'
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart'
     show catalogPriceLabel;
@@ -22,8 +23,10 @@ import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/location/address_locator.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/components/button_theme.dart';
@@ -304,6 +307,8 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       _receipt = receipt;
       _receiptFor = request;
       await repo.pay(request, receipt);
+      // The Bookings tab lists it straight away.
+      ref.invalidate(myItemBookingsProvider);
       if (mounted) setState(() => _paid = true);
     } on PaymentsUnavailable {
       if (mounted) showTopToast(context, l10n.bookPaymentsSoon);
@@ -375,7 +380,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     final item = widget.item;
 
     if (_receipt != null && !_busy && _paid) {
-      return ItemBookedView(receipt: _receipt!, l10n: l10n, locale: locale);
+      return ItemBookedView(
+        receipt: _receipt!,
+        kind: _isGear ? 'asset' : 'service',
+        l10n: l10n,
+        locale: locale,
+      );
     }
 
     final filled = switch (_step) {
@@ -1086,22 +1096,64 @@ class _PriceBox extends StatelessWidget {
   }
 }
 
-/// "You're booked": the reference, the amount and Done. Public so tests can
-/// show it with a receipt.
-class ItemBookedView extends StatelessWidget {
+/// "You're booked": the reference and the amount, then where to go next:
+/// the booking itself, a chat with the Provider, or Done. A sample has only
+/// Done. Public so tests can show it with a receipt.
+class ItemBookedView extends ConsumerStatefulWidget {
   const ItemBookedView({
     required this.receipt,
+    required this.kind,
     required this.l10n,
     required this.locale,
     super.key,
   });
 
   final BookingReceipt receipt;
+
+  /// `asset` or `service`, as the item pass's route names it.
+  final String kind;
   final AppLocalizations l10n;
   final String locale;
 
   @override
+  ConsumerState<ItemBookedView> createState() => _ItemBookedViewState();
+}
+
+class _ItemBookedViewState extends ConsumerState<ItemBookedView> {
+  bool _opening = false;
+
+  /// The booking names its Provider; the chat opens with them.
+  Future<void> _message() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      final booking = await ref
+          .read(itemBookingsRepositoryProvider)
+          .byId(widget.kind, widget.receipt.id);
+      if (booking.ownerId.isEmpty) {
+        throw const FormatException('The booking names no Provider');
+      }
+      final id = await ref
+          .read(directChatRepositoryProvider)
+          .startWithUser(booking.ownerId);
+      if (mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on Object catch (e) {
+      if (mounted) {
+        showTopToast(
+          context,
+          e is AppException ? e.message : widget.l10n.messageStartFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final receipt = widget.receipt;
+    final l10n = widget.l10n;
+    final locale = widget.locale;
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
@@ -1157,12 +1209,43 @@ class ItemBookedView extends StatelessWidget {
                 style: AppTypography.display(size: 20),
               ),
               const SizedBox(height: 28),
+              if (!receipt.isSample) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    key: const Key('item-booked-pass'),
+                    // In place of this page: Back from the pass goes where
+                    // the booking started, not to the steps again.
+                    onPressed: () => context.pushReplacement(
+                      RouteNames.itemBookingPassOf(widget.kind, receipt.id),
+                    ),
+                    child: Text(l10n.itemBookedSeeBooking),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('item-booked-message'),
+                    onPressed: _opening ? null : _message,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    label: Text(l10n.itemBookedMessage),
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => context.pop(),
-                  child: Text(l10n.itemBookDone),
-                ),
+                child: receipt.isSample
+                    ? ElevatedButton(
+                        onPressed: () => context.pop(),
+                        child: Text(l10n.itemBookDone),
+                      )
+                    : TextButton(
+                        key: const Key('item-booked-done'),
+                        onPressed: () => context.pop(),
+                        child: Text(l10n.itemBookDone),
+                      ),
               ),
             ],
           ),
