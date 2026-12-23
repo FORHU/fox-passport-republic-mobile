@@ -568,21 +568,22 @@ class _InfoRow extends StatelessWidget {
       borderRadius: AppRadius.brSm,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: fox.muted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                text,
-                style: AppTypography.body(
-                  color: onTap != null ? fox.primary : fox.ink,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: fox.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  style: AppTypography.body(color: fox.ink),
                 ),
               ),
-            ),
-            if (onTap != null)
-              Icon(Icons.chevron_right_rounded, size: 20, color: fox.muted),
-          ],
+              if (onTap != null)
+                Icon(Icons.chevron_right_rounded, size: 20, color: fox.muted),
+            ],
+          ),
         ),
       ),
     );
