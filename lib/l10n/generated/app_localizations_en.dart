@@ -5687,7 +5687,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemBookStarts => 'Starts';
 
   @override
-  String get itemBookNeedAddress => 'Add a delivery address.';
+  String get itemBookNeedAddress => 'Add the street and city for delivery.';
+
+  @override
+  String get itemBookUseLocation => 'Use my current location';
+
+  @override
+  String get itemBookLocating => 'Finding where you are…';
+
+  @override
+  String get itemBookLocationCheck =>
+      'Filled from where you are. Check it before you go on.';
+
+  @override
+  String get itemBookLocationFailed =>
+      'We couldn\'t find your address. Type it in instead.';
+
+  @override
+  String get itemBookStreet => 'House/Unit & Street';
+
+  @override
+  String get itemBookBarangay => 'Barangay';
+
+  @override
+  String get itemBookCity => 'City/Municipality';
+
+  @override
+  String get itemBookProvince => 'Province';
+
+  @override
+  String get itemBookZip => 'ZIP code';
 
   @override
   String get itemBookNeedLocation => 'Add where the event is.';
@@ -5703,6 +5732,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemBookDone => 'Done';
+
+  @override
+  String get itemBookedSeeBooking => 'See your booking';
+
+  @override
+  String get itemBookedMessage => 'Message the Provider';
 
   @override
   String get itemBookSignIn => 'Sign in to book.';

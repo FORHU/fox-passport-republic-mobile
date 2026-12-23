@@ -8,6 +8,8 @@ import 'package:flutter_template/features/booking/data/item_booking_repository.d
 import 'package:flutter_template/features/booking/presentation/pages/item_booking_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/location/address_locator.dart';
+import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +62,27 @@ const _service = CatalogItem(
   isSample: true,
 );
 
+/// Answers "where am I" with a fixed result.
+class _Here implements AddressLocator {
+  _Here(this.result);
+
+  final AddressLookup result;
+
+  @override
+  Future<AddressLookup> current() async => result;
+}
+
+const _sessionRoad = AddressLookup(
+  LocateOutcome.ok,
+  DeviceAddress(
+    street: '12 Session Road',
+    barangay: 'Kayang-Hilltop',
+    city: 'Baguio City',
+    province: 'Benguet',
+    postalCode: '2600',
+  ),
+);
+
 void main() {
   late _Gateway gateway;
 
@@ -73,6 +96,7 @@ void main() {
     CatalogItem item, {
     bool signedIn = true,
     ThemeData? theme,
+    AddressLookup here = _sessionRoad,
   }) async {
     tester.view
       ..physicalSize = const Size(800, 2400)
@@ -87,6 +111,7 @@ void main() {
           authControllerProvider.overrideWith(
             signedIn ? _Session.new : _Guest.new,
           ),
+          addressLocatorProvider.overrideWithValue(_Here(here)),
         ],
         child: MaterialApp(
           theme: theme,
@@ -141,6 +166,125 @@ void main() {
     expect(find.byKey(const Key('item-book-counter')), findsNothing);
     expect(find.text('Secured by Stripe'), findsOneWidget);
     expect(find.text('See the breakdown'), findsOneWidget);
+  });
+
+  testWidgets('like an event, a first and a last day count every day between',
+      (tester) async {
+    await open(tester, _gear);
+    String summary() =>
+        tester.widget<Text>(find.byKey(const Key('item-book-summary'))).data!;
+
+    // No separate day counter under the calendar.
+    expect(find.text('How many days?'), findsNothing);
+
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('1 day'));
+
+    await tester.tap(find.text('14').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('5 days'));
+    expect(summary(), contains('–'));
+
+    // A third tap starts again from that day.
+    await tester.tap(find.text('20').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('1 day'));
+
+    // A day before the first one starts again from there too.
+    await tester.tap(find.text('12').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('1 day'));
+    await tester.tap(find.text('13').first);
+    await tester.pumpAndSettle();
+    expect(summary(), endsWith('2 days'));
+  });
+
+  group('the delivery address', () {
+    Future<void> toDelivery(WidgetTester tester, {AddressLookup? here}) async {
+      await open(tester, _gear, here: here ?? _sessionRoad);
+      await pickDay(tester);
+      await tapBar(tester, 'Next');
+      await tester.tap(find.text('Delivery'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('has a box for each part, and needs the street and city', (
+      tester,
+    ) async {
+      await toDelivery(tester);
+
+      for (final label in [
+        'House/Unit & Street',
+        'Barangay',
+        'City/Municipality',
+        'ZIP code',
+        'Province',
+      ]) {
+        expect(find.widgetWithText(TextField, label), findsOneWidget);
+      }
+
+      await tapBar(tester, 'Next');
+      expect(counter(tester), '2 OF 3');
+      expect(
+        find.text('Add the street and city for delivery.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the phone fills it in, and Review shows it whole', (
+      tester,
+    ) async {
+      await toDelivery(tester);
+
+      await tester.tap(find.byKey(const Key('item-book-use-location')));
+      await tester.pumpAndSettle();
+
+      String box(String key) =>
+          tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+      expect(box('item-book-street'), '12 Session Road');
+      expect(box('item-book-barangay'), 'Kayang-Hilltop');
+      expect(box('item-book-city'), 'Baguio City');
+      expect(box('item-book-zip'), '2600');
+      expect(box('item-book-province'), 'Benguet');
+
+      await tapBar(tester, 'Next');
+      expect(counter(tester), '3 OF 3');
+      expect(
+        find.text(
+          'Delivery · 12 Session Road, Kayang-Hilltop, Baguio City, '
+          'Benguet 2600',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without permission it says so and leaves the boxes', (
+      tester,
+    ) async {
+      await toDelivery(
+        tester,
+        here: const AddressLookup(LocateOutcome.denied),
+      );
+      await tester.enterText(
+        find.byKey(const Key('item-book-street')),
+        '5 Legarda Road',
+      );
+
+      await tester.tap(find.byKey(const Key('item-book-use-location')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('location'), findsWidgets);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('item-book-street')))
+            .controller!
+            .text,
+        '5 Legarda Road',
+      );
+    });
   });
 
   testWidgets('Back goes one step back, and the first step closes', (

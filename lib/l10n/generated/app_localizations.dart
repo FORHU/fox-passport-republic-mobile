@@ -62,7 +62,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -85,11 +85,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
@@ -10009,8 +10009,62 @@ abstract class AppLocalizations {
   /// No description provided for @itemBookNeedAddress.
   ///
   /// In en, this message translates to:
-  /// **'Add a delivery address.'**
+  /// **'Add the street and city for delivery.'**
   String get itemBookNeedAddress;
+
+  /// No description provided for @itemBookUseLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my current location'**
+  String get itemBookUseLocation;
+
+  /// No description provided for @itemBookLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding where you are…'**
+  String get itemBookLocating;
+
+  /// No description provided for @itemBookLocationCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled from where you are. Check it before you go on.'**
+  String get itemBookLocationCheck;
+
+  /// No description provided for @itemBookLocationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find your address. Type it in instead.'**
+  String get itemBookLocationFailed;
+
+  /// No description provided for @itemBookStreet.
+  ///
+  /// In en, this message translates to:
+  /// **'House/Unit & Street'**
+  String get itemBookStreet;
+
+  /// No description provided for @itemBookBarangay.
+  ///
+  /// In en, this message translates to:
+  /// **'Barangay'**
+  String get itemBookBarangay;
+
+  /// No description provided for @itemBookCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City/Municipality'**
+  String get itemBookCity;
+
+  /// No description provided for @itemBookProvince.
+  ///
+  /// In en, this message translates to:
+  /// **'Province'**
+  String get itemBookProvince;
+
+  /// No description provided for @itemBookZip.
+  ///
+  /// In en, this message translates to:
+  /// **'ZIP code'**
+  String get itemBookZip;
 
   /// No description provided for @itemBookNeedLocation.
   ///
@@ -10041,6 +10095,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get itemBookDone;
+
+  /// No description provided for @itemBookedSeeBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'See your booking'**
+  String get itemBookedSeeBooking;
+
+  /// No description provided for @itemBookedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message the Provider'**
+  String get itemBookedMessage;
 
   /// No description provided for @itemBookSignIn.
   ///
@@ -22170,8 +22236,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }
