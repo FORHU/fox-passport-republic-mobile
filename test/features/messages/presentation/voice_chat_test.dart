@@ -100,6 +100,7 @@ void main() {
     String text = '',
     List<String> attachments = const ['https://x.test/voice/a.m4a'],
     VoiceNote? voice,
+    bool empty = false,
   }) async {
     final storage = _MockStorage();
     when(storage.readUserModel).thenReturn(null);
@@ -118,16 +119,17 @@ void main() {
           conversationsProvider.overrideWith((ref) async => [chat]),
           chatMessagesProvider.overrideWith(
             (ref, id) async => [
-              ChatMessage(
-                id: 'm1',
-                senderId: 'u2',
-                content: text,
-                createdAt: DateTime.now(),
-                attachmentUrls: attachments,
-                isSystem: false,
-                isEdited: false,
-                voice: voice,
-              ),
+              if (!empty)
+                ChatMessage(
+                  id: 'm1',
+                  senderId: 'u2',
+                  content: text,
+                  createdAt: DateTime.now(),
+                  attachmentUrls: attachments,
+                  isSystem: false,
+                  isEdited: false,
+                  voice: voice,
+                ),
             ],
           ),
         ],
@@ -318,6 +320,48 @@ void main() {
       attachments: const [],
     );
     expect(find.byType(TextField), findsOneWidget);
+  });
+
+  group('a chat with no messages yet', () {
+    testWidgets('an event chat says who joins it and what to do', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const MessagesChatPage(conversationId: 'c1', conversation: _chat),
+        empty: true,
+      );
+
+      expect(
+        find.text(
+          'Everyone going joins here as they accept or join. '
+          'Send the first voice message.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Your conversations will show up here.'), findsNothing);
+    });
+
+    testWidgets('any other chat says there are no messages yet', (
+      tester,
+    ) async {
+      final chat = Conversation.fromJson(const {
+        'id': 'c1',
+        'isGroup': false,
+        'isInbox': true,
+        'inbox': {'type': 'venue', 'id': 'v1', 'name': 'Capitol Rooftop'},
+        'createdAt': '2026-12-01T00:00:00Z',
+      });
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        empty: true,
+      );
+
+      expect(find.text('No messages yet.'), findsOneWidget);
+      expect(find.text('Your conversations will show up here.'), findsNothing);
+    });
   });
 
   testWidgets('a cancelled recording is not sent', (tester) async {
