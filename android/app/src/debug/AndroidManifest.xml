@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Local MinIO serves voice notes over http (localhost:9000); the
+         native player refuses plain http unless this allows it. Debug only:
+         release builds still refuse it. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

@@ -28,6 +28,9 @@ class Conversation {
     this.lastMessageIsVoice = false,
     this.voice,
     this.openedByVoiceRequest = false,
+    this.myRole = ChatRole.member,
+    this.adminsOnly = false,
+    this.members = const [],
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -86,6 +89,9 @@ class Conversation {
       lastMessageIsVoice: lastMessage?['isVoice'] == true,
       voice: VoiceState.fromJson(_asMap(json['voice'])),
       openedByVoiceRequest: json['openedByVoiceRequest'] == true,
+      myRole: ChatRole.parse(json['myRole']),
+      adminsOnly: json['adminsOnly'] == true,
+      members: isGroup ? ChatMember.listFrom(json['participants']) : const [],
     );
   }
 
@@ -130,13 +136,27 @@ class Conversation {
   /// Opened by an accepted private voice request: voice only, for a window.
   final bool openedByVoiceRequest;
 
+  /// My part in an event's group chat (api#888): its Foxers own and run it.
+  final ChatRole myRole;
+
+  /// Only the event's Foxers can send right now.
+  final bool adminsOnly;
+
+  /// The others in a group chat, with their part in it.
+  final List<ChatMember> members;
+
+  /// One of the Foxers running this event's group chat: they type, send
+  /// photos, pin, delete any message, take a citizen out and mute it.
+  bool get isChatAdmin => bookingId != null && myRole != ChatRole.member;
+
   /// People send recordings here instead of typing. A booked event's group
   /// chat is voice only; a one-to-one chat follows [isVoiceOnlyChat]: the
   /// server's word that both are Citizens ([voiceOnly]) never takes text
   /// from a venue or event inbox or a Foxer, and a voice request always
   /// makes it voice only.
   bool get isVoiceOnly {
-    if (bookingId != null) return true;
+    // An event's group chat is voice only for its citizens (api#888).
+    if (bookingId != null) return !isChatAdmin;
     if (isGroup) return voiceOnly;
     return isVoiceOnlyChat(
       // The server sets voiceOnly only when neither side is a Foxer.
@@ -155,13 +175,62 @@ class Conversation {
     if (text.isNotEmpty) return LastMessageText(text);
     if (lastMessageHasPost) return const LastMessagePost();
     if (lastMessageHasAttachments) {
-      // An event chat has nothing but voice messages to attach.
-      return lastMessageIsVoice || bookingId != null
+      return lastMessageIsVoice
           ? const LastMessageVoice()
           : const LastMessageAttachment();
     }
     return const LastMessageNone();
   }
+}
+
+/// Someone's part in an event's group chat (api#888).
+enum ChatRole {
+  owner,
+  admin,
+  member;
+
+  static ChatRole parse(Object? value) => switch (value) {
+        'owner' => ChatRole.owner,
+        'admin' => ChatRole.admin,
+        _ => ChatRole.member,
+      };
+}
+
+/// Someone else in a group chat.
+class ChatMember {
+  const ChatMember({
+    required this.id,
+    required this.name,
+    this.imgId,
+    this.role = ChatRole.member,
+    this.roles = const [],
+  });
+
+  static List<ChatMember> listFrom(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final p in raw)
+        if (p is Map && p['id'] is String)
+          ChatMember(
+            id: p['id'] as String,
+            name: p['name'] as String? ?? '',
+            imgId: p['imgId'] as String?,
+            role: ChatRole.parse(p['role']),
+            roles: [
+              for (final r in p['roleType'] as List? ?? const [])
+                if (r is String) r,
+            ],
+          ),
+    ];
+  }
+
+  final String id;
+  final String name;
+  final String? imgId;
+  final ChatRole role;
+
+  /// Their account roles (`roleType`), which tell a Foxer from a citizen.
+  final List<String> roles;
 }
 
 /// Why nobody can send in a paid chat right now.

@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/republic/domain/new_post.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/domain/post_extras.dart';
 import 'package:flutter_template/features/republic/domain/provider_card.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 
 /// Reads and writes the Republic feed: posts, likes and comments.

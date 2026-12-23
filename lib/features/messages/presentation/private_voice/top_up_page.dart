@@ -8,6 +8,7 @@ import 'package:flutter_template/features/messages/data/voice_shop_repository.da
 import 'package:flutter_template/features/messages/domain/entities/voice_shop.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/wallet/refresh_wallet.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -65,6 +66,8 @@ class _TopUpPageState extends ConsumerState<TopUpPage> {
       if (!mounted) return;
       showTopToast(context, l10n.voiceShopPaid);
       ref.invalidate(voiceShopProvider);
+      // The Tokens chip counts bought Tokens too.
+      refreshWallet(ref);
       context.pop(true);
     } on PaymentCancelled {
       // Closed without paying: nothing was charged; the key is kept.

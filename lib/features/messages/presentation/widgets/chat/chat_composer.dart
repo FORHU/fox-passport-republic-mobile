@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_recorder_bar.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -172,6 +174,8 @@ class ChatPhotosStrip extends StatelessWidget {
 }
 
 /// Photo button, the "Type a message" field and the round send button.
+/// With [onVoice] (an event chat's Foxers, api#888) it is the voice chat's
+/// recorder: the mic sits where Send is until something is typed.
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
     required this.controller,
@@ -179,8 +183,12 @@ class ChatComposer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     required this.onChanged,
+    this.onVoice,
     super.key,
   });
+
+  /// Uploads a recording; false keeps it in review, to try again.
+  final Future<bool> Function(VoiceRecording recording)? onVoice;
 
   final TextEditingController controller;
   final bool sending;
@@ -196,47 +204,96 @@ class ChatComposer extends StatelessWidget {
       borderRadius: AppRadius.brPill,
       borderSide: BorderSide.none,
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: Row(
-        children: [
-          FoxIconButton(
-            icon: Icons.add_photo_alternate_outlined,
-            tooltip: l10n.messageAttachPhoto,
-            onPressed: onAttach,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              cursorColor: fox.primaryStrong,
-              style: AppTypography.body(color: fox.ink),
-              decoration: InputDecoration(
-                hintText: l10n.messageTypeHint,
-                hintStyle: AppTypography.body(color: fox.faint),
-                filled: true,
-                fillColor: fox.ground,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                border: pill,
-                enabledBorder: pill,
-                focusedBorder: pill,
+    final field = Row(
+      children: [
+        FoxIconButton(
+          icon: Icons.add_photo_alternate_outlined,
+          tooltip: l10n.messageAttachPhoto,
+          onPressed: onAttach,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            onChanged: onChanged,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => onSend(),
+            cursorColor: fox.primaryStrong,
+            style: AppTypography.body(color: fox.ink),
+            decoration: InputDecoration(
+              hintText: l10n.messageTypeHint,
+              hintStyle: AppTypography.body(color: fox.faint),
+              filled: true,
+              fillColor: fox.ground,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
               ),
+              border: pill,
+              enabledBorder: pill,
+              focusedBorder: pill,
             ),
           ),
+        ),
+      ],
+    );
+    final onVoice = this.onVoice;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: onVoice == null
+          ? Row(
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: 8),
+                FoxIconButton(
+                  icon: sending
+                      ? Icons.hourglass_top_rounded
+                      : Icons.send_rounded,
+                  tooltip: l10n.messageSend,
+                  onPressed: sending ? null : onSend,
+                  variant: FoxIconButtonVariant.filledPrimary,
+                ),
+              ],
+            )
+          : ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) => VoiceRecorderBar(
+                onSend: onVoice,
+                voiceEnabled: !sending,
+                showTextSend: value.text.trim().isNotEmpty,
+                onTextSend: sending ? null : onSend,
+                idle: field,
+              ),
+            ),
+    );
+  }
+}
+
+/// Where the composer was, while only an event chat's Foxers can send
+/// (api#888).
+class EventChatMutedBar extends StatelessWidget {
+  const EventChatMutedBar({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.voice_over_off_outlined, size: 18, color: fox.muted),
           const SizedBox(width: 8),
-          FoxIconButton(
-            icon: sending ? Icons.hourglass_top_rounded : Icons.send_rounded,
-            tooltip: l10n.messageSend,
-            onPressed: sending ? null : onSend,
-            variant: FoxIconButtonVariant.filledPrimary,
+          Flexible(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(size: 13, color: fox.muted),
+            ),
           ),
         ],
       ),

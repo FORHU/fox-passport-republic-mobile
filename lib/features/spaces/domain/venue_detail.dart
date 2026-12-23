@@ -123,6 +123,7 @@ class VenueDetail {
             ? raw['coverageArea'] as String
             : null,
         photos: photos,
+        video: DraftVideo.tryParse(raw['video']),
         spaceType: _strings(raw['spaceType']),
         amenities: _strings(raw['amenities']),
         techAv: _strings(raw['techAv']),

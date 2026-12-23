@@ -162,6 +162,7 @@ class EventPackage extends Equatable {
     this.lat,
     this.lng,
     this.imageUrl,
+    this.videoUrl,
     this.hostName,
     this.hostId,
     this.placeName,
@@ -260,6 +261,7 @@ class EventPackage extends Equatable {
       return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
+    final video = json['video'];
     return EventPackage(
       id: '${json['id']}',
       name: text('name') ?? '',
@@ -271,6 +273,9 @@ class EventPackage extends Equatable {
       lat: coordinate(json['lat']),
       lng: coordinate(json['lng']),
       imageUrl: image,
+      videoUrl: video is Map && video['url'] is String
+          ? video['url'] as String
+          : null,
       hostName: owner is Map ? owner['name']?.toString() : null,
       hostId:
           (owner is Map ? owner['id'] : null)?.toString() ?? text('ownerId'),
@@ -340,6 +345,9 @@ class EventPackage extends Equatable {
   final double? lat;
   final double? lng;
   final String? imageUrl;
+
+  /// The one video the host added beside the photos; null for none.
+  final String? videoUrl;
   final String? hostName;
 
   /// The host's (the Event Foxer's) user id, to message them.
@@ -472,6 +480,7 @@ class EventPackage extends Equatable {
         lat,
         lng,
         imageUrl,
+        videoUrl,
         hostName,
         hostId,
         maxAttendees,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
+import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/presentation/controllers/payout_setup_controller.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
@@ -10,7 +12,9 @@ import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:intl/intl.dart';
@@ -37,13 +41,17 @@ class EarningsPage extends ConsumerWidget {
     final money = ref.watch(moneyFormatterProvider);
     final payouts = ref.watch(payoutsProvider);
     final stripe = ref.watch(stripeStatusProvider);
+    // The commission rate belongs to the Event Owner's space only.
+    final isEvent = ref.watch(activeSpaceProvider) == AppSpace.event;
+    final rate =
+        isEvent ? ref.watch(commissionPctProvider).asData?.value : null;
 
     String format(num amount) =>
         money.format(amount, kBaseCurrency, locale: locale);
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(title: l10n.spaceTabEarnings),
+      appBar: const SpaceHeaderBar(),
       body: payouts.when(
         loading: () => Center(
           child: CircularProgressIndicator(color: fox.primaryStrong),
@@ -69,36 +77,91 @@ class EarningsPage extends ConsumerWidget {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
             children: [
+              Text(
+                l10n.spaceTabEarnings,
+                style: AppTypography.screenTitle(color: fox.ink),
+              ),
+              if (isEvent) ...[
+                const SizedBox(height: 2),
+                Text(
+                  l10n.earningsSubtitleEvent,
+                  style: AppTypography.body(size: 13, color: fox.muted),
+                ),
+              ],
+              const SizedBox(height: 14),
+              InkCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.earningsPaidOut.toUpperCase(),
+                      style: AppTypography.eyebrow(color: fox.inkCardMuted),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      format(summary.totals.paid),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bigNumber(
+                        color: fox.onMedia,
+                        size: 36,
+                      ),
+                    ),
+                    if (summary.totals.pending > 0) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.earningsPendingPayouts(
+                          format(summary.totals.pending),
+                        ),
+                        style: AppTypography.body(
+                          size: 13,
+                          color: fox.inkCardMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
               Row(
                 children: [
+                  if (rate != null) ...[
+                    Expanded(
+                      child: _Total(
+                        label: l10n.earningsYourRate,
+                        value: '$rate%',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: _Total(
                       label: l10n.earningsPending,
                       value: format(summary.totals.pending),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _Total(
-                      label: l10n.earningsPaid,
-                      value: format(summary.totals.paid),
+                      label: l10n.earningsPayouts,
+                      value: '${summary.rows.length}',
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               _SetupCard(
                 status: stripe.asData?.value,
                 onSetUp: () => _setUp(context, ref),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
               Text(
                 l10n.earningsRecent.toUpperCase(),
-                style: AppTypography.label(),
+                style: AppTypography.eyebrow(color: fox.muted),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               if (summary.rows.isEmpty)
                 Text(
                   l10n.earningsNone,
@@ -127,7 +190,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final fox = context.fox;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: fox.surface,
         borderRadius: AppRadius.brCard,
@@ -140,10 +203,10 @@ class _Total extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.display(size: 22),
+            style: AppTypography.bigNumber(color: fox.ink, size: 22),
           ),
-          const SizedBox(height: 4),
-          Text(label, style: AppTypography.body(size: 12)),
+          const SizedBox(height: 2),
+          Text(label, style: AppTypography.body(size: 12, color: fox.muted)),
         ],
       ),
     );
@@ -235,17 +298,17 @@ class _PayoutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final fox = context.fox;
     final l10n = context.l10n;
-    final color = switch (row.status) {
-      'paid' => fox.success,
-      'failed' => fox.danger,
-      _ => fox.gold,
+    final colors = switch (row.status) {
+      'paid' => FoxPair(fox.successSoft, fox.successText),
+      'failed' => FoxPair(fox.primarySoft, fox.primaryText),
+      _ => FoxPair(fox.goldSoft, fox.socialText),
     };
     final when = row.paidAt ?? row.createdAt;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: fox.surface,
-        borderRadius: AppRadius.brMd,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: fox.line),
       ),
       child: Row(
@@ -255,32 +318,29 @@ class _PayoutTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  format(row.amount),
-                  style: AppTypography.display(),
+                  row.source == 'event_venue_transaction'
+                      ? l10n.payoutSourceVenue
+                      : l10n.payoutSourceOther,
+                  style: AppTypography.cardTitle(color: fox.ink, size: 15),
                 ),
-                Text(
-                  [
-                    if (row.source == 'event_venue_transaction')
-                      l10n.payoutSourceVenue
-                    else
-                      l10n.payoutSourceOther,
-                    if (when != null) DateFormat.MMMd(locale).format(when),
-                  ].join(' · '),
-                  style: AppTypography.body(size: 12),
-                ),
+                if (when != null)
+                  Text(
+                    DateFormat.MMMd(locale).format(when),
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: AppRadius.brPill,
-            ),
-            child: Text(
-              _status(l10n, row.status),
-              style: AppTypography.label(color: color),
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                format(row.amount),
+                style: AppTypography.cardTitle(color: fox.ink, size: 15),
+              ),
+              const SizedBox(height: 4),
+              StatusChip(label: _status(l10n, row.status), colors: colors),
+            ],
           ),
         ],
       ),
