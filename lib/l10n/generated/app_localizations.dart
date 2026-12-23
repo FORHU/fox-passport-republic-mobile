@@ -21550,6 +21550,18 @@ abstract class AppLocalizations {
   /// **'It was done'**
   String get itemPassServiceDone;
 
+  /// No description provided for @itemPassRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate it'**
+  String get itemPassRate;
+
+  /// No description provided for @itemPassReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed'**
+  String get itemPassReviewed;
+
   /// No description provided for @itemPassArrivedDone.
   ///
   /// In en, this message translates to:

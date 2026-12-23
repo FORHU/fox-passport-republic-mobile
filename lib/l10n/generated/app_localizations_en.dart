@@ -12811,6 +12811,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemPassServiceDone => 'It was done';
 
   @override
+  String get itemPassRate => 'Rate it';
+
+  @override
+  String get itemPassReviewed => 'Reviewed';
+
+  @override
   String get itemPassArrivedDone => 'Thanks, it\'s marked as received.';
 
   @override

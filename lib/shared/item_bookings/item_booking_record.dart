@@ -26,6 +26,7 @@ class ItemBookingRecord {
       hasSnapshot: false,
     ),
     this.refund,
+    this.reviewed = false,
   });
 
   factory ItemBookingRecord.fromJson(
@@ -91,6 +92,7 @@ class ItemBookingRecord {
       ),
       refund:
           refunds is List ? ItemBookingRefund.ofCancellation(refunds) : null,
+      reviewed: json['review'] is Map,
     );
   }
 
@@ -141,6 +143,16 @@ class ItemBookingRecord {
 
   /// Paid and under way, so the citizen can say it arrived.
   bool get canConfirmArrival => status == 'confirmed' || status == 'active';
+
+  /// The citizen has reviewed it (api#886).
+  final bool reviewed;
+
+  /// Over and not reviewed yet: the citizen said it arrived, or its last day
+  /// has passed on a paid booking, as the API checks (api#886).
+  bool canReview({DateTime? now}) =>
+      !reviewed &&
+      (status == 'completed' ||
+          (canConfirmArrival && !end.isAfter(now ?? DateTime.now())));
 }
 
 /// What the API recorded about money going back.
