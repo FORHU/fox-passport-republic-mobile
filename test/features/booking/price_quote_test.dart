@@ -10,6 +10,7 @@ import 'package:flutter_template/features/booking/presentation/pages/booking_flo
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -348,7 +349,11 @@ class _PriceRises extends BookingRepository {
   }
 
   @override
-  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async {
+  Future<void> pay(
+    BookingReceipt booking, {
+    bool cardOnScreen = false,
+    CardChoice card = const NewCard(),
+  }) async {
     paid = true;
   }
 }

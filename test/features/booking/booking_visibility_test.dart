@@ -12,6 +12,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,7 +70,11 @@ class _FakeBookings extends BookingRepository {
   int paid = 0;
 
   @override
-  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async =>
+  Future<void> pay(
+    BookingReceipt booking, {
+    bool cardOnScreen = false,
+    CardChoice card = const NewCard(),
+  }) async =>
       paid++;
 }
 

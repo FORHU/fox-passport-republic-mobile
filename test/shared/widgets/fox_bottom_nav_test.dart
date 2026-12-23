@@ -138,16 +138,18 @@ void main() {
       return 844 - pill.bottom;
     }
 
-    testWidgets('is 40 above an iPhone home indicator', (tester) async {
-      expect(await edgeGap(tester, 34), 40);
+    testWidgets('is 20 from the edge over an iPhone home indicator', (
+      tester,
+    ) async {
+      expect(await edgeGap(tester, 34), 20);
     });
 
-    testWidgets('is 40 above an Android gesture bar', (tester) async {
-      expect(await edgeGap(tester, 24), 40);
+    testWidgets('is 20 over an Android gesture bar', (tester) async {
+      expect(await edgeGap(tester, 24), 20);
     });
 
-    testWidgets('is 40 with no bottom inset', (tester) async {
-      expect(await edgeGap(tester, 0), 40);
+    testWidgets('is 20 with no bottom inset', (tester) async {
+      expect(await edgeGap(tester, 0), 20);
     });
 
     testWidgets('stays 4 above taller system buttons', (tester) async {

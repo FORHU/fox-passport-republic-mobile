@@ -11,10 +11,18 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 /// segment per required Supplier (green once they said yes, red when they said
 /// no) and a line saying where the package stands.
 class PackageCard extends StatelessWidget {
-  const PackageCard({required this.listing, required this.onTap, super.key});
+  const PackageCard({
+    required this.listing,
+    required this.onTap,
+    this.commissionPct,
+    super.key,
+  });
 
   final SpaceListing listing;
   final VoidCallback onTap;
+
+  /// The host's commission in percent, added to the line under the bar.
+  final num? commissionPct;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +43,7 @@ class PackageCard extends StatelessWidget {
         borderRadius: AppRadius.brCard,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: AppRadius.brCard,
             border: Border.all(color: fox.line),
@@ -73,14 +81,14 @@ class PackageCard extends StatelessWidget {
                 ),
               ],
               if (required.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     for (final (i, l) in required.indexed) ...[
                       if (i > 0) const SizedBox(width: 4),
                       Expanded(
                         child: Container(
-                          height: 5,
+                          height: 6,
                           decoration: BoxDecoration(
                             color: l.accepted
                                 ? fox.success
@@ -98,10 +106,94 @@ class PackageCard extends StatelessWidget {
               if (line != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  line.text,
+                  commissionPct == null
+                      ? line.text
+                      : l10n.pkgWithCommission(line.text, '$commissionPct'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.body(size: 12, color: line.color),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An event (a package) as one row of the Dashboard: a ticket tile in the
+/// Event colours, its name, where it stands, and its status as a chip.
+class PackageRow extends StatelessWidget {
+  const PackageRow({required this.listing, required this.onTap, super.key});
+
+  final SpaceListing listing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final label = listingStatusLabel(l10n, listing.status);
+    final package = listing.package;
+    final line = package == null ? null : packageStatusLine(l10n, package);
+    final subtitle = line?.text ?? listing.city;
+    return Material(
+      color: fox.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: fox.line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: fox.roleEvent.background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.confirmation_number_rounded,
+                  size: 28,
+                  color: fox.roleEvent.foreground,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      listing.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.cardTitle(color: fox.ink, size: 15),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(size: 12, color: fox.muted),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (label != null) ...[
+                const SizedBox(width: 8),
+                StatusChip(
+                  label: label,
+                  colors: listingStatusPair(fox, listing.status),
                 ),
               ],
             ],

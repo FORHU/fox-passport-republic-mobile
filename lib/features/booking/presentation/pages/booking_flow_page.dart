@@ -23,7 +23,8 @@ import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
-import 'package:flutter_template/shared/payments/stripe_card_input.dart';
+import 'package:flutter_template/shared/payments/card_chooser.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/unsaved_visibility_notice.dart';
@@ -105,13 +106,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   BookingSelection? _receiptFor;
   bool _paying = false;
 
-  /// A whole card is typed into the Pay screen's card field.
-  bool _cardComplete = false;
+  /// The card chosen on the Pay screen: a saved one, or a whole card typed
+  /// into the card field. Null until one is.
+  CardChoice? _card;
 
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
-  bool get _canPay => _agreed && (!_cardOnScreen || _cardComplete);
+  bool get _canPay => _agreed && (!_cardOnScreen || _card != null);
 
   /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
   /// sheet asks for it when Pay is tapped.
@@ -397,6 +399,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     final price = _pricing;
     if (price == null || _paying) return;
     final onScreen = _cardOnScreen;
+    final card = _card ?? const NewCard();
     if (!_canPay) return;
     final l10n = context.l10n;
     final repo = ref.read(bookingRepositoryProvider);
@@ -414,7 +417,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // Suppliers asked first answer before it can be paid; it is paid later
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) {
-        await repo.pay(receipt, cardOnScreen: onScreen);
+        await repo.pay(receipt, cardOnScreen: onScreen, card: card);
         if (mounted) {
           // Paid: the button stops spinning behind the dialog.
           setState(() {
@@ -664,13 +667,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             onCancellation: () => _go(_Step.review),
           ),
           card: _cardOnScreen
-              ? StripeCardInput(
+              ? CardChooser(
                   enabled: !_paying,
-                  onComplete: (complete) {
-                    if (complete != _cardComplete) {
-                      setState(() => _cardComplete = complete);
-                    }
-                  },
+                  onChanged: (card) => setState(() => _card = card),
                 )
               : null,
         ),

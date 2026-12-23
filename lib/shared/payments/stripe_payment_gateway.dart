@@ -4,6 +4,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/navigation/root_navigator.dart';
 import 'package:flutter_template/shared/payments/card_pay_sheet.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 
 /// The two calls the payment sheet needs, so the gateway can be tested
 /// without a phone.
@@ -21,8 +22,17 @@ abstract class PaymentSheetDriver {
 
   /// Pays [clientSecret] with the card typed into Stripe's own card field
   /// on screen (no sheet). Stripe still shows the bank's check when the card
-  /// asks for one. Throws like [present].
-  Future<void> confirmCard({required String clientSecret});
+  /// asks for one. With [save], Stripe keeps the card for next time
+  /// (api#879). Throws like [present].
+  Future<void> confirmCard({required String clientSecret, bool save = false});
+
+  /// Pays [clientSecret] with a card Stripe keeps for this person, by its id:
+  /// nothing is typed. Stripe refuses a card that isn't theirs. Throws like
+  /// [present].
+  Future<void> confirmSavedCard({
+    required String clientSecret,
+    required String paymentMethodId,
+  });
 }
 
 /// Stripe's payment sheet, through `flutter_stripe`.
@@ -58,14 +68,45 @@ class FlutterStripeSheet implements PaymentSheetDriver {
   }
 
   @override
-  Future<void> confirmCard({required String clientSecret}) async {
+  Future<void> confirmCard({required String clientSecret, bool save = false}) =>
+      _confirm(
+        clientSecret,
+        const PaymentMethodParams.card(paymentMethodData: PaymentMethodData()),
+        // Kept under the payer's Stripe customer, which the API put on the
+        // payment (api#879).
+        save
+            ? const PaymentMethodOptions(
+                setupFutureUsage: PaymentIntentsFutureUsage.OnSession,
+              )
+            : null,
+      );
+
+  @override
+  Future<void> confirmSavedCard({
+    required String clientSecret,
+    required String paymentMethodId,
+  }) =>
+      _confirm(
+        clientSecret,
+        PaymentMethodParams.cardFromMethodId(
+          paymentMethodData: PaymentMethodDataCardFromMethod(
+            paymentMethodId: paymentMethodId,
+          ),
+        ),
+        null,
+      );
+
+  Future<void> _confirm(
+    String clientSecret,
+    PaymentMethodParams data,
+    PaymentMethodOptions? options,
+  ) async {
     final PaymentIntent intent;
     try {
       intent = await Stripe.instance.confirmPayment(
         paymentIntentClientSecret: clientSecret,
-        data: const PaymentMethodParams.card(
-          paymentMethodData: PaymentMethodData(),
-        ),
+        data: data,
+        options: options,
       );
     } on StripeException catch (e) {
       if (e.error.code == FailureCode.Canceled) throw const PaymentCancelled();
@@ -124,7 +165,7 @@ class StripePaymentGateway implements PaymentGateway {
         host,
         amount: amount,
         currency: currency,
-        confirm: () => sheet.confirmCard(clientSecret: secret),
+        confirm: (card) => confirmWith(secret, card),
       );
       return paymentIntentIdOf(secret);
     }
@@ -133,16 +174,30 @@ class StripePaymentGateway implements PaymentGateway {
     return paymentIntentIdOf(secret);
   }
 
-  /// Like [pay], but takes the card already typed into a `CardField` on the
-  /// screen instead of opening the payment sheet.
-  Future<String> payWithCardField({required String? clientSecret}) async {
+  /// Like [pay], but with the [card] chosen on the screen (typed into a
+  /// `CardField`, or saved) instead of opening the payment sheet.
+  Future<String> payWithCardField({
+    required String? clientSecret,
+    CardChoice card = const NewCard(),
+  }) async {
     final secret = clientSecret;
     if (secret == null || secret.isEmpty) {
       throw const ServerException('The payment could not be started.');
     }
-    await sheet.confirmCard(clientSecret: secret);
+    await confirmWith(secret, card);
     return paymentIntentIdOf(secret);
   }
+
+  /// Pays [secret] with [card]: a saved one by its id, or the typed one,
+  /// kept for next time when asked.
+  Future<void> confirmWith(String secret, CardChoice card) => switch (card) {
+        UseSavedCard(:final card) => sheet.confirmSavedCard(
+            clientSecret: secret,
+            paymentMethodId: card.id,
+          ),
+        NewCard(:final save) =>
+          sheet.confirmCard(clientSecret: secret, save: save),
+      };
 
   /// `pi_123_secret_abc` is the secret of payment `pi_123`.
   static String paymentIntentIdOf(String clientSecret) {

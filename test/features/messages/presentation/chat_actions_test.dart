@@ -158,6 +158,30 @@ void main() {
     ).called(1);
   });
 
+  testWidgets('sliding a message right replies to it', (tester) async {
+    await open(tester);
+
+    // A short slide springs back without replying.
+    await tester.drag(find.text('Sound check is at 5'), const Offset(30, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('REPLYING TO'), findsNothing);
+
+    await tester.drag(find.text('Sound check is at 5'), const Offset(80, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('REPLYING TO'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'See you there');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => api.post(
+        ApiEndpoints.conversationMessages('c1'),
+        {'content': 'See you there', 'replyToId': 'm1'},
+      ),
+    ).called(1);
+  });
+
   testWidgets('only your own messages can be edited or deleted', (
     tester,
   ) async {

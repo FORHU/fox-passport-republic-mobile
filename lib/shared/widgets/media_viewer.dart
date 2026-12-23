@@ -3,11 +3,18 @@ import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 
 /// Photos full screen: swipe between them, pinch to zoom, back to close.
+/// With a [title] (a chat photo's sender) the header shows it beside an X.
 class MediaViewer extends StatefulWidget {
-  const MediaViewer({required this.urls, this.initialIndex = 0, super.key});
+  const MediaViewer({
+    required this.urls,
+    this.initialIndex = 0,
+    this.title,
+    super.key,
+  });
 
   final List<String> urls;
   final int initialIndex;
+  final String? title;
 
   @override
   State<MediaViewer> createState() => _MediaViewerState();
@@ -37,9 +44,22 @@ class _MediaViewerState extends State<MediaViewer> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: widget.urls.length > 1
-            ? Text('${_index + 1} / ${widget.urls.length}')
-            : null,
+        leading: widget.title == null ? null : const CloseButton(),
+        title: switch ((widget.title, widget.urls.length > 1)) {
+          (final String title, final many) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (many)
+                  Text(
+                    '${_index + 1} / ${widget.urls.length}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          (null, true) => Text('${_index + 1} / ${widget.urls.length}'),
+          (null, false) => null,
+        },
       ),
       body: PageView.builder(
         controller: _controller,

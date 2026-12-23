@@ -8,8 +8,10 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _venues = [
   CatalogItem(
@@ -83,6 +85,36 @@ Widget _app({
         initialCategory: category,
         autofocus: autofocus,
       ),
+    ),
+  );
+}
+
+/// Search with the free events list behind it, as in the app.
+Widget _routedApp({required bool publicEvents}) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => const SearchPage(autofocus: true),
+      ),
+      GoRoute(
+        path: '/free-events',
+        builder: (_, __) => const Scaffold(body: Text('free events list')),
+      ),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      catalogProvider.overrideWith(
+        (ref, q) async => const CatalogPage(items: [], total: 0),
+      ),
+      favoriteIdsProvider.overrideWith((ref) async => {}),
+      publicEventsEnabledProvider.overrideWithValue(publicEvents),
+    ],
+    child: MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     ),
   );
 }
@@ -368,5 +400,37 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     expect(find.text('RECENT'), findsOneWidget);
+  });
+
+  group('free events in Recommended (mobile#792)', () {
+    testWidgets('a row opens the free events list, and is not a search', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_routedApp(publicEvents: true));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free events to join'), findsOneWidget);
+      expect(find.text('Free entry'), findsOneWidget);
+
+      await tester.tap(find.text('Free events to join'));
+      await tester.pumpAndSettle();
+      expect(find.text('free events list'), findsOneWidget);
+
+      // Back on Search, it was not kept as a recent search.
+      GoRouter.of(tester.element(find.text('free events list'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(find.text('RECOMMENDED'), findsOneWidget);
+      expect(find.text('RECENT'), findsNothing);
+    });
+
+    testWidgets('no row while public events are off', (tester) async {
+      await tester.pumpWidget(_routedApp(publicEvents: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('RECOMMENDED'), findsOneWidget);
+      expect(find.text('Free events to join'), findsNothing);
+    });
   });
 }

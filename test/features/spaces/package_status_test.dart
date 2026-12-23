@@ -277,17 +277,13 @@ void main() {
       await show(tester);
 
       expect(find.text('Garden Wedding Package'), findsOneWidget);
-      expect(find.text('BUILDING THE TEAM'), findsOneWidget);
-      expect(find.text('1 Supplier to replace'), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
       expect(find.text('2 days left to answer'), findsOneWidget);
       expect(
         find.text('Price too low: “Not enough for 150 guests.”'),
         findsOneWidget,
       );
-      expect(
-        find.text('Service · Optional, not needed to publish'),
-        findsOneWidget,
-      );
+      expect(find.text('Service, optional'), findsOneWidget);
       // Nothing to send yet: the button is there but locked, and says why.
       expect(
         find.text('Locked: Wedding Photography said no. Swap them first.'),

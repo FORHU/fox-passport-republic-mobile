@@ -13,6 +13,7 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/area_sheet.dart';
+import 'package:flutter_template/shared/public_events/public_event_widgets.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
@@ -99,6 +100,33 @@ class _HomePageState extends ConsumerState<HomePage> {
                   // All, what an event needs most, and More: one narrows the
                   // reels below to its Foxers. It scrolls away with them.
                   const SliverToBoxAdapter(child: HomeShortcuts()),
+                  // Events chosen: the free events to join come first, with
+                  // the event reels below (mobile#794). No room when none.
+                  if (category == 'events')
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverToBoxAdapter(
+                        child: FreeEventsRow(
+                          key: const Key('home-free-events'),
+                          title: (onSeeAll) => Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.publicEventsTitle,
+                                  style: AppTypography.sectionTitle(
+                                    color: fox.ink,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: onSeeAll,
+                                child: Text(l10n.seeAll),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   const SliverToBoxAdapter(child: SizedBox(height: 12)),
                   widget.videoGrid(
                     feedTab,

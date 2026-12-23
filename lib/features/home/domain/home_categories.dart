@@ -131,9 +131,11 @@ class HomeCategory {
   final List<String> apiNames;
 }
 
-/// Venues, then the Providers nearly every event books. Everything else is
-/// under More.
+/// Events (packages to book, and free events to join; mobile#794), Venues,
+/// then the Providers nearly every event books. Everything else is under
+/// More.
 const List<HomeCategory> homeCategories = [
+  HomeCategory('events', ['events']),
   HomeCategory('venues', ['venues']),
   HomeCategory('catering', ['catering']),
   HomeCategory('photo_video', ['photography', 'videography']),

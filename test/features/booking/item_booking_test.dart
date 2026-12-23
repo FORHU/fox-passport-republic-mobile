@@ -251,9 +251,9 @@ void main() {
     expect(find.byTooltip('Close'), findsOneWidget);
     expect(find.byTooltip('Previous month'), findsOneWidget);
     expect(find.byTooltip('Next month'), findsOneWidget);
-    // The days are chosen with the date; the quantity on the next step.
-    expect(find.byTooltip('Decrease How many days?'), findsOneWidget);
-    expect(find.byTooltip('Increase How many days?'), findsOneWidget);
+    // The days are a first and a last day on the calendar, no counter;
+    // the quantity is on the next step.
+    expect(find.byTooltip('Decrease How many days?'), findsNothing);
 
     await _pickDay(tester);
     await _tapBar(tester, 'Next');
@@ -400,8 +400,8 @@ void main() {
   });
 
   testWidgets(
-      'on a common phone, the content after a six-row month peeks above '
-      'the Pay bar so the page reads as scrollable', (tester) async {
+      'on a common phone, a six-row month and its legend sit above the bar',
+      (tester) async {
     // A 393 dp wide phone whose list area matches a real device (#404).
     tester.view
       ..physicalSize = const Size(393, 818)
@@ -436,11 +436,8 @@ void main() {
 
     final payTop = tester.getTopLeft(find.byType(ElevatedButton)).dy - 12;
     final legend = tester.getRect(find.text('Selected'));
-    final stepper = tester.getRect(find.byTooltip('Decrease How many days?'));
 
     expect(legend.bottom, lessThan(payTop));
-    // At least 30% of the next control shows before any scrolling.
-    expect(payTop - stepper.top, greaterThanOrEqualTo(stepper.height * 0.3));
   });
 
   // mobile#496: the reference was the whole booking id, wrapped and set to
@@ -479,20 +476,23 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => ItemBookedView(
-              receipt: const BookingReceipt(
-                id: id,
-                reference: id,
-                totalAmount: 5250,
-                currency: 'PHP',
-                needsApproval: false,
+        ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => ItemBookedView(
+                receipt: const BookingReceipt(
+                  id: id,
+                  reference: id,
+                  totalAmount: 5250,
+                  currency: 'PHP',
+                  needsApproval: false,
+                ),
+                kind: 'asset',
+                l10n: AppLocalizations.of(context)!,
+                locale: 'en',
               ),
-              l10n: AppLocalizations.of(context)!,
-              locale: 'en',
             ),
           ),
         ),

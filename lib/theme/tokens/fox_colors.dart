@@ -79,6 +79,8 @@ class FoxColors extends ThemeExtension<FoxColors> {
     required this.roleProvider,
     required this.roleEvent,
     required this.roleCoordinator,
+    required this.roleGear,
+    required this.roleService,
     required this.rolePartner,
     required this.rarityRare,
     required this.rarityCommon,
@@ -220,6 +222,11 @@ class FoxColors extends ThemeExtension<FoxColors> {
   /// Event Foxer, "Event inbox".
   final FoxPair roleEvent;
   final FoxPair roleCoordinator;
+
+  /// A Gear listing's tile, and a Services one's: the Provider space's two
+  /// halves, which the Foxer mockups tint apart.
+  final FoxPair roleGear;
+  final FoxPair roleService;
   final FoxPair rolePartner;
 
   // ── Status chips (§0.3) ─────────────────────────────────────────────────
@@ -287,6 +294,8 @@ class FoxColors extends ThemeExtension<FoxColors> {
     roleProvider: FoxPair(Color(0xFFE2F6EC), Color(0xFF137A4A)),
     roleEvent: FoxPair(Color(0xFFFFECEC), Color(0xFFA8222D)),
     roleCoordinator: FoxPair(Color(0xFFF1EEFF), Color(0xFF5B47C9)),
+    roleGear: FoxPair(Color(0xFFFFF1E0), Color(0xFF9A4A00)),
+    roleService: FoxPair(Color(0xFFE0F5F2), Color(0xFF0B6A5C)),
     rolePartner: FoxPair(Color(0xFFFFF8E1), Color(0xFF7A5600)),
     rarityRare: FoxPair(Color(0xFFE8F0FE), Color(0xFF1F4FBF)),
     rarityCommon: FoxPair(Color(0xFFEEEDF5), Color(0xFF5E5A7A)),
@@ -343,6 +352,8 @@ class FoxColors extends ThemeExtension<FoxColors> {
     roleProvider: FoxPair(Color(0xFF0F3325), Color(0xFF7FE8B4)),
     roleEvent: FoxPair(Color(0xFF3A1C2A), Color(0xFFFFB3B5)),
     roleCoordinator: FoxPair(Color(0xFF2A2350), Color(0xFFC9BEFF)),
+    roleGear: FoxPair(Color(0xFF3A2A14), Color(0xFFFFC27A)),
+    roleService: FoxPair(Color(0xFF123A35), Color(0xFF7ADCCB)),
     rolePartner: FoxPair(Color(0xFF3A2E0A), Color(0xFFFFD76B)),
     rarityRare: FoxPair(Color(0xFF14244A), Color(0xFFA9C2FF)),
     rarityCommon: FoxPair(Color(0xFF2E2A5A), Color(0xFFD9D6F0)),
@@ -397,6 +408,8 @@ class FoxColors extends ThemeExtension<FoxColors> {
     FoxPair? roleProvider,
     FoxPair? roleEvent,
     FoxPair? roleCoordinator,
+    FoxPair? roleGear,
+    FoxPair? roleService,
     FoxPair? rolePartner,
     FoxPair? rarityRare,
     FoxPair? rarityCommon,
@@ -449,6 +462,8 @@ class FoxColors extends ThemeExtension<FoxColors> {
         roleProvider: roleProvider ?? this.roleProvider,
         roleEvent: roleEvent ?? this.roleEvent,
         roleCoordinator: roleCoordinator ?? this.roleCoordinator,
+        roleGear: roleGear ?? this.roleGear,
+        roleService: roleService ?? this.roleService,
         rolePartner: rolePartner ?? this.rolePartner,
         rarityRare: rarityRare ?? this.rarityRare,
         rarityCommon: rarityCommon ?? this.rarityCommon,
@@ -507,6 +522,8 @@ class FoxColors extends ThemeExtension<FoxColors> {
       roleProvider: p(roleProvider, other.roleProvider),
       roleEvent: p(roleEvent, other.roleEvent),
       roleCoordinator: p(roleCoordinator, other.roleCoordinator),
+      roleGear: p(roleGear, other.roleGear),
+      roleService: p(roleService, other.roleService),
       rolePartner: p(rolePartner, other.rolePartner),
       rarityRare: p(rarityRare, other.rarityRare),
       rarityCommon: p(rarityCommon, other.rarityCommon),
