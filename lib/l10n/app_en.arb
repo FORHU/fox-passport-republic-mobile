@@ -4277,6 +4277,21 @@
   "apiActionFailed": "That didn't go through. Try again.",
   "itemPassTitle": "Your booking",
   "itemPassNotFound": "We couldn't find this booking.",
+  "itemPassProvider": "By {name}",
+  "@itemPassProvider": {"placeholders": {"name": {"type": "String"}}},
+  "itemPassProviderUnnamed": "See the Provider",
+  "itemPassDeliverTo": "Delivered to {place}",
+  "@itemPassDeliverTo": {"placeholders": {"place": {"type": "String"}}},
+  "itemPassPickUpIn": "Pick up in {place}",
+  "@itemPassPickUpIn": {"placeholders": {"place": {"type": "String"}}},
+  "itemPassServiceAt": "At {place}",
+  "@itemPassServiceAt": {"placeholders": {"place": {"type": "String"}}},
+  "itemPassNote": "Note: {note}",
+  "@itemPassNote": {"placeholders": {"note": {"type": "String"}}},
+  "itemPassMessage": "Message {name}",
+  "@itemPassMessage": {"placeholders": {"name": {"type": "String"}}},
+  "itemPassMessageProvider": "Message the Provider",
+  "itemPassMessageCitizen": "Message them",
   "itemPassBookedBy": "Booked by {name}",
   "@itemPassBookedBy": {
     "placeholders": {
@@ -4293,7 +4308,7 @@
       }
     }
   },
-  "itemPassSupplierCancelled": "Cancelled by the Supplier: {reason}",
+  "itemPassSupplierCancelled": "Cancelled by the Provider: {reason}",
   "@itemPassSupplierCancelled": {
     "placeholders": {
       "reason": {
