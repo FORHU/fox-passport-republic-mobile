@@ -12,6 +12,7 @@ import 'package:flutter_template/features/booking/data/booking_repository.dart'
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/event_place_field.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
@@ -59,7 +60,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   final _province = TextEditingController();
   final _zip = TextEditingController();
   bool _locating = false;
-  final _location = TextEditingController();
+
+  /// Where a service is wanted: the chosen [EventPlace.key], and what it
+  /// sends. "Somewhere else" sends the venue name with the address boxes.
+  String? _placeKey;
+  String _placeLocation = '';
+  final _venueName = TextEditingController();
   final _notes = TextEditingController();
 
   /// The first day, and the last when more than one day is booked.
@@ -114,7 +120,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     for (final c in [_street, _barangay, _city, _province, _zip]) {
       c.dispose();
     }
-    _location.dispose();
+    _venueName.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -126,7 +132,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         quantity: _quantity,
         delivery: _delivery,
         address: _address,
-        location: _location.text,
+        location: _eventLocation,
         notes: _notes.text,
       );
 
@@ -134,7 +140,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     try {
       final days = await ref
           .read(itemBookingRepositoryProvider)
-          .blockedDays(widget.item, location: _location.text);
+          .blockedDays(widget.item, location: _eventLocation);
       if (mounted) setState(() => _blocked = days);
     } on Object {
       // Every day is offered; the server still refuses a taken one.
@@ -234,6 +240,100 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         .join(', ');
   }
 
+  /// The address, one box per part, with "Use my current location" above.
+  /// For a service's "Somewhere else" the venue's name comes first.
+  List<Widget> _addressFields(
+    AppLocalizations l10n, {
+    bool venueName = false,
+  }) =>
+      [
+        OutlinedButton.icon(
+          key: const Key('item-book-use-location'),
+          onPressed: _locating ? null : _useMyLocation,
+          icon: _locating
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.my_location),
+          label: Text(
+            _locating ? l10n.itemBookLocating : l10n.itemBookUseLocation,
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (venueName)
+          _AddressField(
+            fieldKey: const Key('item-book-venue-name'),
+            controller: _venueName,
+            label: l10n.itemBookVenueName,
+            autofill: AutofillHints.organizationName,
+          ),
+        // One box per part, each with a label that stays once typed.
+        _AddressField(
+          fieldKey: const Key('item-book-street'),
+          controller: _street,
+          label: l10n.itemBookStreet,
+          autofill: AutofillHints.streetAddressLine1,
+        ),
+        _AddressField(
+          fieldKey: const Key('item-book-barangay'),
+          controller: _barangay,
+          label: l10n.itemBookBarangay,
+          autofill: AutofillHints.sublocality,
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 2,
+              child: _AddressField(
+                fieldKey: const Key('item-book-city'),
+                controller: _city,
+                label: l10n.itemBookCity,
+                autofill: AutofillHints.addressCity,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _AddressField(
+                fieldKey: const Key('item-book-zip'),
+                controller: _zip,
+                label: l10n.itemBookZip,
+                autofill: AutofillHints.postalCode,
+                keyboardType: TextInputType.number,
+              ),
+            ),
+          ],
+        ),
+        _AddressField(
+          fieldKey: const Key('item-book-province'),
+          controller: _province,
+          label: l10n.itemBookProvince,
+          autofill: AutofillHints.addressState,
+          last: true,
+        ),
+      ];
+
+  bool get _placeIsOther => _placeKey == EventPlace.otherKey;
+
+  /// The place a service booking sends: the chosen booking or Place, or the
+  /// venue name and address typed under "Somewhere else".
+  String get _eventLocation {
+    if (_isGear || _placeKey == null) return '';
+    if (!_placeIsOther) return _placeLocation;
+    return [_venueName.text.trim(), _address]
+        .where((p) => p.isNotEmpty)
+        .join(', ');
+  }
+
+  void _pickPlace(EventPlace place) {
+    setState(() {
+      _placeKey = place.key;
+      _placeLocation = place.location;
+    });
+    unawaited(_loadBlocked());
+  }
+
   /// Fills the address from where the phone is; every box stays editable.
   Future<void> _useMyLocation() async {
     final l10n = context.l10n;
@@ -271,13 +371,15 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   String? _missing(AppLocalizations l10n) {
     if (_start == null) return l10n.itemBookNeedDate;
-    if (_isGear &&
-        _delivery &&
-        (_street.text.trim().isEmpty || _city.text.trim().isEmpty)) {
+    final noAddress = _street.text.trim().isEmpty || _city.text.trim().isEmpty;
+    if (_isGear && _delivery && noAddress) {
       return l10n.itemBookNeedAddress;
     }
-    if (!_isGear && _location.text.trim().isEmpty) {
+    if (!_isGear && _placeKey == null) {
       return l10n.itemBookNeedLocation;
+    }
+    if (!_isGear && _placeIsOther && noAddress) {
+      return l10n.itemBookNeedEventAddress;
     }
     return null;
   }
@@ -354,6 +456,8 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       showTopToast(context, missing);
       return;
     }
+    // A typed address is checked for travel days once it is complete.
+    if (_placeIsOther) unawaited(_loadBlocked());
     _go(_ItemStep.review);
   }
 
@@ -516,76 +620,21 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             if (_delivery) ...[
               const SizedBox(height: 24),
               _Section(l10n.itemBookAddress),
-              OutlinedButton.icon(
-                key: const Key('item-book-use-location'),
-                onPressed: _locating ? null : _useMyLocation,
-                icon: _locating
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location),
-                label: Text(
-                  _locating ? l10n.itemBookLocating : l10n.itemBookUseLocation,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // One box per part, each with a label that stays once typed.
-              _AddressField(
-                fieldKey: const Key('item-book-street'),
-                controller: _street,
-                label: l10n.itemBookStreet,
-                autofill: AutofillHints.streetAddressLine1,
-              ),
-              _AddressField(
-                fieldKey: const Key('item-book-barangay'),
-                controller: _barangay,
-                label: l10n.itemBookBarangay,
-                autofill: AutofillHints.sublocality,
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: _AddressField(
-                      fieldKey: const Key('item-book-city'),
-                      controller: _city,
-                      label: l10n.itemBookCity,
-                      autofill: AutofillHints.addressCity,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _AddressField(
-                      fieldKey: const Key('item-book-zip'),
-                      controller: _zip,
-                      label: l10n.itemBookZip,
-                      autofill: AutofillHints.postalCode,
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                ],
-              ),
-              _AddressField(
-                fieldKey: const Key('item-book-province'),
-                controller: _province,
-                label: l10n.itemBookProvince,
-                autofill: AutofillHints.addressState,
-                last: true,
-              ),
+              ..._addressFields(l10n),
             ],
           ] else ...[
-            // The question stays above the place once it is typed.
+            // The question stays above the field once a place is chosen.
             _Section(l10n.itemBookLocation),
-            TextField(
-              controller: _location,
-              onSubmitted: (_) => unawaited(_loadBlocked()),
-              decoration: InputDecoration(
-                hintText: l10n.itemBookLocationHint,
-                prefixIcon: const Icon(Icons.place_outlined),
-              ),
+            EventPlaceField(
+              start: _start ?? _today,
+              end: _end ?? _start ?? _today,
+              selected: _placeKey,
+              onPick: _pickPlace,
             ),
+            if (_placeIsOther) ...[
+              const SizedBox(height: 16),
+              ..._addressFields(l10n, venueName: true),
+            ],
           ],
           const SizedBox(height: 24),
           _Section(l10n.itemBookNotesTitle),
@@ -626,7 +675,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                 ] else
                   ItemEditRow(
                     label: l10n.itemBookReviewWhere,
-                    value: _location.text.trim(),
+                    value: _eventLocation,
                     onEdit: () => _go(_ItemStep.details),
                   ),
                 if (_notes.text.trim().isNotEmpty)

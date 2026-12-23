@@ -5752,7 +5752,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemBookDetailsTitle => 'The details';
 
   @override
-  String get itemBookLocationHint => 'Venue or address';
+  String get itemBookPlaceLabel => 'Place';
+
+  @override
+  String get itemBookPlaceHint => 'Choose where it is';
+
+  @override
+  String get itemBookPlaceLoading => 'Finding your bookings and places…';
+
+  @override
+  String get itemBookPlaceBookings => 'Your bookings';
+
+  @override
+  String get itemBookPlacePlaces => 'Your places';
+
+  @override
+  String get itemBookPlaceOther => 'Somewhere else…';
+
+  @override
+  String get itemBookVenueName => 'Venue name (optional)';
+
+  @override
+  String get itemBookNeedEventAddress =>
+      'Add the street and city of the event.';
 
   @override
   String get itemBookNotesTitle => 'Anything the Provider should know?';
