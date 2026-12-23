@@ -10180,6 +10180,24 @@ abstract class AppLocalizations {
   /// **'Add the street and city of the event.'**
   String get itemBookNeedEventAddress;
 
+  /// No description provided for @itemBookErrPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where the event is'**
+  String get itemBookErrPlace;
+
+  /// No description provided for @itemBookErrStreet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the street'**
+  String get itemBookErrStreet;
+
+  /// No description provided for @itemBookErrCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the city'**
+  String get itemBookErrCity;
+
   /// No description provided for @itemBookNotesTitle.
   ///
   /// In en, this message translates to:
