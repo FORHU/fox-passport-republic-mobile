@@ -41,7 +41,7 @@ class _VenuesPageState extends ConsumerState<VenuesPage> {
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(title: l10n.spaceTabVenues),
+      appBar: SpaceHeaderBar(title: l10n.spaceTabVenues),
       floatingActionButton: FloatingActionButton.extended(
         // Spaces keep their tabs alive side by side (mobile#581).
         heroTag: 'fab-venues',

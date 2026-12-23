@@ -16,6 +16,7 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
+import 'package:flutter_template/shared/video/listing_video.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -398,6 +399,10 @@ class _Loaded extends ConsumerWidget {
                       if (package.isSample) ...[
                         const SizedBox(height: 10),
                         EyebrowLabel(l10n.eventSampleNote),
+                      ],
+                      if (package.videoUrl != null) ...[
+                        const SizedBox(height: 16),
+                        ListingVideo(url: package.videoUrl!),
                       ],
                       const SizedBox(height: 18),
                       _FactGrid(facts: facts),

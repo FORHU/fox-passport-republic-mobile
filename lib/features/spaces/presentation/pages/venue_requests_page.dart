@@ -195,7 +195,7 @@ class _VenueRequestsPageState extends ConsumerState<VenueRequestsPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: l10n.requestsTitle),
+      appBar: SpaceHeaderBar(title: l10n.requestsTitle),
       body: Column(
         children: [
           Padding(

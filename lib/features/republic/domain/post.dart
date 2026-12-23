@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_template/features/republic/domain/post_extras.dart';
 import 'package:flutter_template/features/republic/domain/reaction.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
+import 'package:flutter_template/shared/video/video_poster.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/widgets/post_media.dart'
     show isVideoUrl;
@@ -173,15 +174,7 @@ class Post extends Equatable {
 
   /// The poster the server keeps beside a video it has optimized: the same
   /// key with .jpg. Other videos have none.
-  String? get posterUrl {
-    final url = videoUrl;
-    // Only the server's own optimized files have a poster beside them.
-    final clean = url?.split('?').first;
-    if (url == null || clean == null || !clean.toLowerCase().endsWith('.mp4')) {
-      return null;
-    }
-    return '${clean.substring(0, clean.length - 4)}.jpg';
-  }
+  String? get posterUrl => videoPosterUrl(videoUrl);
 
   final bool edited;
   final bool isSavedByMe;
