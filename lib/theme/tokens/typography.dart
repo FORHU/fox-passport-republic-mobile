@@ -3,7 +3,7 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens — typography. Source of truth: `HANDOFF.md` §0.5 (the
-/// Night out scale below) and `docs/mobile-design.md` §2.
+/// type scale below) and `docs/mobile-design.md` §2.
 ///
 /// | Role | Font |
 /// |---|---|
@@ -105,7 +105,7 @@ class AppTypography {
                 : AppColors.textSecondary),
       );
 
-  // ── Night out scale (`HANDOFF.md` §0.5) ─────────────────────────────────
+  // ── Type scale (`HANDOFF.md` §0.5) ─────────────────────────────────
   // Pass a `context.fox` colour. Nothing below 11.
 
   static TextStyle _grotesk(double size, Color? color, {double? height}) =>

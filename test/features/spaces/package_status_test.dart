@@ -288,8 +288,23 @@ void main() {
         find.text('Service · Optional, not needed to publish'),
         findsOneWidget,
       );
-      // Nothing to send yet.
-      expect(find.text('Send for review'), findsNothing);
+      // Nothing to send yet: the button is there but locked, and says why.
+      expect(
+        find.text('Locked: Wedding Photography said no. Swap them first.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ButtonStyleButton>(
+              find.ancestor(
+                of: find.text('Send for review'),
+                matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.text('Swap'), findsOneWidget);
       expect(find.text('Open in builder'), findsOneWidget);
     });
 

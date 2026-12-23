@@ -9,8 +9,9 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 /// Mapbox Standard through the native SDK. Widget markers are laid over the
 /// map; their screen positions come from the map after every camera change.
-/// Painted markers ([FoxMapMarker.painted]) are point annotations the map
-/// draws itself, so they stay put while it moves. Lines and areas are
+/// Painted and sticky markers ([FoxMapMarker.painted],
+/// [FoxMapMarker.sticky]) are point annotations the map draws itself, so
+/// they stay put while it moves; a sticky one answers taps. Lines and areas are
 /// GeoJSON layers in the style.
 class FoxMapNative extends StatefulWidget {
   const FoxMapNative({
@@ -30,6 +31,7 @@ class FoxMapNative extends StatefulWidget {
     this.onTap,
     this.onTapAt,
     this.onIdle,
+    this.onZoom,
     super.key,
   });
 
@@ -49,6 +51,7 @@ class FoxMapNative extends StatefulWidget {
   final VoidCallback? onTap;
   final ValueChanged<FoxMapPoint>? onTapAt;
   final ValueChanged<FoxMapPoint>? onIdle;
+  final ValueChanged<double>? onZoom;
 
   @override
   State<FoxMapNative> createState() => _FoxMapNativeState();
@@ -62,6 +65,15 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
   PointAnnotationManager? _pins;
   bool _pinning = false;
   bool _pinAgain = false;
+
+  /// What is on the map now: each drawn marker's key and its annotation.
+  final _drawn = <String, PointAnnotation>{};
+
+  /// A sticky marker's tap, by the id of its annotation.
+  final _taps = <String, VoidCallback>{};
+
+  /// The zoom last told to [FoxMapNative.onZoom].
+  double? _zoom;
   List<Offset?> _positions = const [];
   bool _projecting = false;
   bool _again = false;
@@ -96,10 +108,17 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
   static bool _sameMarkers(List<FoxMapMarker> a, List<FoxMapMarker> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (a[i].lat != b[i].lat || a[i].lng != b[i].lng) return false;
+      if (a[i].lat != b[i].lat || a[i].lng != b[i].lng || a[i].id != b[i].id) {
+        return false;
+      }
     }
     return true;
   }
+
+  /// Names a drawn marker by its id (a painted one by its place in the
+  /// list) and its place, so it is not drawn again while it is the same.
+  static String _keyOf(FoxMapMarker m, int i) =>
+      '${m.id ?? 'painted-$i'}@${m.lat},${m.lng}';
 
   static Point _point(double lat, double lng) =>
       Point(coordinates: Position(lng, lat));
@@ -110,7 +129,8 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
           if (m.painter == null) m,
       ];
 
-  /// Draws the painted markers as point annotations, replacing the last set.
+  /// Draws the painted and sticky markers as point annotations: those that
+  /// changed are drawn again, those gone are taken away, the rest stay.
   /// One sync at a time; a change meanwhile asks for one more.
   Future<void> _syncPins() async {
     final map = _map;
@@ -122,24 +142,58 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     _pinning = true;
     try {
       final ratio = View.of(context).devicePixelRatio;
-      final painted = [
-        for (final m in widget.markers)
-          if (m.painter != null) m,
+      final wanted = <String, (FoxMapMarker, int)>{
+        for (final (i, m) in widget.markers.indexed)
+          if (m.painter != null) _keyOf(m, i): (m, i),
+      };
+      var pins = _pins;
+      if (pins == null) {
+        pins = _pins =
+            await map.annotations.createPointAnnotationManager(id: 'fox-pins');
+        await pins.setIconAllowOverlap(true);
+        await pins.setIconIgnorePlacement(true);
+        await pins.setSymbolZOrder(SymbolZOrder.SOURCE);
+        pins.tapEvents(onTap: (a) => _taps[a.id]?.call());
+      }
+      final gone = [
+        for (final e in _drawn.entries)
+          if (!wanted.containsKey(e.key)) e,
       ];
-      final pins = _pins ??=
-          await map.annotations.createPointAnnotationManager(id: 'fox-pins');
-      await pins.setIconAllowOverlap(true);
-      await pins.setIconIgnorePlacement(true);
-      await pins.deleteAll();
-      if (painted.isNotEmpty) {
-        await pins.createMulti([
-          for (final m in painted)
+      if (gone.isNotEmpty) {
+        await pins.deleteMulti([for (final e in gone) e.value]);
+        for (final e in gone) {
+          _drawn.remove(e.key);
+          _taps.remove(e.value.id);
+        }
+      }
+      final fresh = [
+        for (final e in wanted.entries)
+          if (!_drawn.containsKey(e.key)) e,
+      ];
+      if (fresh.isNotEmpty) {
+        final made = await pins.createMulti([
+          for (final e in fresh)
             PointAnnotationOptions(
-              geometry: _point(m.lat, m.lng),
-              image: await _render(m, ratio),
-              iconAnchor: _iconAnchor(m.anchor),
+              geometry: _point(e.value.$1.lat, e.value.$1.lng),
+              image: await renderFoxMapMarker(e.value.$1, ratio),
+              iconAnchor: _iconAnchor(e.value.$1.anchor),
+              // Later markers on top: the caller lists the chosen one last.
+              symbolSortKey: e.value.$2.toDouble(),
             ),
         ]);
+        for (final (i, a) in made.indexed) {
+          if (a == null) continue;
+          final e = fresh[i];
+          _drawn[e.key] = a;
+          final tap = e.value.$1.onTap;
+          if (tap != null) _taps[a.id] = tap;
+        }
+      }
+      // A tap now belongs to the marker as it is now.
+      for (final e in wanted.entries) {
+        final a = _drawn[e.key];
+        final tap = e.value.$1.onTap;
+        if (a != null && tap != null) _taps[a.id] = tap;
       }
     } on Object catch (e) {
       debugPrint('FoxMap: painted markers not drawn: $e');
@@ -149,24 +203,6 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     if (_pinAgain) {
       _pinAgain = false;
       await _syncPins();
-    }
-  }
-
-  /// A painted marker as a PNG at the screen's pixel ratio: iOS reads it at
-  /// that scale, so it shows at the marker's size.
-  static Future<Uint8List> _render(FoxMapMarker m, double ratio) async {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(ratio);
-    m.painter!.paint(canvas, ui.Size(m.width, m.height));
-    final image = await recorder.endRecording().toImage(
-          (m.width * ratio).ceil(),
-          (m.height * ratio).ceil(),
-        );
-    try {
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      return data!.buffer.asUint8List();
-    } finally {
-      image.dispose();
     }
   }
 
@@ -261,6 +297,7 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
       }),
     );
     await _project();
+    _zoomTo((await map.getCameraState()).zoom);
   }
 
   Future<void> _onStyleLoaded(StyleLoadedEventData _) async {
@@ -275,6 +312,8 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     _styleReady = true;
     _linesJson = null;
     _areasJson = null;
+    _drawn.clear();
+    _taps.clear();
     await _syncOverlays();
     await _syncPins();
   }
@@ -283,8 +322,18 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
     final cb = widget.onIdle;
     final map = _map;
     if (cb == null || map == null) return;
-    final at = (await map.getCameraState()).center.coordinates;
+    final camera = await map.getCameraState();
+    _zoomTo(camera.zoom);
+    final at = camera.center.coordinates;
     cb((lat: at.lat.toDouble(), lng: at.lng.toDouble()));
+  }
+
+  void _zoomTo(double zoom) {
+    final cb = widget.onZoom;
+    final last = _zoom;
+    if (cb == null || (last != null && (zoom - last).abs() < 0.25)) return;
+    _zoom = zoom;
+    cb(zoom);
   }
 
   /// One projection at a time; a camera change meanwhile asks for one more.
@@ -451,7 +500,10 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
               ),
               onMapCreated: _onCreated,
               onStyleLoadedListener: _onStyleLoaded,
-              onCameraChangeListener: (_) => unawaited(_project()),
+              onCameraChangeListener: (event) {
+                unawaited(_project());
+                _zoomTo(event.cameraState.zoom);
+              },
               onMapIdleListener: _onIdle,
             ),
           ),
@@ -459,5 +511,24 @@ class _FoxMapNativeState extends State<FoxMapNative> implements FoxMapDriver {
         FoxMapMarkers(markers: _overlay, positions: _positions),
       ],
     );
+  }
+}
+
+/// A painted marker as a PNG at the screen's pixel ratio: iOS reads it at
+/// that scale, so it shows at the marker's size.
+@visibleForTesting
+Future<Uint8List> renderFoxMapMarker(FoxMapMarker m, double ratio) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(ratio);
+  m.painter!.paint(canvas, ui.Size(m.width, m.height));
+  final image = await recorder.endRecording().toImage(
+        (m.width * ratio).ceil(),
+        (m.height * ratio).ceil(),
+      );
+  try {
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  } finally {
+    image.dispose();
   }
 }

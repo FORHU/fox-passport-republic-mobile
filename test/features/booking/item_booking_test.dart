@@ -35,6 +35,20 @@ const _sample = CatalogItem(
   isSample: true,
 );
 
+/// Picks the 28th of next month (always ahead, whatever today is).
+Future<void> _pickDay(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Next month'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('28').first);
+  await tester.pumpAndSettle();
+}
+
+/// Taps the bottom bar's button with [label].
+Future<void> _tapBar(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(ElevatedButton, label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late _MockApi api;
   late ItemBookingRepository repo;
@@ -234,12 +248,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsOneWidget);
     expect(find.byTooltip('Previous month'), findsOneWidget);
     expect(find.byTooltip('Next month'), findsOneWidget);
-    // Gear has both a days and a quantity stepper.
+    // The days are chosen with the date; the quantity on the next step.
     expect(find.byTooltip('Decrease How many days?'), findsOneWidget);
     expect(find.byTooltip('Increase How many days?'), findsOneWidget);
+
+    await _pickDay(tester);
+    await _tapBar(tester, 'Next');
+    expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.byTooltip('Decrease How many?'), findsOneWidget);
     expect(find.byTooltip('Increase How many?'), findsOneWidget);
   });
@@ -261,6 +279,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _pickDay(tester);
+      await _tapBar(tester, 'Next');
     }
 
     // The quantity is the one field that starts at "1".
@@ -365,15 +385,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Sample speaker'), findsOneWidget);
-    expect(find.text('Pick a date.'), findsOneWidget);
+    expect(find.text('Sample speaker'), findsWidgets);
+    expect(find.text('Pick a date'), findsOneWidget);
 
-    // Next month: every day in it is still ahead, whatever today is.
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('28').first);
-    await tester.pumpAndSettle();
+    await _pickDay(tester);
+    // The bar keeps the total in view on every step.
+    expect(find.textContaining('Total '), findsOneWidget);
 
+    await _tapBar(tester, 'Next');
+    await _tapBar(tester, 'Next');
+    expect(find.text('Review'), findsOneWidget);
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('Sample amounts'), findsOneWidget);
   });

@@ -7,7 +7,7 @@ import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-/// The Night out bottom bar (`HANDOFF.md` Phase 1): a floating pill of
+/// The bottom bar (`HANDOFF.md` Phase 1): a floating pill of
 /// icon-only destinations. Each label stays as semantics and tooltip text.
 ///
 /// Content scrolls under the bar, so the host `Scaffold` sets

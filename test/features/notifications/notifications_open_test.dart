@@ -102,6 +102,29 @@ void main() {
       );
     });
 
+    test('a change to answer opens it, not Tickets (mobile#746)', () {
+      String? routeOf(String type, String link) => notificationRoute(
+            UserNotification.fromJson({
+              'id': 'n1',
+              'type': type,
+              'createdAt': '2026-12-21T00:00:00Z',
+              'metadata': {'link': link},
+            }).link,
+          );
+      expect(
+        routeOf('booking_edit_requested', '/booking/b1'),
+        '/venue-booking-change/b1',
+      );
+      // Gear and services are answered on their own booking's page.
+      expect(
+        routeOf('booking_edit_requested', '/booking/fulfillment/asset/a1'),
+        '/bookings/item/asset/a1',
+      );
+      // The citizen's own news about it stays in Tickets.
+      expect(routeOf('booking_edit_approved', '/booking/b1'), '/tickets');
+      expect(routeOf('booking_edit_expired', '/booking/b1'), '/tickets');
+    });
+
     test('a conversation opens that chat, other message links the list', () {
       expect(
         notificationRoute('/messages?conversationId=c9'),

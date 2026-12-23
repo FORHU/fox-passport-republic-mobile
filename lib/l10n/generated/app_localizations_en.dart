@@ -2485,6 +2485,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String venueNeedsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests need an answer',
+      one: '1 request needs an answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get venueNeedsText =>
+      'An Event Foxer wants your venue for a package. Answer in time or the request expires.';
+
+  @override
+  String get venueReviewRequests => 'Review requests';
+
+  @override
+  String get venueKpiUpcomingShort => 'Upcoming';
+
+  @override
+  String get venuePayoutSetupText =>
+      'Link your bank so earnings can reach you.';
+
+  @override
   String overviewGreetingMorning(String name) {
     return 'Good morning, $name';
   }
@@ -3396,6 +3421,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestDecline => 'Decline';
 
   @override
+  String get requestDetailTitle => 'Request';
+
+  @override
+  String get requestWantsVenue => 'wants your venue in the package';
+
+  @override
+  String get requestRowVenue => 'Venue';
+
+  @override
+  String get requestRowDate => 'Date';
+
+  @override
+  String get requestRowPrice => 'Your price';
+
+  @override
+  String get requestRowAnswerBy => 'Answer by';
+
+  @override
+  String get requestAcceptFull => 'Accept request';
+
+  @override
+  String get requestDeclineHint =>
+      'If you decline, you pick a short reason and the Event Foxer can swap in another venue.';
+
+  @override
+  String get requestGone => 'This request is no longer here.';
+
+  @override
   String get requestAccepted => 'Request accepted.';
 
   @override
@@ -3896,6 +3949,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Approved. Pay the difference on the web to confirm the change.';
 
   @override
+  String get editRequestAwaitsPayment =>
+      'Approved. Pay the difference to confirm the change. Until then your booking stays as it is.';
+
+  @override
+  String get editRequestKeepsPrice =>
+      'What you already booked keeps its price. You only pay for what you add.';
+
+  @override
+  String get changePriceLoading => 'Working out the price…';
+
+  @override
+  String get changePriceAdded => 'Added';
+
+  @override
+  String get changePriceFee => 'Service fee on what is added';
+
+  @override
+  String get changePriceRefund => 'Refund for what is removed';
+
+  @override
+  String changePriceRefundPart(String percent) {
+    return 'Refund for what is removed ($percent%, by the cancellation policy)';
+  }
+
+  @override
+  String get changePriceNoRefund => 'None, by the cancellation policy';
+
+  @override
+  String get changePriceDue => 'To pay';
+
+  @override
+  String get changePriceToPay => 'To pay once approved';
+
+  @override
+  String get changePriceToRefund => 'Refunded once approved';
+
+  @override
+  String get changePriceDifference => 'Price difference';
+
+  @override
+  String get changePriceNone => 'None';
+
+  @override
+  String get changePriceNewTotal => 'New booking total';
+
+  @override
+  String get changePriceMoved =>
+      'The price has changed. Nothing was sent. Check it, then send again.';
+
+  @override
+  String get changePriceRetry => 'Try again';
+
+  @override
   String get editRequestDeclined => 'The venue declined';
 
   @override
@@ -3909,6 +4015,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelPaid => 'You paid';
+
+  @override
+  String get cancelStillBooked => 'Still booked, after your changes';
 
   @override
   String get cancelRefund => 'Refund';
@@ -6756,6 +6865,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bidReject => 'Decline';
 
   @override
+  String get bidLowest => 'Lowest';
+
+  @override
   String get bidAccepted => 'Accepted. They are on the event.';
 
   @override
@@ -8027,6 +8139,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerListingEdit => 'Edit';
 
   @override
+  String providerSwitchLabel(String name) {
+    return '$name is available';
+  }
+
+  @override
+  String providerPauseTitle(String name) {
+    return 'Turn off $name?';
+  }
+
+  @override
+  String get providerPauseBody =>
+      'Event Foxers who use it in a package are told it is no longer available. You can turn it back on any time.';
+
+  @override
+  String get providerPauseKeep => 'Keep it on';
+
+  @override
+  String get providerPauseConfirm => 'Turn off';
+
+  @override
+  String get providerNeedsText =>
+      'Event Foxers and Citizens want what you supply. Answer in time or the request expires.';
+
+  @override
+  String get providerReviewRequests => 'Review requests';
+
+  @override
+  String get providerOpenPackagesRow =>
+      'Open packages: apply with a listing you already have';
+
+  @override
+  String get studioStepPrice => 'Price';
+
+  @override
+  String listingStepOf(int n, int total, String name) {
+    return 'Step $n of $total · $name';
+  }
+
+  @override
+  String get studioIncomplete =>
+      'Fill in the basics, price and a photo to send it for review.';
+
+  @override
+  String get providerSwitchFailed =>
+      'We couldn\'t change that. Check your connection and try again.';
+
+  @override
   String get listingTitleNewService => 'Add a service';
 
   @override
@@ -8386,6 +8545,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overviewMyEvents => 'My events';
+
+  @override
+  String get overviewYourPackages => 'Your packages';
+
+  @override
+  String eventNeedsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suppliers need a swap',
+      one: '1 supplier needs a swap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventNeedsFix => 'Fix the package';
+
+  @override
+  String get pkgSwap => 'Swap';
+
+  @override
+  String pkgLockedSwap(String name) {
+    return 'Locked: $name said no. Swap them first.';
+  }
+
+  @override
+  String pkgLockedWaiting(String name) {
+    return 'Locked: waiting for $name to answer.';
+  }
 
   @override
   String get spaceOrganizer => 'Organizer';
@@ -11560,6 +11749,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceBackToVideo => 'Back to the video';
 
   @override
+  String get voiceSheetHeadline => 'Say hi in your own voice';
+
+  @override
+  String voiceSheetIntro(String name) {
+    return 'Up to 30 seconds. $name hears it first, then decides. Text is off between Citizens.';
+  }
+
+  @override
+  String get voiceHintWhere => 'Where you saw them';
+
+  @override
+  String get voiceHintEvent => 'The event you share';
+
+  @override
+  String get voiceHintWhy => 'Why you\'d like to talk';
+
+  @override
+  String get voiceOrHold => 'or hold, and let go to stop';
+
+  @override
+  String get voiceFreeForNow => 'Free for now';
+
+  @override
+  String voiceAlsoGoing(String event) {
+    return 'Also going to $event';
+  }
+
+  @override
+  String voiceReviewNote(String name) {
+    return 'Listen before you send. A transcript is made after sending. If $name doesn\'t answer in 48 hours, the request closes.';
+  }
+
+  @override
+  String get voiceRedo => 'Redo';
+
+  @override
+  String get voiceDone => 'Done';
+
+  @override
+  String get voiceCloseSheet => 'Close';
+
+  @override
+  String get voiceDiscardHelloTitle => 'Discard your hello?';
+
+  @override
   String get voiceRequestTitle => 'Voice request';
 
   @override
@@ -11615,6 +11849,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceRequestsSection => 'Voice requests';
+
+  @override
+  String get voiceSentRequestsSection => 'Sent requests';
+
+  @override
+  String voiceSentTo(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String voiceSentWaiting(String time) {
+    return 'Waiting · closes in $time';
+  }
+
+  @override
+  String get voiceSentDeclined => 'Declined';
+
+  @override
+  String get voiceSentNoAnswer => 'No answer';
 
   @override
   String voiceRequestFrom(String name) {
@@ -12125,7 +12378,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemChangeDeclined => 'Declined';
 
   @override
-  String get itemChangeClosed => 'Closed';
+  String get itemChangeClosed => 'Ended. The booking stays as it was.';
 
   @override
   String itemChangeDates(String from, String to) {
@@ -12140,6 +12393,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String itemChangeDeclineReason(String reason) {
     return 'Why: $reason';
+  }
+
+  @override
+  String get itemChangeWaitsForYou => 'Waiting for your answer';
+
+  @override
+  String get itemChangeAwaitsCitizen =>
+      'Approved. The booking changes once the citizen pays the difference.';
+
+  @override
+  String itemChangePayBy(String when) {
+    return 'Pay by $when, or the change ends.';
+  }
+
+  @override
+  String itemChangeDate(String date) {
+    return 'New date: $date';
+  }
+
+  @override
+  String itemChangeLastDay(String date) {
+    return 'New last day: $date';
+  }
+
+  @override
+  String itemChangeQuantity(int count) {
+    return 'New quantity: $count';
+  }
+
+  @override
+  String itemChangeGuests(int count) {
+    return 'New number of guests: $count';
+  }
+
+  @override
+  String get venueChangeTitle => 'Booking change';
+
+  @override
+  String get venueChangeNone => 'There is no change to answer on this booking.';
+
+  @override
+  String venueChangeBookedNow(String dates) {
+    return 'Booked now: $dates';
   }
 
   @override

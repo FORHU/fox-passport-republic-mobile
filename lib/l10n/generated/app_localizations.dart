@@ -4450,6 +4450,36 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 draft to finish} other{{count} drafts to finish}}'**
   String overviewVenuesDrafts(int count);
 
+  /// No description provided for @venueNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 request needs an answer} other{{count} requests need an answer}}'**
+  String venueNeedsTitle(int count);
+
+  /// No description provided for @venueNeedsText.
+  ///
+  /// In en, this message translates to:
+  /// **'An Event Foxer wants your venue for a package. Answer in time or the request expires.'**
+  String get venueNeedsText;
+
+  /// No description provided for @venueReviewRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requests'**
+  String get venueReviewRequests;
+
+  /// No description provided for @venueKpiUpcomingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get venueKpiUpcomingShort;
+
+  /// No description provided for @venuePayoutSetupText.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your bank so earnings can reach you.'**
+  String get venuePayoutSetupText;
+
   /// No description provided for @overviewGreetingMorning.
   ///
   /// In en, this message translates to:
@@ -6022,6 +6052,60 @@ abstract class AppLocalizations {
   /// **'Decline'**
   String get requestDecline;
 
+  /// No description provided for @requestDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get requestDetailTitle;
+
+  /// No description provided for @requestWantsVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'wants your venue in the package'**
+  String get requestWantsVenue;
+
+  /// No description provided for @requestRowVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get requestRowVenue;
+
+  /// No description provided for @requestRowDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get requestRowDate;
+
+  /// No description provided for @requestRowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get requestRowPrice;
+
+  /// No description provided for @requestRowAnswerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by'**
+  String get requestRowAnswerBy;
+
+  /// No description provided for @requestAcceptFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept request'**
+  String get requestAcceptFull;
+
+  /// No description provided for @requestDeclineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you decline, you pick a short reason and the Event Foxer can swap in another venue.'**
+  String get requestDeclineHint;
+
+  /// No description provided for @requestGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer here.'**
+  String get requestGone;
+
   /// No description provided for @requestAccepted.
   ///
   /// In en, this message translates to:
@@ -6880,6 +6964,102 @@ abstract class AppLocalizations {
   /// **'Approved. Pay the difference on the web to confirm the change.'**
   String get editRequestPayOnWeb;
 
+  /// No description provided for @editRequestAwaitsPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. Pay the difference to confirm the change. Until then your booking stays as it is.'**
+  String get editRequestAwaitsPayment;
+
+  /// No description provided for @editRequestKeepsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'What you already booked keeps its price. You only pay for what you add.'**
+  String get editRequestKeepsPrice;
+
+  /// No description provided for @changePriceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out the price…'**
+  String get changePriceLoading;
+
+  /// No description provided for @changePriceAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get changePriceAdded;
+
+  /// No description provided for @changePriceFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee on what is added'**
+  String get changePriceFee;
+
+  /// No description provided for @changePriceRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund for what is removed'**
+  String get changePriceRefund;
+
+  /// No description provided for @changePriceRefundPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund for what is removed ({percent}%, by the cancellation policy)'**
+  String changePriceRefundPart(String percent);
+
+  /// No description provided for @changePriceNoRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'None, by the cancellation policy'**
+  String get changePriceNoRefund;
+
+  /// No description provided for @changePriceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get changePriceDue;
+
+  /// No description provided for @changePriceToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay once approved'**
+  String get changePriceToPay;
+
+  /// No description provided for @changePriceToRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded once approved'**
+  String get changePriceToRefund;
+
+  /// No description provided for @changePriceDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Price difference'**
+  String get changePriceDifference;
+
+  /// No description provided for @changePriceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get changePriceNone;
+
+  /// No description provided for @changePriceNewTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'New booking total'**
+  String get changePriceNewTotal;
+
+  /// No description provided for @changePriceMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The price has changed. Nothing was sent. Check it, then send again.'**
+  String get changePriceMoved;
+
+  /// No description provided for @changePriceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get changePriceRetry;
+
   /// No description provided for @editRequestDeclined.
   ///
   /// In en, this message translates to:
@@ -6909,6 +7089,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You paid'**
   String get cancelPaid;
+
+  /// No description provided for @cancelStillBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Still booked, after your changes'**
+  String get cancelStillBooked;
 
   /// No description provided for @cancelRefund.
   ///
@@ -11794,6 +11980,12 @@ abstract class AppLocalizations {
   /// **'Decline'**
   String get bidReject;
 
+  /// No description provided for @bidLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get bidLowest;
+
   /// No description provided for @bidAccepted.
   ///
   /// In en, this message translates to:
@@ -14002,6 +14194,78 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get providerListingEdit;
 
+  /// No description provided for @providerSwitchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is available'**
+  String providerSwitchLabel(String name);
+
+  /// No description provided for @providerPauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off {name}?'**
+  String providerPauseTitle(String name);
+
+  /// No description provided for @providerPauseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxers who use it in a package are told it is no longer available. You can turn it back on any time.'**
+  String get providerPauseBody;
+
+  /// No description provided for @providerPauseKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it on'**
+  String get providerPauseKeep;
+
+  /// No description provided for @providerPauseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get providerPauseConfirm;
+
+  /// No description provided for @providerNeedsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Foxers and Citizens want what you supply. Answer in time or the request expires.'**
+  String get providerNeedsText;
+
+  /// No description provided for @providerReviewRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requests'**
+  String get providerReviewRequests;
+
+  /// No description provided for @providerOpenPackagesRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open packages: apply with a listing you already have'**
+  String get providerOpenPackagesRow;
+
+  /// No description provided for @studioStepPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get studioStepPrice;
+
+  /// No description provided for @listingStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total} · {name}'**
+  String listingStepOf(int n, int total, String name);
+
+  /// No description provided for @studioIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the basics, price and a photo to send it for review.'**
+  String get studioIncomplete;
+
+  /// No description provided for @providerSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t change that. Check your connection and try again.'**
+  String get providerSwitchFailed;
+
   /// No description provided for @listingTitleNewService.
   ///
   /// In en, this message translates to:
@@ -14637,6 +14901,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My events'**
   String get overviewMyEvents;
+
+  /// No description provided for @overviewYourPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Your packages'**
+  String get overviewYourPackages;
+
+  /// No description provided for @eventNeedsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 supplier needs a swap} other{{count} suppliers need a swap}}'**
+  String eventNeedsTitle(int count);
+
+  /// No description provided for @eventNeedsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the package'**
+  String get eventNeedsFix;
+
+  /// No description provided for @pkgSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get pkgSwap;
+
+  /// No description provided for @pkgLockedSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked: {name} said no. Swap them first.'**
+  String pkgLockedSwap(String name);
+
+  /// No description provided for @pkgLockedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked: waiting for {name} to answer.'**
+  String pkgLockedWaiting(String name);
 
   /// No description provided for @spaceOrganizer.
   ///
@@ -19594,6 +19894,84 @@ abstract class AppLocalizations {
   /// **'Back to the video'**
   String get voiceBackToVideo;
 
+  /// No description provided for @voiceSheetHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi in your own voice'**
+  String get voiceSheetHeadline;
+
+  /// No description provided for @voiceSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 30 seconds. {name} hears it first, then decides. Text is off between Citizens.'**
+  String voiceSheetIntro(String name);
+
+  /// No description provided for @voiceHintWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you saw them'**
+  String get voiceHintWhere;
+
+  /// No description provided for @voiceHintEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'The event you share'**
+  String get voiceHintEvent;
+
+  /// No description provided for @voiceHintWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why you\'d like to talk'**
+  String get voiceHintWhy;
+
+  /// No description provided for @voiceOrHold.
+  ///
+  /// In en, this message translates to:
+  /// **'or hold, and let go to stop'**
+  String get voiceOrHold;
+
+  /// No description provided for @voiceFreeForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Free for now'**
+  String get voiceFreeForNow;
+
+  /// No description provided for @voiceAlsoGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Also going to {event}'**
+  String voiceAlsoGoing(String event);
+
+  /// No description provided for @voiceReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen before you send. A transcript is made after sending. If {name} doesn\'t answer in 48 hours, the request closes.'**
+  String voiceReviewNote(String name);
+
+  /// No description provided for @voiceRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get voiceRedo;
+
+  /// No description provided for @voiceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get voiceDone;
+
+  /// No description provided for @voiceCloseSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get voiceCloseSheet;
+
+  /// No description provided for @voiceDiscardHelloTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your hello?'**
+  String get voiceDiscardHelloTitle;
+
   /// No description provided for @voiceRequestTitle.
   ///
   /// In en, this message translates to:
@@ -19683,6 +20061,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice requests'**
   String get voiceRequestsSection;
+
+  /// No description provided for @voiceSentRequestsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent requests'**
+  String get voiceSentRequestsSection;
+
+  /// No description provided for @voiceSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String voiceSentTo(String name);
+
+  /// No description provided for @voiceSentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting · closes in {time}'**
+  String voiceSentWaiting(String time);
+
+  /// No description provided for @voiceSentDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get voiceSentDeclined;
+
+  /// No description provided for @voiceSentNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get voiceSentNoAnswer;
 
   /// No description provided for @voiceRequestFrom.
   ///
@@ -20485,7 +20893,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemChangeClosed.
   ///
   /// In en, this message translates to:
-  /// **'Closed'**
+  /// **'Ended. The booking stays as it was.'**
   String get itemChangeClosed;
 
   /// No description provided for @itemChangeDates.
@@ -20505,6 +20913,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Why: {reason}'**
   String itemChangeDeclineReason(String reason);
+
+  /// No description provided for @itemChangeWaitsForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your answer'**
+  String get itemChangeWaitsForYou;
+
+  /// No description provided for @itemChangeAwaitsCitizen.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. The booking changes once the citizen pays the difference.'**
+  String get itemChangeAwaitsCitizen;
+
+  /// No description provided for @itemChangePayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {when}, or the change ends.'**
+  String itemChangePayBy(String when);
+
+  /// No description provided for @itemChangeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'New date: {date}'**
+  String itemChangeDate(String date);
+
+  /// No description provided for @itemChangeLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'New last day: {date}'**
+  String itemChangeLastDay(String date);
+
+  /// No description provided for @itemChangeQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'New quantity: {count}'**
+  String itemChangeQuantity(int count);
+
+  /// No description provided for @itemChangeGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'New number of guests: {count}'**
+  String itemChangeGuests(int count);
+
+  /// No description provided for @venueChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking change'**
+  String get venueChangeTitle;
+
+  /// No description provided for @venueChangeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no change to answer on this booking.'**
+  String get venueChangeNone;
+
+  /// No description provided for @venueChangeBookedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked now: {dates}'**
+  String venueChangeBookedNow(String dates);
 
   /// No description provided for @itemChangeApprove.
   ///

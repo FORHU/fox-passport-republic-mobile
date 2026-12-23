@@ -6,6 +6,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/voice/data/local_clip.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
+import 'package:flutter_template/shared/voice/widgets/live_dot.dart';
 import 'package:flutter_template/shared/voice/widgets/live_waveform.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -287,7 +288,7 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
                 color: fox.primaryStrong,
               ),
             ),
-          _LiveDot(still: still),
+          LiveDot(still: still),
           const SizedBox(width: 6),
           ExcludeSemantics(
             child: Text(
@@ -477,56 +478,4 @@ class _VoiceRecorderBarState extends ConsumerState<VoiceRecorderBar> {
       ),
     );
   }
-}
-
-/// The red dot while recording: it slowly fades in and out, because the
-/// recording is live. Still where animations are turned off.
-class _LiveDot extends StatefulWidget {
-  const _LiveDot({required this.still});
-
-  final bool still;
-
-  @override
-  State<_LiveDot> createState() => _LiveDotState();
-}
-
-class _LiveDotState extends State<_LiveDot>
-    with SingleTickerProviderStateMixin {
-  late final _blink = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 800),
-    lowerBound: 0.35,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _follow();
-  }
-
-  @override
-  void didUpdateWidget(_LiveDot old) {
-    super.didUpdateWidget(old);
-    if (old.still != widget.still) _follow();
-  }
-
-  void _follow() {
-    if (widget.still) {
-      _blink.value = 1;
-    } else {
-      _blink.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _blink.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-        opacity: CurvedAnimation(parent: _blink, curve: Curves.easeInOut),
-        child: Icon(Icons.circle, size: 10, color: context.fox.primaryStrong),
-      );
 }

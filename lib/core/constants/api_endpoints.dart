@@ -291,6 +291,9 @@ class ApiEndpoints {
   static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';
   static const String bookingsAvailability = '/bookings/availability';
   static const String venuePricePreview = '/bookings/venue-price-preview';
+
+  /// A package's price for its dates and left-out items (api#850).
+  static const String packagePricePreview = '/bookings/package-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
@@ -330,6 +333,10 @@ class ApiEndpoints {
   static String bookingCloseGuests(String id) => '/bookings/$id/finalize';
   static String bookingReopenGuests(String id) => '/bookings/$id/reopen-guests';
   static const String bookingEditRequests = '/booking-edit-requests';
+
+  /// What a change would cost, without asking for it (api#851).
+  static const String bookingEditRequestPreview =
+      '/booking-edit-requests/preview';
   static String bookingEditRequestWithdraw(String id) =>
       '/booking-edit-requests/$id/withdraw';
 
@@ -364,6 +371,12 @@ class ApiEndpoints {
   static String feedHide(String id) => '/feed/$id/hide';
   static const String feedSaved = '/feed/saved';
   static const String feedReels = '/feed/reels';
+
+  /// Foxers with a listing in a category and no reel yet (api#871).
+  static const String feedProviders = '/feed/providers';
+
+  /// The Home map's pins near a place: events, venues and Foxers (api#871).
+  static const String feedMap = '/feed/map';
   static const String feedNewCount = '/feed/new-count';
   static const String feedMentionSearch = '/feed/mentions/search';
   static const String reports = '/reports';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/change_request_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
@@ -273,7 +274,10 @@ class _BodyState extends ConsumerState<_Body> {
     final repo = ref.read(itemBookingsRepositoryProvider);
     final change = ref.watch(itemEditRequestProvider(_key)).asData?.value;
     final dates = DateFormat.yMMMd();
-    final sameDay = DateUtils.isSameDay(booking.start, booking.end);
+    final lastDay = booking.end.isAfter(booking.start)
+        ? lastDayBefore(booking.end)
+        : booking.start;
+    final sameDay = DateUtils.isSameDay(booking.start, lastDay);
 
     return ListView(
       key: const Key('item-pass'),
@@ -289,7 +293,7 @@ class _BodyState extends ConsumerState<_Body> {
         Text(
           sameDay
               ? dates.format(booking.start)
-              : '${dates.format(booking.start)} – ${dates.format(booking.end)}',
+              : '${dates.format(booking.start)} – ${dates.format(lastDay)}',
           style: AppTypography.body(color: fox.muted),
         ),
         const SizedBox(height: 12),
@@ -323,9 +327,10 @@ class _BodyState extends ConsumerState<_Body> {
             ),
         if (change != null) ...[
           const SizedBox(height: 16),
-          _ChangeCard(
+          ChangeRequestCard(
             change: change,
             currency: booking.currency,
+            forProvider: isSupplier,
             onApprove: change.isPending && change.canApprove
                 ? () => _run(
                       context,
@@ -338,7 +343,7 @@ class _BodyState extends ConsumerState<_Body> {
                 : null,
             onDecline: change.isPending && change.canApprove
                 ? () async {
-                    final why = await _askReason(
+                    final why = await askReason(
                       context,
                       l10n.itemPassDeclineTitle,
                       required: false,
@@ -372,6 +377,16 @@ class _BodyState extends ConsumerState<_Body> {
                       l10n.itemPassDifferencePaid,
                     )
                 : null,
+            onWithdraw: isCitizen && change.canWithdraw
+                ? () => _run(
+                      context,
+                      ref,
+                      () => ref
+                          .read(editRequestsRepositoryProvider)
+                          .withdraw(change.id),
+                      l10n.editRequestWithdrawn,
+                    )
+                : null,
           ),
         ],
         const SizedBox(height: 24),
@@ -402,7 +417,7 @@ class _BodyState extends ConsumerState<_Body> {
           OutlinedButton(
             key: const Key('item-pass-report'),
             onPressed: () async {
-              final why = await _askReason(context, l10n.itemPassReportTitle);
+              final why = await askReason(context, l10n.itemPassReportTitle);
               if (why == null || !context.mounted) return;
               await _run(
                 context,
@@ -420,7 +435,7 @@ class _BodyState extends ConsumerState<_Body> {
             key: const Key('item-pass-supplier-cancel'),
             style: OutlinedButton.styleFrom(foregroundColor: fox.danger),
             onPressed: () async {
-              final why = await _askReason(
+              final why = await askReason(
                 context,
                 l10n.itemPassCancelTitle,
                 body: l10n.itemPassCancelBody,
@@ -478,185 +493,4 @@ class _Note extends StatelessWidget {
           style: AppTypography.body(color: context.fox.ink),
         ),
       );
-}
-
-/// A change request on the booking, and the answer it waits for.
-class _ChangeCard extends StatelessWidget {
-  const _ChangeCard({
-    required this.change,
-    required this.currency,
-    this.onApprove,
-    this.onDecline,
-    this.onPay,
-  });
-
-  final EditRequest change;
-  final String currency;
-  final VoidCallback? onApprove;
-  final VoidCallback? onDecline;
-  final VoidCallback? onPay;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final fox = context.fox;
-    final dates = DateFormat.yMMMd();
-    final status = switch (change.status) {
-      'pending' => l10n.itemChangePending,
-      'approved' when change.awaitsPayment => l10n.itemChangeAwaitsPayment,
-      'approved' => l10n.itemChangeApproved,
-      'declined' => l10n.itemChangeDeclined,
-      _ => l10n.itemChangeClosed,
-    };
-    return Card(
-      key: const Key('item-pass-change'),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.itemChangeTitle,
-              style: AppTypography.display(color: fox.ink),
-            ),
-            const SizedBox(height: 4),
-            Text(status, style: AppTypography.body(color: fox.muted)),
-            if (change.proposedStart case final start?)
-              Text(
-                l10n.itemChangeDates(
-                  dates.format(start),
-                  dates.format(change.proposedEnd ?? start),
-                ),
-              ),
-            if (change.proposedTotal != change.currentTotal)
-              Text(
-                l10n.itemChangeTotal(
-                  formatMoney(change.currentTotal, currency),
-                  formatMoney(change.proposedTotal, currency),
-                ),
-              ),
-            if (change.reason case final why?) Text('“$why”'),
-            if (change.declineReason case final why?)
-              Text(l10n.itemChangeDeclineReason(why)),
-            if (onApprove != null || onDecline != null) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('item-change-decline'),
-                      onPressed: onDecline,
-                      child: Text(l10n.itemChangeDecline),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
-                      key: const Key('item-change-approve'),
-                      onPressed: onApprove,
-                      child: Text(l10n.itemChangeApprove),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (onPay != null) ...[
-              const SizedBox(height: 12),
-              FilledButton(
-                key: const Key('item-change-pay'),
-                onPressed: onPay,
-                child: Text(
-                  l10n.itemChangePay(
-                    formatMoney(
-                      change.proposedTotal - change.currentTotal,
-                      currency,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Asks why, in a dialog. Null when closed; an empty answer only when
-/// [required] is false.
-Future<String?> _askReason(
-  BuildContext context,
-  String title, {
-  String? body,
-  bool required = true,
-}) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _ReasonDialog(title: title, body: body, required: required),
-    );
-
-class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({
-    required this.title,
-    required this.required,
-    this.body,
-  });
-
-  final String title;
-  final String? body;
-  final bool required;
-
-  @override
-  State<_ReasonDialog> createState() => _ReasonDialogState();
-}
-
-class _ReasonDialogState extends State<_ReasonDialog> {
-  final _text = TextEditingController();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final empty = _text.text.trim().isEmpty;
-    return AlertDialog(
-      title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (widget.body case final body?) ...[
-            Text(body),
-            const SizedBox(height: 12),
-          ],
-          TextField(
-            key: const Key('reason-field'),
-            controller: _text,
-            maxLines: 3,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: l10n.itemPassReasonHint),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.itemPassReasonBack),
-        ),
-        FilledButton(
-          key: const Key('reason-send'),
-          onPressed: widget.required && empty
-              ? null
-              : () => Navigator.of(context).pop(_text.text.trim()),
-          child: Text(l10n.itemPassReasonSend),
-        ),
-      ],
-    );
-  }
 }

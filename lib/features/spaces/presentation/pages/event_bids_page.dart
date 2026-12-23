@@ -8,8 +8,9 @@ import 'package:flutter_template/features/spaces/domain/team_models.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -50,6 +51,7 @@ class EventBidsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final money = ref.watch(moneyFormatterProvider);
     final async = ref.watch(bidsProvider(event.id));
@@ -58,15 +60,15 @@ class EventBidsPage extends ConsumerWidget {
         money.format(b.price, b.currency ?? kBaseCurrency, locale: locale);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: AppBar(
-        backgroundColor: AppColors.canvas,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: fox.ground,
+        foregroundColor: fox.ink,
         title: Text(event.name, style: AppTypography.display(size: 18)),
       ),
       body: async.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -81,7 +83,7 @@ class EventBidsPage extends ConsumerWidget {
                 icon: Icons.how_to_reg_outlined,
               )
             : RefreshIndicator(
-                color: AppColors.accent,
+                color: fox.primaryStrong,
                 onRefresh: () => ref.refresh(bidsProvider(event.id).future),
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -90,12 +92,22 @@ class EventBidsPage extends ConsumerWidget {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (_, i) {
                     final b = bids[i];
+                    // The cheapest of several offers still waiting for the
+                    // same slot.
+                    final rivals = [
+                      for (final o in bids)
+                        if (o.status == BidStatus.pending && o.slot == b.slot)
+                          o,
+                    ];
+                    final lowest = b.status == BidStatus.pending &&
+                        rivals.length > 1 &&
+                        rivals.every((o) => b.price <= o.price);
                     return Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: fox.surface,
                         borderRadius: AppRadius.brMd,
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: fox.line),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,6 +126,17 @@ class EventBidsPage extends ConsumerWidget {
                               ),
                             ],
                           ),
+                          if (lowest) ...[
+                            const SizedBox(height: 6),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: StatusChip(
+                                label: l10n.bidLowest,
+                                colors:
+                                    FoxPair(fox.successSoft, fox.successText),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 2),
                           Text(
                             b.quantity == null
@@ -131,7 +154,7 @@ class EventBidsPage extends ConsumerWidget {
                             Text(
                               b.message!,
                               style: AppTypography.body(
-                                color: AppColors.textMuted,
+                                color: fox.muted,
                               ),
                             ),
                           ],
@@ -140,26 +163,27 @@ class EventBidsPage extends ConsumerWidget {
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton(
+                                  child: FoxButton(
+                                    label: l10n.bidReject,
+                                    variant: FoxButtonVariant.secondary,
                                     onPressed: () => _answer(
                                       context,
                                       ref,
                                       b,
                                       accept: false,
                                     ),
-                                    child: Text(l10n.bidReject),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: ElevatedButton(
+                                  child: FoxButton(
+                                    label: l10n.bidAccept,
                                     onPressed: () => _answer(
                                       context,
                                       ref,
                                       b,
                                       accept: true,
                                     ),
-                                    child: Text(l10n.bidAccept),
                                   ),
                                 ),
                               ],
@@ -173,8 +197,8 @@ class EventBidsPage extends ConsumerWidget {
                               },
                               style: AppTypography.label(
                                 color: b.status == BidStatus.accepted
-                                    ? AppColors.accent
-                                    : AppColors.textMuted,
+                                    ? fox.primaryStrong
+                                    : fox.muted,
                               ),
                             ),
                         ],

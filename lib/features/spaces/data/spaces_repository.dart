@@ -465,6 +465,22 @@ class SpacesRepository {
     );
   }
 
+  /// Turns an approved listing on or off, sending only its status: gear goes
+  /// between `available` and `archived`, a service between `available` and
+  /// `paused`. The API refuses a listing that is not approved yet.
+  Future<void> setListingStatus(
+    ProviderKind kind,
+    String id, {
+    required bool on,
+  }) async {
+    final base = kind.isGear ? ApiEndpoints.assets : ApiEndpoints.services;
+    final off = kind.isGear ? 'archived' : 'paused';
+    await _api.put(
+      '$base/${Uri.encodeComponent(id)}',
+      {'status': on ? 'available' : off},
+    );
+  }
+
   /// Uploads a photo and returns the id the venue needs, with its url.
   Future<VenuePhoto> uploadVenuePhoto(PickedPhoto photo) async {
     final form = FormData.fromMap({

@@ -29,6 +29,15 @@ final FutureProvider<List<IncomingVoiceRequest>> incomingVoiceRequestsProvider =
       );
 });
 
+/// Requests I sent, for the Sent requests list in Messages.
+final FutureProvider<List<OutgoingVoiceRequest>> outgoingVoiceRequestsProvider =
+    FutureProvider.autoDispose<List<OutgoingVoiceRequest>>((ref) async {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(voiceRequestRepositoryProvider).outgoing().then(
+        (r) => r.getOrElse((_) => const []),
+      );
+});
+
 /// [VoiceRequestRepository] over `/api/v1`.
 class ApiVoiceRequestRepository implements VoiceRequestRepository {
   ApiVoiceRequestRepository(this._api, {required this.meId});
@@ -115,6 +124,16 @@ class ApiVoiceRequestRepository implements VoiceRequestRepository {
             await _api.get('${ApiEndpoints.voiceRequests}?box=in'),
           ))
             IncomingVoiceRequest.fromJson(r),
+        ],
+      );
+
+  @override
+  Future<Either<Failure, List<OutgoingVoiceRequest>>> outgoing() => _run(
+        () async => [
+          for (final r in _list(
+            await _api.get('${ApiEndpoints.voiceRequests}?box=out'),
+          ))
+            OutgoingVoiceRequest.fromJson(r),
         ],
       );
 

@@ -666,11 +666,20 @@ class VoiceDemoBackend {
     if (path == '/voice-requests' && method == 'GET') {
       if (query['box'] == 'out') {
         final since = _now().subtract(const Duration(days: 1));
+        final recentOnly = query['within'] != null;
         return ok([
           for (final r in requests.values)
             if (r['fromId'] == voiceDemoMe &&
-                DateTime.parse(r['sentAt'] as String).isAfter(since))
-              r,
+                (!recentOnly ||
+                    DateTime.parse(r['sentAt'] as String).isAfter(since)))
+              {
+                ...r,
+                'to': _card(r['toId'] as String),
+                'expiresAt': _iso(
+                  DateTime.parse(r['sentAt'] as String)
+                      .add(const Duration(hours: 48)),
+                ),
+              },
         ]);
       }
       return ok([

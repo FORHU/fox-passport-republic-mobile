@@ -51,7 +51,7 @@ void main() {
 
     expect(colorOf(theme.border), AppColors.inputBorder);
     expect(colorOf(theme.enabledBorder), AppColors.inputBorder);
-    // Night out: the focused field gets an ink edge (HANDOFF Phase 2 search).
+    // The focused field gets an ink edge (HANDOFF Phase 2 search).
     expect(colorOf(theme.focusedBorder), AppColors.textPrimary);
     expect(colorOf(theme.errorBorder), AppColors.error);
     expect(colorOf(theme.focusedErrorBorder), AppColors.error);

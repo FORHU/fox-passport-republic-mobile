@@ -73,7 +73,36 @@ void main() {
     expect(booking.cancellationTerms.name, isNull);
   });
 
-  test('reads the latest refund, and none from a list without refunds', () {
+  test("adds up a cancellation's refunds, without a change's", () {
+    ItemBookingRefund? read(List<Object> refunds) =>
+        ItemBookingRecord.fromJson('asset', {
+          ..._booking(),
+          'refunds': refunds,
+        }).refund;
+    const change = {
+      'status': 'succeeded',
+      'amount': '1575.00',
+      'editRequestId': 'change-1',
+    };
+
+    final done = read([
+      {'status': 'succeeded', 'amount': '525.00', 'editRequestId': null},
+      {'status': 'succeeded', 'amount': '1575.00', 'editRequestId': null},
+      change,
+    ]);
+    expect(done?.status, 'succeeded');
+    expect(done?.amount, 2100);
+
+    final onItsWay = read([
+      {'status': 'succeeded', 'amount': '525.00'},
+      {'status': 'pending', 'amount': '1575.00'},
+    ]);
+    expect(onItsWay?.status, 'pending');
+    expect(onItsWay?.amount, 2100);
+    expect(read([change]), isNull);
+  });
+
+  test('tells the failed refund, and none from a list without refunds', () {
     final withRefunds = ItemBookingRecord.fromJson('asset', {
       ..._booking(),
       'refunds': [
