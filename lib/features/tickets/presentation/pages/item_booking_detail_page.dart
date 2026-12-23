@@ -18,6 +18,7 @@ import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -50,7 +51,7 @@ class ItemBookingDetailPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.itemPassTitle)),
       body: booking.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const DetailLoading(showPhoto: false),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
           title: l10n.itemPassNotFound,

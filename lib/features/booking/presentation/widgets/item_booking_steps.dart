@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -108,6 +110,7 @@ class ItemSummaryCard extends StatelessWidget {
   const ItemSummaryCard({
     required this.title,
     this.imageUrl,
+    this.item,
     this.category,
     this.subtitle,
     super.key,
@@ -115,6 +118,9 @@ class ItemSummaryCard extends StatelessWidget {
 
   final String title;
   final String? imageUrl;
+
+  /// The listing, so its photo carries over from the card (mobile#785).
+  final CatalogItem? item;
   final String? category;
   final String? subtitle;
 
@@ -130,7 +136,13 @@ class ItemSummaryCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          PhotoBox(url: imageUrl, width: 56, height: 56, radius: 10),
+          if (item case final item?)
+            ListingHero(
+              item: item,
+              child: PhotoBox(url: imageUrl, width: 56, height: 56, radius: 10),
+            )
+          else
+            PhotoBox(url: imageUrl, width: 56, height: 56, radius: 10),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

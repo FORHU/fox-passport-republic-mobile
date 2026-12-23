@@ -10,6 +10,7 @@ import 'package:flutter_template/shared/payments/saved_cards_section.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -70,9 +71,7 @@ class WalletPage extends ConsumerWidget {
         ),
       ),
       body: wallet.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: fox.primary),
-        ),
+        loading: () => const ListLoading(rows: 5, header: 140),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
           title: l10n.apiLoadFailed,

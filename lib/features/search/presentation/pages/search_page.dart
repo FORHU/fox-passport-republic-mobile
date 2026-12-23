@@ -23,6 +23,8 @@ import 'package:flutter_template/shared/visibility/visibility_repository.dart'
     show publicEventsEnabledProvider;
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -472,11 +474,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             backgroundColor: AppColors.surface,
                             onRefresh: _refresh,
                             child: results.when(
-                              loading: () => const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.accent,
-                                ),
-                              ),
+                              loading: () => const CardsLoading(),
                               error: (_, __) => AppStateView(
                                 kind: AppStateKind.error,
                                 title: l10n.apiLoadFailed,
@@ -1002,7 +1000,11 @@ class _CatalogCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  PhotoBox(url: item.imageUrl, height: 160, radius: 18),
+                  ListingHero(
+                    item: item,
+                    child:
+                        PhotoBox(url: item.imageUrl, height: 160, radius: 18),
+                  ),
                   Positioned(
                     top: 10,
                     left: 10,

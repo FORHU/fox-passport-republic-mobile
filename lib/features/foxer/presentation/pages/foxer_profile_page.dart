@@ -19,6 +19,7 @@ import 'package:flutter_template/shared/foxers/foxer_profile.dart';
 import 'package:flutter_template/shared/foxers/foxer_roles.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
 import 'package:flutter_template/shared/widgets/paws.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -539,7 +540,15 @@ class _VenueCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       child: Row(
         children: [
-          PhotoBox(url: offer.imageUrl, width: 96, height: 96, radius: 12),
+          ListingHero(
+            item: offer,
+            child: PhotoBox(
+              url: offer.imageUrl,
+              width: 96,
+              height: 96,
+              radius: 12,
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -661,7 +670,10 @@ class _GearCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: PhotoBox(url: offer.imageUrl, radius: 0),
+            child: ListingHero(
+              item: offer,
+              child: PhotoBox(url: offer.imageUrl, radius: 0),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(10),
@@ -711,7 +723,10 @@ class _PackageCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: PhotoBox(url: offer.imageUrl, radius: 0),
+            child: ListingHero(
+              item: offer,
+              child: PhotoBox(url: offer.imageUrl, radius: 0),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(12),
