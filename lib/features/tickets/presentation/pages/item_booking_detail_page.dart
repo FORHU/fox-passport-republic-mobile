@@ -9,6 +9,7 @@ import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
 import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/reviews/write_review_sheet.dart';
 import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
@@ -78,6 +79,9 @@ class _BodyState extends ConsumerState<_Body> {
   /// The API has said it is cancelled, though the page may still hold the
   /// booking as it was until the reload arrives.
   bool _cancelled = false;
+
+  /// Posted from here, before the reload says so.
+  bool _reviewed = false;
 
   ItemBookingRecord get booking => widget.booking;
 
@@ -405,6 +409,35 @@ class _BodyState extends ConsumerState<_Body> {
                   : l10n.itemPassServiceDone,
             ),
           ),
+        if (isCitizen && !_cancelled && (_reviewed || booking.reviewed)) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('item-pass-reviewed'),
+            onPressed: null,
+            icon: const Icon(Icons.star_rounded),
+            label: Text(l10n.itemPassReviewed),
+          ),
+        ] else if (isCitizen && !_cancelled && booking.canReview()) ...[
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const Key('item-pass-rate'),
+            onPressed: () async {
+              final posted = await showWriteReviewSheet(
+                context,
+                bookingId: booking.id,
+                title: booking.title,
+                itemKind: booking.kind,
+              );
+              if (!posted || !mounted) return;
+              setState(() => _reviewed = true);
+              ref
+                ..invalidate(itemBookingProvider(_key))
+                ..invalidate(myItemBookingsProvider);
+            },
+            icon: const Icon(Icons.star_outline_rounded),
+            label: Text(l10n.itemPassRate),
+          ),
+        ],
         if (isCitizen && !_cancelled && booking.isOpen) ...[
           const SizedBox(height: 8),
           OutlinedButton(

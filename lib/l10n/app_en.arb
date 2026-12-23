@@ -4295,6 +4295,8 @@
   },
   "itemPassGearArrived": "It arrived",
   "itemPassServiceDone": "It was done",
+  "itemPassRate": "Rate it",
+  "itemPassReviewed": "Reviewed",
   "itemPassArrivedDone": "Thanks, it's marked as received.",
   "itemPassReport": "Report a problem",
   "itemPassReportTitle": "What went wrong?",
