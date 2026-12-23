@@ -24,6 +24,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/organizer_ov
 import 'package:flutter_template/features/spaces/presentation/pages/partners_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/routes/app_routes.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
@@ -452,7 +453,7 @@ void main() {
     router.go(RouteNames.spaceEvent);
     await settle(tester);
 
-    await tester.tap(find.text('New event'));
+    await tester.tap(find.text('New package'));
     await settle(tester);
     expect(find.byType(EventStudioPage), findsOneWidget);
     expect(find.text('New event'), findsOneWidget);
@@ -552,10 +553,17 @@ void main() {
     await boot(tester, roles: const ['venueFoxer'], savedSpace: 'venue');
     expect(where(), RouteNames.spaceVenue);
 
-    // The switcher is in the top bar of More, where switching lives.
+    // The switcher is the pill in the space header.
     router.go(RouteNames.spaceVenueMore);
     await settle(tester);
-    await tester.tap(find.byTooltip('Switch space'));
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(SpaceHeaderBar),
+            matching: find.text('Venue'),
+          )
+          .hitTestable(),
+    );
     await settle(tester);
     expect(
       find.text('Your profile, tabs and tools change with the space.'),

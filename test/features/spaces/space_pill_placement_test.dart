@@ -47,7 +47,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            appBar: const SpaceAppBar(title: 'Overview'),
+            appBar: const SpaceHeaderBar(title: 'Overview'),
             body: row ?? const SizedBox.shrink(),
           ),
         ),
@@ -75,7 +75,7 @@ void main() {
       navigator.currentState!.push(
         MaterialPageRoute<void>(
           builder: (_) => const Scaffold(
-            appBar: SpaceAppBar(title: 'Team'),
+            appBar: SpaceHeaderBar(title: 'Team'),
           ),
         ),
       );

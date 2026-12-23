@@ -304,26 +304,17 @@ void main() {
       expect(find.text('Bonfire Night'), findsOneWidget);
       expect(find.text('Baguio'), findsOneWidget);
       expect(find.text('Live'), findsOneWidget);
-      // The first steps sit above the events, so the second one is below.
-      await tester.scrollUntilVisible(
-        find.text('Garden Party'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
       expect(find.text('Garden Party'), findsOneWidget);
-      expect(find.text('2 events'), findsOneWidget);
+      expect(find.text('All 2'), findsOneWidget);
     });
 
-    testWidgets('New event floats at the bottom, with no Calendar button', (
+    testWidgets('the Dashboard has no floating button and no Calendar button', (
       tester,
     ) async {
       api_(events: [event('e1', 'Bonfire Night', 'published')]);
       await pump(tester, const EventOverviewPage());
 
-      expect(
-        find.widgetWithText(FloatingActionButton, 'New event'),
-        findsOneWidget,
-      );
+      expect(find.byType(FloatingActionButton), findsNothing);
       // The calendar is a tab, not a button here too.
       expect(find.text('Calendar'), findsNothing);
     });
@@ -342,11 +333,11 @@ void main() {
       await pump(tester, const EventOverviewPage());
       // The live count, in the numbers above Your packages.
       await tester.scrollUntilVisible(
-        find.text('1 of 4'),
+        find.text('Live package'),
         100,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('1 of 4'), findsOneWidget);
+      expect(find.text('Live package'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('Waiting One'),
@@ -482,7 +473,6 @@ void main() {
 
       expect(find.text('Draft One'), findsOneWidget);
       expect(find.text('Live One'), findsNothing);
-      expect(find.text('1 of 2 events'), findsOneWidget);
     });
 
     testWidgets('filters by status and searches by name', (tester) async {
@@ -491,6 +481,9 @@ void main() {
           event('e1', 'Bonfire Night', 'published', city: 'Baguio'),
           event('e2', 'Garden Party', 'published', city: 'Sydney'),
           event('e3', 'Old Draft', 'draft'),
+          event('e4', 'Draft Two', 'draft'),
+          event('e5', 'Draft Three', 'draft'),
+          event('e6', 'Draft Four', 'draft'),
         ],
       );
       await pump(tester, const EventsPage());
@@ -520,13 +513,13 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('New event is a filled button with a plus, not a list row', (
+    testWidgets('New package is a filled button with a plus, not a list row', (
       tester,
     ) async {
       api_();
       await pump(tester, const EventsPage());
 
-      final button = find.widgetWithText(FoxButton, 'New event');
+      final button = find.widgetWithText(FoxButton, 'New package');
       expect(button, findsOneWidget);
       expect(
         find.descendant(of: button, matching: find.byIcon(Icons.add_rounded)),

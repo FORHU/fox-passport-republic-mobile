@@ -3805,16 +3805,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventWaitlistFull =>
-      'This event is full. Join the waitlist and we\'ll tell you when a spot opens.';
+      'This event is full. Join the waitlist: when a spot opens, it\'s held for you for 2 hours.';
 
   @override
   String eventWaitlistOn(int position, int total) {
-    return 'You\'re number $position of $total on the waitlist. We\'ll tell you when a spot opens.';
+    return 'You\'re number $position of $total on the waitlist. When a spot opens, it\'s held for you for 2 hours.';
   }
 
   @override
   String get eventWaitlistOnNoPlace =>
-      'You\'re on the waitlist. We\'ll tell you when a spot opens.';
+      'You\'re on the waitlist. When a spot opens, it\'s held for you for 2 hours.';
 
   @override
   String get eventWaitlistOpened =>
@@ -3840,7 +3840,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitlistNote =>
-      'We\'ll tell you when a spot opens. Nothing is booked or charged.';
+      'When a spot opens, we hold it for you for 2 hours. Nothing is booked or charged.';
 
   @override
   String waitlistJoinedOn(String date) {
@@ -3853,6 +3853,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String waitlistLeaveBody(String event) {
     return 'You lose your place in line for $event. If you join again, you start at the back.';
+  }
+
+  @override
+  String eventWaitlistHeld(String time) {
+    return 'A spot is held for you until $time. Book it before then, or it goes to the next person.';
+  }
+
+  @override
+  String waitlistHeldUntil(String time) {
+    return 'Spot held for you until $time';
   }
 
   @override
@@ -5055,18 +5065,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeGridMap => 'Map';
 
   @override
-  String homeMapCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count events near you',
-      one: '1 event near you',
-      zero: 'No events here yet',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String homeMapPager(int index, int total) {
     return '$index of $total';
   }
@@ -5105,7 +5103,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePlanNew => 'Plan something new';
 
   @override
-  String get homeSearchHint => 'Search venues, Foxers and events';
+  String get homeSearchHint => 'Search Foxers, venues and reels';
 
   @override
   String get homeStartPlanning => 'Start planning';
@@ -5476,6 +5474,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryEquipment => 'Equipment';
 
   @override
+  String get categoryLighting => 'Lighting';
+
+  @override
+  String get categoryLedScreens => 'LED screens';
+
+  @override
+  String get categoryStageTruss => 'Stage & truss';
+
+  @override
+  String get categorySpecialEffects => 'Special effects';
+
+  @override
+  String get categoryTents => 'Tents';
+
+  @override
+  String get categoryLinens => 'Linens & tableware';
+
+  @override
+  String get categoryGenerators => 'Generators';
+
+  @override
+  String get categoryBackdrops => 'Backdrops & props';
+
+  @override
+  String get categoryGowns => 'Gowns & suits';
+
+  @override
+  String get categoryPhotoBooth => 'Photo booth';
+
+  @override
+  String get categoryDrone => 'Drone coverage';
+
+  @override
+  String get categoryLiveStreaming => 'Live streaming';
+
+  @override
+  String get categorySoloPerformer => 'Solo performers';
+
+  @override
+  String get categoryDancers => 'Dancers';
+
+  @override
+  String get categoryKidsEntertainers => 'Kids\' entertainers';
+
+  @override
+  String get categoryCakes => 'Cakes & desserts';
+
+  @override
+  String get categoryMobileBar => 'Bar & drinks';
+
+  @override
+  String get categoryFoodCarts => 'Food carts';
+
+  @override
+  String get categoryFlowers => 'Florists';
+
+  @override
+  String get categoryBalloons => 'Balloons';
+
+  @override
+  String get categoryCoordinators => 'Coordinators';
+
+  @override
+  String get categoryUshers => 'Ushers';
+
+  @override
+  String get categorySecurity => 'Security';
+
+  @override
+  String get categoryCleaning => 'Cleaning';
+
+  @override
+  String get categoryHairMakeup => 'Hair & makeup';
+
+  @override
+  String get categoryBridalCars => 'Bridal cars';
+
+  @override
+  String get categoryShuttles => 'Guest shuttles';
+
+  @override
   String occasionTitle(String occasion) {
     return '$occasion ideas';
   }
@@ -5608,6 +5687,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemBookPriceFrom => 'From';
+
+  @override
+  String get itemBookDetailsTitle => 'The details';
+
+  @override
+  String get itemBookLocationHint => 'Venue or address';
+
+  @override
+  String get itemBookNotesTitle => 'Anything the Provider should know?';
+
+  @override
+  String get itemBookNotesHint =>
+      'Optional. Timing, setup, anything to plan for';
+
+  @override
+  String get itemBookReviewWhen => 'When';
+
+  @override
+  String get itemBookReviewQuantity => 'How many';
+
+  @override
+  String get itemBookReviewGetting => 'Getting it';
+
+  @override
+  String get itemBookReviewWhere => 'Where';
+
+  @override
+  String get itemBookReviewNote => 'Note';
+
+  @override
+  String get itemBookReviewPrice => 'Price';
 
   @override
   String get reviewsTitle => 'Reviews';
@@ -12136,7 +12246,205 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchProviders => 'Providers';
 
   @override
+  String searchCountEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events',
+      one: '1 event',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchCountVenues(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count venues',
+      one: '1 venue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchCountFoxers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Foxers',
+      one: '1 Foxer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchCountProviders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Providers',
+      one: '1 Provider',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get homeShortcutMore => 'More';
+
+  @override
+  String get homeCategoryAll => 'All';
+
+  @override
+  String get homeCategoryPhotoVideo => 'Photo & video';
+
+  @override
+  String get homeCategorySound => 'Sound';
+
+  @override
+  String get homeCategoryLights => 'Lights';
+
+  @override
+  String get homeCategoryHostDj => 'Host & DJ';
+
+  @override
+  String get homeCategoryDecor => 'Decor';
+
+  @override
+  String get homeMoreTitle => 'More categories';
+
+  @override
+  String get homeMoreHint => 'Pick one to see its Foxers on Home.';
+
+  @override
+  String get homeMoreGroupFood => 'Food';
+
+  @override
+  String get homeMoreGroupLook => 'Look';
+
+  @override
+  String get homeMoreGroupStage => 'Stage & gear';
+
+  @override
+  String get homeMoreGroupTalent => 'Talent';
+
+  @override
+  String get homeMoreGroupCoverage => 'Coverage';
+
+  @override
+  String get homeMoreGroupTeam => 'Event team';
+
+  @override
+  String get homeMoreGroupOther => 'Other';
+
+  @override
+  String get homeGridPhotos => 'Photos';
+
+  @override
+  String get homeMapYou => 'You are here';
+
+  @override
+  String get homeSearchClear => 'Clear search';
+
+  @override
+  String homeGridEmptySearch(String words) {
+    return 'No reels match “$words”.';
+  }
+
+  @override
+  String homeMapFoxers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Foxers near you',
+      one: '1 Foxer near you',
+      zero: 'No Foxers here yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapNearYou(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count near you',
+      zero: 'Nothing near you yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapInArea(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in this area',
+      zero: 'Nothing in this area yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeMapFoxersInArea(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Foxers in this area',
+      one: '1 Foxer in this area',
+      zero: 'No Foxers in this area yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeMapCategory => 'Choose a category';
+
+  @override
+  String get homeMapCategoriesTitle => 'Categories';
+
+  @override
+  String get homeMapCategoriesTop => 'Most booked';
+
+  @override
+  String homeMapCluster(int count) {
+    return '$count places here. Tap to zoom in.';
+  }
+
+  @override
+  String get homeMapSearchArea => 'Search this area';
+
+  @override
+  String homeMapAway(String distance) {
+    return '$distance away';
+  }
+
+  @override
+  String homeMapMeters(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String homeMapKilometers(String km) {
+    return '$km km';
+  }
+
+  @override
+  String homeMapPinGroup(String title, int count) {
+    return '$title and $count more here';
+  }
+
+  @override
+  String get homeMapHasVideo => 'Has a video';
+
+  @override
+  String get homeMapLocationOff => 'Turn on location to see Foxers near you';
+
+  @override
+  String get homeMapLocationSettings => 'Settings';
+
+  @override
+  String get homeMapLocationDismiss => 'Not now';
 
   @override
   String get allCategoriesProviders => 'Providers';
@@ -12582,4 +12890,140 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supplierWithdrawalReviewAccepted =>
       'Updated booking price accepted.';
+
+  @override
+  String eventOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return 'Event Owner of $_temp0';
+  }
+
+  @override
+  String venueMayorOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count venues',
+      one: '1 venue',
+    );
+    return 'Mayor of $_temp0';
+  }
+
+  @override
+  String gearOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Gear Owner of $_temp0';
+  }
+
+  @override
+  String servicesOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count services',
+      one: '1 service',
+    );
+    return 'Service Provider of $_temp0';
+  }
+
+  @override
+  String organizerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events',
+      one: '1 event',
+    );
+    return 'Organizer on $_temp0';
+  }
+
+  @override
+  String get eventsSubtitle => 'Packages you build and run';
+
+  @override
+  String get eventsNewPackage => 'New package';
+
+  @override
+  String pkgWithCommission(String line, String pct) {
+    return '$line · your commission $pct%';
+  }
+
+  @override
+  String eventKpiLivePackages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Live packages',
+      one: 'Live package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventKpiCommission => 'Commission';
+
+  @override
+  String eventBidsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bids waiting for your answer',
+      one: '1 bid waiting for your answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bidsSubtitle => 'Providers offering to fill your open slots';
+
+  @override
+  String get bidsAcceptHint =>
+      'Accepting sets the agreed price and asks them to confirm. The others are told it is filled.';
+
+  @override
+  String get pkgOpenBadge => 'Open';
+
+  @override
+  String get pkgYourCommission => 'Your commission';
+
+  @override
+  String pkgCommissionOfPrices(String pct) {
+    return '$pct% of supplier prices';
+  }
+
+  @override
+  String get earningsSubtitleEvent => 'What you earn as the Event Owner';
+
+  @override
+  String get earningsPaidOut => 'Paid out so far';
+
+  @override
+  String earningsPendingPayouts(String amount) {
+    return '$amount is still on its way';
+  }
+
+  @override
+  String get earningsYourRate => 'Your rate';
+
+  @override
+  String get earningsPayouts => 'Payouts';
+
+  @override
+  String pkgKindRequired(String kind) {
+    return '$kind, required';
+  }
+
+  @override
+  String pkgKindOptional(String kind) {
+    return '$kind, optional';
+  }
 }
