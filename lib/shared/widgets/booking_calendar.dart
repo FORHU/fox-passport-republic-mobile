@@ -4,10 +4,10 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:intl/intl.dart';
 
-/// A one-month calendar, Monday first. Unavailable and past days are struck
-/// out and cannot be chosen; the chosen day is a lime circle. With
-/// [rangeEnd], both ends are lime circles joined by a band over the days
-/// between them.
+/// A one-month calendar, Monday first. Booked days are struck out (as the
+/// legend says) and past days are faint; neither can be chosen. The chosen
+/// day is a circle. With [rangeEnd], both ends are circles joined by a band
+/// over the days between them.
 class BookingCalendar extends StatelessWidget {
   const BookingCalendar({
     required this.month,
@@ -241,7 +241,10 @@ class BookingCalendar extends StatelessWidget {
                                 ? AppColors.textPrimary
                                 : AppColors.textFaint,
                   ).copyWith(
-                    decoration: enabled ? null : TextDecoration.lineThrough,
+                    // Struck out means booked, as the legend says; a past
+                    // day is only faint.
+                    decoration:
+                        isTaken && !isPast ? TextDecoration.lineThrough : null,
                     decorationColor: AppColors.textFaint,
                   ),
                 ),

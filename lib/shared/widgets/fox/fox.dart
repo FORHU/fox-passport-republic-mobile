@@ -1,4 +1,4 @@
-/// The Night out shared widgets (`HANDOFF.md` §0.7). Every redesigned screen
+/// The shared widgets (`HANDOFF.md` §0.7). Every redesigned screen
 /// builds from these; they read their colours from `context.fox`.
 library;
 

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
@@ -16,6 +17,16 @@ export 'package:flutter_template/shared/payments/payments_repository.dart'
         PaymentGateway,
         PaymentsUnavailable,
         StubPaymentGateway;
+
+/// The booking was refused because its price is no longer the one shown
+/// (api#850). Nothing was booked: load the price again and show it.
+bool isPriceChanged(Object error) =>
+    error is ServerException &&
+    error.statusCode == 409 &&
+    switch (error.body) {
+      {'code': 'PRICE_CHANGED'} => true,
+      _ => false,
+    };
 
 /// Venue booking: availability, price, the booking itself and its payment.
 class BookingRepository {
@@ -87,21 +98,7 @@ class BookingRepository {
 
   Future<VenuePricing> price(BookingSelection s) async {
     final package = s.package;
-    if (package != null) {
-      // The server computes the real total when the booking is made; this is
-      // the same arithmetic the web shows before that.
-      // A package costs its price for each day booked, as the server charges.
-      final quote = package.quote(s.excluded);
-      final days = s.days;
-      return VenuePricing(
-        itemsTotal: quote.package * days,
-        platformFeeAmount: quote.fee * days,
-        totalAmount: quote.total * days,
-        days: days,
-        isSample: package.isSample,
-        breakdown: quote.breakdown,
-      );
-    }
+    if (package != null) return _packagePrice(s, package);
     final venue = s.venue;
     if (venue.isSample) {
       return VenuePricing.estimate(
@@ -124,6 +121,65 @@ class BookingRepository {
     final data = body is Map ? body['data'] : null;
     if (data is! Map) throw StateError('No price in the response');
     return VenuePricing.fromJson(data.cast<String, dynamic>(), days: s.days);
+  }
+
+  /// A package's price from the API (api#850). An API from before that answers
+  /// 404, and a sample has none: then it is worked out here, a day's price for
+  /// each day booked, and the server still computes the real total.
+  Future<VenuePricing> _packagePrice(
+    BookingSelection s,
+    EventPackage package,
+  ) async {
+    final quote = package.quote(s.excluded);
+    final days = s.days;
+    final breakdown = quote.breakdown?.times(days);
+    if (!package.isSample) {
+      final (:start, :end) = _packageTimes(s);
+      try {
+        final body = await _api.get(
+          ApiEndpoints.packagePricePreview,
+          query: {
+            'templateId': package.id,
+            'startAt': start.toUtc().toIso8601String(),
+            'endAt': end.toUtc().toIso8601String(),
+            'excludedAssetIds':
+                package.excludedOf(PackageItemKind.gear, s.excluded).join(','),
+            'excludedServiceIds': package
+                .excludedOf(PackageItemKind.service, s.excluded)
+                .join(','),
+          },
+        );
+        final data = body is Map ? body['data'] : null;
+        if (data is! Map) throw StateError('No price in the response');
+        return VenuePricing.package(
+          data.cast<String, dynamic>(),
+          days: days,
+          breakdown: breakdown,
+        );
+      } on ServerException catch (e) {
+        if (e.statusCode != 404) rethrow;
+      }
+    }
+    return VenuePricing(
+      itemsTotal: quote.package * days,
+      platformFeeAmount: quote.fee * days,
+      totalAmount: quote.total * days,
+      days: days,
+      isSample: package.isSample,
+      breakdown: breakdown,
+    );
+  }
+
+  /// From the picked hour on the first day to six hours after that hour on
+  /// the last (the web always starts at 18:00).
+  static ({DateTime start, DateTime end}) _packageTimes(BookingSelection s) {
+    final day = s.date!;
+    final last = s.lastDate!;
+    return (
+      start: DateTime(day.year, day.month, day.day, s.startHour),
+      end: DateTime(last.year, last.month, last.day, s.startHour)
+          .add(const Duration(hours: BookingSelection.packageHours)),
+    );
   }
 
   /// Creates the booking. When [VenuePricing.needsApproval] it is a request and
@@ -150,6 +206,7 @@ class BookingRepository {
       'guestCount': s.guests,
       if (notes.isNotEmpty) 'specialRequests': notes,
       if (s.voucherCode.isNotEmpty) 'voucherCode': s.voucherCode,
+      if (p.isQuote) 'quotedTotal': p.totalAmount,
     });
     final data = body is Map ? body['data'] : null;
     if (data is! Map) throw StateError('No booking in the response');
@@ -171,13 +228,7 @@ class BookingRepository {
     VenuePricing p,
   ) async {
     final package = s.package!;
-    final day = s.date!;
-    final last = s.lastDate!;
-    // From the picked hour on the first day to six hours after that hour on
-    // the last (the web always starts at 18:00).
-    final start = DateTime(day.year, day.month, day.day, s.startHour);
-    final end = DateTime(last.year, last.month, last.day, s.startHour)
-        .add(const Duration(hours: BookingSelection.packageHours));
+    final (:start, :end) = _packageTimes(s);
     final body = await _api.post(ApiEndpoints.bookingFromTemplate, {
       'templateId': package.id,
       'guestCount': s.guests,
@@ -186,6 +237,7 @@ class BookingRepository {
       'excludedAssetIds': package.excludedOf(PackageItemKind.gear, s.excluded),
       'excludedServiceIds':
           package.excludedOf(PackageItemKind.service, s.excluded),
+      if (p.isQuote) 'quotedTotal': p.totalAmount,
     });
     final data = body is Map ? body['data'] : null;
     final booking = data is Map ? data['booking'] : null;

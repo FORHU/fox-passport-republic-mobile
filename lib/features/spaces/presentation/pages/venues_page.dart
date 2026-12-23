@@ -7,7 +7,6 @@ import 'package:flutter_template/features/spaces/presentation/widgets/listing_fi
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,23 +36,24 @@ class _VenuesPageState extends ConsumerState<VenuesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final venues = ref.watch(myVenuesProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: SpaceAppBar(title: l10n.spaceTabVenues),
       floatingActionButton: FloatingActionButton.extended(
         // Spaces keep their tabs alive side by side (mobile#581).
         heroTag: 'fab-venues',
         onPressed: () => context.push(RouteNames.spaceVenueStudio),
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.onAccent,
+        backgroundColor: fox.primaryStrong,
+        foregroundColor: fox.onPrimary,
         icon: const Icon(Icons.add_rounded),
         label: Text(l10n.venueAddVenue),
       ),
       body: venues.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -110,8 +110,8 @@ class _VenuesPageState extends ConsumerState<VenuesPage> {
               ],
               Expanded(
                 child: RefreshIndicator(
-                  color: AppColors.accent,
-                  backgroundColor: AppColors.surface,
+                  color: fox.primaryStrong,
+                  backgroundColor: fox.surface,
                   onRefresh: () => ref.refresh(myVenuesProvider.future),
                   child: shown.isEmpty
                       ? ListView(
@@ -128,7 +128,7 @@ class _VenuesPageState extends ConsumerState<VenuesPage> {
                                     : l10n.venuesNoMatch,
                                 textAlign: TextAlign.center,
                                 style: AppTypography.body(
-                                  color: AppColors.textMuted,
+                                  color: fox.muted,
                                 ),
                               ),
                             ),

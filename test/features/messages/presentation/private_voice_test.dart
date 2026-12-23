@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/failure.dart';
@@ -9,7 +12,7 @@ import 'package:flutter_template/features/messages/data/voice_request_repository
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/domain/entities/voice_shop.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/record_request_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_request_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
@@ -18,12 +21,33 @@ import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/voice/domain/voice_people.dart';
 import 'package:flutter_template/shared/voice/domain/voice_request.dart';
 import 'package:flutter_template/shared/voice/domain/voice_request_repository.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
+
+class _FakeRecorder implements VoiceRecorder {
+  int cancelled = 0;
+
+  @override
+  Future<bool> start() async => true;
+
+  @override
+  Future<VoiceClip?> stop() async =>
+      VoiceClip(bytes: Uint8List.fromList([1, 2, 3]), name: 'voice.m4a');
+
+  @override
+  Future<void> cancel() async => cancelled++;
+
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  Stream<double> get levels => const Stream.empty();
+}
 
 class _Me extends AuthController {
   @override
@@ -52,6 +76,7 @@ class _UnverifiedMe extends AuthController {
 class _Repo implements VoiceRequestRepository {
   final demo = VoiceDemoBackend(conversations: [], messages: []);
   final calls = <String>[];
+  bool sendFails = false;
 
   Map<String, dynamic> _get(String path) =>
       (demo.answer('GET', path, null)!['data'] as Map).cast();
@@ -68,11 +93,26 @@ class _Repo implements VoiceRequestRepository {
     required String toId,
     required VoiceRecording hello,
     String? contextPostId,
-  }) =>
-      throw UnimplementedError();
+  }) async {
+    calls.add('send $toId');
+    if (sendFails) return left(const ServerFailure('Could not send'));
+    return right(
+      VoiceRequest(
+        id: 'vr-new',
+        fromId: voiceDemoMe,
+        toId: toId,
+        sentAt: DateTime(2026, 12, 18),
+        heldTokens: demo.holdPrice,
+      ),
+    );
+  }
 
   @override
   Future<Either<Failure, List<IncomingVoiceRequest>>> incoming() async =>
+      right(const []);
+
+  @override
+  Future<Either<Failure, List<OutgoingVoiceRequest>>> outgoing() async =>
       right(const []);
 
   @override
@@ -102,8 +142,12 @@ class _Repo implements VoiceRequestRepository {
 
 void main() {
   late _Repo repo;
+  late _FakeRecorder recorder;
 
-  setUp(() => repo = _Repo());
+  setUp(() {
+    repo = _Repo();
+    recorder = _FakeRecorder();
+  });
 
   Future<void> pump(
     WidgetTester tester,
@@ -111,6 +155,7 @@ void main() {
     int tokens = 20,
     bool routed = false,
     bool verified = true,
+    bool still = true,
   }) async {
     final api = _MockApi();
     when(() => api.get(any())).thenAnswer((_) async => <String, dynamic>{});
@@ -125,6 +170,7 @@ void main() {
           authControllerProvider
               .overrideWith(verified ? _Me.new : _UnverifiedMe.new),
           voiceRequestRepositoryProvider.overrideWithValue(repo),
+          voiceRecorderProvider.overrideWithValue(() => recorder),
           voiceRequestsOnProvider.overrideWithValue(true),
           voiceShopProvider.overrideWith(
             (ref) async => VoiceShop(
@@ -158,11 +204,38 @@ void main() {
             : MaterialApp(
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
+                // No looping dot, so frames settle between steps.
+                builder: (context, child) => MediaQuery(
+                  data:
+                      MediaQuery.of(context).copyWith(disableAnimations: true),
+                  child: child!,
+                ),
                 home: Scaffold(body: page),
               ),
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  /// The clip is written to a temporary file for playback: real file work
+  /// in a few steps, each needing real time, then a pump to carry on.
+  Future<void> settleClip(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+    }
+    await tester.pump();
+  }
+
+  /// Tap to record, wait, Stop: lands in review.
+  Future<void> record(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.mic_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await settleClip(tester);
   }
 
   group('Voice card', () {
@@ -276,23 +349,193 @@ void main() {
       expect(find.text('Send voice request'), findsNothing);
     });
 
-    testWidgets('the record screen shows no Tokens or top-up', (tester) async {
+    testWidgets('the sheet shows Free for now and no top-up', (tester) async {
       await pump(
         tester,
-        const RecordRequestPage(userId: 'bianca'),
+        const RecordRequestSheet(userId: 'bianca'),
         tokens: 0,
       );
+      await record(tester);
 
+      expect(find.text('Free for now'), findsOneWidget);
       expect(find.text('Send request'), findsOneWidget);
       expect(find.text('Top up and send'), findsNothing);
       expect(find.text('Your balance'), findsNothing);
-      expect(find.textContaining('free for now'), findsOneWidget);
+    });
+  });
+
+  group('the request sheet', () {
+    testWidgets('idle: headline, hints, and Tap to record', (tester) async {
+      await pump(tester, const RecordRequestSheet(userId: 'bianca'));
+
+      expect(find.text('Ask Bianca to talk'), findsOneWidget);
+      expect(find.text('Say hi in your own voice'), findsOneWidget);
+      expect(find.text('Where you saw them'), findsOneWidget);
+      expect(find.text("Why you'd like to talk"), findsOneWidget);
+      expect(find.text('Tap to record'), findsOneWidget);
+      expect(find.text('or hold, and let go to stop'), findsOneWidget);
+    });
+
+    testWidgets('tap records, Stop goes to review with Redo and Send',
+        (tester) async {
+      await pump(
+        tester,
+        const RecordRequestSheet(userId: 'bianca'),
+        tokens: 80,
+      );
+      await tester.tap(find.byIcon(Icons.mic_rounded).first);
+      await tester.pump();
+
+      expect(find.text('0:00'), findsOneWidget);
+      expect(find.text('/ 0:30'), findsOneWidget);
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await settleClip(tester);
+
+      expect(find.byType(VoicePill), findsOneWidget);
+      expect(find.text('Redo'), findsOneWidget);
+      expect(find.text('Send request'), findsOneWidget);
+      expect(repo.calls, isEmpty);
+    });
+
+    testWidgets('a tap that stops under 0.6 s is dropped', (tester) async {
+      await pump(tester, const RecordRequestSheet(userId: 'bianca'));
+      await tester.tap(find.byIcon(Icons.mic_rounded).first);
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      await settleClip(tester);
+
+      expect(recorder.cancelled, 1);
+      expect(find.text('Tap to record'), findsOneWidget);
+    });
+
+    testWidgets('recording stops by itself at 30 s, into review',
+        (tester) async {
+      await pump(
+        tester,
+        const RecordRequestSheet(userId: 'bianca'),
+        tokens: 80,
+      );
+      await tester.tap(find.byIcon(Icons.mic_rounded).first);
+      await tester.pump();
+      for (var i = 0; i < 151; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await settleClip(tester);
+
+      expect(find.byType(VoicePill), findsOneWidget);
+      expect(find.text('Send request'), findsOneWidget);
+    });
+
+    testWidgets('hold and let go goes to review', (tester) async {
+      await pump(tester, const RecordRequestSheet(userId: 'bianca'));
+      final hold = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.mic_rounded).first),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Slide left to cancel'), findsOneWidget);
+
+      await hold.up();
+      await settleClip(tester);
+
+      expect(find.byType(VoicePill), findsOneWidget);
+    });
+
+    testWidgets('Redo and Delete go back to the start', (tester) async {
+      await pump(tester, const RecordRequestSheet(userId: 'bianca'));
+      await record(tester);
+
+      await tester.tap(find.text('Redo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tap to record'), findsOneWidget);
+
+      await record(tester);
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Tap to record'), findsOneWidget);
+    });
+
+    testWidgets('Send request ends on the Sent step', (tester) async {
+      await pump(
+        tester,
+        const RecordRequestSheet(userId: 'bianca'),
+        tokens: 80,
+      );
+      await record(tester);
+      await tester.tap(find.text('Send request'));
+      await tester.pumpAndSettle();
+
+      expect(repo.calls, ['send bianca']);
+      expect(find.text('Request sent'), findsWidgets);
+      expect(find.text('See it in Messages'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+    });
+
+    testWidgets('a failed send stays in review with the recording',
+        (tester) async {
+      repo.sendFails = true;
+      await pump(
+        tester,
+        const RecordRequestSheet(userId: 'bianca'),
+        tokens: 80,
+      );
+      await record(tester);
+      await tester.tap(find.text('Send request'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Send request'), findsOneWidget);
+      expect(find.byType(VoicePill), findsOneWidget);
+    });
+
+    testWidgets('with animations on, steps change without layout errors',
+        (tester) async {
+      await pump(
+        tester,
+        const RecordRequestSheet(userId: 'bianca'),
+        tokens: 80,
+        still: false,
+      );
+      final top = tester.getTopLeft(find.text('Ask Bianca to talk')).dy;
+
+      await tester.tap(find.byIcon(Icons.mic_rounded).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.getTopLeft(find.text('Ask Bianca to talk')).dy, top);
+      final mic = tester.getCenter(find.byIcon(Icons.stop_rounded));
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.byIcon(Icons.stop_rounded));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Send request'), findsOneWidget);
+      // The header never moves, whatever step it is.
+      expect(tester.getTopLeft(find.text('Ask Bianca to talk')).dy, top);
+      expect(mic.dy, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('closing with a recording asks first', (tester) async {
+      await pump(tester, const RecordRequestSheet(userId: 'bianca'));
+      await record(tester);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discard your hello?'), findsOneWidget);
     });
   });
 
   testWidgets('a short balance says how many more and offers Top up and send',
       (tester) async {
-    await pump(tester, const RecordRequestPage(userId: 'bianca'));
+    await pump(tester, const RecordRequestSheet(userId: 'bianca'));
+    await record(tester);
 
     expect(find.text('20 Tokens · need 30 more'), findsOneWidget);
     expect(find.text('Top up and send'), findsOneWidget);
@@ -300,7 +543,8 @@ void main() {
   });
 
   testWidgets('enough Tokens: Send request', (tester) async {
-    await pump(tester, const RecordRequestPage(userId: 'bianca'), tokens: 80);
+    await pump(tester, const RecordRequestSheet(userId: 'bianca'), tokens: 80);
+    await record(tester);
 
     expect(find.text('Send request'), findsOneWidget);
   });

@@ -279,6 +279,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         CatalogKind.gear || CatalogKind.services => l10n.searchProviders,
       };
 
+  String _countLabel(AppLocalizations l10n, CatalogKind kind, int count) =>
+      switch (kind) {
+        CatalogKind.events => l10n.searchCountEvents(count),
+        CatalogKind.venues => l10n.searchCountVenues(count),
+        CatalogKind.foxers => l10n.searchCountFoxers(count),
+        CatalogKind.gear ||
+        CatalogKind.services =>
+          l10n.searchCountProviders(count),
+      };
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -409,8 +419,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           child: Text(
                             results.asData == null
                                 ? ''
-                                : '${results.asData!.value.total} '
-                                    '${_kindLabel(l10n, _kind).toUpperCase()}',
+                                : _countLabel(
+                                    l10n,
+                                    _kind,
+                                    results.asData!.value.total,
+                                  ).toUpperCase(),
                             style: AppTypography.label(),
                           ),
                         ),
@@ -1109,7 +1122,6 @@ class _ScopeChip extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.accentTintBg : Colors.transparent,
             borderRadius: AppRadius.brPill,
@@ -1117,12 +1129,16 @@ class _ScopeChip extends StatelessWidget {
               color: selected ? AppColors.accent : AppColors.borderStrong,
             ),
           ),
-          child: Text(
-            label,
-            style: AppTypography.body(
-              size: 13,
-              color: selected ? AppColors.accent : AppColors.textSecondary,
-              weight: FontWeight.w600,
+          // Sized to the label, so the chips sit side by side.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: AppTypography.body(
+                size: 13,
+                color: selected ? AppColors.accent : AppColors.textSecondary,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         ),

@@ -1,19 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/calendar/presentation/widgets/venue_hold_chip.dart';
 import 'package:flutter_template/features/spaces/data/new_foxer.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
-import 'package:flutter_template/features/spaces/domain/earnings_trend.dart';
 import 'package:flutter_template/features/spaces/domain/partner_models.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
-import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/earnings_card.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/featured_photo_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/first_steps_card.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/listing_status.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/overview_header.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_home_widgets.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
@@ -22,17 +15,16 @@ import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/calendar/calendar_entry.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// The Venue space's first screen, in the order a Mayor needs it: the things
-/// they do most, then what needs them (booking requests answered here, partner
-/// applications, venues that are in review, declined or unfinished), then what
-/// is on today and coming up, and last the numbers, each of which opens the
-/// place where its detail lives.
+/// The Venue space's first screen, in the order a Mayor needs it: what needs
+/// them (booking requests, answered on the request screen, then partner
+/// applications and venues that are in review, declined or unfinished), then
+/// the numbers, then what is on today and coming up, and last the payout setup
+/// when it is not done. Each part opens the place where its detail lives.
 class VenueOverviewPage extends ConsumerWidget {
   const VenueOverviewPage({super.key});
 
@@ -62,6 +54,7 @@ class VenueOverviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final locale = Localizations.localeOf(context).toString();
     final money = ref.watch(moneyFormatterProvider);
     final range = _next30Days();
@@ -92,7 +85,7 @@ class VenueOverviewPage extends ConsumerWidget {
       ),
     ];
     // What is ahead and settled or held. Bookings still waiting for a reply are
-    // already in the list above.
+    // already in the card above.
     final ahead = [
       for (final e in bookings)
         if (e.hold != VenueHold.awaitingReply) e,
@@ -133,9 +126,14 @@ class VenueOverviewPage extends ConsumerWidget {
     ];
     final stepsLoaded =
         isNew && venues.hasValue && partners.hasValue && stripe.hasValue;
+    // The first steps already carry the payout step, so the shortcut only shows
+    // once they are gone.
+    final payoutOpen = !stepsLoaded &&
+        stripe.hasValue &&
+        !(stripe.asData?.value.onboardingComplete ?? true);
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: fox.ground,
       appBar: SpaceAppBar(title: l10n.spaceTabOverview),
       // The same floating "Add venue" as the Venues tab. The calendar is a
       // tab in the bar below, so it has no button here.
@@ -145,15 +143,15 @@ class VenueOverviewPage extends ConsumerWidget {
           // Spaces keep their tabs alive side by side (mobile#581).
           heroTag: 'fab-venue-overview',
           onPressed: () => context.push(RouteNames.spaceVenueStudio),
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.onAccent,
+          backgroundColor: fox.primaryStrong,
+          foregroundColor: fox.onPrimary,
           icon: const Icon(Icons.add_rounded),
           label: Text(l10n.venueAddVenue),
         ),
       ),
       body: RefreshIndicator(
-        color: AppColors.accent,
-        backgroundColor: AppColors.surface,
+        color: fox.primaryStrong,
+        backgroundColor: fox.surface,
         onRefresh: () => _refresh(ref, range),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -161,60 +159,50 @@ class VenueOverviewPage extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           children: [
             const OverviewGreeting(),
+            const SizedBox(height: 8),
             tourTarget(
               spaceTourId(NewFoxerSpace.venue, 'dash-needs'),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  HomeSectionHeader(
-                    title: l10n.overviewAttention,
-                    action: waiting.isEmpty ? null : l10n.venueSeeAll,
-                    onAction: () => context.go(RouteNames.spaceVenueRequests),
-                  ),
-                  if (loaded && !somethingToDo)
-                    AllClearCard(text: l10n.overviewAllClear),
-                  for (final request in waiting.take(3)) ...[
-                    VenueRequestCard(
-                      request: request,
-                      onAccept: () => unawaited(
-                        answerVenueRequest(context, ref, request, accept: true),
-                      ),
-                      onDecline: () => unawaited(
-                        answerVenueRequest(
-                          context,
-                          ref,
-                          request,
-                          accept: false,
-                        ),
-                      ),
+                  if (waiting.isNotEmpty) ...[
+                    NeedsYouCard(
+                      title: l10n.venueNeedsTitle(waiting.length),
+                      text: l10n.venueNeedsText,
+                      action: l10n.venueReviewRequests,
+                      count: waiting.length,
+                      onAction: () => context.go(RouteNames.spaceVenueRequests),
                     ),
                     const SizedBox(height: 10),
-                  ],
+                  ] else
+                    HomeSectionHeader(title: l10n.overviewAttention),
+                  if (loaded && !somethingToDo)
+                    AllClearCard(text: l10n.overviewAllClear),
                   if (partnersWaiting > 0)
                     AttentionRow(
                       icon: Icons.handshake_outlined,
-                      color: AppColors.warning,
+                      color: fox.gold,
                       text: l10n.overviewPartnersWaiting(partnersWaiting),
                       onTap: () => context.push(RouteNames.spaceVenuePartners),
                     ),
                   if (declined > 0)
                     AttentionRow(
                       icon: Icons.error_outline_rounded,
-                      color: AppColors.error,
+                      color: fox.danger,
                       text: l10n.overviewVenuesDeclined(declined),
                       onTap: () => context.go(RouteNames.spaceVenueVenues),
                     ),
                   if (inReview > 0)
                     AttentionRow(
                       icon: Icons.hourglass_top_rounded,
-                      color: AppColors.textSecondary,
+                      color: fox.muted,
                       text: l10n.overviewVenuesInReview(inReview),
                       onTap: () => context.go(RouteNames.spaceVenueVenues),
                     ),
                   if (drafts > 0)
                     AttentionRow(
                       icon: Icons.edit_note_rounded,
-                      color: AppColors.textSecondary,
+                      color: fox.muted,
                       text: l10n.overviewVenuesDrafts(drafts),
                       onTap: () => context.go(RouteNames.spaceVenueVenues),
                     ),
@@ -227,8 +215,54 @@ class VenueOverviewPage extends ConsumerWidget {
                 spaceTourId(NewFoxerSpace.venue, 'dash-steps'),
                 FirstStepsCard(steps: firstSteps, collapseWhenStarted: true),
               ),
-              const SizedBox(height: 10),
             ],
+            const SizedBox(height: 10),
+            tourTarget(
+              spaceTourId(NewFoxerSpace.venue, 'dash-earnings'),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: KpiTile(
+                        label: l10n.venueKpiLive,
+                        onTap: () => context.go(RouteNames.spaceVenueVenues),
+                        value: dash(
+                          venues,
+                          () => l10n.venueKpiLiveValue(
+                            inGroup('live'),
+                            myVenues.length,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: KpiTile(
+                        label: l10n.venueKpiUpcomingShort,
+                        onTap: () => context.go(RouteNames.spaceVenueCalendar),
+                        value: dash(calendar, () => '${bookings.length}'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: KpiTile(
+                        label: l10n.venueKpiPaid,
+                        onTap: () => context.go(RouteNames.spaceVenueEarnings),
+                        value: dash(
+                          payouts,
+                          () => money.format(
+                            payouts.requireValue.totals.paid,
+                            kBaseCurrency,
+                            locale: locale,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             HomeSectionHeader(
               title: l10n.overviewTodayAhead,
               action: ahead.isEmpty ? null : l10n.venueSeeAll,
@@ -237,99 +271,18 @@ class VenueOverviewPage extends ConsumerWidget {
             if (ahead.isEmpty)
               Text(
                 l10n.venueNothingUpcoming,
-                style: AppTypography.body(color: AppColors.textMuted),
+                style: AppTypography.body(color: fox.muted),
               )
             else
-              for (final (i, entry) in ahead.take(4).indexed) ...[
-                // The first is led by a photo of its venue.
-                if (i == 0)
-                  _featuredBooking(
-                    context,
-                    entry,
-                    locale,
-                    myVenues
-                        .where((v) => v.id == entry.venueId)
-                        .firstOrNull
-                        ?.imageUrl,
-                  )
-                else
-                  _UpcomingTile(entry: entry, locale: locale),
+              for (final entry in ahead.take(4)) ...[
+                _UpcomingTile(entry: entry, locale: locale),
                 const SizedBox(height: 8),
               ],
-            HomeSectionHeader(title: l10n.overviewNumbers),
-            payouts.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
-              data: (p) => tourTarget(
-                spaceTourId(NewFoxerSpace.venue, 'dash-earnings'),
-                EarningsCard(
-                  paid: money.format(
-                    p.totals.paid,
-                    kBaseCurrency,
-                    locale: locale,
-                  ),
-                  pending: money.format(
-                    p.totals.pending,
-                    kBaseCurrency,
-                    locale: locale,
-                  ),
-                  change: monthChange(p.rows, DateTime.now()),
-                  // A chart of nearly nothing says nothing.
-                  weeks: p.rows.length < 3
-                      ? null
-                      : weeklyPaid(p.rows, DateTime.now()),
-                  onTap: () => context.go(RouteNames.spaceVenueEarnings),
-                ),
+            if (payoutOpen) ...[
+              const SizedBox(height: 8),
+              _PayoutSetupRow(
+                onTap: () => context.go(RouteNames.spaceVenueEarnings),
               ),
-            ),
-            const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: KpiTile(
-                      label: l10n.venueKpiLive,
-                      onTap: () => context.go(RouteNames.spaceVenueVenues),
-                      value: dash(
-                        venues,
-                        () => l10n.venueKpiLiveValue(
-                          inGroup('live'),
-                          myVenues.length,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: KpiTile(
-                      label: l10n.venueKpiUpcoming,
-                      onTap: () => context.go(RouteNames.spaceVenueCalendar),
-                      value: dash(calendar, () => '${bookings.length}'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (myVenues.isNotEmpty) ...[
-              HomeSectionHeader(
-                title: l10n.overviewMyVenues,
-                action: l10n.venueViewAll,
-                onAction: () => context.go(RouteNames.spaceVenueVenues),
-              ),
-              for (final venue in myVenues.take(2)) ...[
-                GestureDetector(
-                  onTap: () => context.push(RouteNames.spaceVenueHub(venue.id)),
-                  child: FeaturedPhotoCard(
-                    dayLabel: (listingStatusLabel(l10n, venue.status) ?? '')
-                        .toUpperCase(),
-                    title: venue.name,
-                    subtitle: venue.city,
-                    imageUrl: venue.imageUrl,
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
             ],
           ],
         ),
@@ -338,33 +291,7 @@ class VenueOverviewPage extends ConsumerWidget {
   }
 }
 
-/// The next booking as a photo card: its day, what it is, where and when.
-Widget _featuredBooking(
-  BuildContext context,
-  CalendarEntry entry,
-  String locale,
-  String? imageUrl,
-) {
-  final now = DateTime.now();
-  final isToday = entry.start.year == now.year &&
-      entry.start.month == now.month &&
-      entry.start.day == now.day;
-  final where = entry.venueName;
-  final when = DateFormat.jm(locale).format(entry.start);
-  final hold = entry.hold;
-  return FeaturedPhotoCard(
-    dayLabel: isToday
-        ? context.l10n.overviewToday.toUpperCase()
-        : DateFormat.MMMd(locale).format(entry.start).toUpperCase(),
-    title: entry.title,
-    subtitle: where == null || where.isEmpty ? when : '$where · $when',
-    imageUrl: imageUrl,
-    highlight: isToday,
-    statusChip: hold == null ? null : VenueHoldChip(hold: hold),
-  );
-}
-
-/// A booking: its day (or "Today"), what it is and when it starts.
+/// A booking: its day (or "Today"), what it is, where and when it starts.
 class _UpcomingTile extends StatelessWidget {
   const _UpcomingTile({required this.entry, required this.locale});
 
@@ -378,59 +305,66 @@ class _UpcomingTile extends StatelessWidget {
     final isToday = entry.start.year == now.year &&
         entry.start.month == now.month &&
         entry.start.day == now.day;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.brMd,
-        border: Border.all(
-          color: isToday ? AppColors.accent : AppColors.border,
+    final when = DateFormat.jm(locale).format(entry.start);
+    final where = entry.venueName;
+    return DateTileRow(
+      weekday: isToday
+          ? context.l10n.overviewToday.toUpperCase()
+          : DateFormat.MMM(locale).format(entry.start).toUpperCase(),
+      day: '${entry.start.day}',
+      title: entry.title,
+      subtitle: where == null || where.isEmpty ? when : '$where · $when',
+      status: hold == null ? null : VenueHoldChip(hold: hold),
+      today: isToday,
+    );
+  }
+}
+
+/// A quiet reminder that earnings cannot be paid out until the bank is linked.
+class _PayoutSetupRow extends StatelessWidget {
+  const _PayoutSetupRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: AppRadius.brCard,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: spaceCardDecoration(context, border: fox.lineStrong),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.earningsSetupFinish,
+                      style: AppTypography.button(color: fox.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.venuePayoutSetupText,
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                l10n.accountSetupContinue,
+                style: AppTypography.button(color: fox.primaryText),
+              ),
+            ],
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 48,
-            child: Column(
-              children: [
-                Text(
-                  isToday
-                      ? context.l10n.overviewToday.toUpperCase()
-                      : DateFormat.MMM(locale)
-                          .format(entry.start)
-                          .toUpperCase(),
-                  style: AppTypography.label(
-                    color: isToday ? AppColors.accent : AppColors.roleVenue,
-                  ),
-                ),
-                Text(
-                  '${entry.start.day}',
-                  style: AppTypography.display(size: 22),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.display(size: 15),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  DateFormat.jm(locale).format(entry.start),
-                  style: AppTypography.body(size: 12),
-                ),
-              ],
-            ),
-          ),
-          if (hold != null) VenueHoldChip(hold: hold),
-        ],
       ),
     );
   }

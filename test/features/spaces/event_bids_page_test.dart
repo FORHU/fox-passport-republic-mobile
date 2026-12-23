@@ -128,6 +128,30 @@ void main() {
     expect(find.text('Accepted'), findsOneWidget);
   });
 
+  testWidgets('marks the cheapest of several offers for a slot', (
+    tester,
+  ) async {
+    const dearer = Bid(
+      id: 'b3',
+      isService: true,
+      status: BidStatus.pending,
+      provider: 'Neon Static',
+      offer: 'Club set',
+      price: 7000,
+      currency: 'PHP',
+      slot: 'Music',
+    );
+    await _pump(tester, [_pending, dearer]);
+
+    expect(find.text('Lowest'), findsOneWidget);
+  });
+
+  testWidgets('does not mark a lone offer as the lowest', (tester) async {
+    await _pump(tester, [_pending]);
+
+    expect(find.text('Lowest'), findsNothing);
+  });
+
   testWidgets('shows an empty state', (tester) async {
     await _pump(tester, []);
 

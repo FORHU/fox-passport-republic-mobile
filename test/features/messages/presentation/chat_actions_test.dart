@@ -116,6 +116,26 @@ void main() {
     ).called(1);
   });
 
+  // The lifted copy sat outside any Material, so its text took Flutter's
+  // fallback style: a yellow double underline.
+  testWidgets('the held message keeps its own text style', (tester) async {
+    await open(tester);
+
+    await tester.longPress(find.text('Sound check is at 5'));
+    await tester.pumpAndSettle();
+
+    final lifted = tester.widget<RichText>(
+      find
+          .descendant(
+            of: find.text('Sound check is at 5').last,
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    expect(lifted.text.style?.decoration, isNot(TextDecoration.underline));
+    expect(lifted.text.style?.decorationColor, isNot(const Color(0xFFFFFF00)));
+  });
+
   testWidgets('replying sends the id of the quoted message', (tester) async {
     await open(tester);
 

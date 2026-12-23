@@ -279,9 +279,32 @@ void main() {
       await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
 
       expect(find.text('Add gear'), findsOneWidget);
+      expect(find.text('I will travel to the event'), findsNothing);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
       expect(find.text('How many do you have?'), findsOneWidget);
       expect(find.text('Condition'), findsOneWidget);
-      expect(find.text('I will travel to the event'), findsNothing);
+    });
+
+    testWidgets('goes through three steps and back', (tester) async {
+      await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
+
+      expect(find.text('Step 1 of 3 · Basics'), findsOneWidget);
+      expect(find.text('Back'), findsNothing);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 2 of 3 · Price'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 3 of 3 · Photos'), findsOneWidget);
+      expect(find.text('Next'), findsNothing);
+
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 2 of 3 · Price'), findsOneWidget);
     });
 
     testWidgets('a service asks whether you travel, not how many', (
@@ -296,9 +319,14 @@ void main() {
 
     testWidgets('Submit waits until the listing is complete', (tester) async {
       await open(tester, const ListingStudioPage(kind: ProviderKind.gear));
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
 
       final button = find.widgetWithText(ElevatedButton, 'Send for review');
       expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+      expect(find.textContaining('to send it for review'), findsOneWidget);
     });
 
     testWidgets('fits a narrow screen', (tester) async {

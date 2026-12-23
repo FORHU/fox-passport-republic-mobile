@@ -108,7 +108,6 @@ class RouteNames {
   /// Token packs, opened when a request needs more Tokens.
   static String voiceTopUp(int need) => '/voice/top-up?need=$need';
   static const String voiceTopUpPattern = '/voice/top-up';
-  static const String voiceRequestSent = '/voice/sent';
 
   /// A request someone sent me, and the private chat it opens.
   static String voiceRequestDetail(String id) =>
@@ -240,10 +239,13 @@ class RouteNames {
   /// Home's map of events with videos, full screen over the tabs.
   static const String homeMap = '/home-map';
 
-  /// The videos, full screen over the tabs, opened at one post's video.
+  /// The videos, full screen over the tabs, opened at one post's video;
+  /// `tab` is the feed they come from (Home's narrowed one), null for all.
   static const String videos = '/videos';
-  static String videosAt(String postId) =>
-      '$videos?post=${Uri.encodeQueryComponent(postId)}';
+  static String videosAt(String postId, {String? tab}) => Uri(
+        path: videos,
+        queryParameters: {'post': postId, if (tab != null) 'tab': tab},
+      ).toString();
   static String packagePerks(String templateId) =>
       '/perks/package/${Uri.encodeComponent(templateId)}';
   static String perkDetail(String id) => '/perks/${Uri.encodeComponent(id)}';
@@ -264,6 +266,11 @@ class RouteNames {
   /// use an invitation (api#840).
   static String bookingGuests(String bookingId) =>
       '/booking-guests/${Uri.encodeComponent(bookingId)}';
+
+  /// A change a citizen asked for on a booking at the person's venue, to
+  /// approve or decline (mobile#746).
+  static String venueBookingChange(String bookingId) =>
+      '/venue-booking-change/${Uri.encodeComponent(bookingId)}';
   static String perkCode(String redemptionId) =>
       '/perk-code/${Uri.encodeComponent(redemptionId)}';
 
@@ -301,6 +308,10 @@ class RouteNames {
 
   /// Opened from More: requests for their venues, check-in and messages.
   static const String spaceVenueRequests = '/space/venue/more/requests';
+
+  /// One request for a venue, on its own screen.
+  static String spaceVenueRequest(String requestId) =>
+      '$spaceVenueRequests/$requestId';
   static const String spaceVenueOpenPackages =
       '/space/venue/more/open-packages';
   static const String spaceVenueCheckIn = '/space/venue/more/check-in';

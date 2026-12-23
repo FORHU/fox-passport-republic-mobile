@@ -89,7 +89,8 @@ NotificationCategory categoryOfType(String type) {
       t.startsWith('marketplace_') ||
       t == 'reschedule' ||
       t == 'supplier_declined' ||
-      t == 'waitlist_spot_available') {
+      t == 'waitlist_spot_available' ||
+      t == 'waitlist_hold_ended') {
     return NotificationCategory.bookings;
   }
   return NotificationCategory.account;

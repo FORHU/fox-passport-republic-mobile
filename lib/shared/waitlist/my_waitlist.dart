@@ -15,6 +15,7 @@ class WaitlistMembership extends Equatable {
     this.photoUrl,
     this.placeName,
     this.city,
+    this.heldUntil,
   });
 
   /// Null when [json] isn't one.
@@ -39,6 +40,7 @@ class WaitlistMembership extends Equatable {
       placeName: place is Map ? text(place['name']) : null,
       city: (place is Map ? text(place['city']) : null) ??
           text(template['targetCity']),
+      heldUntil: DateTime.tryParse('${json['offerExpiresAt']}')?.toLocal(),
     );
   }
 
@@ -50,9 +52,20 @@ class WaitlistMembership extends Equatable {
   final String? placeName;
   final String? city;
 
+  /// A spot that opened is held for you until then (api#865).
+  final DateTime? heldUntil;
+
   @override
-  List<Object?> get props =>
-      [id, packageId, packageName, joinedAt, photoUrl, placeName, city];
+  List<Object?> get props => [
+        id,
+        packageId,
+        packageName,
+        joinedAt,
+        photoUrl,
+        placeName,
+        city,
+        heldUntil,
+      ];
 }
 
 class MyWaitlistRepository {

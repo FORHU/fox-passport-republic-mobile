@@ -194,6 +194,18 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
               if (v.request.status == VoiceRequestStatus.pending) v,
           ]
         : const <IncomingVoiceRequest>[];
+    // The ones I sent sit under them: waiting, or just answered.
+    final now = DateTime.now();
+    final sent = voiceOn &&
+            _query.isEmpty &&
+            (onAll || _filter == _ConversationFilter.requests)
+        ? [
+            for (final r
+                in ref.watch(outgoingVoiceRequestsProvider).asData?.value ??
+                    const <OutgoingVoiceRequest>[])
+              if (r.shownInInbox(now)) r,
+          ]
+        : const <OutgoingVoiceRequest>[];
     // On All, the requests sit in their own row at the top.
     final chats = onAll
         ? visible.where((item) => !item.isIncomingRequest).toList()
@@ -216,6 +228,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
         _eyebrow(l10n.voiceRequestsSection),
         for (final v in voice) _VoiceRequestTile(request: v),
       ],
+      if (sent.isNotEmpty) ...[
+        _eyebrow(l10n.voiceSentRequestsSection),
+        for (final r in sent) _SentVoiceRequestTile(request: r, now: now),
+      ],
       if (requests.isNotEmpty)
         _RequestsRow(
           requests: requests,
@@ -229,7 +245,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
       for (final c in rest) _tile(c),
     ];
 
-    if (chats.isEmpty && requests.isEmpty && voice.isEmpty) {
+    if (chats.isEmpty && requests.isEmpty && voice.isEmpty && sent.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -245,7 +261,10 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
       color: fox.primaryStrong,
       backgroundColor: fox.surface,
       onRefresh: () async {
-        ref.invalidate(conversationsProvider);
+        ref
+          ..invalidate(conversationsProvider)
+          ..invalidate(incomingVoiceRequestsProvider)
+          ..invalidate(outgoingVoiceRequestsProvider);
         try {
           await ref.read(conversationsProvider.future);
         } on Object {
@@ -636,4 +655,53 @@ class _VoiceRequestTile extends StatelessWidget {
           context.push<void>(RouteNames.voiceRequestDetail(request.request.id)),
     );
   }
+}
+
+/// A voice request I sent, under the incoming ones: who it went to and where
+/// it stands. Opens their Voice card, which says Open chat once accepted.
+class _SentVoiceRequestTile extends StatelessWidget {
+  const _SentVoiceRequestTile({required this.request, required this.now});
+
+  final OutgoingVoiceRequest request;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fox = context.fox;
+    final to = request.to;
+    final (status, color) = request.isWaiting(now)
+        ? (
+            l10n.voiceSentWaiting(_closesIn(request.expiresAt.difference(now))),
+            fox.primaryText,
+          )
+        : request.request.status == VoiceRequestStatus.declined
+            ? (l10n.voiceSentDeclined, fox.danger)
+            : (l10n.voiceSentNoAnswer, fox.muted);
+    final title = l10n.voiceSentTo(to.name);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: FoxAvatar(name: to.name, imageUrl: to.imageUrl, size: 48),
+      title: Text(
+        title,
+        style: AppTypography.cardTitle(color: fox.ink, size: 15),
+      ),
+      subtitle: Text(
+        status,
+        style: AppTypography.body(size: 13, color: color),
+      ),
+      trailing: Icon(
+        request.isWaiting(now)
+            ? Icons.hourglass_top_rounded
+            : Icons.mic_none_rounded,
+        color: fox.faint,
+      ),
+      onTap: () => context.push<void>(RouteNames.voiceCard(to.userId)),
+    );
+  }
+
+  /// 41h, or 25m inside the last hour.
+  static String _closesIn(Duration left) => left.inMinutes >= 60
+      ? '${left.inHours}h'
+      : '${left.inMinutes.clamp(1, 59)}m';
 }

@@ -8,7 +8,6 @@ import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_switcher.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/widgets/avatar_image.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,6 +29,7 @@ class SpaceTopActions extends ConsumerWidget {
     final spaces = ref.watch(availableSpacesProvider);
     final active = ref.watch(activeSpaceProvider);
     final roles = ref.watch(heldRolesProvider);
+    final fox = context.fox;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -41,7 +41,7 @@ class SpaceTopActions extends ConsumerWidget {
               style: TextButton.styleFrom(
                 minimumSize: const Size(44, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                foregroundColor: AppColors.textPrimary,
+                foregroundColor: fox.ink,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -60,7 +60,7 @@ class SpaceTopActions extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body(
                         size: 13,
-                        color: AppColors.textPrimary,
+                        color: fox.ink,
                       ),
                     ),
                   ),
@@ -79,7 +79,7 @@ class SpaceTopActions extends ConsumerWidget {
             radius: 14,
             fallback: Text(
               name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-              style: AppTypography.display(size: 12, color: AppColors.accent),
+              style: AppTypography.display(size: 12, color: fox.primaryStrong),
             ),
           ),
         ),
@@ -111,7 +111,10 @@ class SpaceAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       centerTitle: false,
       titleSpacing: 16,
-      title: Text(title, style: AppTypography.display(size: 18)),
+      title: Text(
+        title,
+        style: AppTypography.sheetTitle(color: context.fox.ink),
+      ),
       actions: [SpaceTopActions(showSwitcher: showSwitcher)],
     );
   }

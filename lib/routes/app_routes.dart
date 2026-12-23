@@ -39,8 +39,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/record_request_page.dart';
-import 'package:flutter_template/features/messages/presentation/private_voice/request_sent_page.dart';
+import 'package:flutter_template/features/messages/presentation/private_voice/record_request_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/top_up_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_card_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/voice_request_page.dart';
@@ -70,7 +69,7 @@ import 'package:flutter_template/features/public_events/presentation/pages/publi
 import 'package:flutter_template/features/public_events/presentation/pages/public_event_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_events_page.dart';
 import 'package:flutter_template/features/public_events/presentation/pages/public_requests_page.dart';
-import 'package:flutter_template/features/republic/data/feed_controller.dart';
+import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/post_page.dart';
 import 'package:flutter_template/features/republic/presentation/pages/republic_page.dart';
@@ -126,6 +125,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/venue_calend
 import 'package:flutter_template/features/spaces/presentation/pages/venue_hub_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_overview_page.dart';
+import 'package:flutter_template/features/spaces/presentation/pages/venue_request_detail_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_studio_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venues_page.dart';
@@ -135,6 +135,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/space_swit
 import 'package:flutter_template/features/spaces/presentation/widgets/venue_apply_strip.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/item_booking_detail_page.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
+import 'package:flutter_template/features/tickets/presentation/pages/venue_booking_change_page.dart';
 import 'package:flutter_template/features/venue/presentation/pages/venue_detail_page.dart';
 import 'package:flutter_template/features/welcome/presentation/pages/welcome_page.dart';
 import 'package:flutter_template/routes/fox_sheet_page.dart';
@@ -550,9 +551,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.voiceRequestRecordPattern,
-        builder: (context, state) => RecordRequestPage(
-          userId: state.pathParameters['userId']!,
-          postId: state.uri.queryParameters['post'],
+        pageBuilder: (context, state) => FoxSheetPage<void>(
+          key: state.pageKey,
+          child: RecordRequestSheet(
+            userId: state.pathParameters['userId']!,
+            postId: state.uri.queryParameters['post'],
+          ),
         ),
       ),
       GoRoute(
@@ -566,14 +570,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => VoiceRequestPage(
           requestId: state.pathParameters['requestId']!,
         ),
-      ),
-      GoRoute(
-        path: RouteNames.voiceRequestSent,
-        // Without its details (a stale link) there is nothing to show.
-        redirect: (context, state) =>
-            state.extra is RequestSent ? null : RouteNames.messages,
-        builder: (context, state) =>
-            RequestSentPage(sent: state.extra! as RequestSent),
       ),
       // A chat is full screen, outside the shell, so the bottom navigation is
       // not drawn over the composer.
@@ -714,30 +710,24 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => HomeMapPage(
           unreadOf: (ref) =>
               ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
-          onDetails: (event) =>
-              unawaited(context.push(RouteNames.eventDetail, extra: event)),
-          // A video about the event from the Republic feed Home has loaded;
-          // the event's page when there is none yet.
-          onPlay: (event) {
-            final posts = ProviderScope.containerOf(context, listen: false)
-                    .read(feedControllerProvider(null))
-                    .value
-                    ?.posts ??
-                const [];
-            final post = posts
-                .where((p) => p.videoUrl != null && p.listing?.id == event.id)
-                .firstOrNull;
-            unawaited(
-              post == null
-                  ? context.push(RouteNames.eventDetail, extra: event)
-                  : context.push(RouteNames.videosAt(post.id)),
-            );
-          },
+          onDetails: (item) => unawaited(_openPin(context, item)),
+          onProvider: (id) =>
+              unawaited(context.push('${RouteNames.foxer}/$id')),
+          // The pin's own video, alone in the player.
+          onPlay: (postId) => unawaited(
+            context.push(
+              RouteNames.videosAt(
+                postId,
+                tab: RepublicRepository.postTab(postId),
+              ),
+            ),
+          ),
         ),
       ),
       GoRoute(
         path: RouteNames.videos,
         builder: (context, state) => VideosPage(
+          tab: state.uri.queryParameters['tab'],
           initialPostId: state.uri.queryParameters['post'],
           onBack: () => context.pop(),
         ),
@@ -768,6 +758,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/public-requests/:id',
         builder: (context, state) =>
             PublicRequestPage(requestId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/venue-booking-change/:bookingId',
+        builder: (context, state) => VenueBookingChangePage(
+          bookingId: state.pathParameters['bookingId']!,
+        ),
       ),
       GoRoute(
         path: '/public-agreement/:bookingId',
@@ -919,12 +915,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RouteNames.home,
                 builder: (context, state) => HomePage(
-                  videoGrid: (occasion) => HomeVideoGrid(
-                    occasion: occasion,
+                  videoGrid: (feedTab, categoryLabel, search) => HomeVideoGrid(
+                    feedTab: feedTab,
+                    categoryLabel: categoryLabel,
+                    search: search,
                     labelFor: (o) => occasionLabel(context.l10n, o),
                     onOpen: (post) => unawaited(
-                      context.push(RouteNames.videosAt(post.id)),
+                      context.push(RouteNames.videosAt(post.id, tab: feedTab)),
                     ),
+                    onOpenFoxer: (card) =>
+                        unawaited(_openPin(context, card.toCatalogItem())),
                   ),
                 ),
               ),
@@ -1078,6 +1078,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'requests',
                     builder: (context, state) => const VenueRequestsPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) => VenueRequestDetailPage(
+                          requestId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'open-packages',
@@ -1358,3 +1366,15 @@ StatefulShellRoute _providerShell(ProviderKind kind) {
 
 /// A venue's reviews, for the Reviews tab of a Foxer's profile.
 Widget _venueReviews(String listingId) => ReviewsSection(listingId: listingId);
+
+/// Opens a map pin's page: an event's, a venue's, or a Provider listing's
+/// booking page.
+Future<Object?> _openPin(BuildContext context, CatalogItem item) =>
+    switch (item.kind) {
+      CatalogKind.venues => context.push(RouteNames.venueDetail, extra: item),
+      CatalogKind.gear ||
+      CatalogKind.services =>
+        context.push(RouteNames.itemBooking, extra: item),
+      CatalogKind.foxers => context.push(RouteNames.foxer, extra: item),
+      CatalogKind.events => context.push(RouteNames.eventDetail, extra: item),
+    };

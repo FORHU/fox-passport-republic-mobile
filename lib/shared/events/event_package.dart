@@ -119,6 +119,23 @@ class QuoteBreakdown extends Equatable {
   final num processingFee;
   final num? processingFeePct;
 
+  /// The same parts for a stay of [days], as a package costs its price for
+  /// each day.
+  QuoteBreakdown times(int days) => QuoteBreakdown(
+        items: [
+          for (final item in items)
+            (
+              name: item.name,
+              price: item.price * days,
+            ),
+        ],
+        commission: commission * days,
+        commissionPct: commissionPct,
+        platformFee: platformFee * days,
+        processingFee: processingFee * days,
+        processingFeePct: processingFeePct,
+      );
+
   @override
   List<Object?> get props => [
         items,

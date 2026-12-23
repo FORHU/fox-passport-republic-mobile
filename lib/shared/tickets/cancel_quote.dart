@@ -7,6 +7,7 @@ class CancelQuote extends Equatable {
     required this.refundPercent,
     required this.totalPaid,
     required this.estimatedRefund,
+    this.stillBooked,
     this.message = '',
     this.hoursUntilStart,
   });
@@ -17,6 +18,7 @@ class CancelQuote extends Equatable {
       eligible: json['eligible'] == true,
       refundPercent: n(json['refundPercent']),
       totalPaid: n(json['totalPaid']),
+      stillBooked: json['stillBooked'] == null ? null : n(json['stillBooked']),
       estimatedRefund: n(json['estimatedRefund']),
       message: (json['message'] as String?) ?? '',
       hoursUntilStart: json['hoursUntilStart'] is num
@@ -31,11 +33,17 @@ class CancelQuote extends Equatable {
   /// How much of what was paid comes back, 0 to 100.
   final num refundPercent;
   final num totalPaid;
+
+  /// What [refundPercent] is of; null from an API that doesn't say.
+  final num? stillBooked;
   final num estimatedRefund;
 
   /// The API's own explanation of the policy that applies.
   final String message;
   final num? hoursUntilStart;
+
+  /// A change took something off since: less is booked than was paid.
+  bool get wasReduced => stillBooked != null && stillBooked! < totalPaid;
 
   bool get hasRefund => estimatedRefund > 0;
 
@@ -44,6 +52,7 @@ class CancelQuote extends Equatable {
         eligible,
         refundPercent,
         totalPaid,
+        stillBooked,
         estimatedRefund,
         message,
         hoursUntilStart,
