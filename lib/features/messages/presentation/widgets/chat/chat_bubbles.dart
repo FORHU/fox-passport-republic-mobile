@@ -6,6 +6,7 @@ import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
+import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -422,8 +423,8 @@ class ChatAttachments extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0x1AFFFFFF)
-                    : const Color(0x1A000000),
+                    ? AppColors.photoOutlineDark
+                    : AppColors.photoOutline,
               ),
             ),
             child: NetworkImageBox(
