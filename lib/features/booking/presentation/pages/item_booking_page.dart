@@ -29,6 +29,7 @@ import 'package:flutter_template/shared/location/address_locator.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
 import 'package:flutter_template/shared/video/listing_video.dart';
+import 'package:flutter_template/shared/widgets/booked_check.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/components/button_theme.dart';
@@ -1217,14 +1218,10 @@ class _ItemBookedViewState extends ConsumerState<ItemBookedView> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const CircleAvatar(
-                radius: 36,
-                backgroundColor: AppColors.accent,
-                child: Icon(
-                  Icons.check_rounded,
-                  size: 38,
-                  color: AppColors.onAccent,
-                ),
+              const BookedCheck(
+                key: Key('booked-check'),
+                background: AppColors.accent,
+                tick: AppColors.onAccent,
               ),
               const SizedBox(height: 20),
               Text(

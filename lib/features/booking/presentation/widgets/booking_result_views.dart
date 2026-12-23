@@ -4,6 +4,7 @@ import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/widgets/booked_check.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -19,11 +20,15 @@ class BookingConfirmedView extends StatelessWidget {
     required this.onBackHome,
     this.onInviteGuests,
     this.notice,
+    this.vibrate = true,
     super.key,
   });
 
   /// Shown under what was booked: the guest list, until it is saved.
   final Widget? notice;
+
+  /// False right after the payment dialog, which already tapped.
+  final bool vibrate;
 
   final BookingSelection selection;
   final BookingReceipt receipt;
@@ -44,10 +49,11 @@ class BookingConfirmedView extends StatelessWidget {
     // An event is a night out: "You're going" (HANDOFF FlowTicket).
     final event = selection.package != null;
     return _ResultScaffold(
-      icon: _StatusBadge(
-        color: fox.primaryStrong,
-        filled: true,
-        child: Icon(Icons.check_rounded, size: 34, color: fox.onPrimary),
+      icon: BookedCheck(
+        key: const Key('booked-check'),
+        background: fox.primaryStrong,
+        tick: fox.onPrimary,
+        vibrate: vibrate,
       ),
       title: event ? l10n.joinYoureGoing : l10n.bookBookedTitle,
       subtitle: l10n.bookBookedSub,
@@ -178,6 +184,7 @@ class BookingRequestSentView extends StatelessWidget {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
 
+    final hosted = selection.package?.hostId != null;
     return _ResultScaffold(
       icon: _StatusBadge(
         color: context.fox.statusPending.foreground,
@@ -188,12 +195,15 @@ class BookingRequestSentView extends StatelessWidget {
         ),
       ),
       title: l10n.bookRequestSentTitle,
-      subtitle: l10n.bookRequestSentSub,
+      // A package's host answers; otherwise the venue (mobile#782).
+      subtitle: hosted ? l10n.bookRequestSentSubHost : l10n.bookRequestSentSub,
       body: [
         _Step(
           icon: Icons.mail_outline_rounded,
           title: l10n.bookReqDelivered,
-          body: l10n.bookReqDeliveredBody(selection.guests),
+          body: hosted
+              ? l10n.bookReqDeliveredBodyHost(selection.guests)
+              : l10n.bookReqDeliveredBody(selection.guests),
         ),
         const SizedBox(height: 14),
         _Step(
@@ -474,15 +484,10 @@ class _ResultScaffold extends StatelessWidget {
 }
 
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({
-    required this.color,
-    required this.child,
-    this.filled = false,
-  });
+  const _StatusBadge({required this.color, required this.child});
 
   final Color color;
   final Widget child;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -492,8 +497,8 @@ class _StatusBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: filled ? color : color.withValues(alpha: 0.14),
-        border: filled ? null : Border.all(color: color.withValues(alpha: 0.4)),
+        color: color.withValues(alpha: 0.14),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: child,
     );

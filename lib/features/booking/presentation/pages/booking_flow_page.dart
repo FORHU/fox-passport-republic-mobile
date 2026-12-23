@@ -95,6 +95,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   late final bool _asksWho = ref.read(publicEventsEnabledProvider);
   EventVisibility _visibility = const EventVisibility();
 
+  /// The payment dialog tapped, so "You're booked" after it does not.
+  bool _celebrated = false;
+
   BookingReceipt? _receipt;
 
   /// The choices [_receipt] was created for. A receipt is only reused while
@@ -417,7 +420,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         await repo.pay(receipt, cardOnScreen: onScreen, card: card);
         if (mounted) {
           // Paid: the button stops spinning behind the dialog.
-          setState(() => _paying = false);
+          setState(() {
+            _paying = false;
+            _celebrated = true;
+          });
           await showPaymentSuccessDialog(
             context,
             amount: formatMoney(
@@ -493,6 +499,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                                 : _inviteGuests,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
+                            vibrate: !_celebrated,
                           ),
             _ => Column(
                 children: [
@@ -590,11 +597,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             if (_selection.isOverCapacity) ...[
               const SizedBox(height: 12),
               _Notice(
-                text: l10n.bookOverCapacity(_selection.overCapacity),
+                // A package's host answers; otherwise the venue (mobile#782).
+                text: _selection.package?.hostId != null
+                    ? l10n.bookOverCapacityHost(_selection.overCapacity)
+                    : l10n.bookOverCapacity(_selection.overCapacity),
               ),
             ],
             const SizedBox(height: 24),
-            Text(l10n.bookNotesTitle, style: AppTypography.display(size: 15)),
+            Text(
+              _selection.package?.hostId != null
+                  ? l10n.bookNotesTitleHost
+                  : l10n.bookNotesTitle,
+              style: AppTypography.display(size: 15),
+            ),
             const SizedBox(height: 10),
             _NotesField(
               controller: _notes,

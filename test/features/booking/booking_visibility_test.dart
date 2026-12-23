@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -389,6 +390,40 @@ void main() {
     expect(find.text('Payment successful'), findsNothing);
     expect(find.text("You're booked"), findsOneWidget);
     expect(bookings.paid, 1);
+  });
+
+  testWidgets('paying taps the phone once, the shortest tap (mobile#782)', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        taps.add('${call.arguments}');
+      }
+      return null;
+    });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await start(tester);
+    await tap(tester, 'Next');
+    await tap(tester, 'Next');
+    await tap(tester, 'Continue to payment');
+    await tester.ensureVisible(find.byKey(const ValueKey('pay-terms')));
+    await tester.tap(find.byKey(const ValueKey('pay-terms')));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Pay ₱105');
+    await tester.tap(find.byKey(const ValueKey('pay-confirm')));
+    await tester.pumpAndSettle();
+    expect(taps, ['HapticFeedbackType.selectionClick']);
+
+    // "You're booked" after the dialog draws its check without a second tap.
+    await tester.tap(find.text('See my booking'));
+    await tester.pumpAndSettle();
+    expect(find.text("You're booked"), findsOneWidget);
+    expect(taps, ['HapticFeedbackType.selectionClick']);
   });
 
   testWidgets('fits a narrow phone with large text', (tester) async {

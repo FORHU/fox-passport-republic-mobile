@@ -1505,7 +1505,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageOwnerSample =>
-      'This is a sample venue, so there is no owner to message.';
+      'This is a sample venue, so there is no one to message.';
 
   @override
   String get messageDeletedConfirm => 'Delete this message?';
@@ -4761,11 +4761,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bookOverCapacity(int count) {
-    return '$count over capacity. The owner has to approve before you pay.';
+    return '$count over capacity. The venue has to approve before you pay.';
   }
 
   @override
-  String get bookNotesTitle => 'Anything the owner should know?';
+  String bookOverCapacityHost(int count) {
+    return '$count over capacity. Your host has to approve before you pay.';
+  }
+
+  @override
+  String get bookNotesTitle => 'Anything the venue should know?';
+
+  @override
+  String get bookNotesTitleHost => 'Anything your host should know?';
 
   @override
   String get bookNotesHint => 'Optional. Setup time, catering, access needs';
@@ -4883,23 +4891,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookSeeInBookings => 'See it in Bookings';
 
   @override
-  String get bookMessageOwner => 'Message the owner';
+  String get bookMessageOwner => 'Message the venue';
 
   @override
-  String get bookMessageHost => 'Message the host';
+  String get bookMessageHost => 'Message your host';
 
   @override
   String get bookRequestSentTitle => 'Request sent';
 
   @override
-  String get bookRequestSentSub => 'Waiting for the owner to confirm.';
+  String get bookRequestSentSub => 'Waiting for the venue to confirm.';
+
+  @override
+  String get bookRequestSentSubHost => 'Waiting for your host to confirm.';
 
   @override
   String get bookReqDelivered => 'Request delivered';
 
   @override
   String bookReqDeliveredBody(int count) {
-    return 'The owner can accept or decline $count guests.';
+    return 'The venue can accept or decline $count guests.';
+  }
+
+  @override
+  String bookReqDeliveredBodyHost(int count) {
+    return 'Your host can accept or decline $count guests.';
   }
 
   @override
@@ -5728,7 +5744,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemBookBook => 'Book';
 
   @override
-  String get itemBookedSub => 'The owner has been told. Follow it in Messages.';
+  String get itemBookedSub =>
+      'The Provider has been told. Follow it in Messages.';
 
   @override
   String get itemBookDone => 'Done';
@@ -10060,11 +10077,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookKindGear => 'Gear';
 
   @override
-  String get bookCommission => 'Event Foxer commission';
+  String get bookCommission => 'Host commission';
 
   @override
   String bookCommissionPct(String pct) {
-    return 'Event Foxer commission ($pct%)';
+    return 'Host commission ($pct%)';
   }
 
   @override
@@ -11046,14 +11063,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agreementSentBody =>
-      'Waiting for the venue owner to agree to a public event.';
+      'Waiting for the venue to agree to a public event.';
 
   @override
   String get agreementWaitingAll => 'Waiting for everyone to agree';
 
   @override
   String get agreementWaitingAllBody =>
-      'For a package, the venue owner and the Event Foxer must both say yes before you pay.';
+      'For a package, the venue and your host must both say yes before you pay.';
 
   @override
   String get agreementDateHeld => 'Your date is held';
@@ -11078,10 +11095,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreementBookPrivate => 'Book as private';
 
   @override
-  String get agreementOwnerChanged => 'The venue owner changed the terms';
+  String get agreementOwnerChanged => 'The venue changed the terms';
 
   @override
-  String get agreementFoxerChanged => 'The Event Foxer changed the terms';
+  String get agreementFoxerChanged => 'Your host changed the terms';
 
   @override
   String get agreementChangedBody => 'Accept them, then pay to go public.';
@@ -11134,10 +11151,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreementViewTicket => 'View ticket';
 
   @override
-  String get agreementDeclined => 'The owner said no to a public event';
+  String get agreementDeclined => 'Your public event was declined';
 
   @override
-  String get agreementNoAnswer => 'The owner didn\'t answer in time';
+  String get agreementNoAnswer => 'No answer came in time';
 
   @override
   String get agreementNotCharged => 'You were not charged.';
@@ -11146,7 +11163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreementStaysPrivate => 'Your booking stays, as a private event.';
 
   @override
-  String get agreementReason => 'Reason from the owner';
+  String get agreementReason => 'Their reason';
 
   @override
   String get agreementCanBookPrivate =>
@@ -11154,7 +11171,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agreementCanAskAgain =>
-      'You can book it as a private event if the date is still free, or ask the owner again.';
+      'You can book it as a private event if the date is still free, or ask again.';
 
   @override
   String get agreementAskAgain => 'Ask again';
@@ -11166,10 +11183,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreementNone => 'This booking isn\'t waiting on anyone.';
 
   @override
-  String get agreementVenueOwner => 'Venue owner';
+  String get agreementVenueOwner => 'Venue';
 
   @override
-  String get agreementEventFoxer => 'Event Foxer';
+  String get agreementEventFoxer => 'Your host';
 
   @override
   String get agreementPartyAgreed => 'Agreed';
@@ -12991,7 +13008,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemChangeTitle => 'Change request';
 
   @override
-  String get itemChangePending => 'Waiting for the Supplier\'s answer';
+  String get itemChangePending => 'Waiting for the Provider\'s answer';
 
   @override
   String get itemChangeAwaitsPayment =>

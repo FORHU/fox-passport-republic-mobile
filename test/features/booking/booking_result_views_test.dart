@@ -210,11 +210,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Message the host'), findsOneWidget);
-    expect(find.text('Message the owner'), findsNothing);
+    expect(find.text('Message your host'), findsOneWidget);
+    expect(find.text('Message the venue'), findsNothing);
   });
 
-  testWidgets('a venue booking messages the owner', (tester) async {
+  testWidgets('a venue booking messages the venue', (tester) async {
     await pumpFox(
       tester,
       BookingConfirmedView(
@@ -226,7 +226,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Message the owner'), findsOneWidget);
+    expect(find.text('Message the venue'), findsOneWidget);
   });
 
   test("a package reads its host's id", () {

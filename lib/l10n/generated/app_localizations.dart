@@ -2827,7 +2827,7 @@ abstract class AppLocalizations {
   /// No description provided for @messageOwnerSample.
   ///
   /// In en, this message translates to:
-  /// **'This is a sample venue, so there is no owner to message.'**
+  /// **'This is a sample venue, so there is no one to message.'**
   String get messageOwnerSample;
 
   /// No description provided for @messageDeletedConfirm.
@@ -8359,14 +8359,26 @@ abstract class AppLocalizations {
   /// No description provided for @bookOverCapacity.
   ///
   /// In en, this message translates to:
-  /// **'{count} over capacity. The owner has to approve before you pay.'**
+  /// **'{count} over capacity. The venue has to approve before you pay.'**
   String bookOverCapacity(int count);
+
+  /// No description provided for @bookOverCapacityHost.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} over capacity. Your host has to approve before you pay.'**
+  String bookOverCapacityHost(int count);
 
   /// No description provided for @bookNotesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Anything the owner should know?'**
+  /// **'Anything the venue should know?'**
   String get bookNotesTitle;
+
+  /// No description provided for @bookNotesTitleHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything your host should know?'**
+  String get bookNotesTitleHost;
 
   /// No description provided for @bookNotesHint.
   ///
@@ -8593,13 +8605,13 @@ abstract class AppLocalizations {
   /// No description provided for @bookMessageOwner.
   ///
   /// In en, this message translates to:
-  /// **'Message the owner'**
+  /// **'Message the venue'**
   String get bookMessageOwner;
 
   /// No description provided for @bookMessageHost.
   ///
   /// In en, this message translates to:
-  /// **'Message the host'**
+  /// **'Message your host'**
   String get bookMessageHost;
 
   /// No description provided for @bookRequestSentTitle.
@@ -8611,8 +8623,14 @@ abstract class AppLocalizations {
   /// No description provided for @bookRequestSentSub.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for the owner to confirm.'**
+  /// **'Waiting for the venue to confirm.'**
   String get bookRequestSentSub;
+
+  /// No description provided for @bookRequestSentSubHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your host to confirm.'**
+  String get bookRequestSentSubHost;
 
   /// No description provided for @bookReqDelivered.
   ///
@@ -8623,8 +8641,14 @@ abstract class AppLocalizations {
   /// No description provided for @bookReqDeliveredBody.
   ///
   /// In en, this message translates to:
-  /// **'The owner can accept or decline {count} guests.'**
+  /// **'The venue can accept or decline {count} guests.'**
   String bookReqDeliveredBody(int count);
+
+  /// No description provided for @bookReqDeliveredBodyHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Your host can accept or decline {count} guests.'**
+  String bookReqDeliveredBodyHost(int count);
 
   /// No description provided for @bookNotified.
   ///
@@ -10087,7 +10111,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemBookedSub.
   ///
   /// In en, this message translates to:
-  /// **'The owner has been told. Follow it in Messages.'**
+  /// **'The Provider has been told. Follow it in Messages.'**
   String get itemBookedSub;
 
   /// No description provided for @itemBookDone.
@@ -17347,13 +17371,13 @@ abstract class AppLocalizations {
   /// No description provided for @bookCommission.
   ///
   /// In en, this message translates to:
-  /// **'Event Foxer commission'**
+  /// **'Host commission'**
   String get bookCommission;
 
   /// No description provided for @bookCommissionPct.
   ///
   /// In en, this message translates to:
-  /// **'Event Foxer commission ({pct}%)'**
+  /// **'Host commission ({pct}%)'**
   String bookCommissionPct(String pct);
 
   /// No description provided for @bookFoxPassportFee.
@@ -18817,7 +18841,7 @@ abstract class AppLocalizations {
   /// No description provided for @agreementSentBody.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for the venue owner to agree to a public event.'**
+  /// **'Waiting for the venue to agree to a public event.'**
   String get agreementSentBody;
 
   /// No description provided for @agreementWaitingAll.
@@ -18829,7 +18853,7 @@ abstract class AppLocalizations {
   /// No description provided for @agreementWaitingAllBody.
   ///
   /// In en, this message translates to:
-  /// **'For a package, the venue owner and the Event Foxer must both say yes before you pay.'**
+  /// **'For a package, the venue and your host must both say yes before you pay.'**
   String get agreementWaitingAllBody;
 
   /// No description provided for @agreementDateHeld.
@@ -18877,13 +18901,13 @@ abstract class AppLocalizations {
   /// No description provided for @agreementOwnerChanged.
   ///
   /// In en, this message translates to:
-  /// **'The venue owner changed the terms'**
+  /// **'The venue changed the terms'**
   String get agreementOwnerChanged;
 
   /// No description provided for @agreementFoxerChanged.
   ///
   /// In en, this message translates to:
-  /// **'The Event Foxer changed the terms'**
+  /// **'Your host changed the terms'**
   String get agreementFoxerChanged;
 
   /// No description provided for @agreementChangedBody.
@@ -18979,13 +19003,13 @@ abstract class AppLocalizations {
   /// No description provided for @agreementDeclined.
   ///
   /// In en, this message translates to:
-  /// **'The owner said no to a public event'**
+  /// **'Your public event was declined'**
   String get agreementDeclined;
 
   /// No description provided for @agreementNoAnswer.
   ///
   /// In en, this message translates to:
-  /// **'The owner didn\'t answer in time'**
+  /// **'No answer came in time'**
   String get agreementNoAnswer;
 
   /// No description provided for @agreementNotCharged.
@@ -19003,7 +19027,7 @@ abstract class AppLocalizations {
   /// No description provided for @agreementReason.
   ///
   /// In en, this message translates to:
-  /// **'Reason from the owner'**
+  /// **'Their reason'**
   String get agreementReason;
 
   /// No description provided for @agreementCanBookPrivate.
@@ -19015,7 +19039,7 @@ abstract class AppLocalizations {
   /// No description provided for @agreementCanAskAgain.
   ///
   /// In en, this message translates to:
-  /// **'You can book it as a private event if the date is still free, or ask the owner again.'**
+  /// **'You can book it as a private event if the date is still free, or ask again.'**
   String get agreementCanAskAgain;
 
   /// No description provided for @agreementAskAgain.
@@ -19039,13 +19063,13 @@ abstract class AppLocalizations {
   /// No description provided for @agreementVenueOwner.
   ///
   /// In en, this message translates to:
-  /// **'Venue owner'**
+  /// **'Venue'**
   String get agreementVenueOwner;
 
   /// No description provided for @agreementEventFoxer.
   ///
   /// In en, this message translates to:
-  /// **'Event Foxer'**
+  /// **'Your host'**
   String get agreementEventFoxer;
 
   /// No description provided for @agreementPartyAgreed.
@@ -21865,7 +21889,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemChangePending.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for the Supplier\'s answer'**
+  /// **'Waiting for the Provider\'s answer'**
   String get itemChangePending;
 
   /// No description provided for @itemChangeAwaitsPayment.
