@@ -453,21 +453,34 @@ class MatchActions extends Equatable {
 
 /// A Place as its creator sees it (`GET /v1/places/mine`).
 class MyPlace extends Equatable {
-  const MyPlace({required this.id, required this.name, this.city});
+  const MyPlace({
+    required this.id,
+    required this.name,
+    this.city,
+    this.addressLine,
+  });
 
   static MyPlace? tryParse(Object? json) {
     final m = _map(json);
     final id = _str(m?['id']);
     if (m == null || id == null || m['archived'] == true) return null;
-    return MyPlace(id: id, name: _str(m['name']) ?? '', city: _str(m['city']));
+    return MyPlace(
+      id: id,
+      name: _str(m['name']) ?? '',
+      city: _str(m['city']),
+      addressLine: _str(m['addressLine']),
+    );
   }
 
   final String id;
   final String name;
   final String? city;
 
+  /// The street address. Only the person who made the Place gets it.
+  final String? addressLine;
+
   @override
-  List<Object?> get props => [id, name, city];
+  List<Object?> get props => [id, name, city, addressLine];
 }
 
 /// One of the Event Foxer's own services or gear, as a quotation line names.

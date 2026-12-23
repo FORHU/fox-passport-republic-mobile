@@ -10,7 +10,11 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/location/address_locator.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/matches/match_request.dart';
+import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
+import 'package:flutter_template/shared/tickets/ticket.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -97,6 +101,8 @@ void main() {
     bool signedIn = true,
     ThemeData? theme,
     AddressLookup here = _sessionRoad,
+    List<Ticket> tickets = const [],
+    List<MyPlace> places = const [],
   }) async {
     tester.view
       ..physicalSize = const Size(800, 2400)
@@ -112,6 +118,8 @@ void main() {
             signedIn ? _Session.new : _Guest.new,
           ),
           addressLocatorProvider.overrideWithValue(_Here(here)),
+          upcomingTicketsProvider.overrideWith((ref) async => tickets),
+          myPlacesProvider.overrideWith((ref) async => places),
         ],
         child: MaterialApp(
           theme: theme,
@@ -128,6 +136,13 @@ void main() {
     await tester.tap(find.byTooltip('Next month'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('28').first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pickPlace(WidgetTester tester, String label) async {
+    await tester.tap(find.byKey(const Key('item-book-place')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
     await tester.pumpAndSettle();
   }
 
@@ -319,10 +334,139 @@ void main() {
     expect(find.text('Add where the event is.'), findsOneWidget);
     expect(counter(tester), '2 OF 3');
 
-    await tester.enterText(find.byType(TextField).first, 'Baguio City');
+    await pickPlace(tester, 'Somewhere else…');
+    await tester.enterText(
+      find.byKey(const Key('item-book-venue-name')),
+      'Pines Hall',
+    );
+    await tester.enterText(find.byKey(const Key('item-book-city')), 'Baguio');
+    await tapBar(tester, 'Next');
+    // A city alone is not enough to find the event.
+    expect(find.text('Add the street and city of the event.'), findsOneWidget);
+    expect(counter(tester), '2 OF 3');
+
+    await tester.enterText(
+      find.byKey(const Key('item-book-street')),
+      '3 Upper Session Road',
+    );
     await tapBar(tester, 'Next');
     expect(counter(tester), '3 OF 3');
-    expect(find.text('Baguio City'), findsOneWidget);
+    expect(
+      find.text('Pines Hall, 3 Upper Session Road, Baguio'),
+      findsOneWidget,
+    );
+  });
+
+  group('where the event is (mobile#787)', () {
+    final now = DateTime.now();
+    // The day [pickDay] chooses: the 28th of next month.
+    final day = DateTime(now.year, now.month + 1, 28, 15);
+    Ticket booking(
+      String id,
+      DateTime start, {
+      String status = 'confirmed',
+      String venue = 'The Glass Garden',
+    }) =>
+        Ticket(
+          id: id,
+          eventName: 'Ana and Ben',
+          startAt: start,
+          endAt: start.add(const Duration(hours: 6)),
+          status: status,
+          city: 'Tagaytay',
+          venueName: venue,
+          venueAddress: '1 Ridge Road, Tagaytay',
+        );
+    const lola = MyPlace(
+      id: 'p1',
+      name: "Lola's house",
+      city: 'Silang',
+      addressLine: '5 Acacia Street',
+    );
+
+    Future<void> toDetails(WidgetTester tester) async {
+      await pickDay(tester);
+      await tapBar(tester, 'Next');
+    }
+
+    testWidgets(
+        'lists the bookings on those days, the places, and somewhere '
+        'else', (tester) async {
+      await open(
+        tester,
+        _service,
+        tickets: [
+          booking('b1', day),
+          booking('b2', day, venue: 'Sky Hall'),
+          // Another day, and a cancelled one: not offered.
+          booking('b3', day.add(const Duration(days: 9)), venue: 'Far Hall'),
+          booking('b4', day, status: 'cancelled', venue: 'Gone Hall'),
+        ],
+        places: const [lola],
+      );
+      await toDetails(tester);
+      // Two bookings on that day: nothing is chosen for the person.
+      expect(find.text('Choose where it is'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('item-book-place')));
+      await tester.pumpAndSettle();
+      expect(find.text('YOUR BOOKINGS'), findsOneWidget);
+      expect(find.text('The Glass Garden'), findsWidgets);
+      expect(find.text('Sky Hall'), findsWidgets);
+      expect(find.text('Far Hall'), findsNothing);
+      expect(find.text('Gone Hall'), findsNothing);
+      expect(find.text('YOUR PLACES'), findsOneWidget);
+      expect(find.text('5 Acacia Street, Silang'), findsWidgets);
+      expect(find.text('Somewhere else…'), findsWidgets);
+
+      await tester.tap(find.text("Lola's house").last);
+      await tester.pumpAndSettle();
+      // No address boxes for a saved Place.
+      expect(find.byKey(const Key('item-book-street')), findsNothing);
+      await tapBar(tester, 'Next');
+      expect(counter(tester), '3 OF 3');
+      expect(
+        find.text("Lola's house, 5 Acacia Street, Silang"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the one booking on those days is chosen', (tester) async {
+      await open(tester, _service, tickets: [booking('b1', day)]);
+      await toDetails(tester);
+      expect(find.text('The Glass Garden'), findsOneWidget);
+
+      await tapBar(tester, 'Next');
+      expect(counter(tester), '3 OF 3');
+      expect(
+        find.text('The Glass Garden, 1 Ridge Road, Tagaytay'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('somewhere else fills from where the phone is', (
+      tester,
+    ) async {
+      await open(tester, _service);
+      await toDetails(tester);
+      await pickPlace(tester, 'Somewhere else…');
+      await tester.tap(find.byKey(const Key('item-book-use-location')));
+      await tester.pumpAndSettle();
+      await tapBar(tester, 'Next');
+      expect(counter(tester), '3 OF 3');
+      expect(
+        find.text(
+          '12 Session Road, Kayang-Hilltop, Baguio City, Benguet 2600',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('gear has no place to choose', (tester) async {
+      await open(tester, _gear, tickets: [booking('b1', day)]);
+      await toDetails(tester);
+      expect(find.byKey(const Key('item-book-place')), findsNothing);
+    });
   });
 
   testWidgets('a Review line goes back to the step that changes it', (
