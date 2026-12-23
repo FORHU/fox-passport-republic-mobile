@@ -243,6 +243,8 @@ class EventDraft {
     this.lng,
     this.cancellationPolicyId,
     this.photos = const [],
+    this.video,
+    this.videoRemoved = false,
     this.items = const [],
     this.marginPct = 20,
     this.placeId,
@@ -266,6 +268,12 @@ class EventDraft {
   final double? lng;
   final String? cancellationPolicyId;
   final List<VenuePhoto> photos;
+
+  /// One optional video beside the photos; the cover stays a photo.
+  final DraftVideo? video;
+
+  /// A saved video was taken off, so the save must say so.
+  final bool videoRemoved;
   final List<PackageItem> items;
 
   /// The margin the suggested price is worked out with. For the host's eye
@@ -363,6 +371,8 @@ class EventDraft {
     double? lng,
     String? cancellationPolicyId,
     List<VenuePhoto>? photos,
+    DraftVideo? video,
+    bool clearVideo = false,
     List<PackageItem>? items,
     int? marginPct,
     String? placeId,
@@ -383,6 +393,8 @@ class EventDraft {
         lng: clearPin ? null : lng ?? this.lng,
         cancellationPolicyId: cancellationPolicyId ?? this.cancellationPolicyId,
         photos: photos ?? this.photos,
+        video: clearVideo ? null : video ?? this.video,
+        videoRemoved: video == null && (clearVideo || videoRemoved),
         items: items ?? this.items,
         marginPct: marginPct ?? this.marginPct,
         placeId: clearPlace ? null : placeId ?? this.placeId,
@@ -410,6 +422,7 @@ class EventDraft {
       if (lat != null) 'lat': lat,
       if (lng != null) 'lng': lng,
       if (photos.isNotEmpty) 'imgIds': [for (final p in photos) p.fileId],
+      ...videoJson(video, removed: videoRemoved),
     };
   }
 }

@@ -11,9 +11,10 @@ import 'package:flutter_template/features/spaces/domain/partner_models.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/event_studio_page.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/studio_chrome.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -196,7 +197,10 @@ void main() {
   }
 
   Future<void> title(WidgetTester tester, String text) async {
-    await tester.enterText(find.widgetWithText(TextField, 'Event title'), text);
+    await tester.enterText(
+      find.widgetWithText(StudioField, 'Event title'),
+      text,
+    );
     await tester.pump();
   }
 
@@ -212,19 +216,24 @@ void main() {
       expect(find.text('0 / 500 words'), findsOneWidget);
       expect(
         tester
-            .widget<TextField>(find.widgetWithText(TextField, 'Max attendees'))
+            .widget<TextField>(
+              find.descendant(
+                of: find.widgetWithText(StudioField, 'Max attendees'),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         '100',
       );
-      expect(find.byType(StudioBackButton), findsNothing);
+      expect(find.byKey(const ValueKey('studio-back')), findsOneWidget);
     });
 
     testWidgets('the word counter follows what is typed', (tester) async {
       await pump(tester);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Description'),
+        find.widgetWithText(StudioField, 'Description'),
         _words(40),
       );
       await tester.pump();
@@ -233,7 +242,7 @@ void main() {
       expect(find.textContaining('60 more to reach 100'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Description'),
+        find.widgetWithText(StudioField, 'Description'),
         _words(120),
       );
       await tester.pump();
@@ -260,7 +269,7 @@ void main() {
 
       expect(
         tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Flexible'))
+            .widget<FoxChip>(find.widgetWithText(FoxChip, 'Flexible'))
             .selected,
         isTrue,
       );
@@ -447,7 +456,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit Sky Hall'), findsOneWidget);
       await tester.enterText(
-        find.widgetWithText(TextField, 'Agreed price'),
+        find.widgetWithText(StudioField, 'Agreed price'),
         '40000',
       );
       await tester.pump();
@@ -546,33 +555,23 @@ void main() {
       await goToStep(tester, 'Review');
 
       final send = tester.getSize(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
-      final back = tester.getSize(find.widgetWithText(OutlinedButton, 'Back'));
-      final draft = tester.getSize(
-        find.widgetWithText(OutlinedButton, 'Save as draft'),
-      );
-      // On a 360 wide screen the main button spans it (less the margins) and
-      // is not squeezed next to the others.
+      // On a 360 wide screen the main button spans it (less the margins);
+      // Save draft waits in the header.
       expect(send.width, greaterThan(300));
-      expect(back.width + draft.width, lessThan(send.width));
-      final sendTop = tester
-          .getTopLeft(find.widgetWithText(ElevatedButton, 'Send for review'))
-          .dy;
-      final backTop =
-          tester.getTopLeft(find.widgetWithText(OutlinedButton, 'Back')).dy;
-      expect(sendTop, lessThan(backTop));
+      expect(find.text('Save draft'), findsOneWidget);
     });
 
     testWidgets('cannot be sent for review until it is ready', (tester) async {
       await pump(tester);
       await goToStep(tester, 'Review');
 
-      final send = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+      final send = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
       expect(send.onPressed, isNull);
-      expect(find.text('Save as draft'), findsOneWidget);
+      expect(find.text('Save draft'), findsOneWidget);
     });
 
     testWidgets('can be sent once it has a title, a category and a venue', (
@@ -582,8 +581,8 @@ void main() {
       await fillIn(tester);
 
       expect(find.text('60% ready'), findsOneWidget);
-      final send = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+      final send = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
       expect(send.onPressed, isNotNull);
 
@@ -596,24 +595,24 @@ void main() {
       expect(find.text('HOME'), findsOneWidget);
     });
 
-    testWidgets('saving a draft stays on the page and says so', (tester) async {
+    testWidgets('Save draft keeps it, says so and leaves', (tester) async {
       await pump(tester);
       await fillIn(tester);
 
-      await tester.tap(find.text('Save as draft'));
+      await tester.tap(find.text('Save draft'));
       await tester.pumpAndSettle();
 
       verify(() => repo.createEvent(any())).called(1);
       verifyNever(() => repo.submitEvent(any()));
       expect(find.text('Draft saved.'), findsOneWidget);
-      expect(find.textContaining('Review'), findsWidgets);
+      expect(find.text('HOME'), findsOneWidget);
     });
 
     testWidgets('a draft needs a title even to be saved', (tester) async {
       await pump(tester);
       await goToStep(tester, 'Review');
 
-      await tester.tap(find.text('Save as draft'));
+      await tester.tap(find.text('Save draft'));
       await tester.pumpAndSettle();
 
       expect(find.text('Add an event title before saving.'), findsOneWidget);
@@ -639,8 +638,8 @@ void main() {
       expect(find.text('Say what kind of event it is'), findsOneWidget);
       expect(
         tester
-            .widget<ElevatedButton>(
-              find.widgetWithText(ElevatedButton, 'Send for review'),
+            .widget<FoxButton>(
+              find.widgetWithText(FoxButton, 'Send for review'),
             )
             .onPressed,
         isNull,
@@ -686,7 +685,7 @@ void main() {
       await pump(tester);
       await fillIn(tester);
 
-      await tester.tap(find.text('Save as draft'));
+      await tester.tap(find.text('Save draft'));
       await tester.pumpAndSettle();
 
       expect(find.text("We couldn't save that. Try again."), findsOneWidget);
@@ -714,14 +713,24 @@ void main() {
       expect(find.text('Edit event'), findsOneWidget);
       expect(
         tester
-            .widget<TextField>(find.widgetWithText(TextField, 'Event title'))
+            .widget<TextField>(
+              find.descendant(
+                of: find.widgetWithText(StudioField, 'Event title'),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         'Bonfire',
       );
       expect(
         tester
-            .widget<TextField>(find.widgetWithText(TextField, 'Max attendees'))
+            .widget<TextField>(
+              find.descendant(
+                of: find.widgetWithText(StudioField, 'Max attendees'),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         '80',
@@ -751,7 +760,7 @@ void main() {
       await goToStep(tester, 'Review');
 
       expect(find.text('Send for review'), findsNothing);
-      expect(find.text('Save as draft'), findsNothing);
+      expect(find.text('Save draft'), findsNothing);
       expect(
         find.text(
           'This event has already been sent for review, '
@@ -853,7 +862,7 @@ void main() {
       await pump(tester, eventId: 't1');
 
       expect(find.text('Try again'), findsOneWidget);
-      expect(find.text('Next'), findsNothing);
+      expect(find.text('Continue'), findsNothing);
     });
   });
 
@@ -863,7 +872,8 @@ void main() {
       await goToStep(tester, 'Photos');
 
       expect(find.text('Up to 5 photos. Five is recommended.'), findsOneWidget);
-      expect(find.text('Add photo'), findsOneWidget);
+      expect(find.text('Add photos'), findsOneWidget);
+      expect(find.text('Add a video'), findsOneWidget);
     });
   });
 
@@ -872,15 +882,15 @@ void main() {
       await pump(tester);
 
       for (var i = 0; i < 4; i++) {
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
       }
       expect(find.text('0% ready'), findsOneWidget);
-      expect(find.text('Next'), findsNothing);
+      expect(find.text('Continue'), findsNothing);
 
-      await tester.tap(find.text('Back'));
+      await tester.tap(find.byKey(const ValueKey('studio-back')));
       await tester.pumpAndSettle();
-      expect(find.text('STEP 4 OF 5'), findsOneWidget);
+      expect(find.text('4 · Package'), findsOneWidget);
     });
 
     testWidgets('the location step explains that a venue fills it in', (
@@ -913,7 +923,12 @@ void main() {
       // The lists did not load in this test, so the place is plain fields.
       expect(
         tester
-            .widget<TextField>(find.widgetWithText(TextField, 'City'))
+            .widget<TextField>(
+              find.descendant(
+                of: find.widgetWithText(StudioField, 'City'),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         'Baguio',

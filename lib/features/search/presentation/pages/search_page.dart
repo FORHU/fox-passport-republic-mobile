@@ -19,6 +19,8 @@ import 'package:flutter_template/shared/categories/provider_categories.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart'
+    show publicEventsEnabledProvider;
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
@@ -133,6 +135,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       .add(SearchSuggestion(query: _controller.text, kind: _kind));
 
   void _pick(SearchSuggestion s) {
+    // A row that is a page (free events) opens it; it is not a search, so
+    // it is not kept under Recent.
+    if (s.route case final route?) {
+      _focus.unfocus();
+      unawaited(context.push(route));
+      return;
+    }
     _debounce?.cancel();
     _controller.text = s.query;
     _focus.unfocus();
@@ -440,7 +449,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   Expanded(
                     child: SearchSuggestions(
                       recent: ref.watch(recentSearchesProvider),
-                      recommended: searchRecommendations(l10n),
+                      recommended: searchRecommendations(
+                        l10n,
+                        freeEvents: ref.watch(publicEventsEnabledProvider),
+                      ),
                       kindLabel: (s) => _kindLabel(l10n, s.kind),
                       onPick: _pick,
                     ),

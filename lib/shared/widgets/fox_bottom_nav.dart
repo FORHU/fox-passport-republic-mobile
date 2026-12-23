@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
@@ -27,16 +25,24 @@ class FoxBottomNav extends StatelessWidget {
 
   /// Bottom padding for a scroll view under the bar, so its last item clears
   /// it: the 64 bar, its distance from the edge and some room.
-  static const double overlap = 120;
+  static const double overlap = 100;
 
   /// How far the bar sits from the bottom edge on every phone (mobile#711),
-  /// so it lands in the same place on iPhone and Android alike.
-  static const double edgeGap = 40;
+  /// so it lands in the same place on iPhone and Android alike. Low, the way
+  /// Instagram's tab icons sit just above the home indicator: the indicator
+  /// line is drawn within 13 of the edge, so 20 still clears it.
+  static const double edgeGap = 20;
 
-  /// The space under the bar: [edgeGap] from the screen edge, or 4 above the
-  /// home indicator or system buttons when they need more room.
-  static double gapBelow(BuildContext context) =>
-      math.max(edgeGap, MediaQuery.viewPaddingOf(context).bottom + 4);
+  /// The tallest inset that is only a gesture line (an iPhone home
+  /// indicator, an Android gesture bar), which the bar may sit inside.
+  static const double _gestureInset = 34;
+
+  /// The space under the bar: [edgeGap] from the screen edge, or 4 above
+  /// on-screen system buttons, which are taller than a gesture line.
+  static double gapBelow(BuildContext context) {
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    return inset > _gestureInset ? inset + 4 : edgeGap;
+  }
 
   final List<NavBarItem> items;
   final int currentIndex;

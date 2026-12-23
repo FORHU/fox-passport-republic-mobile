@@ -134,31 +134,20 @@ class VenueOverviewPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(title: l10n.spaceTabOverview),
-      // The same floating "Add venue" as the Venues tab. The calendar is a
-      // tab in the bar below, so it has no button here.
-      floatingActionButton: tourTarget(
-        spaceTourId(NewFoxerSpace.venue, 'dash-actions'),
-        FloatingActionButton.extended(
-          // Spaces keep their tabs alive side by side (mobile#581).
-          heroTag: 'fab-venue-overview',
-          onPressed: () => context.push(RouteNames.spaceVenueStudio),
-          backgroundColor: fox.primaryStrong,
-          foregroundColor: fox.onPrimary,
-          icon: const Icon(Icons.add_rounded),
-          label: Text(l10n.venueAddVenue),
-        ),
-      ),
+      appBar: const SpaceHeaderBar(),
       body: RefreshIndicator(
         color: fox.primaryStrong,
         backgroundColor: fox.surface,
         onRefresh: () => _refresh(ref, range),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          // Room at the end so the floating button never covers a card.
+          // Room at the end so the floating bar never covers a card.
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           children: [
-            const OverviewGreeting(),
+            OverviewGreeting(
+              subtitle:
+                  venues.hasValue ? l10n.venueMayorOf(myVenues.length) : null,
+            ),
             const SizedBox(height: 8),
             tourTarget(
               spaceTourId(NewFoxerSpace.venue, 'dash-needs'),
@@ -263,21 +252,31 @@ class VenueOverviewPage extends ConsumerWidget {
                 ),
               ),
             ),
-            HomeSectionHeader(
-              title: l10n.overviewTodayAhead,
-              action: ahead.isEmpty ? null : l10n.venueSeeAll,
-              onAction: () => context.go(RouteNames.spaceVenueCalendar),
+            // The tour's "quick actions" step points here: Add venue lives on
+            // the Venues tab, not on this page.
+            tourTarget(
+              spaceTourId(NewFoxerSpace.venue, 'dash-actions'),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HomeSectionHeader(
+                    title: l10n.overviewTodayAhead,
+                    action: ahead.isEmpty ? null : l10n.venueSeeAll,
+                    onAction: () => context.go(RouteNames.spaceVenueCalendar),
+                  ),
+                  if (ahead.isEmpty)
+                    Text(
+                      l10n.venueNothingUpcoming,
+                      style: AppTypography.body(color: fox.muted),
+                    )
+                  else
+                    for (final entry in ahead.take(4)) ...[
+                      _UpcomingTile(entry: entry, locale: locale),
+                      const SizedBox(height: 8),
+                    ],
+                ],
+              ),
             ),
-            if (ahead.isEmpty)
-              Text(
-                l10n.venueNothingUpcoming,
-                style: AppTypography.body(color: fox.muted),
-              )
-            else
-              for (final entry in ahead.take(4)) ...[
-                _UpcomingTile(entry: entry, locale: locale),
-                const SizedBox(height: 8),
-              ],
             if (payoutOpen) ...[
               const SizedBox(height: 8),
               _PayoutSetupRow(
