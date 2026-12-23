@@ -23,14 +23,22 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  Future<void> show(WidgetTester tester, {bool reduceMotion = false}) =>
+  Future<void> show(
+    WidgetTester tester, {
+    bool reduceMotion = false,
+    bool vibrate = true,
+  }) =>
       tester.pumpWidget(
         MediaQuery(
           data: MediaQueryData(disableAnimations: reduceMotion),
-          child: const Directionality(
+          child: Directionality(
             textDirection: TextDirection.ltr,
             child: Center(
-              child: BookedCheck(background: Colors.green, tick: Colors.white),
+              child: BookedCheck(
+                background: Colors.green,
+                tick: Colors.white,
+                vibrate: vibrate,
+              ),
             ),
           ),
         ),
@@ -51,7 +59,7 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
-    expect(taps, ['HapticFeedbackType.lightImpact']);
+    expect(taps, ['HapticFeedbackType.selectionClick']);
     expect(tester.getSize(find.byType(BookedCheck)), const Size(72, 72));
   });
 
@@ -60,7 +68,7 @@ void main() {
   ) async {
     await show(tester, reduceMotion: true);
     expect(tester.hasRunningAnimations, isFalse);
-    expect(taps, ['HapticFeedbackType.lightImpact']);
+    expect(taps, ['HapticFeedbackType.selectionClick']);
 
     await tester.pump(const Duration(seconds: 2));
     expect(taps, hasLength(1));
@@ -72,5 +80,13 @@ void main() {
     await show(tester);
     await tester.pumpAndSettle();
     expect(taps, hasLength(1));
+  });
+
+  testWidgets('right after another check it draws without a tap', (
+    tester,
+  ) async {
+    await show(tester, vibrate: false);
+    await tester.pumpAndSettle();
+    expect(taps, isEmpty);
   });
 }

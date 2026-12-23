@@ -94,6 +94,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   late final bool _asksWho = ref.read(publicEventsEnabledProvider);
   EventVisibility _visibility = const EventVisibility();
 
+  /// The payment dialog tapped, so "You're booked" after it does not.
+  bool _celebrated = false;
+
   BookingReceipt? _receipt;
 
   /// The choices [_receipt] was created for. A receipt is only reused while
@@ -414,7 +417,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         await repo.pay(receipt, cardOnScreen: onScreen);
         if (mounted) {
           // Paid: the button stops spinning behind the dialog.
-          setState(() => _paying = false);
+          setState(() {
+            _paying = false;
+            _celebrated = true;
+          });
           await showPaymentSuccessDialog(
             context,
             amount: formatMoney(
@@ -490,6 +496,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                                 : _inviteGuests,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
+                            vibrate: !_celebrated,
                           ),
             _ => Column(
                 children: [

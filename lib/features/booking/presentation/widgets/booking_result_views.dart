@@ -20,11 +20,15 @@ class BookingConfirmedView extends StatelessWidget {
     required this.onBackHome,
     this.onInviteGuests,
     this.notice,
+    this.vibrate = true,
     super.key,
   });
 
   /// Shown under what was booked: the guest list, until it is saved.
   final Widget? notice;
+
+  /// False right after the payment dialog, which already tapped.
+  final bool vibrate;
 
   final BookingSelection selection;
   final BookingReceipt receipt;
@@ -49,6 +53,7 @@ class BookingConfirmedView extends StatelessWidget {
         key: const Key('booked-check'),
         background: fox.primaryStrong,
         tick: fox.onPrimary,
+        vibrate: vibrate,
       ),
       title: event ? l10n.joinYoureGoing : l10n.bookBookedTitle,
       subtitle: l10n.bookBookedSub,

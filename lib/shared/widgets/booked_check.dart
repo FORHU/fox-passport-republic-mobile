@@ -6,13 +6,15 @@ import 'package:flutter/services.dart';
 
 /// The check that ends a booking or a payment (mobile#782): the circle grows
 /// in, the tick draws itself, a ring spreads once, and the phone gives one
-/// light tap as the tick lands. With Reduce Motion on it is shown finished,
-/// still, and the tap is kept.
+/// short tap (the lightest there is) as the tick lands. With Reduce Motion on
+/// it is shown finished, still, and the tap is kept. One booking taps once:
+/// a screen right after another check passes [vibrate] false.
 class BookedCheck extends StatefulWidget {
   const BookedCheck({
     required this.background,
     required this.tick,
     this.size = 72,
+    this.vibrate = true,
     super.key,
   });
 
@@ -24,6 +26,10 @@ class BookedCheck extends StatefulWidget {
 
   /// The circle's width and height.
   final double size;
+
+  /// False when the moment already tapped, such as "You're booked" right
+  /// after the payment dialog.
+  final bool vibrate;
 
   /// How long the whole moment takes.
   static const duration = Duration(milliseconds: 900);
@@ -80,7 +86,7 @@ class _BookedCheckState extends State<BookedCheck>
   void _tap() {
     if (_tapped) return;
     _tapped = true;
-    unawaited(HapticFeedback.lightImpact());
+    if (widget.vibrate) unawaited(HapticFeedback.selectionClick());
   }
 
   @override
