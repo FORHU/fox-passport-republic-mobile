@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
-import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -77,6 +77,9 @@ class ChatBubble extends StatelessWidget {
     final time = DateFormat.jm(Localizations.localeOf(context).toString())
         .format(message.createdAt.toLocal());
     final hasReactions = message.reactions.isNotEmpty;
+    final photos = message.attachmentUrls
+        .where((url) => url != message.voice?.url)
+        .toList(growable: false);
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 290),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -100,18 +103,13 @@ class ChatBubble extends StatelessWidget {
             SharedPostCard(post: message.sharedPost!, mine: isMine),
           if (message.content.isNotEmpty)
             Text(message.content, style: AppTypography.body(color: ink)),
-          for (final url in message.attachmentUrls.where(isVoiceUrl))
-            VoiceBubble(
-              key: ValueKey(url),
-              url: url,
-              labelColor: isMine ? ink : null,
+          if (message.voice case final voice?)
+            VoicePill(
+              key: ValueKey(voice.url),
+              note: voice,
+              tone: isMine ? VoicePillTone.mine : VoicePillTone.theirs,
             ),
-          if (message.attachmentUrls.any((url) => !isVoiceUrl(url)))
-            ChatAttachments(
-              urls: message.attachmentUrls
-                  .where((url) => !isVoiceUrl(url))
-                  .toList(growable: false),
-            ),
+          if (photos.isNotEmpty) ChatAttachments(urls: photos),
         ],
       ),
     );

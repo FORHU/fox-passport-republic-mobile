@@ -72,9 +72,9 @@ class VoiceAcceptedLine extends StatelessWidget {
   }
 }
 
-/// A voice message in a private chat: the note (mine in the primary colour,
-/// theirs white), the time under it and "Sent", or "Heard" once the other
-/// citizen has played my note.
+/// A voice message in any chat: the note (mine in the primary colour, theirs
+/// white), the time under it and, between two people, "Sent", or "Heard" once
+/// the other has played my note.
 class VoiceChatBubble extends StatelessWidget {
   const VoiceChatBubble({
     required this.message,
@@ -82,8 +82,16 @@ class VoiceChatBubble extends StatelessWidget {
     this.unheard = false,
     this.autoplay = false,
     this.onPlayed,
+    this.receipts = true,
+    this.onLongPress,
     super.key,
   });
+
+  /// "Sent" and "Heard" under mine; off in a group, where read means little.
+  final bool receipts;
+
+  /// The message menu, for those who may pin or delete it.
+  final VoidCallback? onLongPress;
 
   /// Theirs, and I have not played it: a red dot and grey bars.
   final bool unheard;
@@ -106,7 +114,7 @@ class VoiceChatBubble extends StatelessWidget {
     final note = message.voice!;
     final time = DateFormat.jm(Localizations.localeOf(context).toString())
         .format(message.createdAt.toLocal());
-    final heard = isMine && message.isRead;
+    final heard = receipts && isMine && message.isRead;
     final caption = AppTypography.caption(color: fox.muted);
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
@@ -121,23 +129,26 @@ class VoiceChatBubble extends StatelessWidget {
                 isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              VoicePill(
-                key: ValueKey(message.id),
-                bubble: true,
-                showSpeed: true,
-                heard: heard,
-                unheard: unheard,
-                autoplay: autoplay,
-                onPlayed: onPlayed,
-                tone: isMine ? VoicePillTone.mine : VoicePillTone.theirs,
-                note: note.waveform.isEmpty
-                    ? VoiceNote(
-                        id: note.id,
-                        url: note.url,
-                        duration: note.duration,
-                        waveform: _plainBars,
-                      )
-                    : note,
+              GestureDetector(
+                onLongPress: onLongPress,
+                child: VoicePill(
+                  key: ValueKey(message.id),
+                  bubble: true,
+                  showSpeed: true,
+                  heard: heard,
+                  unheard: unheard,
+                  autoplay: autoplay,
+                  onPlayed: onPlayed,
+                  tone: isMine ? VoicePillTone.mine : VoicePillTone.theirs,
+                  note: note.waveform.isEmpty
+                      ? VoiceNote(
+                          id: note.id,
+                          url: note.url,
+                          duration: note.duration,
+                          waveform: _plainBars,
+                        )
+                      : note,
+                ),
               ),
               const SizedBox(height: 6),
               Padding(
@@ -147,7 +158,7 @@ class VoiceChatBubble extends StatelessWidget {
                     style: caption,
                     children: [
                       TextSpan(text: time),
-                      if (isMine) ...[
+                      if (isMine && receipts) ...[
                         const TextSpan(text: ' · '),
                         TextSpan(
                           text: heard
@@ -173,13 +184,17 @@ class VoiceChatBubble extends StatelessWidget {
   }
 }
 
-/// The bottom of a private chat: what this is, and the mic to hold.
+/// The bottom of a voice chat: what this is, and the mic to hold.
 class VoiceChatComposer extends StatelessWidget {
   const VoiceChatComposer({
     required this.onSend,
     this.enabled = true,
+    this.note,
     super.key,
   });
+
+  /// A line under the hint, such as when an event's chat closes.
+  final String? note;
 
   /// Uploads the note. False keeps it in review, to try again.
   final Future<bool> Function(VoiceRecording recording) onSend;
@@ -220,6 +235,11 @@ class VoiceChatComposer extends StatelessWidget {
                   l10n.voiceChatNoText,
                   style: AppTypography.caption(color: fox.muted, size: 13),
                 ),
+                if (note != null)
+                  Text(
+                    note!,
+                    style: AppTypography.caption(color: fox.faint),
+                  ),
               ],
             ),
           ),

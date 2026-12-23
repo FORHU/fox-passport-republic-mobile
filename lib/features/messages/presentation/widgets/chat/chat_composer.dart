@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
+import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_recorder_bar.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -171,8 +173,9 @@ class ChatPhotosStrip extends StatelessWidget {
   }
 }
 
-/// Photo button, the "Type a message" field and the round send button, and
-/// a mic when [onRecord] is set (an event chat's Foxers, api#888).
+/// Photo button, the "Type a message" field and the round send button.
+/// With [onVoice] (an event chat's Foxers, api#888) it is the voice chat's
+/// recorder: the mic sits where Send is until something is typed.
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
     required this.controller,
@@ -180,11 +183,12 @@ class ChatComposer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     required this.onChanged,
-    this.onRecord,
+    this.onVoice,
     super.key,
   });
 
-  final VoidCallback? onRecord;
+  /// Uploads a recording; false keeps it in review, to try again.
+  final Future<bool> Function(VoiceRecording recording)? onVoice;
 
   final TextEditingController controller;
   final bool sending;
@@ -200,58 +204,69 @@ class ChatComposer extends StatelessWidget {
       borderRadius: AppRadius.brPill,
       borderSide: BorderSide.none,
     );
+    final field = Row(
+      children: [
+        FoxIconButton(
+          icon: Icons.add_photo_alternate_outlined,
+          tooltip: l10n.messageAttachPhoto,
+          onPressed: onAttach,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            onChanged: onChanged,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => onSend(),
+            cursorColor: fox.primaryStrong,
+            style: AppTypography.body(color: fox.ink),
+            decoration: InputDecoration(
+              hintText: l10n.messageTypeHint,
+              hintStyle: AppTypography.body(color: fox.faint),
+              filled: true,
+              fillColor: fox.ground,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+              border: pill,
+              enabledBorder: pill,
+              focusedBorder: pill,
+            ),
+          ),
+        ),
+      ],
+    );
+    final onVoice = this.onVoice;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: Row(
-        children: [
-          FoxIconButton(
-            icon: Icons.add_photo_alternate_outlined,
-            tooltip: l10n.messageAttachPhoto,
-            onPressed: onAttach,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              cursorColor: fox.primaryStrong,
-              style: AppTypography.body(color: fox.ink),
-              decoration: InputDecoration(
-                hintText: l10n.messageTypeHint,
-                hintStyle: AppTypography.body(color: fox.faint),
-                filled: true,
-                fillColor: fox.ground,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+      child: onVoice == null
+          ? Row(
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: 8),
+                FoxIconButton(
+                  icon: sending
+                      ? Icons.hourglass_top_rounded
+                      : Icons.send_rounded,
+                  tooltip: l10n.messageSend,
+                  onPressed: sending ? null : onSend,
+                  variant: FoxIconButtonVariant.filledPrimary,
                 ),
-                border: pill,
-                enabledBorder: pill,
-                focusedBorder: pill,
+              ],
+            )
+          : ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) => VoiceRecorderBar(
+                onSend: onVoice,
+                voiceEnabled: !sending,
+                showTextSend: value.text.trim().isNotEmpty,
+                onTextSend: sending ? null : onSend,
+                idle: field,
               ),
             ),
-          ),
-          if (onRecord != null) ...[
-            const SizedBox(width: 8),
-            FoxIconButton(
-              icon: Icons.mic_none_rounded,
-              tooltip: l10n.eventChatRecord,
-              onPressed: sending ? null : onRecord,
-            ),
-          ],
-          const SizedBox(width: 8),
-          FoxIconButton(
-            icon: sending ? Icons.hourglass_top_rounded : Icons.send_rounded,
-            tooltip: l10n.messageSend,
-            onPressed: sending ? null : onSend,
-            variant: FoxIconButtonVariant.filledPrimary,
-          ),
-        ],
-      ),
     );
   }
 }

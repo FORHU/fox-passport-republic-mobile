@@ -14,7 +14,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
-import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
@@ -126,7 +126,16 @@ void main() {
                 attachmentUrls: attachments,
                 isSystem: false,
                 isEdited: false,
-                voice: voice,
+                // As ChatMessage.fromJson makes one from an .m4a attachment.
+                voice: voice ??
+                    (attachments.isEmpty
+                        ? null
+                        : VoiceNote(
+                            id: 'm1',
+                            url: attachments.first,
+                            duration: const Duration(seconds: 5),
+                            waveform: const [],
+                          )),
               ),
             ],
           ),
@@ -157,21 +166,26 @@ void main() {
         const MessagesChatPage(conversationId: 'c1', conversation: _chat),
       );
 
-  testWidgets('an event chat records instead of typing', (tester) async {
+  Future<void> recordAndStop(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await settle(tester);
+  }
+
+  testWidgets('an event chat records like a private voice chat',
+      (tester) async {
     await openChat(tester);
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('Voice only'), findsOneWidget);
-    expect(find.byType(VoiceBubble), findsOneWidget);
-    expect(find.byTooltip('Play voice message'), findsOneWidget);
+    expect(find.byType(VoiceChatBubble), findsOneWidget);
+    expect(find.text('Tap to talk'), findsOneWidget);
+    expect(find.text('This chat closes when the event ends.'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Record a voice message'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 14));
-    expect(find.text('0:14 / 2:00'), findsOneWidget);
-
-    await tester.tap(find.text('Send'));
-    await tester.pumpAndSettle();
+    await recordAndStop(tester);
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await settle(tester);
     final sent = verify(
       () => api.postOnce(
         ApiEndpoints.conversationVoice('c1'),
@@ -249,7 +263,7 @@ void main() {
       ),
     );
 
-    expect(find.byType(VoiceBubble), findsNothing);
+    expect(find.byType(VoiceChatBubble), findsOneWidget);
     expect(find.byType(VoicePill), findsOneWidget);
     expect(find.text('You accepted Ben\u2019s request'), findsOneWidget);
     expect(find.text('Tap to talk'), findsOneWidget);
@@ -320,15 +334,13 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
-  testWidgets('a cancelled recording is not sent', (tester) async {
+  testWidgets('a deleted recording is not sent', (tester) async {
     await openChat(tester);
 
-    await tester.tap(find.byTooltip('Record a voice message'));
-    await tester.pump();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
+    await recordAndStop(tester);
+    await tester.tap(find.byTooltip('Delete recording').last);
+    await settle(tester);
 
-    expect(recorder.cancelled, 1);
     verifyNever(
       () => api.postOnce(
         ApiEndpoints.conversationVoice('c1'),
@@ -338,28 +350,11 @@ void main() {
     );
   });
 
-  testWidgets('a recording is sent by itself at two minutes', (tester) async {
-    await openChat(tester);
-
-    await tester.tap(find.byTooltip('Record a voice message'));
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 2));
-    await tester.pumpAndSettle();
-
-    verify(
-      () => api.postOnce(
-        ApiEndpoints.conversationVoice('c1'),
-        any(),
-        any(),
-      ),
-    ).called(1);
-  });
-
   testWidgets('a refused microphone says why', (tester) async {
     recorder.allowed = false;
     await openChat(tester);
 
-    await tester.tap(find.byTooltip('Record a voice message'));
+    await tester.tap(find.byIcon(Icons.mic_rounded));
     await tester.pump();
 
     expect(
@@ -423,8 +418,44 @@ void main() {
     await openEventChat(tester, eventChat(role: 'admin'));
 
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.byTooltip('Record a voice message'), findsOneWidget);
-    expect(find.text('Voice only'), findsNothing);
+    expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+
+    // Send takes the mic's place once something is typed.
+    await tester.enterText(find.byType(TextField), 'Doors at nine');
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.mic_rounded), findsNothing);
+    expect(find.byIcon(Icons.send_rounded), findsOneWidget);
+  });
+
+  testWidgets("a Foxer's voice message is sent from the typing composer",
+      (tester) async {
+    await openEventChat(tester, eventChat(role: 'admin'));
+
+    await recordAndStop(tester);
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await settle(tester);
+
+    verify(
+      () => api.postOnce(
+        ApiEndpoints.conversationVoice('c1'),
+        any(),
+        any(),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('a Foxer can hold a voice message to pin it', (tester) async {
+    final chat = eventChat(role: 'admin');
+    await pump(
+      tester,
+      MessagesChatPage(conversationId: 'c1', conversation: chat),
+      chat: chat,
+    );
+
+    expect(find.byType(VoiceChatBubble), findsOneWidget);
+    await tester.longPress(find.byType(VoicePill));
+    await tester.pumpAndSettle();
+    expect(find.text('Pin'), findsOneWidget);
   });
 
   testWidgets('a muted event chat stops citizens', (tester) async {
@@ -434,7 +465,7 @@ void main() {
       find.text("Only the event's Foxers can send right now."),
       findsOneWidget,
     );
-    expect(find.byTooltip('Record a voice message'), findsNothing);
+    expect(find.byIcon(Icons.mic_rounded), findsNothing);
   });
 
   testWidgets('a muted event chat still lets its Foxers send', (tester) async {

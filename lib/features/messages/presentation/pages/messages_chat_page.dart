@@ -15,8 +15,6 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
-import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
-import 'package:flutter_template/features/messages/presentation/widgets/voice_composer.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_pay_bar.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
@@ -247,8 +245,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                       ),
                     );
                   }
-                  final voiceBubble = privateVoice &&
-                      message.voice != null &&
+                  // Every chat draws a voice message the same way.
+                  final voiceBubble = message.voice != null &&
                       message.content.isEmpty &&
                       !message.isSystem;
                   if (voiceBubble) {
@@ -263,6 +261,16 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                         autoplay: _autoplayVoice == message.id,
                         onPlayed:
                             mine ? null : () => _voicePlayed(message, sorted),
+                        receipts: !conversation.isGroup,
+                        // An event chat's Foxers pin and delete (api#888).
+                        onLongPress: conversation.isChatAdmin
+                            ? () => _showActions(
+                                  message,
+                                  mine: mine,
+                                  voiceOnly: true,
+                                  admin: true,
+                                )
+                            : null,
                       ),
                     );
                     previousDate = date;
@@ -275,14 +283,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                       // A voice message has no menu, except for an event
                       // chat's Foxers, who pin and delete (api#888).
                       onLongPress: message.isSystem ||
-                              (message.attachmentUrls.any(isVoiceUrl) &&
+                              (message.voice != null &&
                                   !conversation.isChatAdmin)
                           ? null
                           : () => _showActions(
                                 message,
                                 mine: mine,
                                 voiceOnly: conversation.isVoiceOnly ||
-                                    message.attachmentUrls.any(isVoiceUrl),
+                                    message.voice != null,
                                 admin: conversation.isChatAdmin,
                               ),
                     ),
@@ -320,8 +328,10 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           ),
           SafeArea(
             top: false,
-            // The private voice composer fills the bottom inset itself.
-            bottom: !privateVoice || isRequest,
+            // The voice composer fills the bottom inset itself.
+            bottom: !conversation.isVoiceOnly ||
+                conversation.adminsOnly ||
+                isRequest,
             child: isRequest
                 ? ChatRequestBar(
                     name: conversation.title,
@@ -344,19 +354,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                       _changingPayer ? null : _setVoicePayer,
                                   onShop: () => showVoiceShopSheet(context),
                                 ),
-                              if (privateVoice)
-                                VoiceChatComposer(
-                                  onSend: _sendRecording,
-                                  enabled: conversation.voice?.canSend ?? true,
-                                )
-                              else
-                                VoiceComposer(
-                                  onSend: _sendVoice,
-                                  enabled: conversation.voice?.canSend ?? true,
-                                  note: conversation.bookingId == null
-                                      ? null
-                                      : l10n.eventChatCloses,
-                                ),
+                              VoiceChatComposer(
+                                onSend: _sendRecording,
+                                enabled: conversation.voice?.canSend ?? true,
+                                note: conversation.bookingId == null
+                                    ? null
+                                    : l10n.eventChatCloses,
+                              ),
                             ],
                           )
                         : DecoratedBox(
@@ -388,8 +392,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                   onSend: _send,
                                   onAttach: _pickPhoto,
                                   onChanged: _signalTyping,
-                                  onRecord: conversation.isChatAdmin
-                                      ? _recordForEventChat
+                                  onVoice: conversation.isChatAdmin
+                                      ? _sendRecording
                                       : null,
                                 ),
                               ],
@@ -492,17 +496,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     }
   }
 
-  Future<bool> _sendRecording(VoiceRecording recording) =>
-      _sendVoice(recording.clip, waveform: recording.waveform);
-
-  Future<bool> _sendVoice(
-    VoiceClip clip, {
-    List<double> waveform = const [],
-  }) async {
+  Future<bool> _sendRecording(VoiceRecording recording) async {
     try {
-      await ref
-          .read(messagesRepositoryProvider)
-          .sendVoice(widget.conversationId, clip, waveform: waveform);
+      await ref.read(messagesRepositoryProvider).sendVoice(
+            widget.conversationId,
+            recording.clip,
+            waveform: recording.waveform,
+          );
       if (!mounted) return true;
       ref
         ..invalidate(chatMessagesProvider(widget.conversationId))
@@ -690,27 +690,6 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     } on AppException catch (error) {
       if (mounted) _showError(error.message);
     }
-  }
-
-  /// An event chat's Foxer records a voice message (api#888): the same
-  /// recorder citizens use, in a sheet over the typing composer.
-  Future<void> _recordForEventChat() {
-    return showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.fox.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: VoiceComposer(
-          onSend: (clip) async {
-            if (await _sendVoice(clip) && sheetContext.mounted) {
-              Navigator.of(sheetContext).pop();
-            }
-          },
-        ),
-      ),
-    );
   }
 
   /// Takes a citizen out of the event chat, once the Foxer confirms.
