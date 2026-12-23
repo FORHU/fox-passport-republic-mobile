@@ -49,6 +49,8 @@ void main() {
           c.roleCoordinator.foreground,
           c.roleCoordinator.background,
         ),
+        'role gear': (c.roleGear.foreground, c.roleGear.background),
+        'role service': (c.roleService.foreground, c.roleService.background),
         'role partner': (c.rolePartner.foreground, c.rolePartner.background),
         'rarity rare': (c.rarityRare.foreground, c.rarityRare.background),
         'rarity common': (c.rarityCommon.foreground, c.rarityCommon.background),

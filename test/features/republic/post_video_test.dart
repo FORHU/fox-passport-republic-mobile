@@ -8,11 +8,11 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/presentation/pages/compose_post_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 import 'package:flutter_template/shared/places/places_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
@@ -195,6 +195,21 @@ void main() {
         find.widgetWithText(FoxButton, 'Video'),
       );
       expect(add.onPressed, isNull);
+    });
+
+    testWidgets('anyone without a Foxer role posts a video without photos', (
+      tester,
+    ) async {
+      picker.video = _clip();
+      await open(tester);
+
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
+
+      final photos = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Photos 0 of 4'),
+      );
+      expect(photos.onPressed, isNull);
     });
 
     testWidgets('says so when the video is over the limit', (tester) async {

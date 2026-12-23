@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -5,17 +7,22 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/change_request_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
 import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
+import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/reviews/write_review_sheet.dart';
 import 'package:flutter_template/shared/tickets/edit_request.dart';
 import 'package:flutter_template/shared/tickets/edit_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
+import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 /// One gear or service booking, for the citizen who booked it or the
@@ -95,6 +102,25 @@ class _BodyState extends ConsumerState<_Body> {
       ..invalidate(upcomingTicketsProvider)
       ..invalidate(pastTicketsProvider)
       ..invalidate(receivedItemBookingsProvider);
+  }
+
+  /// Opens (or finds) the one-to-one chat with [userId].
+  Future<void> _message(BuildContext context, String userId) async {
+    final l10n = context.l10n;
+    try {
+      final id =
+          await ref.read(directChatRepositoryProvider).startWithUser(userId);
+      if (context.mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on Object catch (e) {
+      if (context.mounted) {
+        showTopToast(
+          context,
+          e is AppException && e.message.isNotEmpty
+              ? e.message
+              : l10n.messageStartFailed,
+        );
+      }
+    }
   }
 
   Future<void> _cancel(BuildContext context) async {
@@ -287,6 +313,17 @@ class _BodyState extends ConsumerState<_Body> {
       key: const Key('item-pass'),
       padding: const EdgeInsets.all(16),
       children: [
+        if (booking.photoUrl case final photo?) ...[
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: NetworkImageBox(
+              key: const Key('item-pass-photo'),
+              url: photo,
+              borderRadius: AppRadius.brMd,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         Text(
           booking.title.isEmpty
               ? (booking.isGear ? l10n.conflictGear : l10n.conflictService)
@@ -318,6 +355,33 @@ class _BodyState extends ConsumerState<_Body> {
           Text(
             l10n.itemPassBookedBy(booking.citizenName!),
             style: AppTypography.body(color: fox.muted),
+          ),
+        if (!isSupplier && booking.ownerId.isNotEmpty)
+          _InfoRow(
+            key: const Key('item-pass-provider'),
+            icon: Icons.storefront_outlined,
+            text: booking.ownerName != null
+                ? l10n.itemPassProvider(booking.ownerName!)
+                : l10n.itemPassProviderUnnamed,
+            onTap: () => context.push(RouteNames.foxerById(booking.ownerId)),
+          ),
+        if (booking.place case final place?)
+          _InfoRow(
+            key: const Key('item-pass-place'),
+            icon: booking.delivery
+                ? Icons.local_shipping_outlined
+                : Icons.place_outlined,
+            text: !booking.isGear
+                ? l10n.itemPassServiceAt(place)
+                : booking.delivery
+                    ? l10n.itemPassDeliverTo(place)
+                    : l10n.itemPassPickUpIn(place),
+          ),
+        if (booking.note case final note?)
+          _InfoRow(
+            key: const Key('item-pass-note'),
+            icon: Icons.notes_rounded,
+            text: l10n.itemPassNote(note),
           ),
         if (booking.disputeReason case final why?)
           _Note(l10n.itemPassReported(why)),
@@ -438,6 +502,32 @@ class _BodyState extends ConsumerState<_Body> {
             label: Text(l10n.itemPassRate),
           ),
         ],
+        if (isCitizen && booking.ownerId.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('item-pass-message'),
+            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+            onPressed: () => _message(context, booking.ownerId),
+            label: Text(
+              booking.ownerName != null
+                  ? l10n.itemPassMessage(booking.ownerName!)
+                  : l10n.itemPassMessageProvider,
+            ),
+          ),
+        ],
+        if (isSupplier && booking.userId.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('item-pass-message'),
+            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+            onPressed: () => _message(context, booking.userId),
+            label: Text(
+              booking.citizenName != null
+                  ? l10n.itemPassMessage(booking.citizenName!)
+                  : l10n.itemPassMessageCitizen,
+            ),
+          ),
+        ],
         if (isCitizen && !_cancelled && booking.isOpen) ...[
           const SizedBox(height: 8),
           OutlinedButton(
@@ -485,6 +575,50 @@ class _BodyState extends ConsumerState<_Body> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// One line about the booking with its icon: who provides it, where, the
+/// note. Tappable when [onTap] is given.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.text,
+    this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.brSm,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: fox.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  style: AppTypography.body(color: fox.ink),
+                ),
+              ),
+              if (onTap != null)
+                Icon(Icons.chevron_right_rounded, size: 20, color: fox.muted),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -105,7 +105,7 @@ class RouteNames {
       ).toString();
   static const String voiceRequestRecordPattern = '/voice/request/:userId';
 
-  /// Token packs, opened when a request needs more Tokens.
+  /// Token packs, opened from the Wallet or when a request needs more Tokens.
   static String voiceTopUp(int need) => '/voice/top-up?need=$need';
   static const String voiceTopUpPattern = '/voice/top-up';
 

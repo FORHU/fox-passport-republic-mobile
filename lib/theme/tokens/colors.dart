@@ -104,6 +104,11 @@ class AppColors {
   /// The canvas, fully clear: the start of a fade into [canvas].
   static const canvasClear = Color(0x00F7F6FF);
 
+  /// A photo's faint edge: pure black at 10% on light, white on dark, never
+  /// a tinted neutral, which shows as a coloured fringe.
+  static const photoOutline = Color(0x1A000000);
+  static const photoOutlineDark = Color(0x1AFFFFFF);
+
   /// Behind a sheet or over a photo (`scrim`, #110E2B at 55%).
   static const scrim = Color(0x8C110E2B);
 

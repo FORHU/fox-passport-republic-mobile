@@ -485,6 +485,12 @@ class ApiEndpoints {
   static const String fxRates = '/fx/rates';
   static String conversationMute(String id) => '/conversations/$id/mute';
   static String conversationPin(String id) => '/conversations/$id/pin';
+  static String conversationAdminsOnly(String id) =>
+      '/conversations/$id/admins-only';
+  static String conversationParticipant(String id, String userId) =>
+      '/conversations/$id/participants/$userId';
+  static String conversationMessagePin(String id, String messageId) =>
+      '/conversations/$id/messages/$messageId/pin';
   static String conversationMessage(String id, String messageId) =>
       '/conversations/$id/messages/$messageId';
   static String conversationReaction(String id, String messageId) =>

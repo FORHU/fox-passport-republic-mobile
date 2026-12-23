@@ -13,9 +13,33 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// Your Coins: what you can spend, what is waiting, and what changed them.
+/// Your Tokens: what you can spend, what you bought, what is waiting, and what
+/// changed them. Topping up and redeeming start here.
 class WalletPage extends ConsumerWidget {
   const WalletPage({super.key});
+
+  /// Stripe tells the server about a top-up a moment after the payment sheet
+  /// closes, so the wallet is read again this many times, this far apart.
+  static const _topUpChecks = 5;
+  static const _topUpCheckGap = Duration(seconds: 2);
+
+  /// Opens Top up Tokens. After a payment, reads the wallet again until the
+  /// bought Tokens are no longer [bought], or the checks run out.
+  Future<void> _topUp(BuildContext context, WidgetRef ref, int bought) async {
+    final paid = await context.push<bool>(RouteNames.voiceTopUp(0));
+    if (paid != true) return;
+    for (var check = 0; check < _topUpChecks; check++) {
+      if (check > 0) await Future<void>.delayed(_topUpCheckGap);
+      if (!context.mounted) return;
+      try {
+        final now = await ref.refresh(walletProvider.future);
+        if (now.purchasedCoins != bought) return;
+      } on Object {
+        // The page shows the failure, with its own Try again.
+        return;
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,36 +77,53 @@ class WalletPage extends ConsumerWidget {
           actionLabel: l10n.retry,
           onAction: () => ref.invalidate(walletProvider),
         ),
-        data: (summary) => RefreshIndicator(
-          color: fox.primary,
-          onRefresh: () => ref.refresh(walletProvider.future),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              _BalanceCard(summary: summary),
-              const SizedBox(height: 20),
-              if (summary.history.isEmpty)
-                _Empty(
-                  onFind: () => context.push(RouteNames.search),
-                )
-              else ...[
-                EyebrowLabel(l10n.rewardsHistory),
-                const SizedBox(height: 8),
-                for (final entry in summary.history) _HistoryRow(entry: entry),
+        data: (summary) {
+          final entries = summary.allHistory;
+          return RefreshIndicator(
+            color: fox.primary,
+            onRefresh: () => ref.refresh(walletProvider.future),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                _BalanceCard(
+                  summary: summary,
+                  onTopUp: () => _topUp(context, ref, summary.purchasedCoins),
+                  onRedeem: () => context.push(RouteNames.rewards),
+                ),
+                const SizedBox(height: 20),
+                // "No Tokens yet" only for someone who has none: Tokens
+                // whose rows the API didn't send aren't "none".
+                if (entries.isEmpty &&
+                    summary.totalCoins == 0 &&
+                    summary.pendingCoins == 0)
+                  _Empty(
+                    onFind: () => context.push(RouteNames.search),
+                  )
+                else if (entries.isNotEmpty) ...[
+                  EyebrowLabel(l10n.rewardsHistory),
+                  const SizedBox(height: 8),
+                  for (final entry in entries) _HistoryRow(entry: entry),
+                ],
               ],
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.summary});
+  const _BalanceCard({
+    required this.summary,
+    required this.onTopUp,
+    required this.onRedeem,
+  });
 
   final WalletSummary summary;
+  final VoidCallback onTopUp;
+  final VoidCallback onRedeem;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +154,7 @@ class _BalanceCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    format.format(summary.coins),
+                    format.format(summary.totalCoins),
                     style: AppTypography.display(size: 40, color: fox.ink),
                   ),
                 ),
@@ -128,6 +169,22 @@ class _BalanceCard extends StatelessWidget {
               ),
             ],
           ),
+          // Bought Tokens buy voice messages only; earned ones pay for
+          // rewards too. With bought ones held, the balance says which is
+          // which.
+          if (summary.purchasedCoins > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.rewardsBalanceSplit(
+                format.format(summary.purchasedCoins),
+                format.format(summary.coins),
+              ),
+              style: AppTypography.display(
+                size: 13,
+                color: fox.socialText,
+              ),
+            ),
+          ],
           if (summary.pendingCoins > 0) ...[
             const SizedBox(height: 8),
             Text(
@@ -147,13 +204,81 @@ class _BalanceCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 16),
-          FoxButton(
-            expand: true,
-            label: l10n.rewardsRedeemRewards,
-            onPressed: () => context.push(RouteNames.rewards),
-          ),
+          _TopUpAndRedeem(onTopUp: onTopUp, onRedeem: onRedeem),
         ],
       ),
+    );
+  }
+}
+
+/// Top up Tokens and Redeem rewards, side by side. When the full labels do
+/// not fit in half the card at the reader's text size (most phones), the
+/// buttons say "Top up" and "Redeem"; only when even those do not fit (very
+/// large text) is one put above the other.
+class _TopUpAndRedeem extends StatelessWidget {
+  const _TopUpAndRedeem({required this.onTopUp, required this.onRedeem});
+
+  final VoidCallback onTopUp;
+  final VoidCallback onRedeem;
+
+  static const double _gap = 12;
+
+  /// A button's width for [label]: its text in the button's style and size,
+  /// and the button's padding (20 a side).
+  static double _buttonWidth(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: AppTypography.button(size: 15)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width + 40;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget topUp(String label) => FoxButton(
+          key: const Key('wallet-top-up'),
+          expand: true,
+          label: label,
+          onPressed: onTopUp,
+        );
+    Widget redeem(String label) => FoxButton(
+          key: const Key('wallet-redeem'),
+          expand: true,
+          variant: FoxButtonVariant.secondary,
+          label: label,
+          onPressed: onRedeem,
+        );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final half = (constraints.maxWidth - _gap) / 2;
+        bool fit(List<String> labels) =>
+            labels.every((label) => _buttonWidth(context, label) <= half);
+        final labels = [
+          [l10n.rewardsTopUp, l10n.rewardsRedeemRewards],
+          [l10n.rewardsTopUpShort, l10n.rewardsRedeem],
+        ].where(fit).firstOrNull;
+        if (labels != null) {
+          return Row(
+            children: [
+              Expanded(child: topUp(labels[0])),
+              const SizedBox(width: _gap),
+              Expanded(child: redeem(labels[1])),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            topUp(l10n.rewardsTopUp),
+            const SizedBox(height: _gap),
+            redeem(l10n.rewardsRedeemRewards),
+          ],
+        );
+      },
     );
   }
 }
@@ -208,6 +333,7 @@ class _HistoryRow extends StatelessWidget {
     final amount = entry.coinsDelta == 0
         ? ''
         : '${earned ? '+' : '−'}${number.format(entry.coinsDelta.abs())}';
+    final date = DateFormat.yMMMd(locale).format(entry.createdAt);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
@@ -240,8 +366,10 @@ class _HistoryRow extends StatelessWidget {
                   style: AppTypography.display(size: 14, color: fox.ink),
                 ),
                 const SizedBox(height: 2),
+                // Bought Tokens are kept apart from earned ones, so their
+                // lines say which they moved.
                 Text(
-                  DateFormat.yMMMd(locale).format(entry.createdAt),
+                  entry.isBought ? l10n.rewardsBoughtOn(date) : date,
                   style: AppTypography.body(
                     size: 12,
                     color: fox.muted,

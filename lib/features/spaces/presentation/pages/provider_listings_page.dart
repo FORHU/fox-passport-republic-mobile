@@ -127,7 +127,7 @@ class _ProviderListingsPageState extends ConsumerState<ProviderListingsPage> {
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(
+      appBar: SpaceHeaderBar(
         title: listingsLabel(l10n, widget.kind, roles: roles),
       ),
       floatingActionButton: FloatingActionButton.extended(
