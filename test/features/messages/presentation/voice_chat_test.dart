@@ -14,11 +14,13 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
+import 'package:flutter_template/shared/voice/domain/voice_chat_rules.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -401,7 +403,12 @@ void main() {
         'adminsOnly': adminsOnly,
         'createdAt': '2026-12-01T00:00:00Z',
         'participants': [
-          {'id': 'org', 'name': 'Olga', 'role': 'owner'},
+          {
+            'id': 'org',
+            'name': 'Olga',
+            'role': 'owner',
+            'roleType': ['eventFoxer'],
+          },
           {'id': 'u2', 'name': 'Ben', 'role': 'member'},
         ],
       });
@@ -520,6 +527,36 @@ void main() {
     expect(find.text('People in this chat'), findsOneWidget);
     expect(find.text('Olga'), findsOneWidget);
     expect(find.text('Ben'), findsOneWidget);
+  });
+
+  testWidgets('tapping someone in the list opens them', (tester) async {
+    final chat = eventChat();
+    ChatMember? opened;
+    await pump(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showChatMembersSheet(
+              context,
+              conversation: chat,
+              onRemove: (_) async => false,
+              onOpen: (m) => opened = m,
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Olga'));
+    await tester.pumpAndSettle();
+
+    expect(opened?.id, 'org');
+    expect(hasFoxerRole(opened!.roles), isTrue);
+    expect(find.text('People in this chat'), findsNothing);
   });
 
   testWidgets('a Foxer can take a citizen out of the chat', (tester) async {

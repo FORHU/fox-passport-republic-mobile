@@ -203,6 +203,7 @@ class ChatMember {
     required this.name,
     this.imgId,
     this.role = ChatRole.member,
+    this.roles = const [],
   });
 
   static List<ChatMember> listFrom(Object? raw) {
@@ -215,6 +216,10 @@ class ChatMember {
             name: p['name'] as String? ?? '',
             imgId: p['imgId'] as String?,
             role: ChatRole.parse(p['role']),
+            roles: [
+              for (final r in p['roleType'] as List? ?? const [])
+                if (r is String) r,
+            ],
           ),
     ];
   }
@@ -223,6 +228,9 @@ class ChatMember {
   final String name;
   final String? imgId;
   final ChatRole role;
+
+  /// Their account roles (`roleType`), which tell a Foxer from a citizen.
+  final List<String> roles;
 }
 
 /// Why nobody can send in a paid chat right now.

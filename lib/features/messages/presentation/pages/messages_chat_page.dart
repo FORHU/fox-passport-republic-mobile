@@ -629,6 +629,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             context,
             conversation: conversation,
             onRemove: _removeMember,
+            onOpen: _openMember,
           );
     }
     final id = conversation.otherUserId;
@@ -676,6 +677,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             context,
             conversation: conversation,
             onRemove: _removeMember,
+            onOpen: _openMember,
           );
           return;
         case ChatMenuChoice.adminsOnly:
@@ -699,6 +701,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       if (mounted) _showError(error.message);
     }
   }
+
+  void _openMember(ChatMember member) => context.push(
+        hasFoxerRole(member.roles)
+            ? RouteNames.foxerById(member.id)
+            : RouteNames.citizen(member.id),
+      );
 
   /// Takes a citizen out of the event chat, once the Foxer confirms.
   Future<bool> _removeMember(ChatMember member) async {

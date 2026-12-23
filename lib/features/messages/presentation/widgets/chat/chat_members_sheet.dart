@@ -6,11 +6,13 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// Who is in an event's group chat (api#888): its Foxers first, with their
 /// part in it, then the citizens going. A Foxer sees "Take out of chat" on
-/// each citizen; [onRemove] resolves to whether they are out.
+/// each citizen; [onRemove] resolves to whether they are out. Tapping
+/// someone closes the sheet and calls [onOpen], for their profile.
 Future<void> showChatMembersSheet(
   BuildContext context, {
   required Conversation conversation,
   required Future<bool> Function(ChatMember member) onRemove,
+  required ValueChanged<ChatMember> onOpen,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,6 +25,7 @@ Future<void> showChatMembersSheet(
     builder: (_) => ChatMembersSheet(
       conversation: conversation,
       onRemove: onRemove,
+      onOpen: onOpen,
     ),
   );
 }
@@ -31,11 +34,13 @@ class ChatMembersSheet extends StatefulWidget {
   const ChatMembersSheet({
     required this.conversation,
     required this.onRemove,
+    required this.onOpen,
     super.key,
   });
 
   final Conversation conversation;
   final Future<bool> Function(ChatMember member) onRemove;
+  final ValueChanged<ChatMember> onOpen;
 
   @override
   State<ChatMembersSheet> createState() => _ChatMembersSheetState();
@@ -94,6 +99,10 @@ class _ChatMembersSheetState extends State<ChatMembersSheet> {
                 children: [
                   for (final m in _members)
                     ListTile(
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        widget.onOpen(m);
+                      },
                       leading: FoxAvatar(name: m.name, imageUrl: m.imgId),
                       title: Text(
                         m.name,
