@@ -13,6 +13,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/venue_studio
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -151,7 +152,7 @@ void main() {
         ..back()
         ..next()
         ..next();
-      expect(c.read(venueStudioProvider(null)).step, StudioStep.photos);
+      expect(c.read(venueStudioProvider(null)).step, StudioStep.media);
 
       for (var i = 0; i < 10; i++) {
         studio.next();
@@ -191,13 +192,13 @@ void main() {
         () async {
       final c = container(null);
       final studio = c.read(venueStudioProvider(null).notifier)
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       expect(c.read(venueStudioProvider(null)).step, StudioStep.basics);
 
       studio
         ..edit((_) => _ready)
-        ..goTo(StudioStep.pricing);
-      expect(c.read(venueStudioProvider(null)).step, StudioStep.pricing);
+        ..goTo(StudioStep.offer);
+      expect(c.read(venueStudioProvider(null)).step, StudioStep.offer);
 
       studio.goTo(StudioStep.basics);
       expect(c.read(venueStudioProvider(null)).step, StudioStep.basics);
@@ -647,7 +648,7 @@ void main() {
       );
       c.read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready)
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       await tester.pump();
       return c;
     }
@@ -993,8 +994,8 @@ void main() {
 
       expect(find.text('Ready to send for review'), findsOneWidget);
       expect(find.text('Save as draft'), findsOneWidget);
-      final submit = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+      final submit = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
       expect(submit.onPressed, isNotNull);
     });
@@ -1044,7 +1045,7 @@ void main() {
       );
       container.read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready.copyWith(clearPrice: true))
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       await tester.pump();
 
       final price = find.widgetWithText(TextField, 'Price *');
@@ -1073,7 +1074,7 @@ void main() {
       ProviderScope.containerOf(tester.element(find.byType(VenueStudioPage)))
           .read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready)
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       await tester.pump();
 
       expect(
@@ -1117,7 +1118,7 @@ void main() {
       );
       container.read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready.copyWith(photos: const []))
-        ..goTo(StudioStep.photos);
+        ..goTo(StudioStep.media);
       await tester.pump();
 
       expect(find.text('Add photos'), findsOneWidget);

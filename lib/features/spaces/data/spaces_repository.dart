@@ -16,6 +16,7 @@ import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/domain/team_models.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 
 /// What the Venue and Event spaces read and do.
 class SpacesRepository {
@@ -471,7 +472,8 @@ class SpacesRepository {
     final status = live ? null : (submit ? 'pending' : 'draft');
     await _api.put(
       '$base/${Uri.encodeComponent(id)}',
-      draft.toJson(kind, status: status, withPhotos: false),
+      // The API replaces the photos when given some, and refuses none.
+      draft.toJson(kind, status: status, withPhotos: draft.photos.isNotEmpty),
     );
   }
 
@@ -504,6 +506,21 @@ class SpacesRepository {
       throw const FormatException('The upload came back without a file id');
     }
     return VenuePhoto(fileId: fileId, url: url);
+  }
+
+  /// Uploads a listing's video. The server checks it, makes it a short
+  /// vertical clip with a poster, and refuses one over its length limit.
+  Future<DraftVideo> uploadVideo(PickedMedia video) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(video.bytes, filename: video.name),
+    });
+    final body = await _api.post(ApiEndpoints.uploadFile, form);
+    final fileId = body is Map ? body['fileId'] : null;
+    final url = body is Map ? body['url'] : null;
+    if (fileId is! String || url is! String) {
+      throw const FormatException('The upload came back without a file id');
+    }
+    return DraftVideo(fileId: fileId, url: url);
   }
 
   /// Other venues' service areas, so a new one can avoid them.

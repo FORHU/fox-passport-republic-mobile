@@ -3454,12 +3454,6 @@ abstract class AppLocalizations {
   /// **'Location'**
   String get esStepLocation;
 
-  /// No description provided for @esStepPhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos'**
-  String get esStepPhotos;
-
   /// No description provided for @esStepPackage.
   ///
   /// In en, this message translates to:
@@ -5104,24 +5098,6 @@ abstract class AppLocalizations {
   /// **'Location'**
   String get studioStepLocation;
 
-  /// No description provided for @studioStepPhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos'**
-  String get studioStepPhotos;
-
-  /// No description provided for @studioStepDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'What\'s included'**
-  String get studioStepDetails;
-
-  /// No description provided for @studioStepPricing.
-  ///
-  /// In en, this message translates to:
-  /// **'Pricing'**
-  String get studioStepPricing;
-
   /// No description provided for @studioStepAvailability.
   ///
   /// In en, this message translates to:
@@ -5421,12 +5397,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add 1 to 5 photos. You can pick several at once. The first is the cover.'**
   String get studioPhotosHint;
-
-  /// No description provided for @studioAddPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Add photo'**
-  String get studioAddPhoto;
 
   /// No description provided for @studioAddPhotos.
   ///
@@ -5755,7 +5725,7 @@ abstract class AppLocalizations {
   /// No description provided for @studioLeaveBody.
   ///
   /// In en, this message translates to:
-  /// **'Your changes to this venue aren\'t saved yet. Save them as a draft to come back to later.'**
+  /// **'Your changes aren\'t saved yet. Save them as a draft to come back to later.'**
   String get studioLeaveBody;
 
   /// No description provided for @studioLeaveKeep.
@@ -13966,6 +13936,90 @@ abstract class AppLocalizations {
   /// **'{n} of {max} photos'**
   String studioPhotoCount(int n, int max);
 
+  /// No description provided for @studioStepMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos & video'**
+  String get studioStepMedia;
+
+  /// No description provided for @studioStepOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'What you offer'**
+  String get studioStepOffer;
+
+  /// No description provided for @studioPhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get studioPhotoRemove;
+
+  /// No description provided for @studioVideoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get studioVideoTitle;
+
+  /// No description provided for @studioVideoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. One clip up to 30 seconds, played at the top of your page. The cover stays a photo.'**
+  String get studioVideoHint;
+
+  /// No description provided for @studioAddVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a video'**
+  String get studioAddVideo;
+
+  /// No description provided for @studioVideoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading your video. This can take a minute.'**
+  String get studioVideoUploading;
+
+  /// No description provided for @studioVideoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove video'**
+  String get studioVideoRemove;
+
+  /// No description provided for @studioVideoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video didn\'t upload. Try again.'**
+  String get studioVideoFailed;
+
+  /// No description provided for @studioVideoFailedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The video didn\'t upload: {why}'**
+  String studioVideoFailedWhy(String why);
+
+  /// No description provided for @studioVideoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That video is over 100 MB. Pick a shorter one.'**
+  String get studioVideoTooLarge;
+
+  /// Review card line: how many people the event takes.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} guests'**
+  String esGuestsLine(int count);
+
+  /// No description provided for @listingDraftNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name and a category to save a draft.'**
+  String get listingDraftNeedsName;
+
+  /// No description provided for @listingVideoPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get listingVideoPlay;
+
   /// No description provided for @esCardDetails.
   ///
   /// In en, this message translates to:
@@ -14476,18 +14530,6 @@ abstract class AppLocalizations {
   /// **'Price'**
   String get studioStepPrice;
 
-  /// No description provided for @listingStepOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Step {n} of {total} · {name}'**
-  String listingStepOf(int n, int total, String name);
-
-  /// No description provided for @studioIncomplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill in the basics, price and a photo to send it for review.'**
-  String get studioIncomplete;
-
   /// No description provided for @providerSwitchFailed.
   ///
   /// In en, this message translates to:
@@ -14584,11 +14626,11 @@ abstract class AppLocalizations {
   /// **'Optional for gear. It helps people nearby find it.'**
   String get listingWhereGearHint;
 
-  /// No description provided for @listingPhotosLocked.
+  /// No description provided for @listingMissingPlace.
   ///
   /// In en, this message translates to:
-  /// **'Photos cannot be changed after the listing is saved.'**
-  String get listingPhotosLocked;
+  /// **'Town and country'**
+  String get listingMissingPlace;
 
   /// No description provided for @listingPreview.
   ///

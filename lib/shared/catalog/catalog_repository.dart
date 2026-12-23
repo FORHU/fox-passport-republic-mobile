@@ -310,6 +310,7 @@ class CatalogRepository {
     }
     image ??= (row['imageUrl'] ?? row['avatar'] ?? row['image'] ?? row['imgId'])
         ?.toString();
+    final video = row['video'];
 
     return CatalogItem(
       id: id,
@@ -327,6 +328,7 @@ class CatalogRepository {
       currency: (row['currency'] as String?) ?? kBaseCurrency,
       billingRate: row['billingRate'] as String?,
       imageUrl: image,
+      videoUrl: video is Map ? video['url']?.toString() : null,
       rating: _num(row['rating'] ?? row['averageRating'])?.toDouble(),
       category: ((row['category'] ?? row['eventCategory']) as String?)?.trim(),
       host: row['owner'] is Map

@@ -10,40 +10,23 @@ import 'package:flutter_template/features/spaces/presentation/pages/listing_prev
 import 'package:flutter_template/features/spaces/presentation/widgets/listing_labels.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/studio_chrome.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/studio_media_step.dart';
+import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/provider_specialties.dart';
-import 'package:flutter_template/shared/photos/photo_picker.dart';
-import 'package:flutter_template/shared/widgets/app_button.dart';
-import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/shared/widgets/fox/fox.dart';
-import 'package:flutter_template/shared/widgets/photo_box.dart';
+import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
-import 'package:flutter_template/theme/tokens/radius.dart';
-import 'package:flutter_template/theme/tokens/typography.dart';
-import 'package:go_router/go_router.dart';
 
-/// Adds a service or a piece of gear, or edits one the person already has.
-/// Three short steps on one draft: Basics (what it is and where), Price, and
-/// Photos, where it is sent for review.
-class ListingStudioPage extends ConsumerStatefulWidget {
+/// Adds a service or a piece of gear, or edits one the person already has,
+/// in the steps every studio shares: Basics (what it is and where), Price,
+/// Photos and video, and a Review where it is sent.
+class ListingStudioPage extends ConsumerWidget {
   const ListingStudioPage({required this.kind, this.listingId, super.key});
 
   final ProviderKind kind;
 
   /// The listing to edit; null to add a new one.
   final String? listingId;
-
-  @override
-  ConsumerState<ListingStudioPage> createState() => _ListingStudioPageState();
-}
-
-class _ListingStudioPageState extends ConsumerState<ListingStudioPage> {
-  ProviderKind get kind => widget.kind;
-  String? get listingId => widget.listingId;
-
-  /// The step showing: 0 Basics, 1 Price, 2 Photos.
-  int _step = 0;
-  static const _lastStep = 2;
 
   ListingTarget get _target => (kind: kind, id: listingId);
 
@@ -53,7 +36,11 @@ class _ListingStudioPageState extends ConsumerState<ListingStudioPage> {
     required bool submit,
   }) async {
     final l10n = context.l10n;
-    final live = ref.read(listingStudioProvider(_target)).live;
+    final before = ref.read(listingStudioProvider(_target));
+    if (!submit && !before.draft.canSaveDraft) {
+      showTopToast(context, l10n.listingDraftNeedsName);
+      return;
+    }
     final ok = await ref
         .read(listingStudioProvider(_target).notifier)
         .save(submit: submit);
@@ -69,230 +56,188 @@ class _ListingStudioPageState extends ConsumerState<ListingStudioPage> {
     ref.invalidate(kind.isGear ? myAssetsProvider : myServicesProvider);
     showTopToast(
       context,
-      live
+      before.live
           ? l10n.studioSavedChanges
           : submit
               ? l10n.studioSubmitted
               : l10n.studioSavedDraft,
     );
-    if (context.canPop()) context.pop();
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final fox = context.fox;
     final state = ref.watch(listingStudioProvider(_target));
     final controller = ref.read(listingStudioProvider(_target).notifier);
-
-    Widget body;
-    if (state.loading) {
-      body = const Center(
-        child: CircularProgressIndicator(color: AppColors.accent),
-      );
-    } else if (state.loadFailed) {
-      body = AppStateView(
-        kind: AppStateKind.error,
-        title: l10n.apiLoadFailed,
-        actionLabel: l10n.retry,
-        onAction: () => ref.invalidate(listingStudioProvider(_target)),
-      );
-    } else {
-      final steps = [
-        l10n.studioStepBasics,
-        l10n.studioStepPrice,
-        l10n.studioStepPhotos,
-      ];
-      body = ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          _StepHeader(step: _step, labels: steps),
-          const SizedBox(height: 12),
-          if (state.live) _LiveNote(text: l10n.listingLiveNote),
-          if (_step == 0) ...[
-            _BasicsCard(kind: kind, state: state, controller: controller),
-            _PlaceCard(kind: kind, state: state, controller: controller),
-          ],
-          if (_step == 1)
-            _PriceCard(kind: kind, state: state, controller: controller),
-          if (_step == 2)
-            _PhotosCard(
-              state: state,
-              controller: controller,
-              canChange: listingId == null,
-            ),
-        ],
-      );
-    }
-
+    final step = state.step;
+    final labels = _missingLabels(l10n);
+    final needs =
+        state.showErrors ? state.missingIn(step, kind) : const <String>[];
     final ready = state.draft.isComplete(kind);
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: Text(
-          listingId != null
-              ? l10n.listingTitleEdit
-              : kind.isGear
-                  ? l10n.listingTitleNewGear
-                  : l10n.listingTitleNewService,
-          style: AppTypography.display(size: 18),
+
+    return StudioScaffold(
+      title: listingId != null
+          ? l10n.listingTitleEdit
+          : kind.isGear
+              ? l10n.listingTitleNewGear
+              : l10n.listingTitleNewService,
+      steps: [for (final s in ListingStep.values) _stepLabel(l10n, s)],
+      current: step.index,
+      onSelectStep: (i) => controller.goTo(ListingStep.values[i]),
+      loading: state.loading,
+      loadFailed: state.loadFailed,
+      onRetry: () => ref.invalidate(listingStudioProvider(_target)),
+      dirty: state.dirty,
+      saving: state.saving,
+      live: state.live,
+      // A live listing never goes back to draft: leaving keeps its changes.
+      onSaveDraft: () => _save(context, ref, submit: state.live),
+      onBack: controller.back,
+      onNext: controller.next,
+      actions: [
+        TextButton(
+          key: const ValueKey('listing-preview'),
+          // Pushed over the form, so going back finds it as it was. The
+          // draft is read at the tap, not from the last build.
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ListingPreviewPage(
+                kind: kind,
+                draft: ref.read(listingStudioProvider(_target)).draft,
+              ),
+            ),
+          ),
+          child: Text(l10n.listingPreview),
         ),
-        actions: [
-          if (!state.loading && !state.loadFailed)
-            TextButton(
-              key: const ValueKey('listing-preview'),
-              // Pushed over the form, so going back finds it as it was. The
-              // draft is read at the tap, not from the last build.
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ListingPreviewPage(
-                    kind: kind,
-                    draft: ref.read(listingStudioProvider(_target)).draft,
-                  ),
-                ),
-              ),
-              child: Text(l10n.listingPreview),
-            ),
-        ],
+      ],
+      finalActions: StudioFinalActions(
+        submitLabel: state.live ? l10n.studioSaveChanges : l10n.studioSubmit,
+        onSubmit: ready ? () => _save(context, ref, submit: true) : null,
+        onBack: controller.back,
+        onDraft: state.live ? null : () => _save(context, ref, submit: false),
+        saving: state.saving,
       ),
-      body: body,
-      bottomNavigationBar: state.loading || state.loadFailed
-          ? null
-          : StudioBar(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_step < _lastStep)
-                    Row(
-                      children: [
-                        if (_step > 0) ...[
-                          Expanded(
-                            child: FoxButton(
-                              label: l10n.studioBack,
-                              variant: FoxButtonVariant.secondary,
-                              onPressed: () => setState(() => _step--),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Expanded(
-                          flex: 2,
-                          child: FoxButton(
-                            label: l10n.studioNext,
-                            onPressed: () => setState(() => _step++),
-                          ),
-                        ),
-                      ],
-                    )
-                  else if (state.live)
-                    AppButton(
-                      label: l10n.studioSaveChanges,
-                      isLoading: state.saving,
-                      onPressed: ready
-                          ? () => _save(context, ref, submit: true)
-                          : null,
-                    )
-                  else
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppButton(
-                          label: l10n.studioSubmit,
-                          isLoading: state.saving,
-                          onPressed: ready
-                              ? () => _save(context, ref, submit: true)
-                              : null,
-                        ),
-                        const SizedBox(height: 8),
-                        OutlinedButton(
-                          onPressed: ready && !state.saving
-                              ? () => _save(context, ref, submit: false)
-                              : null,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                          ),
-                          child: Text(l10n.studioSaveDraft),
-                        ),
-                        if (!ready) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.studioIncomplete,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body(
-                              size: 13,
-                              color: fox.muted,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  if (_step == _lastStep)
-                    TextButton(
-                      onPressed: () => setState(() => _step--),
-                      child: Text(l10n.studioBack),
-                    ),
-                ],
-              ),
-            ),
-    );
-  }
-}
-
-/// "Step 1 of 3 · Basics" with one bar segment per step.
-class _StepHeader extends StatelessWidget {
-  const _StepHeader({required this.step, required this.labels});
-
-  final int step;
-  final List<String> labels;
-
-  @override
-  Widget build(BuildContext context) {
-    final fox = context.fox;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < labels.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              Expanded(
-                child: Container(
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i <= step ? fox.primaryStrong : fox.line,
-                    borderRadius: AppRadius.brPill,
-                  ),
-                ),
+        if (state.live) StudioNote(text: l10n.listingLiveNote),
+        if (needs.isNotEmpty)
+          StudioNeeds(items: [for (final key in needs) labels[key] ?? key]),
+        ...switch (step) {
+          ListingStep.basics => [
+              _BasicsCard(kind: kind, state: state, controller: controller),
+              _PlaceCard(kind: kind, state: state, controller: controller),
+            ],
+          ListingStep.price => [
+              _PriceCard(kind: kind, state: state, controller: controller),
+            ],
+          ListingStep.media => [_MediaStep(state: state, target: _target)],
+          ListingStep.review => [
+              _ReviewStep(
+                kind: kind,
+                state: state,
+                labels: labels,
+                onGo: controller.goTo,
               ),
             ],
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          context.l10n.listingStepOf(step + 1, labels.length, labels[step]),
-          style: AppTypography.label(color: fox.muted),
-        ),
+        },
       ],
     );
   }
 }
 
-class _LiveNote extends StatelessWidget {
-  const _LiveNote({required this.text});
+String _stepLabel(AppLocalizations l10n, ListingStep step) => switch (step) {
+      ListingStep.basics => l10n.studioStepBasics,
+      ListingStep.price => l10n.studioStepPrice,
+      ListingStep.media => l10n.studioStepMedia,
+      ListingStep.review => l10n.studioStepReview,
+    };
 
-  final String text;
+/// What each of [ListingDraft.missing]'s keys is called on screen.
+Map<String, String> _missingLabels(AppLocalizations l10n) => {
+      'category': l10n.listingCategory,
+      'name': l10n.listingName,
+      'description': l10n.studioMissingDescription,
+      'place': l10n.listingMissingPlace,
+      'price': l10n.studioMissingPrice,
+      'photos': l10n.studioMissingPhotos,
+    };
+
+class _MediaStep extends ConsumerWidget {
+  const _MediaStep({required this.state, required this.target});
+
+  final ListingStudioState state;
+  final ListingTarget target;
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.accentTintBg,
-          borderRadius: AppRadius.brMd,
-          border: Border.all(color: AppColors.accentTintBorder),
-        ),
-        child: Text(text, style: AppTypography.body(size: 13)),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final controller = ref.read(listingStudioProvider(target).notifier);
+    return StudioMediaStep(
+      photos: state.draft.photos,
+      pendingPhotos: [for (final p in state.pendingPhotos) p.bytes],
+      photosBusy: state.uploading,
+      onAddPhotos: () async {
+        final chosen = await pickStudioPhotos(ref, controller.photoRoom);
+        if (chosen.isNotEmpty) await controller.addPhotos(chosen);
+      },
+      onRemovePhoto: controller.removePhoto,
+      photoError: state.error != 'photo'
+          ? null
+          : state.errorDetail == null
+              ? l10n.studioPhotoFailed
+              : l10n.studioPhotoFailedWhy(state.errorDetail!),
+      video: state.draft.video,
+      videoUploading: state.uploadingVideo,
+      onAddVideo: () => pickStudioVideo(
+        ref,
+        onTooLarge: controller.videoTooLarge,
+        onPicked: controller.addVideo,
+      ),
+      onRemoveVideo: controller.removeVideo,
+      videoError: studioVideoError(l10n, state.videoError),
+    );
+  }
+}
+
+class _ReviewStep extends StatelessWidget {
+  const _ReviewStep({
+    required this.kind,
+    required this.state,
+    required this.labels,
+    required this.onGo,
+  });
+
+  final ProviderKind kind;
+  final ListingStudioState state;
+  final Map<String, String> labels;
+  final ValueChanged<ListingStep> onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final d = state.draft;
+    final place = [d.city, d.country].where((p) => p.trim().isNotEmpty);
+    final price = d.price;
+    final rate = listingRateLabel(l10n, d.billingRate);
+    return StudioReview(
+      title: d.name.trim().isEmpty
+          ? (kind.isGear
+              ? l10n.listingTitleNewGear
+              : l10n.listingTitleNewService)
+          : d.name.trim(),
+      coverUrl: d.photos.isEmpty ? null : d.photos.first.url,
+      hasVideo: d.video != null,
+      lines: [
+        if (price != null) '${formatMoney(price, d.currency)} · $rate',
+        if (place.isNotEmpty) place.join(', '),
+      ],
+      missing: [
+        for (final key in d.missing(kind))
+          (label: labels[key] ?? key, onTap: () => onGo(state.stepOf(key))),
+      ],
+    );
+  }
 }
 
 class _Dropdown extends StatelessWidget {
@@ -506,143 +451,6 @@ class _PlaceCard extends StatelessWidget {
         onPickCountry: controller.pickCountry,
         onPickState: controller.pickState,
         onUseMyLocation: controller.useMyLocation,
-      ),
-    );
-  }
-}
-
-class _PhotosCard extends ConsumerWidget {
-  const _PhotosCard({
-    required this.state,
-    required this.controller,
-    required this.canChange,
-  });
-
-  final ListingStudioState state;
-  final ListingStudioController controller;
-
-  /// False when editing: the API cannot change a saved listing's photos.
-  final bool canChange;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final photos = state.draft.photos;
-    return StudioCard(
-      title: l10n.studioPhotoCount(photos.length, 5),
-      hint: canChange ? l10n.studioPhotosHint : l10n.listingPhotosLocked,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LayoutBuilder(
-            builder: (context, box) {
-              // Three to a row, whatever the screen.
-              final size = (box.maxWidth - 16) / 3;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (var i = 0; i < photos.length; i++)
-                    Stack(
-                      children: [
-                        PhotoBox(
-                          url: photos[i].url,
-                          width: size,
-                          height: size,
-                          radius: 12,
-                        ),
-                        if (i == 0)
-                          Positioned(
-                            left: 6,
-                            bottom: 6,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.accent,
-                                borderRadius: AppRadius.brPill,
-                              ),
-                              child: Text(
-                                l10n.studioCover,
-                                style: AppTypography.label(
-                                  color: AppColors.onAccent,
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (canChange)
-                          Positioned(
-                            top: 2,
-                            right: 2,
-                            child: IconButton.filled(
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () =>
-                                  controller.removePhoto(photos[i].fileId),
-                              icon: const Icon(Icons.close_rounded, size: 16),
-                            ),
-                          ),
-                      ],
-                    ),
-                  if (canChange && photos.length < 5)
-                    InkWell(
-                      onTap: state.uploading
-                          ? null
-                          : () async {
-                              final photo =
-                                  await ref.read(photoPickerProvider).pick();
-                              if (photo != null) {
-                                await controller.addPhoto(photo);
-                              }
-                            },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: size,
-                        height: size,
-                        decoration: BoxDecoration(
-                          color: AppColors.canvas,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.borderStrong),
-                        ),
-                        alignment: Alignment.center,
-                        child: state.uploading
-                            ? const CircularProgressIndicator(
-                                color: AppColors.accent,
-                                strokeWidth: 2,
-                              )
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.add_a_photo_outlined,
-                                    color: AppColors.accent,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    l10n.studioAddPhoto,
-                                    textAlign: TextAlign.center,
-                                    style: AppTypography.label(),
-                                  ),
-                                ],
-                              ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          if (state.error == 'photo')
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                state.errorDetail == null
-                    ? l10n.studioPhotoFailed
-                    : l10n.studioPhotoFailedWhy(state.errorDetail!),
-                style: AppTypography.body(size: 13, color: AppColors.error),
-              ),
-            ),
-        ],
       ),
     );
   }
