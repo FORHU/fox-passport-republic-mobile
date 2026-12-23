@@ -16,6 +16,8 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/categories/category_summary.dart';
 import 'package:flutter_template/shared/location/area.dart';
+import 'package:flutter_template/shared/public_events/public_event.dart';
+import 'package:flutter_template/shared/public_events/public_events_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,6 +105,7 @@ Widget _app({
   List<Post>? narrowed,
   Map<String, List<ProviderCard>> cards = const {},
   List<String>? cardKeys,
+  List<PublicEvent> freeEvents = const [],
 }) {
   final storage = MockStorageService();
   when(storage.readUserModel).thenReturn(null);
@@ -146,6 +149,10 @@ Widget _app({
         path: RouteNames.homeMap,
         builder: (context, state) => const Text('MAP'),
       ),
+      GoRoute(
+        path: RouteNames.publicEvents,
+        builder: (context, state) => const Text('FREE EVENTS LIST'),
+      ),
     ],
   );
 
@@ -175,6 +182,7 @@ Widget _app({
           ),
         ],
       ),
+      publicEventsProvider.overrideWith((ref) async => freeEvents),
       notificationInboxProvider.overrideWith(
         (ref) async => NotificationInbox(
           notifications: const [],
@@ -423,7 +431,10 @@ void main() {
     expect(tabs.last, 'home:search=lights');
     expect(find.text('No reels match \u201clights\u201d.'), findsOneWidget);
 
-    // With a category too, both go to the server.
+    // With a category too, both go to the server. Sound sits past the
+    // screen's edge in the row, so it is scrolled to first.
+    await tester.ensureVisible(find.byKey(const Key('home-shortcut-sound')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-shortcut-sound')));
     await tester.pumpAndSettle();
     expect(tabs.last, 'home:categories=sound_system&search=lights');
@@ -472,6 +483,61 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('MAP'), findsOneWidget);
+  });
+
+  group('Events (mobile#794)', () {
+    final salsa = PublicEvent(
+      id: 'pe1',
+      name: 'Salsa Social',
+      description: 'Dance',
+      startAt: DateTime(2027, 1, 5, 20),
+      endAt: DateTime(2027, 1, 6, 1),
+      spotsLeft: 4,
+      city: 'Baguio',
+    );
+
+    testWidgets('narrows the reels to events, with free events on top', (
+      tester,
+    ) async {
+      _phone(tester);
+      final tabs = <String?>[];
+      await tester.pumpWidget(_app(tabs: tabs, freeEvents: [salsa]));
+      await tester.pumpAndSettle();
+      // Not with All.
+      expect(find.byKey(const Key('home-free-events')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('home-shortcut-events')));
+      await tester.pumpAndSettle();
+
+      expect(tabs, contains(homeFeedTab(categories: const ['events'])));
+      expect(find.byKey(const Key('home-free-events')), findsOneWidget);
+      expect(find.text('Free events to join'), findsOneWidget);
+      expect(find.text('Salsa Social'), findsOneWidget);
+
+      await tester.tap(find.text('See all'));
+      await tester.pumpAndSettle();
+      expect(find.text('FREE EVENTS LIST'), findsOneWidget);
+    });
+
+    testWidgets('no free events: no strip, just the reels', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home-shortcut-events')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free events to join'), findsNothing);
+    });
+
+    testWidgets('another category has no strip', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app(freeEvents: [salsa]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home-shortcut-photo_video')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Salsa Social'), findsNothing);
+    });
   });
 
   testWidgets('the old Home rows are gone', (tester) async {
