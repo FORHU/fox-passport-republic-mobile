@@ -9,10 +9,12 @@ import 'package:flutter_template/features/spaces/domain/provider_kind.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/listing_preview_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/listing_studio_page.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/provider_specialties.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -93,7 +95,7 @@ void main() {
     await tester.pump();
   }
 
-  Finder bookButton() => find.widgetWithText(ElevatedButton, 'Book');
+  Finder bookButton() => find.widgetWithText(FoxButton, 'Book');
 
   group('ListingPreviewPage', () {
     testWidgets('shows a service as guests will see it, and books nothing', (
@@ -114,7 +116,7 @@ void main() {
       expect(find.text('Willing to travel to the event'), findsOneWidget);
       // The cover is in the header; the rest are listed under Photos.
       expect(find.text('Photos'), findsOneWidget);
-      expect(tester.widget<ElevatedButton>(bookButton()).onPressed, isNull);
+      expect(tester.widget<FoxButton>(bookButton()).onPressed, isNull);
       expect(find.text('Condition'), findsNothing);
     });
 
@@ -169,7 +171,7 @@ void main() {
       await pump(tester, const ListingStudioPage(kind: ProviderKind.services));
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Name'),
+        find.widgetWithText(StudioField, 'Name'),
         'Sunset Sounds',
       );
       await tester.tap(find.byKey(const ValueKey('listing-preview')));

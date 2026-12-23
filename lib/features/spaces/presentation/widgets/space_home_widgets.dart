@@ -37,7 +37,8 @@ class NeedsYouCard extends StatelessWidget {
   final String action;
   final VoidCallback onAction;
 
-  /// How many items wait, shown in a coral badge beside the title.
+  /// Not drawn: the mockups put the number in the title. Kept so the Venue and
+  /// Gear dashboards, which still pass it, compile until they drop it.
   final int? count;
 
   @override
@@ -45,40 +46,33 @@ class NeedsYouCard extends StatelessWidget {
     final fox = context.fox;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: spaceCardDecoration(context),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: fox.primarySoftBorder),
+        boxShadow: [
+          BoxShadow(
+            color: fox.ink.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppTypography.sectionTitle(color: fox.ink),
-                ),
-              ),
-              if (count != null && count! > 0)
-                Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 24,
-                    minHeight: 24,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 7),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: fox.primaryStrong,
-                    borderRadius: AppRadius.brPill,
-                  ),
-                  child: Text(
-                    '$count',
-                    style: AppTypography.button(color: fox.onPrimary, size: 12),
-                  ),
-                ),
-            ],
+          Text(
+            context.l10n.tourNeedsTitle.toUpperCase(),
+            style: AppTypography.eyebrow(color: fox.primaryStrong),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: AppTypography.sectionTitle(color: fox.ink, size: 19),
+          ),
+          const SizedBox(height: 8),
           Text(text, style: AppTypography.body(size: 13, color: fox.muted)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           FoxButton(label: action, expand: true, onPressed: onAction),
         ],
       ),
@@ -139,6 +133,44 @@ class AttentionRow extends StatelessWidget {
   }
 }
 
+/// A plain row that opens somewhere, such as "3 bids waiting for your answer":
+/// the words, and a chevron.
+class LinkRow extends StatelessWidget {
+  const LinkRow({required this.text, required this.onTap, super.key});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Material(
+      color: fox.surface,
+      borderRadius: AppRadius.brCard,
+      child: InkWell(
+        borderRadius: AppRadius.brCard,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: spaceCardDecoration(context),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  text,
+                  style: AppTypography.cardTitle(color: fox.ink),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: fox.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Shown when nothing is waiting on the person.
 class AllClearCard extends StatelessWidget {
   const AllClearCard({required this.text, super.key});
@@ -180,7 +212,7 @@ class HomeSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final fox = context.fox;
     return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 10),
+      padding: const EdgeInsets.only(top: 14, bottom: 8),
       child: Row(
         children: [
           Expanded(
@@ -287,7 +319,7 @@ class KpiTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           decoration: spaceCardDecoration(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

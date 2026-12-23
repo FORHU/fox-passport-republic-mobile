@@ -179,6 +179,33 @@ class MessagesRepository {
     );
   }
 
+  /// Pins or unpins a message; in an event chat only its Foxers (api#888).
+  Future<void> setMessagePinned(
+    String conversationId,
+    String messageId, {
+    required bool pinned,
+  }) async {
+    await _api.patch(
+      ApiEndpoints.conversationMessagePin(conversationId, messageId),
+      {'pinned': pinned},
+    );
+  }
+
+  /// Lets only an event chat's Foxers send, or everyone again (api#888).
+  Future<void> setAdminsOnly(String conversationId, {required bool on}) async {
+    await _api.patch(
+      ApiEndpoints.conversationAdminsOnly(conversationId),
+      {'on': on},
+    );
+  }
+
+  /// An event chat's Foxer takes a citizen out of it (api#888).
+  Future<void> removeMember(String conversationId, String userId) async {
+    await _api.delete(
+      ApiEndpoints.conversationParticipant(conversationId, userId),
+    );
+  }
+
   static String _conversationId(Object? body) {
     final data = body is Map ? body['data'] : null;
     final id = data is Map ? data['id'] : null;

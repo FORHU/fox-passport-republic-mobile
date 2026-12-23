@@ -7,6 +7,7 @@ import 'package:flutter_template/features/messages/data/voice_shop_repository.da
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/widgets/coins_chip.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -29,8 +30,20 @@ Future<_MockApi> _pump(
   bool cardInApp = false,
   PaymentGateway? gateway,
   double belowCard = 0,
+  List<Map<String, dynamic>>? wallets,
 }) async {
   final api = _MockApi();
+  // The Wallet's answers, one per read, the last one kept; with them the
+  // Tokens chip sits above the card.
+  if (wallets != null) {
+    var reads = 0;
+    when(() => api.get(ApiEndpoints.rewardsMe)).thenAnswer(
+      (_) async => {
+        'success': true,
+        'data': wallets[reads < wallets.length ? reads++ : wallets.length - 1],
+      },
+    );
+  }
   when(() => api.get(ApiEndpoints.voiceShop)).thenAnswer(
     (_) async => {
       'data': {
@@ -83,6 +96,7 @@ Future<_MockApi> _pump(
           // What the chat puts under the card: the pay bar and record button.
           body: Column(
             children: [
+              if (wallets != null) const CoinsChip(),
               const Expanded(child: SizedBox()),
               VoiceWallet(balanceShownBelow: balanceShownBelow),
               SizedBox(height: belowCard),
@@ -162,6 +176,27 @@ void main() {
     ).called(1);
     // The balance is read again after buying.
     verify(() => api.get(ApiEndpoints.voiceBalance)).called(2);
+  });
+
+  testWidgets('buying with Tokens updates the Tokens chip too', (
+    tester,
+  ) async {
+    final api = await _pump(
+      tester,
+      remaining: 0,
+      wallets: [
+        {'coins': 300, 'purchasedCoins': 250},
+        {'coins': 300, 'purchasedCoins': 0},
+      ],
+    );
+    expect(find.text('550'), findsOneWidget);
+
+    await tester.tap(find.text('250 Tokens'));
+    await tester.pumpAndSettle();
+
+    verify(() => api.get(ApiEndpoints.rewardsMe)).called(2);
+    expect(find.text('300'), findsOneWidget);
+    expect(find.text('550'), findsNothing);
   });
 
   testWidgets('offers to pay with money, and to top up Tokens', (tester) async {

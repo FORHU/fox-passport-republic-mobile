@@ -12,6 +12,7 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/venues/coverage_area.dart';
+import 'package:flutter_template/shared/video/listing_video.dart';
 import 'package:flutter_template/shared/widgets/listing_hero.dart';
 import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
@@ -204,6 +205,10 @@ class _Loaded extends ConsumerWidget {
                         l10n.venueSampleNote.toUpperCase(),
                         style: AppTypography.label(),
                       ),
+                    ],
+                    if (venue.videoUrl != null) ...[
+                      const SizedBox(height: 16),
+                      ListingVideo(url: venue.videoUrl!),
                     ],
                     if (venue.description != null) ...[
                       const SizedBox(height: 16),

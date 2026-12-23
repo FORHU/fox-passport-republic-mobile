@@ -16,6 +16,7 @@ import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/domain/team_models.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 
 /// What the Venue and Event spaces read and do.
 class SpacesRepository {
@@ -317,6 +318,16 @@ class SpacesRepository {
     return StripeStatus.fromJson(body);
   }
 
+  /// The Event Foxer's one commission rate, in percent; null when the API
+  /// does not send one.
+  Future<num?> commissionPct() async {
+    final body = await _api.get('${ApiEndpoints.profile}/commission');
+    final data =
+        body is Map && body['data'] is Map ? body['data'] as Map : body;
+    final pct = data is Map ? data['commissionPct'] : null;
+    return pct is num ? pct : null;
+  }
+
   /// A single-use link to Stripe's payout setup form for the person's own
   /// account, which the API creates on the first call. Reads
   /// `{ data: { url } }`; throws [FormatException] without an https link.
@@ -461,7 +472,8 @@ class SpacesRepository {
     final status = live ? null : (submit ? 'pending' : 'draft');
     await _api.put(
       '$base/${Uri.encodeComponent(id)}',
-      draft.toJson(kind, status: status, withPhotos: false),
+      // The API replaces the photos when given some, and refuses none.
+      draft.toJson(kind, status: status, withPhotos: draft.photos.isNotEmpty),
     );
   }
 
@@ -494,6 +506,21 @@ class SpacesRepository {
       throw const FormatException('The upload came back without a file id');
     }
     return VenuePhoto(fileId: fileId, url: url);
+  }
+
+  /// Uploads a listing's video. The server checks it, makes it a short
+  /// vertical clip with a poster, and refuses one over its length limit.
+  Future<DraftVideo> uploadVideo(PickedMedia video) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(video.bytes, filename: video.name),
+    });
+    final body = await _api.post(ApiEndpoints.uploadFile, form);
+    final fileId = body is Map ? body['fileId'] : null;
+    final url = body is Map ? body['url'] : null;
+    if (fileId is! String || url is! String) {
+      throw const FormatException('The upload came back without a file id');
+    }
+    return DraftVideo(fileId: fileId, url: url);
   }
 
   /// Other venues' service areas, so a new one can avoid them.
@@ -1108,6 +1135,17 @@ final FutureProvider<PayoutSummary> payoutsProvider =
     FutureProvider.autoDispose<PayoutSummary>(
   (ref) => ref.watch(spacesRepositoryProvider).payouts(),
 );
+
+/// The Event Foxer's commission rate; a failure reads as "unknown" so a card
+/// that shows it still draws.
+final FutureProvider<num?> commissionPctProvider =
+    FutureProvider.autoDispose<num?>((ref) async {
+  try {
+    return await ref.watch(spacesRepositoryProvider).commissionPct();
+  } on Object {
+    return null;
+  }
+});
 
 final FutureProvider<StripeStatus> stripeStatusProvider =
     FutureProvider.autoDispose<StripeStatus>(

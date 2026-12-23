@@ -20,15 +20,22 @@ class ReviewsRepository {
     return ReviewSummary.fromJson(data.cast<String, dynamic>());
   }
 
-  /// Reviews a booking you went to. The server works out the venue or event
-  /// from the booking and refuses a second review of the same one.
+  /// Reviews a booking you went to. The server works out the venue, event,
+  /// gear or service from the booking and refuses a second review of the same
+  /// one. [itemKind] (`asset` or `service`) names a gear or service booking
+  /// (api#886); without it [bookingId] is an event or venue booking.
   Future<void> create({
     required String bookingId,
     required int rating,
+    String? itemKind,
     String comment = '',
   }) async {
     await _api.post(ApiEndpoints.reviewsCreate, {
-      'bookingId': bookingId,
+      switch (itemKind) {
+        'asset' => 'assetBookingId',
+        'service' => 'serviceBookingId',
+        _ => 'bookingId',
+      }: bookingId,
       'rating': rating,
       if (comment.trim().isNotEmpty) 'comment': comment.trim(),
     });

@@ -19,6 +19,7 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:go_router/go_router.dart';
 
@@ -188,21 +189,7 @@ class EventOverviewPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: fox.ground,
-      appBar: SpaceAppBar(title: l10n.spaceTabOverview),
-      // A floating "New event", as the Venue dashboard's "Add venue". The
-      // calendar is a tab in the bar below, so it has no button here.
-      floatingActionButton: tourTarget(
-        spaceTourId(NewFoxerSpace.event, 'dash-actions'),
-        FloatingActionButton.extended(
-          // Spaces keep their tabs alive side by side (mobile#581).
-          heroTag: 'fab-event-overview',
-          onPressed: () => context.push(RouteNames.spaceEventStudio),
-          backgroundColor: fox.primaryStrong,
-          foregroundColor: fox.onPrimary,
-          icon: const Icon(Icons.add_rounded),
-          label: Text(l10n.eventsNewOnWeb),
-        ),
-      ),
+      appBar: const SpaceHeaderBar(),
       body: RefreshIndicator(
         color: fox.primaryStrong,
         backgroundColor: fox.surface,
@@ -220,10 +207,10 @@ class EventOverviewPage extends ConsumerWidget {
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          // Room at the end so the floating button never covers a card.
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+          // Room at the end so the floating tab bar never covers a card.
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
           children: [
-            const OverviewGreeting(),
+            OverviewGreeting(subtitle: l10n.eventOwnerOf(all.length)),
             tourTarget(
               spaceTourId(NewFoxerSpace.event, 'dash-needs'),
               Column(
@@ -234,7 +221,6 @@ class EventOverviewPage extends ConsumerWidget {
                       title: l10n.eventNeedsTitle(needs.length),
                       text: needText(needs.first),
                       action: l10n.eventNeedsFix,
-                      count: needs.length,
                       onAction: () => context.push(
                         RouteNames.bookedEvent(needs.first.event.eventId),
                       ),
@@ -327,14 +313,9 @@ class EventOverviewPage extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: KpiTile(
-                        label: l10n.eventKpiLive,
+                        label: l10n.eventKpiLivePackages(inGroup('live')),
                         onTap: () => context.go(RouteNames.spaceEventList),
-                        value: events.hasValue
-                            ? l10n.venueKpiLiveValue(
-                                inGroup('live'),
-                                all.length,
-                              )
-                            : '—',
+                        value: events.hasValue ? '${inGroup('live')}' : '—',
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -348,7 +329,7 @@ class EventOverviewPage extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: KpiTile(
-                        label: l10n.venueKpiPaid,
+                        label: l10n.eventKpiCommission,
                         onTap: () => context.go(RouteNames.spaceEventEarnings),
                         value: payouts.hasValue
                             ? money.format(
@@ -364,19 +345,38 @@ class EventOverviewPage extends ConsumerWidget {
               ),
             ),
             if (all.isNotEmpty) ...[
-              HomeSectionHeader(
-                title: l10n.overviewYourPackages,
-                action: l10n.venueViewAll,
-                onAction: () => context.go(RouteNames.spaceEventList),
-              ),
-              for (final event in all.take(3)) ...[
-                PackageCard(
-                  listing: event,
-                  onTap: () => context.push(RouteNames.packageStatus(event.id)),
+              // The tour's "quick actions" step points here: this is where a
+              // package is opened or added from the Dashboard.
+              tourTarget(
+                spaceTourId(NewFoxerSpace.event, 'dash-actions'),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HomeSectionHeader(title: l10n.overviewYourPackages),
+                    for (final event in all.take(3)) ...[
+                      PackageRow(
+                        listing: event,
+                        onTap: () =>
+                            context.push(RouteNames.packageStatus(event.id)),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 8),
-              ],
-            ],
+              ),
+            ] else
+              tourTarget(
+                spaceTourId(NewFoxerSpace.event, 'dash-actions'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: FoxButton(
+                    label: l10n.eventsNewPackage,
+                    icon: Icons.add_rounded,
+                    expand: true,
+                    onPressed: () => context.push(RouteNames.spaceEventStudio),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
