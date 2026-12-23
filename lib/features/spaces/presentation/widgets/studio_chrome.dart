@@ -11,13 +11,16 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 // a header that says where you are, cards that group the fields, a bar of
 // actions at the bottom, and the same rules for drafts and leaving.
 
-/// One studio screen. The page gives its steps and the current step's body;
-/// this draws the rest the same way for every kind of listing:
+/// One studio screen, drawn as the Foxer Spaces boards ("Add gear", "Add
+/// service"). The page gives its steps and the current step's body; this
+/// draws the rest the same way for every kind of listing:
 ///
-/// * the step header, whose segments go to a step when tapped;
-/// * "Save draft" in the app bar on every step but the last;
-/// * Back and Next at the bottom, and [finalActions] on the last step;
-/// * asking before leaving with changes not saved (Save, Discard, Keep).
+/// * a round back button and the title, with "Save draft" at the right;
+/// * the step bar, whose segments go to a step when tapped;
+/// * one pill at the bottom (Continue, then [finalActions] on the last step)
+///   with a line under it saying where the work stands;
+/// * back (the button or the phone's) goes to the step before, and from the
+///   first step leaves, asking first when there are changes not saved.
 class StudioScaffold extends StatelessWidget {
   const StudioScaffold({
     required this.title,
@@ -41,9 +44,6 @@ class StudioScaffold extends StatelessWidget {
 
   final String title;
 
-  /// Already live: [onSaveDraft] keeps the changes and it stays live, so the
-  /// app bar has no "Save draft" and leaving offers "Save changes".
-
   /// Each step's name, in order.
   final List<String> steps;
 
@@ -51,12 +51,14 @@ class StudioScaffold extends StatelessWidget {
   final int current;
   final ValueChanged<int> onSelectStep;
 
-  /// The current step's content, under the header.
+  /// The current step's content, under the step bar.
   final List<Widget> children;
+
+  /// Goes to the step before; called by back on any step but the first.
   final VoidCallback onBack;
   final VoidCallback onNext;
 
-  /// The bottom bar on the last step, usually a [StudioFinalActions].
+  /// The pill on the last step, usually a [StudioFinalActions].
   final Widget finalActions;
   final bool loading;
   final bool loadFailed;
@@ -66,13 +68,14 @@ class StudioScaffold extends StatelessWidget {
   final bool dirty;
   final bool saving;
 
-  /// Keeps what is there as a draft, from any step. Null where a draft cannot
-  /// be kept (a live listing only saves its changes).
+  /// Keeps what is there, from any step. Null where nothing can be kept.
   final Future<void> Function()? onSaveDraft;
 
+  /// Already live: [onSaveDraft] keeps the changes and it stays live, so the
+  /// header has no "Save draft" and leaving offers "Save changes".
   final bool live;
 
-  /// More app bar actions, before "Save draft".
+  /// More header actions, before "Save draft".
   final List<Widget> actions;
 
   bool get _last => current == steps.length - 1;
@@ -120,6 +123,8 @@ class StudioScaffold extends StatelessWidget {
     final fox = context.fox;
     final ready = !loading && !loadFailed;
     final save = onSaveDraft;
+    // Back walks the steps before it leaves.
+    final stepBack = ready && current > 0;
 
     final Widget body;
     if (loading) {
@@ -136,13 +141,12 @@ class StudioScaffold extends StatelessWidget {
         children: [
           StudioHeader(
             current: current,
-            total: steps.length,
-            title: steps[current],
+            steps: steps,
             onSelect: onSelectStep,
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: children,
             ),
@@ -152,46 +156,66 @@ class StudioScaffold extends StatelessWidget {
     }
 
     return PopScope(
-      canPop: !dirty || saving,
+      canPop: !stepBack && (!dirty || saving),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_confirmLeave(context));
+        if (didPop) return;
+        if (stepBack) {
+          onBack();
+        } else {
+          unawaited(_confirmLeave(context));
+        }
       },
       child: Scaffold(
         backgroundColor: fox.ground,
-        appBar: AppBar(
-          backgroundColor: fox.ground,
-          surfaceTintColor: Colors.transparent,
-          title: Text(title, style: AppTypography.display(size: 18)),
-          actions: [
-            if (ready) ...actions,
-            if (ready && save != null && !live && !_last)
-              TextButton(
-                onPressed: saving ? null : () => unawaited(save()),
-                child: Text(l10n.studioSaveDraftShort),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    FoxIconButton(
+                      key: const ValueKey('studio-back'),
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: l10n.studioBack,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.display(size: 20, color: fox.ink),
+                      ),
+                    ),
+                    if (ready) ...actions,
+                    if (ready && save != null && !live)
+                      _HeaderChip(
+                        label: l10n.studioSaveDraftShort,
+                        onTap: saving ? null : () => unawaited(save()),
+                      ),
+                  ],
+                ),
               ),
-          ],
+              Expanded(child: body),
+            ],
+          ),
         ),
-        body: body,
         bottomNavigationBar: !ready
             ? null
             : StudioBar(
+                note: live
+                    ? l10n.studioNoteLive(current + 1, steps.length)
+                    : l10n.studioNoteDraft(current + 1, steps.length),
                 child: _last
                     ? finalActions
-                    : Row(
-                        children: [
-                          if (current > 0) ...[
-                            StudioBackButton(onPressed: onBack),
-                            const SizedBox(width: 12),
-                          ],
-                          Expanded(
-                            child: FoxButton(
-                              label: l10n.studioNext,
-                              onPressed: onNext,
-                              height: 52,
-                              expand: true,
-                            ),
-                          ),
-                        ],
+                    : FoxButton(
+                        key: const ValueKey('studio-next'),
+                        label: l10n.studioNext,
+                        onPressed: onNext,
+                        expand: true,
                       ),
               ),
       ),
@@ -201,16 +225,58 @@ class StudioScaffold extends StatelessWidget {
 
 enum _Leave { save, discard, stay }
 
-/// The last step's buttons. With [onDraft] (a draft or a new listing) the
-/// main action gets a row of its own, with Back and Save draft under it:
-/// three side by side do not fit a phone. Without it (a live listing) Back
-/// sits beside the one action that saves the changes.
+/// "Save draft" in the header: an outlined pill, 36 to look at and 44 to tap.
+class _HeaderChip extends StatelessWidget {
+  const _HeaderChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: fox.surface,
+                  borderRadius: AppRadius.brPill,
+                  border: Border.all(color: fox.line),
+                ),
+                child: Text(
+                  label,
+                  style: AppTypography.display(
+                    size: 13,
+                    color: onTap == null ? fox.faint : fox.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The last step's pill: send it for review, or save a live one's changes.
+/// "Save draft" stays in the header, and back in the header.
 class StudioFinalActions extends StatelessWidget {
   const StudioFinalActions({
     required this.submitLabel,
     required this.onSubmit,
-    required this.onBack,
-    this.onDraft,
     this.saving = false,
     super.key,
   });
@@ -219,62 +285,17 @@ class StudioFinalActions extends StatelessWidget {
 
   /// Null while it cannot be sent yet.
   final VoidCallback? onSubmit;
-  final VoidCallback onBack;
-  final VoidCallback? onDraft;
   final bool saving;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final submit = saving
-        ? _SavingButton(label: submitLabel)
-        : FoxButton(
-            label: submitLabel,
-            onPressed: onSubmit,
-            height: 52,
-            expand: true,
-          );
-    final draft = onDraft;
-    if (draft == null) {
-      return Row(
-        children: [
-          StudioBackButton(onPressed: onBack),
-          const SizedBox(width: 12),
-          Expanded(child: submit),
-        ],
-      );
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(width: double.infinity, child: submit),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: FoxButton(
-                label: l10n.studioBack,
-                onPressed: onBack,
-                variant: FoxButtonVariant.secondary,
-                height: 52,
-                expand: true,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FoxButton(
-                label: l10n.studioSaveDraft,
-                onPressed: saving ? null : draft,
-                variant: FoxButtonVariant.secondary,
-                height: 52,
-                expand: true,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => saving
+      ? _SavingButton(label: submitLabel)
+      : FoxButton(
+          key: const ValueKey('studio-submit'),
+          label: submitLabel,
+          onPressed: onSubmit,
+          expand: true,
+        );
 }
 
 /// The main action while it saves: the same size, with a spinner.
@@ -291,7 +312,7 @@ class _SavingButton extends StatelessWidget {
       button: true,
       enabled: false,
       child: Container(
-        height: 52,
+        height: 48,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: fox.primaryStrong.withValues(alpha: 0.6),
@@ -547,74 +568,82 @@ class StudioReview extends StatelessWidget {
   }
 }
 
-/// "STEP 2 OF 5", the step's name large, and a bar of segments, one for each
-/// step. The ones up to the current step are lit; tapping one goes there.
+/// The step bar from the boards: one 6 dp segment per step, lit up to the
+/// current one, each labelled "2 · Price". With more than four steps only the
+/// current one keeps its name (and more room); the rest show their number.
+/// Tapping a step goes there.
 class StudioHeader extends StatelessWidget {
   const StudioHeader({
     required this.current,
-    required this.total,
-    required this.title,
+    required this.steps,
     required this.onSelect,
     super.key,
   });
 
   /// Zero-based.
   final int current;
-  final int total;
-  final String title;
+  final List<String> steps;
   final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final fox = context.fox;
+    final roomy = steps.length <= 4;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.studioStepOf(current + 1, total),
-            style: AppTypography.label(color: fox.primaryStrong),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: AppTypography.display(size: 26, color: fox.ink),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              for (var i = 0; i < total; i++) ...[
-                if (i > 0) const SizedBox(width: 4),
-                Expanded(
-                  child: Semantics(
-                    key: ValueKey('studio-step-$i'),
-                    button: true,
-                    selected: i == current,
-                    label: '${i + 1}',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onSelect(i),
-                      // 4 dp to look at, 44 to tap.
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        child: AnimatedContainer(
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              flex: roomy || i == current ? 3 : 1,
+              child: Semantics(
+                key: ValueKey('studio-step-$i'),
+                button: true,
+                selected: i == current,
+                label: l10n.studioStepLabel(i + 1, steps[i]),
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(i),
+                  // 6 dp to look at, 44 to tap with the label.
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           curve: Curves.easeOut,
-                          height: 4,
+                          height: 6,
                           decoration: BoxDecoration(
-                            color: i <= current ? fox.primary : fox.lineStrong,
+                            color: i <= current ? fox.primaryStrong : fox.line,
                             borderRadius: AppRadius.brPill,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                        Text(
+                          roomy || i == current
+                              ? l10n.studioStepLabel(i + 1, steps[i])
+                              : '${i + 1}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.display(
+                            size: 12,
+                            color: i == current ? fox.ink : fox.muted,
+                          ).copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ],
-          ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -673,15 +702,18 @@ class StudioCard extends StatelessWidget {
   }
 }
 
-/// The bar at the bottom: a hairline above it, and the actions inside.
+/// The bar at the bottom, as on the boards: white, a hairline above it, the
+/// action, and an optional [note] under it.
 class StudioBar extends StatelessWidget {
-  const StudioBar({required this.child, super.key});
+  const StudioBar({required this.child, this.note, super.key});
 
   final Widget child;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final fox = context.fox;
+    final note = this.note;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fox.surface,
@@ -690,43 +722,23 @@ class StudioBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-/// Back as a square button beside the main action.
-class StudioBackButton extends StatelessWidget {
-  const StudioBackButton({required this.onPressed, super.key});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final fox = context.fox;
-    final l10n = context.l10n;
-    return Tooltip(
-      message: l10n.studioBack,
-      child: Semantics(
-        label: l10n.studioBack,
-        button: true,
-        excludeSemantics: true,
-        child: Material(
-          color: fox.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppRadius.brMd,
-            side: BorderSide(color: fox.line),
-          ),
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: RoundedRectangleBorder(borderRadius: AppRadius.brMd),
-            child: SizedBox.square(
-              dimension: 52,
-              child: Icon(Icons.arrow_back_rounded, color: fox.ink),
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              child,
+              if (note != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style:
+                      AppTypography.body(size: 12, color: fox.muted).copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

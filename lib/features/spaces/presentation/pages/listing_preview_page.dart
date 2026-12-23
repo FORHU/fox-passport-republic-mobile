@@ -12,9 +12,8 @@ import 'package:flutter_template/shared/catalog/listing_header.dart';
 import 'package:flutter_template/shared/catalog/provider_specialties.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/video/listing_video.dart';
-import 'package:flutter_template/shared/widgets/app_button.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -73,7 +72,7 @@ class ListingPreviewPage extends ConsumerWidget {
     final morePhotos = draft.photos.skip(1).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: context.fox.ground,
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -106,24 +105,24 @@ class ListingPreviewPage extends ConsumerWidget {
                         : description,
                     style: AppTypography.body(
                       color: description.isEmpty
-                          ? AppColors.textMuted
-                          : AppColors.textPrimary,
+                          ? context.fox.muted
+                          : context.fox.ink,
                     ),
                   ),
                   _Heading(l10n.listingWhere),
                   Text(
                     place.isEmpty ? l10n.listingPreviewNoPlace : place,
                     style: AppTypography.body(
-                      color: place.isEmpty
-                          ? AppColors.textMuted
-                          : AppColors.textPrimary,
+                      color:
+                          place.isEmpty ? context.fox.muted : context.fox.ink,
                     ),
                   ),
                   if (!kind.isGear && draft.willingToTravel) ...[
                     const SizedBox(height: 6),
                     Text(
                       l10n.listingPreviewTravels,
-                      style: AppTypography.body(color: AppColors.accent),
+                      style:
+                          AppTypography.body(color: context.fox.primaryStrong),
                     ),
                   ],
                   if (kind.isGear) ...[
@@ -164,10 +163,14 @@ class ListingPreviewPage extends ConsumerWidget {
             Text(
               l10n.listingPreviewBookOff,
               textAlign: TextAlign.center,
-              style: AppTypography.body(size: 13, color: AppColors.textMuted),
+              style: AppTypography.body(size: 13, color: context.fox.muted),
             ),
             const SizedBox(height: 8),
-            AppButton(label: l10n.itemBookBook, onPressed: null),
+            FoxButton(
+              label: l10n.itemBookBook,
+              onPressed: null,
+              expand: true,
+            ),
           ],
         ),
       ),
@@ -185,9 +188,9 @@ class _Banner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.accentTintBg,
+          color: context.fox.primarySoft,
           borderRadius: AppRadius.brMd,
-          border: Border.all(color: AppColors.accentTintBorder),
+          border: Border.all(color: context.fox.primarySoftBorder),
         ),
         child: Text(text, style: AppTypography.body(size: 13)),
       );

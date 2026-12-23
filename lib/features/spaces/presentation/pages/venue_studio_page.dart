@@ -15,8 +15,8 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -101,8 +101,6 @@ class VenueStudioPage extends ConsumerWidget {
         // draft.
         onSubmit:
             state.canSubmit ? () => _save(context, ref, submit: true) : null,
-        onBack: controller.back,
-        onDraft: state.live ? null : () => _save(context, ref, submit: false),
         saving: state.saving,
       ),
       children: [
@@ -230,7 +228,7 @@ class _BasicsStep extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               errorFor('category')!,
-              style: AppTypography.body(size: 12, color: AppColors.error),
+              style: AppTypography.body(size: 12, color: context.fox.danger),
             ),
           ),
         const SizedBox(height: 8),
@@ -239,10 +237,10 @@ class _BasicsStep extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final entry in categories.entries)
-              ChoiceChip(
-                label: Text(entry.value),
+              FoxChip(
+                label: entry.value,
                 selected: d.category == entry.key,
-                onSelected: (_) => edit((x) => x.copyWith(category: entry.key)),
+                onTap: () => edit((x) => x.copyWith(category: entry.key)),
               ),
           ],
         ),
@@ -328,16 +326,17 @@ class _LocationStep extends StatelessWidget {
               if (d.center == null)
                 Text(
                   l10n.studioNoPin,
-                  style:
-                      AppTypography.body(size: 13, color: AppColors.textMuted),
+                  style: AppTypography.body(size: 13, color: context.fox.muted),
                 ),
               if (overlapping.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     l10n.studioOverlap(overlapping.join(', ')),
-                    style:
-                        AppTypography.body(size: 13, color: AppColors.warning),
+                    style: AppTypography.body(
+                      size: 13,
+                      color: context.fox.socialText,
+                    ),
                   ),
                 ),
             ],
@@ -522,10 +521,10 @@ class _GroupState extends State<_Group> {
             runSpacing: 8,
             children: [
               for (final item in items)
-                FilterChip(
-                  label: Text(item),
+                FoxChip(
+                  label: item,
                   selected: widget.chosen.contains(item),
-                  onSelected: (_) => _toggle(item),
+                  onTap: () => _toggle(item),
                 ),
             ],
           ),
@@ -601,11 +600,10 @@ class _PricingStep extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final entry in rates.entries)
-              ChoiceChip(
-                label: Text(entry.value),
+              FoxChip(
+                label: entry.value,
                 selected: d.billingRate == entry.key,
-                onSelected: (_) =>
-                    edit((x) => x.copyWith(billingRate: entry.key)),
+                onTap: () => edit((x) => x.copyWith(billingRate: entry.key)),
               ),
           ],
         ),
@@ -676,19 +674,19 @@ class _AvailabilityStepState extends State<_AvailabilityStep> {
           widget.id == null
               ? l10n.studioAvailabilityHint
               : l10n.studioAvailabilityHintSaved,
-          style: AppTypography.body(size: 13, color: AppColors.textMuted),
+          style: AppTypography.body(size: 13, color: context.fox.muted),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            IconButton(
+            FoxIconButton(
               tooltip: l10n.studioPrevMonth,
               onPressed: _month.isAfter(thisMonth)
                   ? () => setState(
                         () => _month = DateTime(_month.year, _month.month - 1),
                       )
                   : null,
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: Icons.chevron_left_rounded,
             ),
             Expanded(
               child: Text(
@@ -700,12 +698,12 @@ class _AvailabilityStepState extends State<_AvailabilityStep> {
                 ),
               ),
             ),
-            IconButton(
+            FoxIconButton(
               tooltip: l10n.studioNextMonth,
               onPressed: () => setState(
                 () => _month = DateTime(_month.year, _month.month + 1),
               ),
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: Icons.chevron_right_rounded,
             ),
           ],
         ),
@@ -750,10 +748,13 @@ class _AvailabilityStepState extends State<_AvailabilityStep> {
           runSpacing: 6,
           children: [
             if (widget.id != null)
-              _Legend(color: AppColors.pink, label: l10n.studioDayBooked),
-            _Legend(color: AppColors.textMuted, label: l10n.studioDayClosed),
+              _Legend(
+                color: context.fox.primarySoft,
+                label: l10n.studioDayBooked,
+              ),
+            _Legend(color: context.fox.chip, label: l10n.studioDayClosed),
             _Legend(
-              color: AppColors.borderStrong,
+              color: context.fox.lineStrong,
               label: l10n.studioDayOpen,
               outlined: true,
             ),
@@ -771,7 +772,7 @@ class _AvailabilityStepState extends State<_AvailabilityStep> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               l10n.studioDayFailed,
-              style: AppTypography.body(size: 13, color: AppColors.error),
+              style: AppTypography.body(size: 13, color: context.fox.danger),
             ),
           ),
       ],
@@ -806,14 +807,14 @@ class _DayCell extends StatelessWidget {
     final Color fill;
     final Color text;
     if (booked) {
-      fill = AppColors.pink.withValues(alpha: 0.35);
-      text = AppColors.textPrimary;
+      fill = context.fox.primarySoft;
+      text = context.fox.primaryText;
     } else if (closed && !past) {
-      fill = AppColors.textMuted;
-      text = AppColors.canvas;
+      fill = context.fox.chip;
+      text = context.fox.muted;
     } else {
-      fill = AppColors.clear;
-      text = past ? AppColors.textFaint : AppColors.textPrimary;
+      fill = Colors.transparent;
+      text = past ? context.fox.faint : context.fox.ink;
     }
     return Semantics(
       button: tappable,
@@ -834,8 +835,8 @@ class _DayCell extends StatelessWidget {
             borderRadius: AppRadius.brMd,
             border: Border.all(
               color: past || booked || closed
-                  ? AppColors.clear
-                  : AppColors.borderStrong,
+                  ? Colors.transparent
+                  : context.fox.lineStrong,
             ),
           ),
           child: Text(
@@ -867,7 +868,7 @@ class _Legend extends StatelessWidget {
             width: 10,
             height: 10,
             decoration: BoxDecoration(
-              color: outlined ? AppColors.clear : color,
+              color: outlined ? Colors.transparent : color,
               shape: BoxShape.circle,
               border: outlined ? Border.all(color: color) : null,
             ),
@@ -965,10 +966,10 @@ class _CancellationChoice extends StatelessWidget {
                 t.refundPercent,
               }.toList()
                 ..sort())
-                ChoiceChip(
-                  label: Text(l10n.studioCancelPercent(p)),
+                FoxChip(
+                  label: l10n.studioCancelPercent(p),
                   selected: t.refundPercent == p,
-                  onSelected: (_) => onChanged(
+                  onTap: () => onChanged(
                     CancellationTerms.flexible(
                       refundPercent: p,
                       hoursBefore: t.hoursBefore,
@@ -989,12 +990,10 @@ class _CancellationChoice extends StatelessWidget {
                 t.hoursBefore,
               }.toList()
                 ..sort())
-                ChoiceChip(
-                  label: Text(
-                    l10n.studioCancelBefore(cancellationDeadline(l10n, h)),
-                  ),
+                FoxChip(
+                  label: l10n.studioCancelBefore(cancellationDeadline(l10n, h)),
                   selected: t.hoursBefore == h,
-                  onSelected: (_) => onChanged(
+                  onTap: () => onChanged(
                     CancellationTerms.flexible(
                       refundPercent: t.refundPercent,
                       hoursBefore: h,
@@ -1009,7 +1008,7 @@ class _CancellationChoice extends StatelessWidget {
           Text(
             l10n.studioCancelPreview(cancellationTermsText(l10n, t)),
             key: const Key('cancel-preview'),
-            style: AppTypography.body(size: 13, color: AppColors.textMuted),
+            style: AppTypography.body(size: 13, color: context.fox.muted),
           ),
         ],
       ],
@@ -1043,12 +1042,12 @@ class _PolicyOption extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: selected ? AppColors.accentTintBg : AppColors.clear,
+              color: selected ? context.fox.primarySoft : Colors.transparent,
               borderRadius: AppRadius.brMd,
               border: Border.all(
                 color: selected
-                    ? AppColors.accentTintBorder
-                    : AppColors.borderStrong,
+                    ? context.fox.primarySoftBorder
+                    : context.fox.lineStrong,
               ),
             ),
             child: Row(
@@ -1059,7 +1058,8 @@ class _PolicyOption extends StatelessWidget {
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,
                   size: 20,
-                  color: selected ? AppColors.accent : AppColors.textMuted,
+                  color:
+                      selected ? context.fox.primaryStrong : context.fox.muted,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1078,7 +1078,7 @@ class _PolicyOption extends StatelessWidget {
                         hint,
                         style: AppTypography.body(
                           size: 13,
-                          color: AppColors.textMuted,
+                          color: context.fox.muted,
                         ),
                       ),
                     ],

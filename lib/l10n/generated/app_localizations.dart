@@ -5671,7 +5671,7 @@ abstract class AppLocalizations {
   /// No description provided for @studioNext.
   ///
   /// In en, this message translates to:
-  /// **'Next'**
+  /// **'Continue'**
   String get studioNext;
 
   /// No description provided for @studioBack.
@@ -5709,6 +5709,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save draft'**
   String get studioSaveDraftShort;
+
+  /// A step under the studio's step bar: number and name.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} · {name}'**
+  String studioStepLabel(int n, String name);
+
+  /// No description provided for @studioNoteDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total} · Nothing is public until you submit it for review.'**
+  String studioNoteDraft(int n, int total);
+
+  /// No description provided for @studioNoteLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of {total} · Changes show once you save them.'**
+  String studioNoteLive(int n, int total);
 
   /// No description provided for @studioDraftNeedsName.
   ///
@@ -12508,12 +12526,6 @@ abstract class AppLocalizations {
   /// **'That didn\'t go through. Try again.'**
   String get teamActionFailed;
 
-  /// No description provided for @studioStepOf.
-  ///
-  /// In en, this message translates to:
-  /// **'STEP {n} OF {total}'**
-  String studioStepOf(int n, int total);
-
   /// No description provided for @roleApplyTitle.
   ///
   /// In en, this message translates to:
@@ -14607,6 +14619,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How many do you have?'**
   String get listingQuantity;
+
+  /// No description provided for @listingQuantityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We stop bookings when they are all out.'**
+  String get listingQuantityHint;
+
+  /// No description provided for @listingQuantityLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One fewer'**
+  String get listingQuantityLess;
+
+  /// No description provided for @listingQuantityMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get listingQuantityMore;
 
   /// No description provided for @listingCondition.
   ///

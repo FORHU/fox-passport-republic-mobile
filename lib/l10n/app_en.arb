@@ -1063,13 +1063,26 @@
   "studioRequiredField": "Required",
   "studioStepNeeds": "Fill in to continue: {items}",
   "@studioStepNeeds": {"placeholders":{"items":{"type":"String"}}},
-  "studioNext": "Next",
+  "studioNext": "Continue",
   "studioBack": "Back",
   "studioSaveDraft": "Save as draft",
   "studioSubmit": "Send for review",
   "studioSaveChanges": "Save changes",
   "studioSavedDraft": "Draft saved.",
   "studioSaveDraftShort": "Save draft",
+  "studioStepLabel": "{n} · {name}",
+  "@studioStepLabel": {
+    "description": "A step under the studio's step bar: number and name.",
+    "placeholders": { "n": { "type": "int" }, "name": { "type": "String" } }
+  },
+  "studioNoteDraft": "Step {n} of {total} · Nothing is public until you submit it for review.",
+  "@studioNoteDraft": {
+    "placeholders": { "n": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "studioNoteLive": "Step {n} of {total} · Changes show once you save them.",
+  "@studioNoteLive": {
+    "placeholders": { "n": { "type": "int" }, "total": { "type": "int" } }
+  },
   "studioDraftNeedsName": "Add the venue's name first, then you can save it as a draft.",
   "studioLeaveTitle": "Leave without saving?",
   "studioLeaveBody": "Your changes aren't saved yet. Save them as a draft to come back to later.",
@@ -2421,8 +2434,6 @@
   "teamRequestAccepted": "Request accepted",
   "teamRequestDeclined": "Request declined",
   "teamActionFailed": "That didn't go through. Try again.",
-  "studioStepOf": "STEP {n} OF {total}",
-  "@studioStepOf": {"placeholders":{"n":{"type":"int"},"total":{"type":"int"}}},
   "roleApplyTitle": "Apply",
   "roleApplyAbout": "About what you offer",
   "roleApplyBusiness": "Business or trade name",
@@ -2856,6 +2867,9 @@
   "@listingPrice": {"placeholders":{"currency":{"type":"String"}}},
   "listingBilling": "Charged",
   "listingQuantity": "How many do you have?",
+  "listingQuantityHint": "We stop bookings when they are all out.",
+  "listingQuantityLess": "One fewer",
+  "listingQuantityMore": "One more",
   "listingCondition": "Condition",
   "listingWhere": "Where",
   "listingWhereGearHint": "Optional for gear. It helps people nearby find it.",

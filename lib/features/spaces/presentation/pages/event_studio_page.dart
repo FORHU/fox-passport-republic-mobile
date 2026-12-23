@@ -19,9 +19,9 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/places/place_chooser.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -132,8 +132,6 @@ class EventStudioPage extends ConsumerWidget {
             : state.canSubmit
                 ? () => _save(context, ref, submit: true)
                 : null,
-        onBack: controller.back,
-        onDraft: isDraft ? () => _save(context, ref, submit: false) : null,
         saving: state.saving,
       ),
       children: [
@@ -179,12 +177,12 @@ class _BasicsStep extends ConsumerWidget {
     };
     final words = d.words;
     final countColor = words >= maxEventWords
-        ? AppColors.error
+        ? context.fox.danger
         : words >= 450
-            ? AppColors.warning
+            ? context.fox.socialText
             : words >= recommendedEventWords
-                ? AppColors.accent
-                : AppColors.textMuted;
+                ? context.fox.primaryStrong
+                : context.fox.muted;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,11 +204,10 @@ class _BasicsStep extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   for (final entry in categories.entries)
-                    ChoiceChip(
-                      label: Text(entry.value),
+                    FoxChip(
+                      label: entry.value,
                       selected: d.category == entry.key,
-                      onSelected: (_) =>
-                          edit((x) => x.copyWith(category: entry.key)),
+                      onTap: () => edit((x) => x.copyWith(category: entry.key)),
                     ),
                 ],
               ),
@@ -275,10 +272,10 @@ class _BasicsStep extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     for (final policy in state.policies)
-                      ChoiceChip(
-                        label: Text(policy.name),
+                      FoxChip(
+                        label: policy.name,
                         selected: d.cancellationPolicyId == policy.id,
-                        onSelected: (_) => edit(
+                        onTap: () => edit(
                           (x) => x.copyWith(cancellationPolicyId: policy.id),
                         ),
                       ),
@@ -461,7 +458,7 @@ class _PackageStep extends ConsumerWidget {
                       l10n.esOrPlace,
                       style: AppTypography.body(
                         size: 13,
-                        color: AppColors.textMuted,
+                        color: context.fox.muted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -565,14 +562,14 @@ class _AddTile extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 76),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.canvas,
+          color: context.fox.ground,
           borderRadius: AppRadius.brMd,
-          border: Border.all(color: AppColors.borderStrong),
+          border: Border.all(color: context.fox.lineStrong),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: AppColors.accent),
+            Icon(icon, color: context.fox.primaryStrong),
             const SizedBox(height: 6),
             Text(
               label,
@@ -592,7 +589,7 @@ Future<void> _editItem(BuildContext context, String? id, String itemId) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.fox.surface,
     builder: (_) => _EditItemSheet(studioId: id, itemId: itemId),
   );
 }
@@ -633,7 +630,7 @@ class _ItemTile extends StatelessWidget {
         : null;
     final daysLeft = answer?.daysLeft(DateTime.now());
     return Material(
-      color: AppColors.canvas,
+      color: context.fox.ground,
       borderRadius: AppRadius.brCard,
       child: InkWell(
         borderRadius: AppRadius.brCard,
@@ -645,7 +642,7 @@ class _ItemTile extends StatelessWidget {
             // A declined Supplier is the one to act on (canvas "Package
             // builder").
             border: Border.all(
-              color: declined ? AppColors.error : AppColors.border,
+              color: declined ? context.fox.danger : context.fox.line,
             ),
           ),
           child: Column(
@@ -684,7 +681,7 @@ class _ItemTile extends StatelessWidget {
                                 : l10n.esExpiresIn(daysLeft),
                             style: AppTypography.body(
                               size: 12,
-                              color: AppColors.textMuted,
+                              color: context.fox.muted,
                             ),
                           ),
                       ],
@@ -710,14 +707,14 @@ class _ItemTile extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
+                    color: context.fox.chip,
                     borderRadius: AppRadius.brMd,
                   ),
                   child: Text(
                     why,
                     style: AppTypography.body(
                       size: 13,
-                      color: AppColors.textPrimary,
+                      color: context.fox.ink,
                     ),
                   ),
                 ),
@@ -728,24 +725,24 @@ class _ItemTile extends StatelessWidget {
                   children: [
                     if (onSwap != null)
                       Expanded(
-                        child: SizedBox(
+                        child: FoxButton(
+                          label: l10n.esSwap,
+                          onPressed: onSwap,
+                          variant: FoxButtonVariant.secondary,
                           height: 44,
-                          child: OutlinedButton(
-                            onPressed: onSwap,
-                            child: Text(l10n.esSwap),
-                          ),
+                          expand: true,
                         ),
                       ),
                     if (onSwap != null && onRemove != null)
                       const SizedBox(width: 8),
                     if (onRemove != null)
                       Expanded(
-                        child: SizedBox(
+                        child: FoxButton(
+                          label: l10n.esRemoveShort,
+                          onPressed: onRemove,
+                          variant: FoxButtonVariant.secondary,
                           height: 44,
-                          child: OutlinedButton(
-                            onPressed: onRemove,
-                            child: Text(l10n.esRemoveShort),
-                          ),
+                          expand: true,
                         ),
                       ),
                   ],
@@ -774,9 +771,9 @@ class _AnswerCounts extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.fox.surface,
               borderRadius: AppRadius.brMd,
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: context.fox.line),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -795,19 +792,19 @@ class _AnswerCounts extends StatelessWidget {
         tile(
           count((i) => i.status == InviteStatus.accepted),
           l10n.esInviteAccepted,
-          AppColors.success,
+          context.fox.success,
         ),
         const SizedBox(width: 8),
         tile(
           count((i) => i.status == InviteStatus.pending),
           l10n.esInviteWaiting,
-          AppColors.warning,
+          context.fox.socialText,
         ),
         const SizedBox(width: 8),
         tile(
           count((i) => i.needsAction),
           l10n.esInviteDeclined,
-          AppColors.error,
+          context.fox.danger,
         ),
       ],
     );
@@ -839,24 +836,24 @@ class _InviteChip extends StatelessWidget {
       InviteStatus.accepted => (
           l10n.esInviteAccepted,
           Icons.check_rounded,
-          AppColors.success,
+          context.fox.success,
         ),
       InviteStatus.pending => (
           l10n.esInviteWaiting,
           Icons.schedule_rounded,
-          AppColors.warning,
+          context.fox.socialText,
         ),
       InviteStatus.declined => (
           l10n.esInviteDeclined,
           Icons.close_rounded,
-          AppColors.error,
+          context.fox.danger,
         ),
       InviteStatus.expired => (
           l10n.esInviteExpired,
           Icons.timer_off_outlined,
-          AppColors.textMuted,
+          context.fox.muted,
         ),
-      InviteStatus.other => (null, null, AppColors.textMuted),
+      InviteStatus.other => (null, null, context.fox.muted),
     };
     if (label == null) return const SizedBox.shrink();
     return Padding(
@@ -912,7 +909,7 @@ class _EditItemSheet extends ConsumerWidget {
             l10n.esListed(
               money.format(item.cost, kBaseCurrency, locale: locale),
             ),
-            style: AppTypography.body(size: 13, color: AppColors.textMuted),
+            style: AppTypography.body(size: 13, color: context.fox.muted),
           ),
           const SizedBox(height: 16),
           StudioField(
@@ -934,7 +931,7 @@ class _EditItemSheet extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.esOptional),
               value: item.isOptional,
-              activeThumbColor: AppColors.accent,
+              activeThumbColor: context.fox.primaryStrong,
               onChanged: (v) => studio.updateItem(itemId, isOptional: v),
             ),
           const SizedBox(height: 8),
@@ -947,16 +944,13 @@ class _EditItemSheet extends ConsumerWidget {
                 },
                 child: Text(
                   l10n.esRemove,
-                  style: const TextStyle(color: AppColors.error),
+                  style: TextStyle(color: context.fox.danger),
                 ),
               ),
               const Spacer(),
-              ElevatedButton(
+              FoxButton(
+                label: l10n.esDone,
                 onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(0, 52),
-                ),
-                child: Text(l10n.esDone),
               ),
             ],
           ),
@@ -1049,12 +1043,15 @@ class _Breakdown extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.esSuggested,
-                  style: AppTypography.body(color: AppColors.textPrimary),
+                  style: AppTypography.body(color: context.fox.ink),
                 ),
               ),
               Text(
                 suggested,
-                style: AppTypography.display(size: 26, color: AppColors.accent),
+                style: AppTypography.display(
+                  size: 26,
+                  color: context.fox.primaryStrong,
+                ),
               ),
             ],
           ),
@@ -1094,10 +1091,10 @@ class _ReviewStep extends ConsumerWidget {
                     : Icons.radio_button_unchecked_rounded,
                 size: 20,
                 color: met
-                    ? AppColors.success
+                    ? context.fox.success
                     : required
-                        ? AppColors.warning
-                        : AppColors.textMuted,
+                        ? context.fox.socialText
+                        : context.fox.muted,
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(label)),
@@ -1135,8 +1132,8 @@ class _ReviewStep extends ConsumerWidget {
                       child: CircularProgressIndicator(
                         value: d.score / 100,
                         strokeWidth: 6,
-                        color: AppColors.accent,
-                        backgroundColor: AppColors.border,
+                        color: context.fox.primaryStrong,
+                        backgroundColor: context.fox.line,
                       ),
                     ),
                     Text(
@@ -1188,7 +1185,8 @@ class _ReviewStep extends ConsumerWidget {
               l10n.esWaitingOn(
                 state.suppliersNotReady.map((i) => i.name).join(', '),
               ),
-              style: AppTypography.body(size: 13, color: AppColors.warning),
+              style:
+                  AppTypography.body(size: 13, color: context.fox.socialText),
             ),
           ),
         if (!state.isNew && state.status != 'draft')
@@ -1196,7 +1194,8 @@ class _ReviewStep extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               l10n.esNotDraft,
-              style: AppTypography.body(size: 13, color: AppColors.warning),
+              style:
+                  AppTypography.body(size: 13, color: context.fox.socialText),
             ),
           ),
         if (state.problems.isNotEmpty)
@@ -1214,7 +1213,7 @@ class _ReviewStep extends ConsumerWidget {
                           : l10n.esProblemLine(p.name, p.message),
                       style: AppTypography.body(
                         size: 13,
-                        color: AppColors.error,
+                        color: context.fox.danger,
                       ),
                     ),
                   ),
@@ -1236,7 +1235,7 @@ class _NewPinCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final muted = AppTypography.body(size: 13, color: AppColors.textMuted);
+    final muted = AppTypography.body(size: 13, color: context.fox.muted);
     if (!draft.needsPin) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
