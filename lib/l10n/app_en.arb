@@ -4237,6 +4237,7 @@
   "@searchCountProviders": {"placeholders": {"count": {"type": "int"}}},
   "homeShortcutMore": "More",
   "homeCategoryAll": "All",
+  "homeCategoryEvents": "Events",
   "homeCategoryPhotoVideo": "Photo & video",
   "homeCategorySound": "Sound",
   "homeCategoryLights": "Lights",
