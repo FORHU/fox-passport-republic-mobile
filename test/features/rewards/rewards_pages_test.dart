@@ -368,6 +368,32 @@ void main() {
       );
     });
 
+    testWidgets('side by side on a phone, with shorter labels', (
+      tester,
+    ) async {
+      when(() => api.get(ApiEndpoints.rewardsMe))
+          .thenAnswer((_) async => _wallet(bought: 250, pending: 60));
+
+      await show(tester, const WalletPage(), size: const Size(393, 1400));
+
+      expect(tester.takeException(), isNull);
+      final topUp = find.byKey(const Key('wallet-top-up'));
+      final redeem = find.byKey(const Key('wallet-redeem'));
+      expect(tester.getCenter(topUp).dy, tester.getCenter(redeem).dy);
+      expect(
+        tester.getTopRight(topUp).dx,
+        lessThan(tester.getTopLeft(redeem).dx),
+      );
+      expect(
+        find.descendant(of: topUp, matching: find.text('Top up')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: redeem, matching: find.text('Redeem')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('and one above the other on a small phone with large text', (
       tester,
     ) async {

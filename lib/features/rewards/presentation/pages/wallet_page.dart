@@ -211,8 +211,10 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-/// Top up Tokens and Redeem rewards: side by side when both labels fit in
-/// half the card at the reader's text size, otherwise one above the other.
+/// Top up Tokens and Redeem rewards, side by side. When the full labels do
+/// not fit in half the card at the reader's text size (most phones), the
+/// buttons say "Top up" and "Redeem"; only when even those do not fit (very
+/// large text) is one put above the other.
 class _TopUpAndRedeem extends StatelessWidget {
   const _TopUpAndRedeem({required this.onTopUp, required this.onRedeem});
 
@@ -238,33 +240,43 @@ class _TopUpAndRedeem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final topUp = FoxButton(
-      expand: true,
-      label: l10n.rewardsTopUp,
-      onPressed: onTopUp,
-    );
-    final redeem = FoxButton(
-      expand: true,
-      variant: FoxButtonVariant.secondary,
-      label: l10n.rewardsRedeemRewards,
-      onPressed: onRedeem,
-    );
+    Widget topUp(String label) => FoxButton(
+          key: const Key('wallet-top-up'),
+          expand: true,
+          label: label,
+          onPressed: onTopUp,
+        );
+    Widget redeem(String label) => FoxButton(
+          key: const Key('wallet-redeem'),
+          expand: true,
+          variant: FoxButtonVariant.secondary,
+          label: label,
+          onPressed: onRedeem,
+        );
     return LayoutBuilder(
       builder: (context, constraints) {
         final half = (constraints.maxWidth - _gap) / 2;
-        final fits = [l10n.rewardsTopUp, l10n.rewardsRedeemRewards]
-            .every((label) => _buttonWidth(context, label) <= half);
-        if (fits) {
+        bool fit(List<String> labels) =>
+            labels.every((label) => _buttonWidth(context, label) <= half);
+        final labels = [
+          [l10n.rewardsTopUp, l10n.rewardsRedeemRewards],
+          [l10n.rewardsTopUpShort, l10n.rewardsRedeem],
+        ].where(fit).firstOrNull;
+        if (labels != null) {
           return Row(
             children: [
-              Expanded(child: topUp),
+              Expanded(child: topUp(labels[0])),
               const SizedBox(width: _gap),
-              Expanded(child: redeem),
+              Expanded(child: redeem(labels[1])),
             ],
           );
         }
         return Column(
-          children: [topUp, const SizedBox(height: _gap), redeem],
+          children: [
+            topUp(l10n.rewardsTopUp),
+            const SizedBox(height: _gap),
+            redeem(l10n.rewardsRedeemRewards),
+          ],
         );
       },
     );

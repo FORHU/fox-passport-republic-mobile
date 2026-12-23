@@ -2998,6 +2998,7 @@
   "rewardsPendingHint": "Pending Tokens can be spent once the booking is safe from a refund.",
   "rewardsRedeemRewards": "Redeem rewards",
   "rewardsTopUp": "Top up Tokens",
+  "rewardsTopUpShort": "Top up",
   "rewardsBalanceSplit": "{bought} bought, for voice messages · {earned} earned, for rewards",
   "@rewardsBalanceSplit": {"placeholders":{"bought":{"type":"String"},"earned":{"type":"String"}}},
   "rewardsEarnedLabel": "Earned, for rewards",
