@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/voice/widgets/waveform_bars.dart';
@@ -122,7 +123,7 @@ class _VoicePillState extends State<VoicePill> {
     if (url.startsWith('file:')) {
       return VideoPlayerController.file(File(url.substring(5)));
     }
-    return VideoPlayerController.networkUrl(Uri.parse(url));
+    return VideoPlayerController.networkUrl(Uri.parse(resolveAssetUrl(url)));
   }
 
   Future<void> _toggle() async {
@@ -137,7 +138,8 @@ class _VoicePillState extends State<VoicePill> {
       if (player == null) {
         setState(() => _loading = true);
         player = _open(widget.note.url);
-        await player.initialize();
+        // An address the phone cannot reach would otherwise spin forever.
+        await player.initialize().timeout(const Duration(seconds: 15));
         if (!mounted) {
           await player.dispose();
           return;

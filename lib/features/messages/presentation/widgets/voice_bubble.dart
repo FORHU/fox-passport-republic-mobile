@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -69,8 +70,11 @@ class _VoiceBubbleState extends State<VoiceBubble> {
         // Demo notes from the mock backend ship as assets.
         player = widget.url.startsWith('asset:')
             ? VideoPlayerController.asset(widget.url.substring(6))
-            : VideoPlayerController.networkUrl(Uri.parse(widget.url));
-        await player.initialize();
+            : VideoPlayerController.networkUrl(
+                Uri.parse(resolveAssetUrl(widget.url)),
+              );
+        // An address the phone cannot reach would otherwise spin forever.
+        await player.initialize().timeout(const Duration(seconds: 15));
         if (!mounted) {
           await player.dispose();
           return;
