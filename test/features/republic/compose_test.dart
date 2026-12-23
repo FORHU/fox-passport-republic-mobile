@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -26,9 +27,14 @@ class _FakePicker implements MediaPicker {
   /// What is picked; one empty photo when not given.
   final List<PickedMedia>? photos;
 
+  /// How many photos the page last asked for.
+  int? asked;
+
   @override
-  Future<List<PickedMedia>> pickMany(int limit) async =>
-      photos ?? [PickedMedia(bytes: Uint8List(0), name: 'a.jpg')];
+  Future<List<PickedMedia>> pickMany(int limit) async {
+    asked = limit;
+    return photos ?? [PickedMedia(bytes: Uint8List(0), name: 'a.jpg')];
+  }
 
   @override
   Future<PickedMedia?> pickVideo() async => null;
@@ -158,6 +164,11 @@ void main() {
       List<String> roles = const [],
       MediaPicker? picker,
     }) async {
+      // Tall enough that the poll's hint is laid out below the tray's notes.
+      tester.view
+        ..physicalSize = const Size(800, 1200)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -213,10 +224,10 @@ void main() {
           .thenAnswer((_) async => {});
       await open(tester);
 
-      await tester.tap(find.text('Photos 0 of 10'));
+      await tester.tap(find.text('Photos 0 of 4'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Photos 1 of 10'), findsOneWidget);
+      expect(find.text('Photos 1 of 4'), findsOneWidget);
       expect(postButton(tester).onPressed, isNotNull);
 
       await tester.tap(find.byKey(const Key('compose-post')));
@@ -268,7 +279,7 @@ void main() {
             PickedMedia(bytes: Uint8List(100), name: 'b.jpg'),
           ]),
         );
-        await tester.tap(find.text('Photos 0 of 10'));
+        await tester.tap(find.text('Photos 0 of 4'));
         await tester.pump();
         await tester.pump();
         expect(find.byKey(const Key('posting-progress')), findsNothing);
@@ -342,7 +353,7 @@ void main() {
             PickedMedia(bytes: Uint8List(100), name: 'a.jpg'),
           ]),
         );
-        await tester.tap(find.text('Photos 0 of 10'));
+        await tester.tap(find.text('Photos 0 of 4'));
         await tester.pump();
         await tester.pump();
 
@@ -378,6 +389,91 @@ void main() {
       await tester.enterText(find.byType(TextField).at(2), 'Tacos');
       await tester.pump();
       expect(postButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets(
+        'anyone without a Foxer role adds up to 4 photos, and then no video',
+        (tester) async {
+      final picker = _FakePicker();
+      await open(tester, picker: picker);
+      expect(
+        find.text('A post can have up to 4 photos, or one video.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Photos 0 of 4'));
+      await tester.pump();
+
+      expect(picker.asked, 4);
+      expect(find.text('Photos 1 of 4'), findsOneWidget);
+      final video = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Video'),
+      );
+      expect(video.onPressed, isNull);
+    });
+
+    testWidgets('on a small phone with large text the photo count stays whole',
+        (tester) async {
+      Future<(Offset, Offset)> tops(double scale, double width) async {
+        tester.view
+          ..physicalSize = Size(width, 844)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              republicRepositoryProvider
+                  .overrideWithValue(RepublicRepository(api)),
+              authControllerProvider.overrideWith(_Session.new),
+              mediaPickerProvider.overrideWithValue(_FakePicker()),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width, 844),
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: const ComposePostPage(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        return (
+          tester.getTopLeft(find.byKey(const Key('compose-photos'))),
+          tester.getTopLeft(find.byKey(const Key('compose-video'))),
+        );
+      }
+
+      final (photos, video) = await tops(1, 390);
+      expect(video.dy, photos.dy, reason: 'side by side at normal size');
+
+      final (bigPhotos, bigVideo) = await tops(1.3, 320);
+      expect(bigVideo.dy, greaterThan(bigPhotos.dy));
+      final label = find.text('Photos 0 of 4');
+      final painted = tester.renderObject<RenderParagraph>(label);
+      expect(painted.didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('a Foxer adds 10 photos and a video too', (tester) async {
+      final picker = _FakePicker();
+      await open(tester, roles: ['eventFoxer'], picker: picker);
+      expect(
+        find.text('A post can have up to 4 photos, or one video.'),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('Photos 0 of 10'));
+      await tester.pump();
+
+      expect(picker.asked, 10);
+      final video = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Video'),
+      );
+      expect(video.onPressed, isNotNull);
     });
 
     testWidgets('a citizen is not offered Spotlight venue', (tester) async {

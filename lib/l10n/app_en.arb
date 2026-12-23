@@ -2234,6 +2234,8 @@
   "@republicComposePhotos": {"placeholders":{"count":{"type":"int"},"max":{"type":"int"}}},
   "republicComposeVideo": "Video",
   "republicComposeTrayNote": "Videos up to 100 MB. Video posts also show up in Home.",
+  "republicComposeCitizenLimit": "A post can have up to {count} photos, or one video.",
+  "@republicComposeCitizenLimit": {"placeholders":{"count":{"type":"int"}}},
   "republicChooseVenue": "Choose a venue",
   "republicNoVenues": "You don't have a venue to spotlight yet.",
   "republicReply": "Reply",
