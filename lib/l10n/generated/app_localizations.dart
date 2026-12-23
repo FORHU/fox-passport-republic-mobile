@@ -10132,11 +10132,53 @@ abstract class AppLocalizations {
   /// **'The details'**
   String get itemBookDetailsTitle;
 
-  /// No description provided for @itemBookLocationHint.
+  /// No description provided for @itemBookPlaceLabel.
   ///
   /// In en, this message translates to:
-  /// **'Venue or address'**
-  String get itemBookLocationHint;
+  /// **'Place'**
+  String get itemBookPlaceLabel;
+
+  /// No description provided for @itemBookPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where it is'**
+  String get itemBookPlaceHint;
+
+  /// No description provided for @itemBookPlaceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your bookings and places…'**
+  String get itemBookPlaceLoading;
+
+  /// No description provided for @itemBookPlaceBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bookings'**
+  String get itemBookPlaceBookings;
+
+  /// No description provided for @itemBookPlacePlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Your places'**
+  String get itemBookPlacePlaces;
+
+  /// No description provided for @itemBookPlaceOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Somewhere else…'**
+  String get itemBookPlaceOther;
+
+  /// No description provided for @itemBookVenueName.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue name (optional)'**
+  String get itemBookVenueName;
+
+  /// No description provided for @itemBookNeedEventAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the street and city of the event.'**
+  String get itemBookNeedEventAddress;
 
   /// No description provided for @itemBookNotesTitle.
   ///
