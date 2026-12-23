@@ -341,6 +341,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           ItemSummaryCard(
             title: item.title,
             imageUrl: item.imageUrl,
+            item: item,
             // Who the Provider is and what they do: "Derek Perez · Photos".
             category: [
               if (item.host?.trim() case final host? when host.isNotEmpty) host,

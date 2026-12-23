@@ -17,6 +17,8 @@ import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -126,8 +128,11 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
     return Scaffold(
       backgroundColor: context.fox.ground,
       body: async.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: context.fox.primaryStrong),
+        // The photo at once, so one carried over from a card lands on it.
+        loading: () => DetailLoading(
+          item: widget.item,
+          photoHeight: _Header.photoHeight,
+          showBack: true,
         ),
         error: (_, __) => _Failed(
           title: widget.item.title,
@@ -342,6 +347,7 @@ class _Loaded extends ConsumerWidget {
           child: CustomScrollView(
             slivers: [
               _Header(
+                item: item,
                 title: package.name.isEmpty ? item.title : package.name,
                 photoUrl: package.imageUrl ?? item.imageUrl,
                 actions: [
@@ -552,6 +558,7 @@ class _Loaded extends ConsumerWidget {
 /// (mobile#713).
 class _Header extends StatelessWidget {
   const _Header({
+    required this.item,
     required this.title,
     required this.photoUrl,
     required this.actions,
@@ -561,6 +568,9 @@ class _Header extends StatelessWidget {
   static const double barHeight = 64;
 
   final String title;
+
+  /// The listing, so its photo carries over from the card (mobile#785).
+  final CatalogItem item;
   final String? photoUrl;
   final List<Widget> actions;
 
@@ -601,10 +611,13 @@ class _Header extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               FlexibleSpaceBar(
-                background: PhotoBox(
-                  url: photoUrl,
-                  height: photoHeight,
-                  radius: 0,
+                background: ListingHero(
+                  item: item,
+                  child: PhotoBox(
+                    url: photoUrl,
+                    height: photoHeight,
+                    radius: 0,
+                  ),
                 ),
               ),
               Positioned(

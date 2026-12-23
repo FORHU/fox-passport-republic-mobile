@@ -14,6 +14,7 @@ import 'package:flutter_template/shared/public_events/public_events_repository.d
 import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -160,9 +161,7 @@ class _PublicEventPageState extends ConsumerState<PublicEventPage> {
           // Keep the page while it refreshes after joining or leaving.
           skipLoadingOnRefresh: true,
           skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent),
-          ),
+          loading: () => const DetailLoading(photoHeight: 200),
           error: (e, _) => e is ServerException && e.statusCode == 404
               ? AppStateView(
                   kind: AppStateKind.notFound,

@@ -12,6 +12,8 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
 import 'package:flutter_template/shared/venues/coverage_area.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
@@ -49,8 +51,11 @@ class VenueDetailPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: async.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        // The photo at once, so one carried over from a card lands on it.
+        loading: () => DetailLoading(
+          item: item,
+          photoHeight: 260,
+          showBack: true,
         ),
         error: (_, __) => SafeArea(
           child: Column(
@@ -147,10 +152,13 @@ class _Loaded extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              _Gallery(
-                urls: venue.imageUrls.isEmpty
-                    ? [if (item.imageUrl != null) item.imageUrl!]
-                    : venue.imageUrls,
+              ListingHero(
+                item: item,
+                child: _Gallery(
+                  urls: venue.imageUrls.isEmpty
+                      ? [if (item.imageUrl != null) item.imageUrl!]
+                      : venue.imageUrls,
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),

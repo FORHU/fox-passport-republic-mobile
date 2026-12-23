@@ -16,6 +16,7 @@ import 'package:flutter_template/shared/voice/domain/voice_request.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/fox_bottom_nav.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -158,9 +159,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
             const SizedBox(height: 6),
             Expanded(
               child: conversations.when(
-                loading: () => Center(
-                  child: CircularProgressIndicator(color: fox.primaryStrong),
-                ),
+                loading: () => const ListLoading(round: true, leadingSize: 48),
                 error: (_, __) => _LoadError(
                   message: l10n.messagesLoadFailed,
                   onRetry: () => ref.invalidate(conversationsProvider),
