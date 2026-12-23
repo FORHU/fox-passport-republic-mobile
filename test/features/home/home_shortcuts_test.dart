@@ -60,6 +60,7 @@ void main() {
 
     expect(_keys(tester), [
       'home-shortcut-all',
+      'home-shortcut-events',
       'home-shortcut-venues',
       'home-shortcut-catering',
       'home-shortcut-photo_video',

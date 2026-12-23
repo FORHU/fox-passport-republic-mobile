@@ -53,7 +53,7 @@ class _DailyLoginDialogState extends ConsumerState<DailyLoginDialog> {
   Future<void> _loadBalance() async {
     try {
       final wallet = await ref.read(walletProvider.future);
-      if (mounted) setState(() => _balance = wallet.coins);
+      if (mounted) setState(() => _balance = wallet.totalCoins);
     } on Object {
       // Without a balance the box is simply left out.
     }

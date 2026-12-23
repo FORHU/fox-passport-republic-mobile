@@ -912,6 +912,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchSuggestGroups => 'Room for 30 or more';
 
   @override
+  String get searchSuggestFreeEvents => 'Free events to join';
+
+  @override
+  String get searchSuggestFreeEntry => 'Free entry';
+
+  @override
   String get searchEvents => 'Events';
 
   @override
@@ -1838,9 +1844,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get esStepLocation => 'Location';
-
-  @override
-  String get esStepPhotos => 'Photos';
 
   @override
   String get esStepPackage => 'Package';
@@ -2875,15 +2878,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioStepLocation => 'Location';
 
   @override
-  String get studioStepPhotos => 'Photos';
-
-  @override
-  String get studioStepDetails => 'What\'s included';
-
-  @override
-  String get studioStepPricing => 'Pricing';
-
-  @override
   String get studioStepAvailability => 'Availability';
 
   @override
@@ -3053,9 +3047,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add 1 to 5 photos. You can pick several at once. The first is the cover.';
 
   @override
-  String get studioAddPhoto => 'Add photo';
-
-  @override
   String get studioAddPhotos => 'Add photos';
 
   @override
@@ -3220,7 +3211,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get studioNext => 'Next';
+  String get studioNext => 'Continue';
 
   @override
   String get studioBack => 'Back';
@@ -3241,6 +3232,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioSaveDraftShort => 'Save draft';
 
   @override
+  String studioStepLabel(int n, String name) {
+    return '$n · $name';
+  }
+
+  @override
+  String studioNoteDraft(int n, int total) {
+    return 'Step $n of $total · Nothing is public until you submit it for review.';
+  }
+
+  @override
+  String studioNoteLive(int n, int total) {
+    return 'Step $n of $total · Changes show once you save them.';
+  }
+
+  @override
   String get studioDraftNeedsName =>
       'Add the venue\'s name first, then you can save it as a draft.';
 
@@ -3249,7 +3255,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studioLeaveBody =>
-      'Your changes to this venue aren\'t saved yet. Save them as a draft to come back to later.';
+      'Your changes aren\'t saved yet. Save them as a draft to come back to later.';
 
   @override
   String get studioLeaveKeep => 'Keep editing';
@@ -4594,7 +4600,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeName => 'Place name';
 
   @override
-  String get placeAddress => 'Street address';
+  String get placeAddress => 'House/Unit & Street';
+
+  @override
+  String get placeBarangay => 'Barangay';
+
+  @override
+  String get placeZip => 'ZIP code';
+
+  @override
+  String get placeFilled =>
+      'Filled from where you are. Check it before you save.';
+
+  @override
+  String get placeNoAddressFound =>
+      'We couldn\'t find your address. Type it in instead.';
+
+  @override
+  String get placeLocating => 'Finding where you are…';
 
   @override
   String get placeProvince => 'Province';
@@ -4603,10 +4626,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeCity => 'City or town';
 
   @override
+  String get placeCityMunicipality => 'City/Municipality';
+
+  @override
   String get placeNotes => 'Notes (optional)';
 
   @override
-  String get placeUseMyLocation => 'Pin it where I am now';
+  String get placeUseMyLocation => 'Use my current location';
 
   @override
   String get placePinFromDevice => 'Pinned where you are';
@@ -4622,8 +4648,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeCitiesFailed => 'We couldn\'t load the cities.';
 
   @override
-  String get placeRequired =>
-      'Fill in the name, street address, province and city.';
+  String get placeRequired => 'Fill in the name, street, province and city.';
 
   @override
   String get placeNoPin =>
@@ -6566,6 +6591,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Videos up to 100 MB. Video posts also show up in Home.';
 
   @override
+  String republicComposeCitizenLimit(int count) {
+    return 'A post can have up to $count photos, or one video.';
+  }
+
+  @override
   String get republicChooseVenue => 'Choose a venue';
 
   @override
@@ -7153,11 +7183,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamActionFailed => 'That didn\'t go through. Try again.';
-
-  @override
-  String studioStepOf(int n, int total) {
-    return 'STEP $n OF $total';
-  }
 
   @override
   String get roleApplyTitle => 'Apply';
@@ -8001,6 +8026,56 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get studioStepMedia => 'Photos & video';
+
+  @override
+  String get studioStepOffer => 'What you offer';
+
+  @override
+  String get studioPhotoRemove => 'Remove photo';
+
+  @override
+  String get studioVideoTitle => 'Video';
+
+  @override
+  String get studioVideoHint =>
+      'Optional. One clip up to 30 seconds, played at the top of your page. The cover stays a photo.';
+
+  @override
+  String get studioAddVideo => 'Add a video';
+
+  @override
+  String get studioVideoUploading =>
+      'Uploading your video. This can take a minute.';
+
+  @override
+  String get studioVideoRemove => 'Remove video';
+
+  @override
+  String get studioVideoFailed => 'The video didn\'t upload. Try again.';
+
+  @override
+  String studioVideoFailedWhy(String why) {
+    return 'The video didn\'t upload: $why';
+  }
+
+  @override
+  String get studioVideoTooLarge =>
+      'That video is over 100 MB. Pick a shorter one.';
+
+  @override
+  String esGuestsLine(int count) {
+    return 'Up to $count guests';
+  }
+
+  @override
+  String get listingDraftNeedsName =>
+      'Add a name and a category to save a draft.';
+
+  @override
+  String get listingVideoPlay => 'Play video';
+
+  @override
   String get esCardDetails => 'Details';
 
   @override
@@ -8283,15 +8358,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studioStepPrice => 'Price';
 
   @override
-  String listingStepOf(int n, int total, String name) {
-    return 'Step $n of $total · $name';
-  }
-
-  @override
-  String get studioIncomplete =>
-      'Fill in the basics, price and a photo to send it for review.';
-
-  @override
   String get providerSwitchFailed =>
       'We couldn\'t change that. Check your connection and try again.';
 
@@ -8335,6 +8401,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingQuantity => 'How many do you have?';
 
   @override
+  String get listingQuantityHint => 'We stop bookings when they are all out.';
+
+  @override
+  String get listingQuantityLess => 'One fewer';
+
+  @override
+  String get listingQuantityMore => 'One more';
+
+  @override
   String get listingCondition => 'Condition';
 
   @override
@@ -8345,8 +8420,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optional for gear. It helps people nearby find it.';
 
   @override
-  String get listingPhotosLocked =>
-      'Photos cannot be changed after the listing is saved.';
+  String get listingMissingPlace => 'Town and country';
 
   @override
   String get listingPreview => 'Preview';
@@ -8816,6 +8890,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardsRedeemRewards => 'Redeem rewards';
+
+  @override
+  String get rewardsTopUp => 'Top up Tokens';
+
+  @override
+  String get rewardsTopUpShort => 'Top up';
+
+  @override
+  String rewardsBalanceSplit(String bought, String earned) {
+    return '$bought bought, for voice messages · $earned earned, for rewards';
+  }
+
+  @override
+  String get rewardsEarnedLabel => 'Earned, for rewards';
+
+  @override
+  String rewardsBoughtOn(String date) {
+    return 'Bought Tokens · $date';
+  }
+
+  @override
+  String get rewardsBoughtTopUp => 'Topped up Tokens';
+
+  @override
+  String rewardsVoiceMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voice messages',
+      one: '1 voice message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rewardsVoiceRequest => 'Voice request';
 
   @override
   String get rewardsHistory => 'History';
@@ -11392,6 +11502,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventChatRecord => 'Record a voice message';
 
   @override
+  String get eventChatEmpty =>
+      'Everyone going joins here as they accept or join. Send the first voice message.';
+
+  @override
+  String get chatEmpty => 'No messages yet.';
+
+  @override
   String get voiceMessage => 'Voice message';
 
   @override
@@ -11794,10 +11911,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String voiceTokens(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Tokens',
+      other: '$countString Tokens',
       one: '1 Token',
     );
     return '$_temp0';
@@ -11846,7 +11967,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceSamplePrices => 'Sample prices';
 
   @override
-  String get voiceBalance => 'Balance';
+  String get voiceBalance => 'Bought Tokens, for voice messages';
 
   @override
   String voiceNeed(int count) {
@@ -12341,6 +12462,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCategoryAll => 'All';
 
   @override
+  String get homeCategoryEvents => 'Events';
+
+  @override
   String get homeCategoryPhotoVideo => 'Photo & video';
 
   @override
@@ -12545,6 +12669,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemPassNotFound => 'We couldn\'t find this booking.';
 
   @override
+  String itemPassProvider(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get itemPassProviderUnnamed => 'See the Provider';
+
+  @override
+  String itemPassDeliverTo(String place) {
+    return 'Delivered to $place';
+  }
+
+  @override
+  String itemPassPickUpIn(String place) {
+    return 'Pick up in $place';
+  }
+
+  @override
+  String itemPassServiceAt(String place) {
+    return 'At $place';
+  }
+
+  @override
+  String itemPassNote(String note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String itemPassMessage(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String get itemPassMessageProvider => 'Message the Provider';
+
+  @override
+  String get itemPassMessageCitizen => 'Message them';
+
+  @override
   String itemPassBookedBy(String name) {
     return 'Booked by $name';
   }
@@ -12556,7 +12719,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String itemPassSupplierCancelled(String reason) {
-    return 'Cancelled by the Supplier: $reason';
+    return 'Cancelled by the Provider: $reason';
   }
 
   @override
@@ -12935,4 +13098,140 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supplierWithdrawalReviewAccepted =>
       'Updated booking price accepted.';
+
+  @override
+  String eventOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return 'Event Owner of $_temp0';
+  }
+
+  @override
+  String venueMayorOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count venues',
+      one: '1 venue',
+    );
+    return 'Mayor of $_temp0';
+  }
+
+  @override
+  String gearOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Gear Owner of $_temp0';
+  }
+
+  @override
+  String servicesOwnerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count services',
+      one: '1 service',
+    );
+    return 'Service Provider of $_temp0';
+  }
+
+  @override
+  String organizerOf(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events',
+      one: '1 event',
+    );
+    return 'Organizer on $_temp0';
+  }
+
+  @override
+  String get eventsSubtitle => 'Packages you build and run';
+
+  @override
+  String get eventsNewPackage => 'New package';
+
+  @override
+  String pkgWithCommission(String line, String pct) {
+    return '$line · your commission $pct%';
+  }
+
+  @override
+  String eventKpiLivePackages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Live packages',
+      one: 'Live package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventKpiCommission => 'Commission';
+
+  @override
+  String eventBidsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bids waiting for your answer',
+      one: '1 bid waiting for your answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bidsSubtitle => 'Providers offering to fill your open slots';
+
+  @override
+  String get bidsAcceptHint =>
+      'Accepting sets the agreed price and asks them to confirm. The others are told it is filled.';
+
+  @override
+  String get pkgOpenBadge => 'Open';
+
+  @override
+  String get pkgYourCommission => 'Your commission';
+
+  @override
+  String pkgCommissionOfPrices(String pct) {
+    return '$pct% of supplier prices';
+  }
+
+  @override
+  String get earningsSubtitleEvent => 'What you earn as the Event Owner';
+
+  @override
+  String get earningsPaidOut => 'Paid out so far';
+
+  @override
+  String earningsPendingPayouts(String amount) {
+    return '$amount is still on its way';
+  }
+
+  @override
+  String get earningsYourRate => 'Your rate';
+
+  @override
+  String get earningsPayouts => 'Payouts';
+
+  @override
+  String pkgKindRequired(String kind) {
+    return '$kind, required';
+  }
+
+  @override
+  String pkgKindOptional(String kind) {
+    return '$kind, optional';
+  }
 }

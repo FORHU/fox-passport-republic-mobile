@@ -14,6 +14,7 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 /// The words for a category in Home's row: a row category's own, or the
 /// API category's.
 String homeCategoryLabel(AppLocalizations l10n, String id) => switch (id) {
+      'events' => l10n.homeCategoryEvents,
       'photo_video' => l10n.homeCategoryPhotoVideo,
       'sound' => l10n.homeCategorySound,
       'lights' => l10n.homeCategoryLights,
@@ -23,6 +24,7 @@ String homeCategoryLabel(AppLocalizations l10n, String id) => switch (id) {
     };
 
 IconData homeCategoryIcon(String id) => switch (id) {
+      'events' => Icons.celebration_outlined,
       'photo_video' => Icons.photo_camera_outlined,
       'sound' => Icons.speaker_outlined,
       'lights' => Icons.lightbulb_outline_rounded,

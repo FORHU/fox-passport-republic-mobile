@@ -165,6 +165,16 @@ void main() {
       expect(find.textContaining('+'), findsNothing);
     });
 
+    test('says morning before noon, afternoon before 5 pm, then evening', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(overviewGreeting(l10n, 'Ada', 0), 'Good morning, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 11), 'Good morning, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 12), 'Good afternoon, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 16), 'Good afternoon, Ada');
+      expect(overviewGreeting(l10n, 'Ada', 17), 'Good evening, Ada');
+      expect(overviewGreeting(l10n, '', 9), 'Welcome back');
+    });
+
     testWidgets('has nothing to name when there is no name', (tester) async {
       await tester.pumpWidget(_app(const OverviewGreeting()));
       await tester.pump();
@@ -208,7 +218,7 @@ void main() {
   });
 
   group('NeedsYouCard', () {
-    testWidgets('shows what waits, with a count, and one main button', (
+    testWidgets('shows what waits, its eyebrow and one main button', (
       tester,
     ) async {
       var opened = 0;
@@ -218,29 +228,14 @@ void main() {
             title: '2 requests need an answer',
             text: 'Answer in 3 days or they expire.',
             action: 'Review requests',
-            count: 2,
             onAction: () => opened++,
           ),
         ),
       );
       expect(find.text('2 requests need an answer'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      expect(find.text('NEEDS YOU'), findsOneWidget);
       await tester.tap(find.text('Review requests'));
       expect(opened, 1);
-    });
-
-    testWidgets('has no count badge when nothing is counted', (tester) async {
-      await tester.pumpWidget(
-        _app(
-          NeedsYouCard(
-            title: 'Title',
-            text: 'Text',
-            action: 'Go',
-            onAction: () {},
-          ),
-        ),
-      );
-      expect(find.text('0'), findsNothing);
     });
   });
 
