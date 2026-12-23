@@ -124,7 +124,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             .firstOrNull ??
         widget.conversation;
     final messages = ref.watch(chatMessagesProvider(widget.conversationId));
-    final currentUserId = ref.watch(authControllerProvider).user?.id;
+    final me = ref.watch(authControllerProvider).user;
+    final currentUserId = me?.id;
 
     if (conversation == null) {
       return Scaffold(
@@ -280,6 +281,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     ChatBubble(
                       message: message,
                       isMine: mine,
+                      senderName: mine
+                          ? me?.name
+                          : conversation.isGroup
+                              ? conversation.members
+                                  .where((m) => m.id == message.senderId)
+                                  .firstOrNull
+                                  ?.name
+                              : conversation.title,
                       // A voice message has no menu, except for an event
                       // chat's Foxers, who pin and delete (api#888).
                       onLongPress: message.isSystem ||

@@ -47,12 +47,16 @@ class ChatBubble extends StatelessWidget {
     required this.isMine,
     this.onLongPress,
     this.showTime = true,
+    this.senderName,
     super.key,
   });
 
   final ChatMessage message;
   final bool isMine;
   final VoidCallback? onLongPress;
+
+  /// Who sent it, shown over its photos when they open full screen.
+  final String? senderName;
 
   /// Off for the lifted copy while a message is held.
   final bool showTime;
@@ -80,7 +84,12 @@ class ChatBubble extends StatelessWidget {
     final photos = message.attachmentUrls
         .where((url) => url != message.voice?.url)
         .toList(growable: false);
-    final bubble = Container(
+    final hasBody = message.replyToContent != null ||
+        message.sharedPost != null ||
+        message.content.isNotEmpty ||
+        message.voice != null ||
+        photos.isEmpty;
+    final body = Container(
       constraints: const BoxConstraints(maxWidth: 290),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -109,9 +118,21 @@ class ChatBubble extends StatelessWidget {
               note: voice,
               tone: isMine ? VoicePillTone.mine : VoicePillTone.theirs,
             ),
-          if (photos.isNotEmpty) ChatAttachments(urls: photos),
         ],
       ),
+    );
+    // Photos sit outside the bubble, in their own shape, with any text in a
+    // bubble under them.
+    final bubble = Column(
+      crossAxisAlignment:
+          isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (photos.isNotEmpty)
+          ChatAttachments(urls: photos, sender: senderName),
+        if (photos.isNotEmpty && hasBody) const SizedBox(height: 4),
+        if (hasBody) body,
+      ],
     );
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
@@ -268,50 +289,56 @@ class ChatTypingBubble extends StatelessWidget {
   }
 }
 
-/// The photos in a message, opening full screen: one large, several in a
+/// The photos in a message, opening full screen under the [sender]'s name.
+/// One photo keeps its own shape (240 wide, 120 to 360 tall); several make a
 /// 2-column grid of square cells.
 class ChatAttachments extends StatelessWidget {
-  const ChatAttachments({required this.urls, super.key});
+  const ChatAttachments({required this.urls, this.sender, super.key});
 
   final List<String> urls;
+  final String? sender;
+
+  void _open(BuildContext context, int index) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) =>
+              MediaViewer(urls: urls, initialIndex: index, title: sender),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final fox = context.fox;
-    final single = urls.length == 1;
-    final width = single ? 220.0 : 110.0;
-    final height = single ? 165.0 : 110.0;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: SizedBox(
-        width: single ? width : width * 2 + 3,
-        child: Wrap(
-          spacing: 3,
-          runSpacing: 3,
-          children: [
-            for (var i = 0; i < urls.length; i++)
-              GestureDetector(
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MediaViewer(urls: urls, initialIndex: i),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: AppRadius.brXs,
-                  child: Container(
-                    width: width,
-                    height: height,
-                    color: fox.chip,
-                    child: NetworkImageBox(
-                      url: urls[i],
-                      width: width,
-                      height: height,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+    if (urls.length == 1) {
+      return GestureDetector(
+        onTap: () => _open(context, 0),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 120, maxHeight: 360),
+          child: NetworkImageBox(
+            url: urls.single,
+            width: 240,
+            borderRadius: BorderRadius.circular(18),
+          ),
         ),
+      );
+    }
+    return SizedBox(
+      width: 110.0 * 2 + 3,
+      child: Wrap(
+        spacing: 3,
+        runSpacing: 3,
+        children: [
+          for (var i = 0; i < urls.length; i++)
+            GestureDetector(
+              onTap: () => _open(context, i),
+              child: NetworkImageBox(
+                url: urls[i],
+                width: 110,
+                height: 110,
+                borderRadius: AppRadius.brXs,
+              ),
+            ),
+        ],
       ),
     );
   }
