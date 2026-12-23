@@ -14,6 +14,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_bubbles.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 import 'package:flutter_template/shared/voice/domain/voice_chat_rules.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -514,8 +516,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('People in this chat'));
     await tester.pumpAndSettle();
-    expect(find.text('Olga'), findsOneWidget);
-    expect(find.text('Ben'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ChatMembersSheet),
+        matching: find.text('Olga'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ChatMembersSheet),
+        matching: find.text('Ben'),
+      ),
+      findsOneWidget,
+    );
   }
 
   testWidgets("tapping the group's name shows who is in it", (tester) async {
@@ -525,8 +539,65 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('People in this chat'), findsOneWidget);
-    expect(find.text('Olga'), findsOneWidget);
-    expect(find.text('Ben'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ChatMembersSheet),
+        matching: find.text('Olga'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ChatMembersSheet),
+        matching: find.text('Ben'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a group shows who sent each message, by face and name', (
+    tester,
+  ) async {
+    await openEventChat(tester, eventChat());
+
+    final row = find.byType(GroupSenderRow);
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('Ben')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byType(FoxAvatar)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('See you at nine')),
+      findsOneWidget,
+    );
+    // One time for the run, beside the name, none under the message.
+    expect(
+      find.descendant(of: row, matching: find.textContaining(RegExp('[AP]M'))),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<ChatBubble>(find.byType(ChatBubble)).showTime,
+      isFalse,
+    );
+  });
+
+  testWidgets('later messages in a run leave out the face and name', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const Scaffold(
+        body: GroupSenderRow(name: 'Ben', first: false, child: Text('again')),
+      ),
+    );
+
+    expect(find.text('Ben'), findsNothing);
+    expect(find.byType(FoxAvatar), findsNothing);
+    expect(find.text('again'), findsOneWidget);
   });
 
   testWidgets('tapping someone in the list opens them', (tester) async {

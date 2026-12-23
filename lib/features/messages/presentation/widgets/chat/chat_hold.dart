@@ -1,8 +1,82 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_bubbles.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+
+/// Slide a message right to reply to it: it follows the finger up to 64 dp, a
+/// reply arrow fades in behind it, and letting go past 48 dp replies. Off when
+/// [onReply] is null.
+class SwipeToReply extends StatefulWidget {
+  const SwipeToReply({required this.child, this.onReply, super.key});
+
+  final Widget child;
+  final VoidCallback? onReply;
+
+  @override
+  State<SwipeToReply> createState() => _SwipeToReplyState();
+}
+
+class _SwipeToReplyState extends State<SwipeToReply> {
+  static const _max = 64.0;
+  static const _trigger = 48.0;
+
+  double _dx = 0;
+  bool _dragging = false;
+
+  void _release() {
+    if (_dx >= _trigger) widget.onReply?.call();
+    setState(() {
+      _dx = 0;
+      _dragging = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.onReply == null) return widget.child;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (_) => setState(() => _dragging = true),
+      onHorizontalDragUpdate: (d) {
+        final dx = (_dx + d.delta.dx).clamp(0.0, _max);
+        if (dx >= _trigger && _dx < _trigger) {
+          HapticFeedback.selectionClick().ignore();
+        }
+        setState(() => _dx = dx);
+      },
+      onHorizontalDragEnd: (_) => _release(),
+      onHorizontalDragCancel: _release,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 8,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Opacity(
+                opacity: (_dx / _trigger).clamp(0.0, 1.0),
+                child: Icon(
+                  Icons.reply_rounded,
+                  size: 20,
+                  color: context.fox.muted,
+                ),
+              ),
+            ),
+          ),
+          AnimatedContainer(
+            duration:
+                _dragging ? Duration.zero : const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(_dx, 0, 0),
+            child: widget.child,
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// What was chosen while holding a message.
 sealed class MessageAction {

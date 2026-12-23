@@ -230,12 +230,42 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                 for (var index = 0; index < sorted.length; index++) {
                   final message = sorted[index];
                   final date = message.createdAt.toLocal();
-                  if (previousDate == null || !_sameDate(previousDate, date)) {
+                  final newDay =
+                      previousDate == null || !_sameDate(previousDate, date);
+                  if (newDay) {
                     children.add(
                       ChatDatePill(label: _dateLabel(context, date)),
                     );
                   }
                   final mine = message.senderId == currentUserId;
+                  final member = conversation.isGroup
+                      ? conversation.members
+                          .where((m) => m.id == message.senderId)
+                          .firstOrNull
+                      : null;
+                  // In a group, theirs carry the sender's face and, at the
+                  // start of a run from them, their name.
+                  final grouped =
+                      conversation.isGroup && !mine && !message.isSystem;
+                  Widget fromSender(Widget bubble) {
+                    if (!grouped) return bubble;
+                    final before = index == 0 ? null : sorted[index - 1];
+                    return GroupSenderRow(
+                      name: member?.name ?? '',
+                      imageUrl: member?.imgId,
+                      time: message.createdAt,
+                      // A run breaks, as on Discord, after 7 quiet minutes.
+                      first: newDay ||
+                          before == null ||
+                          before.isSystem ||
+                          before.senderId != message.senderId ||
+                          message.createdAt.difference(before.createdAt) >
+                              const Duration(minutes: 7),
+                      onOpen: member == null ? null : () => _openMember(member),
+                      child: bubble,
+                    );
+                  }
+
                   if (index == 0 &&
                       privateVoice &&
                       conversation.openedByVoiceRequest) {
@@ -253,55 +283,67 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                   if (voiceBubble) {
                     if (!mine && !message.isRead) _freshVoice.add(message.id);
                     children.add(
-                      VoiceChatBubble(
-                        message: message,
-                        isMine: mine,
-                        unheard: !mine &&
-                            _freshVoice.contains(message.id) &&
-                            !_playedVoice.contains(message.id),
-                        autoplay: _autoplayVoice == message.id,
-                        onPlayed:
-                            mine ? null : () => _voicePlayed(message, sorted),
-                        receipts: !conversation.isGroup,
-                        // An event chat's Foxers pin and delete (api#888).
-                        onLongPress: conversation.isChatAdmin
-                            ? () => _showActions(
-                                  message,
-                                  mine: mine,
-                                  voiceOnly: true,
-                                  admin: true,
-                                )
-                            : null,
+                      fromSender(
+                        VoiceChatBubble(
+                          message: message,
+                          isMine: mine,
+                          unheard: !mine &&
+                              _freshVoice.contains(message.id) &&
+                              !_playedVoice.contains(message.id),
+                          autoplay: _autoplayVoice == message.id,
+                          onPlayed:
+                              mine ? null : () => _voicePlayed(message, sorted),
+                          receipts: !conversation.isGroup,
+                          showTime: !grouped,
+                          // An event chat's Foxers pin and delete (api#888).
+                          onLongPress: conversation.isChatAdmin
+                              ? () => _showActions(
+                                    message,
+                                    mine: mine,
+                                    voiceOnly: true,
+                                    admin: true,
+                                  )
+                              : null,
+                        ),
                       ),
                     );
                     previousDate = date;
                     continue;
                   }
                   children.add(
-                    ChatBubble(
-                      message: message,
-                      isMine: mine,
-                      senderName: mine
-                          ? me?.name
-                          : conversation.isGroup
-                              ? conversation.members
-                                  .where((m) => m.id == message.senderId)
-                                  .firstOrNull
-                                  ?.name
-                              : conversation.title,
-                      // A voice message has no menu, except for an event
-                      // chat's Foxers, who pin and delete (api#888).
-                      onLongPress: message.isSystem ||
-                              (message.voice != null &&
-                                  !conversation.isChatAdmin)
+                    SwipeToReply(
+                      // Only where the typed composer is, as the menu's Reply.
+                      onReply: isRequest ||
+                              conversation.isVoiceOnly ||
+                              message.isSystem ||
+                              message.voice != null
                           ? null
-                          : () => _showActions(
-                                message,
-                                mine: mine,
-                                voiceOnly: conversation.isVoiceOnly ||
-                                    message.voice != null,
-                                admin: conversation.isChatAdmin,
-                              ),
+                          : () => _reply(message),
+                      child: fromSender(
+                        ChatBubble(
+                          message: message,
+                          isMine: mine,
+                          showTime: !grouped,
+                          senderName: mine
+                              ? me?.name
+                              : conversation.isGroup
+                                  ? member?.name
+                                  : conversation.title,
+                          // A voice message has no menu, except for an event
+                          // chat's Foxers, who pin and delete (api#888).
+                          onLongPress: message.isSystem ||
+                                  (message.voice != null &&
+                                      !conversation.isChatAdmin)
+                              ? null
+                              : () => _showActions(
+                                    message,
+                                    mine: mine,
+                                    voiceOnly: conversation.isVoiceOnly ||
+                                        message.voice != null,
+                                    admin: conversation.isChatAdmin,
+                                  ),
+                        ),
+                      ),
                     ),
                   );
                   if (index == lastOutgoingIndex && message.isRead) {
@@ -566,10 +608,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     try {
       switch (action) {
         case ReplyAction():
-          setState(() {
-            _editing = null;
-            _replyTo = message;
-          });
+          _reply(message);
         case EditAction():
           setState(() {
             _replyTo = null;
@@ -710,6 +749,11 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       if (mounted) _showError(error.message);
     }
   }
+
+  void _reply(ChatMessage message) => setState(() {
+        _editing = null;
+        _replyTo = message;
+      });
 
   void _openMember(ChatMember member) => context.push(
         hasFoxerRole(member.roles)

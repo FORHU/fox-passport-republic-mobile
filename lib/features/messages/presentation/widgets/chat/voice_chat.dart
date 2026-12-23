@@ -84,8 +84,12 @@ class VoiceChatBubble extends StatelessWidget {
     this.onPlayed,
     this.receipts = true,
     this.onLongPress,
+    this.showTime = true,
     super.key,
   });
+
+  /// Off in a group's run, whose time sits beside the sender's name.
+  final bool showTime;
 
   /// "Sent" and "Heard" under mine; off in a group, where read means little.
   final bool receipts;
@@ -119,7 +123,7 @@ class VoiceChatBubble extends StatelessWidget {
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: EdgeInsets.only(bottom: showTime ? 14 : 8),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: MediaQuery.sizeOf(context).width * 0.82,
@@ -150,32 +154,34 @@ class VoiceChatBubble extends StatelessWidget {
                       : note,
                 ),
               ),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text.rich(
-                  TextSpan(
-                    style: caption,
-                    children: [
-                      TextSpan(text: time),
-                      if (isMine && receipts) ...[
-                        const TextSpan(text: ' · '),
-                        TextSpan(
-                          text: heard
-                              ? context.l10n.voiceHeard
-                              : context.l10n.voiceSent,
-                          style: heard
-                              ? caption.copyWith(
-                                  color: fox.ink,
-                                  fontWeight: FontWeight.w700,
-                                )
-                              : null,
-                        ),
+              if (showTime) ...[
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text.rich(
+                    TextSpan(
+                      style: caption,
+                      children: [
+                        TextSpan(text: time),
+                        if (isMine && receipts) ...[
+                          const TextSpan(text: ' · '),
+                          TextSpan(
+                            text: heard
+                                ? context.l10n.voiceHeard
+                                : context.l10n.voiceSent,
+                            style: heard
+                                ? caption.copyWith(
+                                    color: fox.ink,
+                                    fontWeight: FontWeight.w700,
+                                  )
+                                : null,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

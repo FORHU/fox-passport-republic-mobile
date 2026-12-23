@@ -3,6 +3,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -179,6 +180,106 @@ class ChatBubble extends StatelessWidget {
   }
 }
 
+/// Someone else's message in a group, laid out as Discord does: on the first
+/// of a run, a 40 dp face level with their name, the message under the name;
+/// later ones in the run line up under the name. Tapping face or name opens
+/// their profile.
+class GroupSenderRow extends StatelessWidget {
+  const GroupSenderRow({
+    required this.name,
+    required this.child,
+    this.imageUrl,
+    this.time,
+    this.first = true,
+    this.onOpen,
+    super.key,
+  });
+
+  final String name;
+  final String? imageUrl;
+
+  /// When the run started, shown beside the name; the messages under it
+  /// carry no time of their own.
+  final DateTime? time;
+
+  /// The first of a run: the face and name show; later ones leave the room.
+  final bool first;
+  final VoidCallback? onOpen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final named = first && name.isNotEmpty;
+    final at = time;
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 40,
+          child: first
+              ? GestureDetector(
+                  onTap: onOpen,
+                  child: FoxAvatar(
+                    name: name.isEmpty ? null : name,
+                    imageUrl: imageUrl,
+                    size: 40,
+                  ),
+                )
+              : null,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (named)
+                GestureDetector(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.cardTitle(color: fox.ink),
+                          ),
+                        ),
+                        if (at != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            DateFormat.jm(
+                              Localizations.localeOf(context).toString(),
+                            ).format(at.toLocal()),
+                            style: AppTypography.caption(
+                              color: fox.faint,
+                              size: 11,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              child,
+            ],
+          ),
+        ),
+      ],
+    );
+    // A new run stands apart from the one before it.
+    return first
+        ? Padding(padding: const EdgeInsets.only(top: 12), child: row)
+        : row;
+  }
+}
+
 /// The message being replied to, inside the bubble.
 class _Quote extends StatelessWidget {
   const _Quote({required this.text, required this.mine});
@@ -314,10 +415,22 @@ class ChatAttachments extends StatelessWidget {
         onTap: () => _open(context, 0),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 120, maxHeight: 360),
-          child: NetworkImageBox(
-            url: urls.single,
-            width: 240,
-            borderRadius: BorderRadius.circular(18),
+          // A faint edge keeps a pale photo from melting into the chat.
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0x1AFFFFFF)
+                    : const Color(0x1A000000),
+              ),
+            ),
+            child: NetworkImageBox(
+              url: urls.single,
+              width: 240,
+              borderRadius: BorderRadius.circular(18),
+            ),
           ),
         ),
       );
