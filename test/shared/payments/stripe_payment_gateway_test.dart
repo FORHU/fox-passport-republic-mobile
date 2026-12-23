@@ -9,6 +9,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/payments/stripe_payment_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -39,8 +40,20 @@ class _FakeSheet implements PaymentSheetDriver {
   }
 
   @override
-  Future<void> confirmCard({required String clientSecret}) async {
-    calls.add('card $clientSecret');
+  Future<void> confirmCard({
+    required String clientSecret,
+    bool save = false,
+  }) async {
+    calls.add('card $clientSecret${save ? ' saved' : ''}');
+    await onPresent?.call();
+  }
+
+  @override
+  Future<void> confirmSavedCard({
+    required String clientSecret,
+    required String paymentMethodId,
+  }) async {
+    calls.add('saved card $paymentMethodId for $clientSecret');
     await onPresent?.call();
   }
 }
@@ -65,6 +78,42 @@ void main() {
 
       expect(id, 'pi_3Abc');
       expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
+    });
+
+    test('a card typed with "Save this card" is kept for next time (api#879)',
+        () async {
+      final sheet = _FakeSheet();
+      final gateway =
+          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+
+      await gateway.payWithCardField(
+        clientSecret: 'pi_3Abc_secret_xyz',
+        card: const NewCard(save: true),
+      );
+
+      expect(sheet.calls, ['card pi_3Abc_secret_xyz saved']);
+    });
+
+    test('a saved card pays by its id, with no card typed', () async {
+      final sheet = _FakeSheet();
+      final gateway =
+          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+
+      final id = await gateway.payWithCardField(
+        clientSecret: 'pi_3Abc_secret_xyz',
+        card: const UseSavedCard(
+          SavedCard(
+            id: 'pm_1',
+            brand: 'visa',
+            last4: '4242',
+            expMonth: 12,
+            expYear: 2030,
+          ),
+        ),
+      );
+
+      expect(id, 'pi_3Abc');
+      expect(sheet.calls, ['saved card pm_1 for pi_3Abc_secret_xyz']);
     });
 
     test('a closed bank check on the card field is a cancel', () async {
@@ -176,10 +225,15 @@ void main() {
         "in the app it takes the card in our sheet, not Stripe's, and "
         'closing it is a cancel', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: SizedBox.expand()),
+        ProviderScope(
+          overrides: [
+            savedCardsProvider.overrideWith((_) async => const <SavedCard>[]),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: SizedBox.expand()),
+          ),
         ),
       );
       final host = tester.element(find.byType(Scaffold));

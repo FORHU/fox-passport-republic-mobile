@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,7 @@ class SearchSuggestion {
     required this.query,
     required this.kind,
     this.reason,
+    this.route,
   });
 
   final String query;
@@ -21,6 +23,9 @@ class SearchSuggestion {
 
   /// Why we suggest it ("Popular near you"); null on a recent search.
   final String? reason;
+
+  /// A page opened instead of a search (the free events list), or null.
+  final String? route;
 
   @override
   bool operator ==(Object other) =>
@@ -76,11 +81,16 @@ final recentSearchesProvider =
   RecentSearches.new,
 );
 
-/// What we suggest under Recent.
+/// What we suggest under Recent. [freeEvents] adds the row that opens the
+/// free events list (mobile#792), while public events are on.
 // TODO(api): replace with a search-suggestions endpoint
 // (GET /api/v1/search/suggestions?area=); none exists yet, so the list is
 // static and localised.
-List<SearchSuggestion> searchRecommendations(AppLocalizations l10n) => [
+List<SearchSuggestion> searchRecommendations(
+  AppLocalizations l10n, {
+  bool freeEvents = false,
+}) =>
+    [
       SearchSuggestion(
         query: l10n.searchSuggestRooftop,
         reason: l10n.searchSuggestPopular,
@@ -96,4 +106,11 @@ List<SearchSuggestion> searchRecommendations(AppLocalizations l10n) => [
         reason: l10n.searchSuggestGroups,
         kind: CatalogKind.venues,
       ),
+      if (freeEvents)
+        SearchSuggestion(
+          query: l10n.searchSuggestFreeEvents,
+          reason: l10n.searchSuggestFreeEntry,
+          kind: CatalogKind.events,
+          route: RouteNames.publicEvents,
+        ),
     ];

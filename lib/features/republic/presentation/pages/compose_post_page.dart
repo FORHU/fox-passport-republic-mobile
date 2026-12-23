@@ -7,13 +7,13 @@ import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/republic/data/compose_draft.dart';
-import 'package:flutter_template/features/republic/data/media_picker.dart';
 import 'package:flutter_template/features/republic/data/republic_repository.dart';
 import 'package:flutter_template/features/republic/domain/new_post.dart';
 import 'package:flutter_template/features/republic/domain/post.dart';
 import 'package:flutter_template/features/republic/presentation/widgets/post_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 import 'package:flutter_template/shared/places/places_repository.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -34,7 +34,17 @@ class ComposePostPage extends ConsumerStatefulWidget {
 }
 
 class _ComposePostPageState extends ConsumerState<ComposePostPage> {
-  static const _maxPhotos = 10;
+  /// A Foxer's post takes this many photos, and a video too. Anyone else's
+  /// takes up to [_citizenPhotos] photos, or one video (api#882).
+  static const _foxerPhotos = 10;
+  static const _citizenPhotos = 4;
+
+  /// Whether the author posts with a Foxer's allowance. Not known yet, they
+  /// get it: the server has the last word.
+  bool get _fullAllowance =>
+      ref.read(authControllerProvider).user?.hasFullPostAllowance ?? true;
+
+  int get _maxPhotos => _fullAllowance ? _foxerPhotos : _citizenPhotos;
 
   final _text = TextEditingController();
   final _options = [TextEditingController(), TextEditingController()];
@@ -322,6 +332,8 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
     final l10n = context.l10n;
     final fox = context.fox;
     final user = ref.watch(authControllerProvider).user;
+    final full = user?.hasFullPostAllowance ?? true;
+    final maxPhotos = full ? _foxerPhotos : _citizenPhotos;
     final types = [
       ComposeType.story,
       ComposeType.poll,
@@ -616,10 +628,18 @@ class _ComposePostPageState extends ConsumerState<ComposePostPage> {
             onRemoveVideo:
                 _posting ? null : () => setState(() => _video = null),
             photoCount: _photos.length,
-            maxPhotos: _maxPhotos,
-            onPhotos:
-                _posting || _photos.length >= _maxPhotos ? null : _addPhotos,
-            onVideo: _posting || _video != null ? null : _addVideo,
+            maxPhotos: maxPhotos,
+            // Anyone but a Foxer posts photos or a video, not both.
+            limitNote:
+                full ? null : l10n.republicComposeCitizenLimit(maxPhotos),
+            onPhotos: _posting ||
+                    _photos.length >= maxPhotos ||
+                    (!full && _video != null)
+                ? null
+                : _addPhotos,
+            onVideo: _posting || _video != null || (!full && _photos.isNotEmpty)
+                ? null
+                : _addVideo,
           ),
         ],
       ),
@@ -949,6 +969,7 @@ class _ComposeTray extends StatelessWidget {
     required this.maxPhotos,
     required this.onPhotos,
     required this.onVideo,
+    this.limitNote,
   });
 
   final PickedMedia? video;
@@ -958,6 +979,9 @@ class _ComposeTray extends StatelessWidget {
   final int maxPhotos;
   final VoidCallback? onPhotos;
   final VoidCallback? onVideo;
+
+  /// What a post may hold, for anyone without a Foxer's allowance.
+  final String? limitNote;
 
   @override
   Widget build(BuildContext context) {
@@ -985,30 +1009,36 @@ class _ComposeTray extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              Row(
+              // Side by side when they fit; with large text Video moves
+              // under Photos, so the photo count is never cut off.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Flexible(
-                    child: FoxButton(
-                      label: l10n.republicComposePhotos(photoCount, maxPhotos),
-                      icon: Icons.photo_library_outlined,
-                      variant: FoxButtonVariant.secondary,
-                      height: 40,
-                      onPressed: onPhotos,
-                    ),
+                  FoxButton(
+                    key: const Key('compose-photos'),
+                    label: l10n.republicComposePhotos(photoCount, maxPhotos),
+                    icon: Icons.photo_library_outlined,
+                    variant: FoxButtonVariant.secondary,
+                    height: 40,
+                    onPressed: onPhotos,
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: FoxButton(
-                      label: l10n.republicComposeVideo,
-                      icon: Icons.videocam_outlined,
-                      variant: FoxButtonVariant.secondary,
-                      height: 40,
-                      onPressed: onVideo,
-                    ),
+                  FoxButton(
+                    key: const Key('compose-video'),
+                    label: l10n.republicComposeVideo,
+                    icon: Icons.videocam_outlined,
+                    variant: FoxButtonVariant.secondary,
+                    height: 40,
+                    onPressed: onVideo,
                   ),
                 ],
               ),
               const SizedBox(height: 8),
+              if (limitNote != null)
+                Text(
+                  limitNote!,
+                  style: AppTypography.body(size: 12, color: fox.ink),
+                ),
               Text(
                 l10n.republicComposeTrayNote,
                 style: AppTypography.body(size: 12, color: fox.muted),

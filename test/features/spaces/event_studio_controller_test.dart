@@ -165,7 +165,7 @@ void main() {
         ..back()
         ..next()
         ..next();
-      expect(read(c).step, EventStep.photos);
+      expect(read(c).step, EventStep.media);
 
       for (var i = 0; i < 10; i++) {
         s.next();

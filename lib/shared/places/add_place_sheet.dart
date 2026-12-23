@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/location/address_locator.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/places/places_repository.dart';
 import 'package:flutter_template/shared/widgets/buttons.dart';
+import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -38,6 +40,8 @@ class AddPlaceSheet extends ConsumerStatefulWidget {
 class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
   final _name = TextEditingController();
   final _address = TextEditingController();
+  final _barangay = TextEditingController();
+  final _zip = TextEditingController();
   final _notes = TextEditingController();
   Province? _province;
   String _city = '';
@@ -53,6 +57,8 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
   void dispose() {
     _name.dispose();
     _address.dispose();
+    _barangay.dispose();
+    _zip.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -80,22 +86,83 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
     });
   }
 
+  /// Fills the address from where the phone is, picks its province and city
+  /// in the lists, and pins the place there. Every box stays editable.
   Future<void> _useMyLocation() async {
+    final l10n = context.l10n;
     setState(() {
       _locating = true;
       _problem = null;
     });
-    final found = await ref.read(deviceLocatorProvider).locate();
+    final found = await ref.read(addressLocatorProvider).current();
     if (!mounted) return;
+    if (found.outcome != LocateOutcome.ok) {
+      setState(() {
+        _locating = false;
+        _problem = switch (found.outcome) {
+          LocateOutcome.denied => l10n.areaLocationDenied,
+          LocateOutcome.serviceOff => l10n.areaLocationOff,
+          _ => l10n.placeNoAddressFound,
+        };
+      });
+      return;
+    }
+    final a = found.address;
+    setState(() {
+      if (found.lat != null && found.lng != null) {
+        _pin = (lat: found.lat!, lng: found.lng!);
+      }
+      if (a.street != null) _address.text = a.street!;
+      if (a.barangay != null) _barangay.text = a.barangay!;
+      if (a.postalCode != null) _zip.text = a.postalCode!;
+    });
+    // The lists spell names their own way ("City of Baguio"), so match them
+    // loosely.
+    final provinces = await ref.read(provincesProvider.future).catchError(
+          (Object _) => const <Province>[],
+        );
+    if (!mounted) return;
+    final province = _match(a.province, provinces, (p) => p.name);
+    if (province != null && province != _province) {
+      await _pickProvince(province);
+      if (!mounted) return;
+    }
+    final city = _match(a.city, _cities, (c) => c);
     setState(() {
       _locating = false;
-      if (found.isOk) {
-        _pin = (lat: found.lat!, lng: found.lng!);
-      } else {
-        _problem = context.l10n.placeLocateFailed;
-      }
+      if (city != null) _city = city;
     });
+    showTopToast(context, l10n.placeFilled);
   }
+
+  static T? _match<T>(String? name, List<T> options, String Function(T) of) {
+    if (name == null) return null;
+    final want = _plain(name);
+    for (final o in options) {
+      if (_plain(of(o)) == want) return o;
+    }
+    return null;
+  }
+
+  /// "City of Baguio", "Baguio City" and "baguio" all read as "baguio";
+  /// the capital region goes by several names.
+  static String _plain(String name) {
+    var s = name.toLowerCase().replaceAll(RegExp('[^a-z0-9ñ ]'), ' ');
+    s = s
+        .replaceAll(RegExp(r'\b(city|municipality|province) of\b'), ' ')
+        .replaceAll(RegExp(r'\bcity\b'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    const capital = {'ncr', 'national capital region', 'metro manila'};
+    return capital.contains(s) ? 'metro manila' : s;
+  }
+
+  /// "12 Session Road, Kayang-Hilltop, 2600": the street, then the parts
+  /// the place's own fields do not hold.
+  String get _addressLine => [_address, _barangay, _zip]
+      .map((c) => c.text.trim())
+      .where((p) => p.isNotEmpty)
+      .join(', ');
 
   Future<void> _save() async {
     final l10n = context.l10n;
@@ -115,7 +182,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
       final geocoder = ref.read(placeGeocoderProvider);
       final area = '$_city, ${province.name}, $placeCountry';
       final pin = _pin ??
-          await geocoder.find('${_address.text.trim()}, $area') ??
+          await geocoder.find('$_addressLine, $area') ??
           await geocoder.find(area);
       if (pin == null) {
         if (mounted) setState(() => _problem = l10n.placeNoPin);
@@ -124,7 +191,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
       final place = await ref.read(placesRepositoryProvider).create(
             NewPlace(
               name: _name.text,
-              addressLine: _address.text,
+              addressLine: _addressLine,
               city: _city,
               state: province.name,
               lat: pin.lat,
@@ -169,25 +236,60 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
           Expanded(
             child: ListView(
               children: [
+                const SizedBox(height: 8),
                 TextField(
                   key: const ValueKey('place-name'),
                   controller: _name,
                   maxLength: 120,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: l10n.placeName,
+                  decoration: _boxed(l10n.placeName).copyWith(
                     helperText: l10n.placeNamePublic,
                     helperMaxLines: 2,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const ValueKey('place-use-location'),
+                  onPressed: _locating ? null : _useMyLocation,
+                  icon: _locating
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          _pin == null
+                              ? Icons.my_location
+                              : Icons.check_rounded,
+                        ),
+                  label: Text(
+                    _locating
+                        ? l10n.placeLocating
+                        : _pin == null
+                            ? l10n.placeUseMyLocation
+                            : l10n.placePinFromDevice,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 TextField(
                   key: const ValueKey('place-address'),
                   controller: _address,
                   maxLength: 200,
-                  decoration: InputDecoration(labelText: l10n.placeAddress),
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.streetAddressLine1],
+                  // The limit is the API's; a counter would only crowd it.
+                  decoration: _boxed(l10n.placeAddress).copyWith(
+                    counterText: '',
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
+                TextField(
+                  key: const ValueKey('place-barangay'),
+                  controller: _barangay,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.sublocality],
+                  decoration: _boxed(l10n.placeBarangay),
+                ),
+                const SizedBox(height: 16),
                 provinces.when(
                   loading: () =>
                       const LinearProgressIndicator(color: AppColors.accent),
@@ -236,12 +338,43 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
                       ],
                     ),
                   )
-                else if (_province != null)
-                  _Menu(
-                    label: l10n.placeCity,
-                    value: _city,
-                    options: _cities,
-                    onPicked: (c) => setState(() => _city = c),
+                else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: _province == null
+                            // Until a province is picked there is no list.
+                            ? Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: TextField(
+                                  enabled: false,
+                                  decoration:
+                                      _boxed(l10n.placeCityMunicipality),
+                                ),
+                              )
+                            : _Menu(
+                                label: l10n.placeCityMunicipality,
+                                value: _city,
+                                options: _cities,
+                                onPicked: (c) => setState(() => _city = c),
+                              ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: TextField(
+                            key: const ValueKey('place-zip'),
+                            controller: _zip,
+                            keyboardType: TextInputType.number,
+                            autofillHints: const [AutofillHints.postalCode],
+                            decoration: _boxed(l10n.placeZip),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 TextField(
                   controller: _notes,
@@ -249,31 +382,7 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
                   maxLines: 3,
                   minLines: 2,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(labelText: l10n.placeNotes),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _locating ? null : _useMyLocation,
-                    icon: _locating
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            _pin == null
-                                ? Icons.my_location_rounded
-                                : Icons.check_rounded,
-                            size: 18,
-                          ),
-                    label: Text(
-                      _pin == null
-                          ? l10n.placeUseMyLocation
-                          : l10n.placePinFromDevice,
-                    ),
-                  ),
+                  decoration: _boxed(l10n.placeNotes),
                 ),
               ],
             ),
@@ -297,6 +406,14 @@ class _AddPlaceSheetState extends ConsumerState<AddPlaceSheet> {
   }
 }
 
+/// A box with an outline and a label that stays above it once typed, the
+/// same as the delivery address in a booking.
+InputDecoration _boxed(String label) => InputDecoration(
+      labelText: label,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      border: const OutlineInputBorder(),
+    );
+
 /// A dropdown you can type into to narrow a long list.
 class _Menu extends StatelessWidget {
   const _Menu({
@@ -317,6 +434,10 @@ class _Menu extends StatelessWidget {
         child: DropdownMenu<String>(
           key: ValueKey('$label|$value|${options.length}'),
           label: Text(label),
+          inputDecorationTheme: const InputDecorationTheme(
+            border: OutlineInputBorder(),
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+          ),
           initialSelection: options.contains(value) ? value : null,
           expandedInsets: EdgeInsets.zero,
           enableFilter: true,

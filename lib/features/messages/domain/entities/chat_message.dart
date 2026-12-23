@@ -12,6 +12,7 @@ class ChatMessage {
     this.replyToContent,
     this.reactions = const [],
     this.isRead = false,
+    this.isPinned = false,
     this.sharedPost,
     this.voice,
   });
@@ -57,6 +58,7 @@ class ChatMessage {
           json['replyToContent'] as String? ?? replyTo['content'] as String?,
       reactions: reactions,
       isRead: json['readAt'] != null,
+      isPinned: json['pinnedAt'] != null,
       sharedPost: SharedPost.tryParse(json['sharedPost']),
       voice: voiceUrl == null
           ? null
@@ -85,6 +87,9 @@ class ChatMessage {
   final String? replyToContent;
   final List<MessageReaction> reactions;
   final bool isRead;
+
+  /// Pinned to the top of the chat (an event chat's Foxers pin, api#888).
+  final bool isPinned;
 
   /// A Republic post that was sent in this message.
   final SharedPost? sharedPost;

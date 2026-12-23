@@ -13,6 +13,11 @@ class ItemBookingRecord {
     required this.userId,
     required this.ownerId,
     this.citizenName,
+    this.photoUrl,
+    this.ownerName,
+    this.delivery = false,
+    this.place,
+    this.note,
     this.disputeReason,
     this.providerCancelReason,
     this.cancellationTerms = const ItemCancellationTerms(
@@ -21,6 +26,7 @@ class ItemBookingRecord {
       hasSnapshot: false,
     ),
     this.refund,
+    this.reviewed = false,
   });
 
   factory ItemBookingRecord.fromJson(
@@ -45,6 +51,16 @@ class ItemBookingRecord {
     }
 
     final start = date(json[kind == 'asset' ? 'startDate' : 'scheduledDate']);
+    final images = listing['images'];
+    final firstImage =
+        images is List && images.isNotEmpty ? images.first : null;
+    final owner = (listing['owner'] as Map?)?.cast<String, dynamic>();
+    // Gear is picked up in the listing's city or delivered to the citizen;
+    // a service happens where the citizen said.
+    final delivery = kind == 'asset' && json['fulfillmentType'] == 'delivery';
+    final place = kind == 'asset'
+        ? (delivery ? text(json['deliveryAddress']) : text(listing['city']))
+        : text(json['location']);
     return ItemBookingRecord(
       id: '${json['id']}',
       kind: kind,
@@ -57,6 +73,11 @@ class ItemBookingRecord {
       userId: '${json['userId'] ?? user?['id'] ?? ''}',
       ownerId: '${listing['ownerId'] ?? ''}',
       citizenName: text(user?['name']),
+      photoUrl: text(firstImage is Map ? firstImage['url'] : firstImage),
+      ownerName: text(owner?['name']),
+      delivery: delivery,
+      place: place,
+      note: text(json['notes']),
       disputeReason: text(json['disputeReason']),
       providerCancelReason: text(json['providerCancelReason']),
       cancellationTerms: ItemCancellationTerms(
@@ -71,6 +92,7 @@ class ItemBookingRecord {
       ),
       refund:
           refunds is List ? ItemBookingRefund.ofCancellation(refunds) : null,
+      reviewed: json['review'] is Map,
     );
   }
 
@@ -89,6 +111,22 @@ class ItemBookingRecord {
   final String userId;
   final String ownerId;
   final String? citizenName;
+
+  /// The listing's first photo, when it has one.
+  final String? photoUrl;
+
+  /// The Provider's name, as their profile shows it.
+  final String? ownerName;
+
+  /// Gear brought to the citizen, rather than picked up.
+  final bool delivery;
+
+  /// Where it happens: the delivery address, the city gear is picked up in,
+  /// or where a service takes place. Null when the API has none.
+  final String? place;
+
+  /// What the citizen told the Provider when booking.
+  final String? note;
   final String? disputeReason;
   final String? providerCancelReason;
   final ItemCancellationTerms cancellationTerms;
@@ -105,6 +143,16 @@ class ItemBookingRecord {
 
   /// Paid and under way, so the citizen can say it arrived.
   bool get canConfirmArrival => status == 'confirmed' || status == 'active';
+
+  /// The citizen has reviewed it (api#886).
+  final bool reviewed;
+
+  /// Over and not reviewed yet: the citizen said it arrived, or its last day
+  /// has passed on a paid booking, as the API checks (api#886).
+  bool canReview({DateTime? now}) =>
+      !reviewed &&
+      (status == 'completed' ||
+          (canConfirmArrival && !end.isAfter(now ?? DateTime.now())));
 }
 
 /// What the API recorded about money going back.

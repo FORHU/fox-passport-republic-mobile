@@ -18,6 +18,7 @@ import 'package:flutter_template/shared/voice/widgets/live_dot.dart';
 import 'package:flutter_template/shared/voice/widgets/live_waveform.dart';
 import 'package:flutter_template/shared/voice/widgets/verified_chips.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/wallet/refresh_wallet.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/route_settled.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -257,6 +258,7 @@ class _SheetState extends ConsumerState<_Sheet> {
         ref
           ..invalidate(voiceShopProvider)
           ..invalidate(outgoingVoiceRequestsProvider);
+        refreshWallet(ref);
         setState(() {
           _sending = false;
           _held = request.heldTokens;

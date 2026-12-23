@@ -210,7 +210,7 @@ class PartnersPage extends ConsumerWidget {
               : l10n.partnersInvite,
         ),
       ),
-      appBar: SpaceAppBar(title: l10n.partnersTitle),
+      appBar: SpaceHeaderBar(title: l10n.partnersTitle),
       body: lists.when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),

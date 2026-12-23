@@ -53,6 +53,65 @@ void main() {
       expect(wallet.history, isEmpty);
       expect(wallet.isEmpty, isTrue);
     });
+
+    test('a server without bought Tokens means none bought', () {
+      final wallet = WalletSummary.fromJson(_walletJson());
+
+      expect(wallet.purchasedCoins, 0);
+      expect(wallet.boughtHistory, isEmpty);
+    });
+
+    test('reads bought Tokens apart, and never as grants', () {
+      final wallet = WalletSummary.fromJson({
+        ..._walletJson(),
+        'purchasedCoins': 250,
+        'boughtHistory': [
+          {
+            'id': 'b1',
+            'type': 'bought',
+            'boughtFor': 'top_up',
+            'coinsDelta': 250,
+            'createdAt': '2026-11-06T10:00:00.000Z',
+          },
+          // A line missing its type is still a bought one.
+          {
+            'id': 'b2',
+            'boughtFor': 'voice_package',
+            'messages': 25,
+            'coinsDelta': -60,
+            'createdAt': '2026-11-04T12:00:00.000Z',
+          },
+        ],
+      });
+
+      expect(wallet.purchasedCoins, 250);
+      expect(wallet.history, hasLength(2));
+      expect(wallet.boughtHistory.map((e) => e.boughtFor), [
+        'top_up',
+        'voice_package',
+      ]);
+      expect(wallet.boughtHistory.every((e) => e.isBought), isTrue);
+      expect(wallet.boughtHistory.any((e) => e.isGrant), isFalse);
+      expect(wallet.boughtHistory.last.messages, 25);
+      // One list for the page, newest first.
+      expect(wallet.allHistory.map((e) => e.id), ['b1', 'l1', 'b2', 'g1']);
+    });
+
+    test('bought Tokens alone are not an empty wallet', () {
+      final wallet = WalletSummary.fromJson(const {'purchasedCoins': 250});
+
+      expect(wallet.isEmpty, isFalse);
+    });
+
+    test('the total is earned and bought Tokens together', () {
+      final wallet = WalletSummary.fromJson(
+        const {'coins': 1240, 'purchasedCoins': 250},
+      );
+
+      expect(wallet.totalCoins, 1490);
+      // Rewards are still paid from earned Tokens only.
+      expect(wallet.coins, 1240);
+    });
   });
 
   group('history titles', () {
@@ -94,6 +153,53 @@ void main() {
 
     test('with nothing to go on it says Tokens', () {
       expect(walletEntryTitle(l10n, entry()), 'Tokens');
+    });
+
+    WalletEntry bought(String boughtFor, {int? messages}) => WalletEntry(
+          id: 'b',
+          isGrant: false,
+          boughtFor: boughtFor,
+          messages: messages,
+          coinsDelta: 0,
+          createdAt: DateTime(2026),
+        );
+
+    test('bought Tokens are named by where they came from or went', () {
+      expect(walletEntryTitle(l10n, bought('top_up')), 'Topped up Tokens');
+      expect(
+        walletEntryTitle(l10n, bought('voice_package', messages: 25)),
+        '25 voice messages',
+      );
+      expect(
+        walletEntryTitle(l10n, bought('voice_package', messages: 1)),
+        '1 voice message',
+      );
+      expect(walletEntryTitle(l10n, bought('voice_request')), 'Voice request');
+      // Something newer than this app: still a line, not a blank.
+      expect(walletEntryTitle(l10n, bought('gift')), 'Tokens');
+      expect(walletEntryTitle(l10n, bought('voice_package')), 'Tokens');
+    });
+
+    test('earned Tokens spent on voice messages are named like bought ones',
+        () {
+      WalletEntry spent(String reason) => WalletEntry(
+            id: 'l',
+            isGrant: false,
+            lifecycleType: 'REDEMPTION',
+            reason: reason,
+            coinsDelta: -190,
+            createdAt: DateTime(2026),
+          );
+
+      expect(
+        walletEntryTitle(l10n, spent('Bought 25 voice messages')),
+        '25 voice messages',
+      );
+      expect(walletEntryTitle(l10n, spent('voice_request')), 'Voice request');
+      expect(
+        walletEntryTitle(l10n, spent('Redeemed ₱20 Booking Discount')),
+        'Redeemed a reward',
+      );
     });
   });
 

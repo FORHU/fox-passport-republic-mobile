@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/reviews/presentation/widgets/reviews_section.dart';
-import 'package:flutter_template/features/reviews/presentation/widgets/write_review_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/reviews/review.dart';
 import 'package:flutter_template/shared/reviews/reviews_repository.dart';
+import 'package:flutter_template/shared/reviews/write_review_sheet.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/widgets/paws.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,10 +22,12 @@ class _FakeReviews implements ReviewsRepository {
   Future<void> create({
     required String bookingId,
     required int rating,
+    String? itemKind,
     String comment = '',
   }) async =>
       created.add({
         'bookingId': bookingId,
+        if (itemKind != null) 'itemKind': itemKind,
         'rating': rating,
         'comment': comment,
       });
