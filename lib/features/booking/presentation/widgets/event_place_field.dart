@@ -5,7 +5,6 @@ import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// Where a service is wanted: one of the person's venue bookings on those
@@ -195,7 +194,6 @@ class _EventPlaceFieldState extends ConsumerState<EventPlaceField> {
         decoration: InputDecoration(
           labelText: l10n.itemBookPlaceLabel,
           floatingLabelBehavior: FloatingLabelBehavior.always,
-          border: const OutlineInputBorder(),
           prefixIcon: const Icon(Icons.place_outlined),
         ),
         onChanged: (key) {
@@ -226,7 +224,7 @@ class _ChoiceText extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(size: 13, color: AppColors.textMuted),
+                style: AppTypography.body(size: 13, color: context.fox.muted),
               ),
           ],
         ),
