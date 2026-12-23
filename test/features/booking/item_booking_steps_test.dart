@@ -217,6 +217,76 @@ void main() {
     expect(summary(), endsWith('2 days'));
   });
 
+  group('what is missing is shown at the field (mobile#790)', () {
+    String? errorOf(WidgetTester tester, String key) {
+      final field = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(TextField),
+          matchRoot: true,
+        ),
+      );
+      return field.decoration?.errorText;
+    }
+
+    testWidgets('a service: no place, then no street or city', (
+      tester,
+    ) async {
+      await open(tester, _service);
+      await pickDay(tester);
+      await tapBar(tester, 'Next');
+      // Nothing is marked before Next.
+      expect(find.text('Choose where the event is'), findsNothing);
+
+      await tapBar(tester, 'Next');
+      expect(find.text('Choose where the event is'), findsOneWidget);
+      // The message at the top stays.
+      expect(find.text('Add where the event is.'), findsOneWidget);
+
+      await pickPlace(tester, 'Somewhere else…');
+      expect(find.text('Choose where the event is'), findsNothing);
+      expect(errorOf(tester, 'item-book-street'), 'Add the street');
+      expect(errorOf(tester, 'item-book-city'), 'Add the city');
+
+      await tester.enterText(
+        find.byKey(const Key('item-book-street')),
+        '3 Upper Session Road',
+      );
+      await tester.pump();
+      expect(errorOf(tester, 'item-book-street'), isNull);
+      expect(errorOf(tester, 'item-book-city'), 'Add the city');
+    });
+
+    testWidgets('gear delivery marks the street and city', (tester) async {
+      await open(tester, _gear);
+      await pickDay(tester);
+      await tapBar(tester, 'Next');
+      await tester.tap(find.text('Delivery'));
+      await tester.pumpAndSettle();
+      expect(errorOf(tester, 'item-book-street'), isNull);
+
+      await tapBar(tester, 'Next');
+      expect(errorOf(tester, 'item-book-street'), 'Add the street');
+      expect(errorOf(tester, 'item-book-city'), 'Add the city');
+      // Barangay is not needed, so it is never marked.
+      expect(errorOf(tester, 'item-book-barangay'), isNull);
+    });
+
+    testWidgets("the address boxes take the theme's rounded field", (
+      tester,
+    ) async {
+      await open(tester, _gear);
+      await pickDay(tester);
+      await tapBar(tester, 'Next');
+      await tester.tap(find.text('Delivery'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('item-book-street')),
+      );
+      expect(field.decoration?.border, isNull);
+    });
+  });
+
   group('the delivery address', () {
     Future<void> toDelivery(WidgetTester tester, {AddressLookup? here}) async {
       await open(tester, _gear, here: here ?? _sessionRoad);

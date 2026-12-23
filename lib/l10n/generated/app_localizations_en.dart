@@ -5794,6 +5794,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add the street and city of the event.';
 
   @override
+  String get itemBookErrPlace => 'Choose where the event is';
+
+  @override
+  String get itemBookErrStreet => 'Add the street';
+
+  @override
+  String get itemBookErrCity => 'Add the city';
+
+  @override
   String get itemBookNotesTitle => 'Anything the Provider should know?';
 
   @override
