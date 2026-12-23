@@ -92,11 +92,15 @@ class WalletPage extends ConsumerWidget {
                   onRedeem: () => context.push(RouteNames.rewards),
                 ),
                 const SizedBox(height: 20),
-                if (entries.isEmpty)
+                // "No Tokens yet" only for someone who has none: Tokens
+                // whose rows the API didn't send aren't "none".
+                if (entries.isEmpty &&
+                    summary.totalCoins == 0 &&
+                    summary.pendingCoins == 0)
                   _Empty(
                     onFind: () => context.push(RouteNames.search),
                   )
-                else ...[
+                else if (entries.isNotEmpty) ...[
                   EyebrowLabel(l10n.rewardsHistory),
                   const SizedBox(height: 8),
                   for (final entry in entries) _HistoryRow(entry: entry),

@@ -193,6 +193,18 @@ void main() {
       expect(find.text('Find an event'), findsOneWidget);
     });
 
+    testWidgets('Tokens with no rows yet are not "No Tokens yet"', (
+      tester,
+    ) async {
+      when(() => api.get(ApiEndpoints.rewardsMe))
+          .thenAnswer((_) async => _wallet(coins: 0, bought: 250));
+
+      await show(tester, const WalletPage());
+
+      expect(find.text('250'), findsWidgets);
+      expect(find.text('No Tokens yet'), findsNothing);
+    });
+
     testWidgets('a failed load says so and can be tried again', (
       tester,
     ) async {
