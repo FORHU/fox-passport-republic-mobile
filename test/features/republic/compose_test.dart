@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/services/api_service.dart';
@@ -409,6 +410,52 @@ void main() {
         find.widgetWithText(FoxButton, 'Video'),
       );
       expect(video.onPressed, isNull);
+    });
+
+    testWidgets('on a small phone with large text the photo count stays whole',
+        (tester) async {
+      Future<(Offset, Offset)> tops(double scale, double width) async {
+        tester.view
+          ..physicalSize = Size(width, 844)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              republicRepositoryProvider
+                  .overrideWithValue(RepublicRepository(api)),
+              authControllerProvider.overrideWith(_Session.new),
+              mediaPickerProvider.overrideWithValue(_FakePicker()),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width, 844),
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: const ComposePostPage(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        return (
+          tester.getTopLeft(find.byKey(const Key('compose-photos'))),
+          tester.getTopLeft(find.byKey(const Key('compose-video'))),
+        );
+      }
+
+      final (photos, video) = await tops(1, 390);
+      expect(video.dy, photos.dy, reason: 'side by side at normal size');
+
+      final (bigPhotos, bigVideo) = await tops(1.3, 320);
+      expect(bigVideo.dy, greaterThan(bigPhotos.dy));
+      final label = find.text('Photos 0 of 4');
+      final painted = tester.renderObject<RenderParagraph>(label);
+      expect(painted.didExceedMaxLines, isFalse);
     });
 
     testWidgets('a Foxer adds 10 photos and a video too', (tester) async {

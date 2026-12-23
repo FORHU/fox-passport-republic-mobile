@@ -1009,26 +1009,27 @@ class _ComposeTray extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              Row(
+              // Side by side when they fit; with large text Video moves
+              // under Photos, so the photo count is never cut off.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Flexible(
-                    child: FoxButton(
-                      label: l10n.republicComposePhotos(photoCount, maxPhotos),
-                      icon: Icons.photo_library_outlined,
-                      variant: FoxButtonVariant.secondary,
-                      height: 40,
-                      onPressed: onPhotos,
-                    ),
+                  FoxButton(
+                    key: const Key('compose-photos'),
+                    label: l10n.republicComposePhotos(photoCount, maxPhotos),
+                    icon: Icons.photo_library_outlined,
+                    variant: FoxButtonVariant.secondary,
+                    height: 40,
+                    onPressed: onPhotos,
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: FoxButton(
-                      label: l10n.republicComposeVideo,
-                      icon: Icons.videocam_outlined,
-                      variant: FoxButtonVariant.secondary,
-                      height: 40,
-                      onPressed: onVideo,
-                    ),
+                  FoxButton(
+                    key: const Key('compose-video'),
+                    label: l10n.republicComposeVideo,
+                    icon: Icons.videocam_outlined,
+                    variant: FoxButtonVariant.secondary,
+                    height: 40,
+                    onPressed: onVideo,
                   ),
                 ],
               ),
