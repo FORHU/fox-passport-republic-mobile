@@ -251,6 +251,31 @@ void main() {
     expect(tester.widget<TextField>(field).controller!.text, '16');
   });
 
+  testWidgets("the notes box takes the theme's field (mobile#790)", (
+    tester,
+  ) async {
+    _bigScreen(tester);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    final notes = tester.widget<TextField>(
+      find.widgetWithText(
+        TextField,
+        'Optional. Setup time, catering, access needs',
+      ),
+    );
+    // No outline or colours of its own: the rounded field from the theme.
+    expect(notes.decoration?.border, isNull);
+    expect(notes.decoration?.focusedBorder, isNull);
+    expect(notes.cursorColor, isNull);
+  });
+
   testWidgets('a range is capped at 60 days', (tester) async {
     _bigScreen(tester);
     const open = CatalogItem(

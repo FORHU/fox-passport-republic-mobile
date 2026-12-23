@@ -85,6 +85,7 @@ class EventPlaceField extends ConsumerStatefulWidget {
     required this.end,
     required this.selected,
     required this.onPick,
+    this.errorText,
     super.key,
   });
 
@@ -94,6 +95,9 @@ class EventPlaceField extends ConsumerStatefulWidget {
   /// The chosen [EventPlace.key], or null.
   final String? selected;
   final ValueChanged<EventPlace> onPick;
+
+  /// The line under the field, in red, when no place is chosen after Next.
+  final String? errorText;
 
   @override
   ConsumerState<EventPlaceField> createState() => _EventPlaceFieldState();
@@ -194,6 +198,7 @@ class _EventPlaceFieldState extends ConsumerState<EventPlaceField> {
         decoration: InputDecoration(
           labelText: l10n.itemBookPlaceLabel,
           floatingLabelBehavior: FloatingLabelBehavior.always,
+          errorText: widget.errorText,
           prefixIcon: const Icon(Icons.place_outlined),
         ),
         onChanged: (key) {

@@ -1242,28 +1242,8 @@ class _NotesField extends StatelessWidget {
       minLines: 4,
       maxLines: 6,
       maxLength: 500,
-      cursorColor: AppColors.accent,
-      style: AppTypography.body(color: AppColors.textPrimary),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: AppTypography.body(color: AppColors.textMuted),
-        counterText: '',
-        filled: true,
-        fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.all(14),
-        border: OutlineInputBorder(
-          borderRadius: AppRadius.brMd,
-          borderSide: const BorderSide(color: AppColors.inputBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.brMd,
-          borderSide: const BorderSide(color: AppColors.inputBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.brMd,
-          borderSide: const BorderSide(color: AppColors.accent),
-        ),
-      ),
+      // The app's field from the theme, as on the gear and service booking.
+      decoration: InputDecoration(hintText: hint, counterText: ''),
     );
   }
 }

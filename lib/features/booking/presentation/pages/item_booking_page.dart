@@ -103,6 +103,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   _ItemStep _step = _ItemStep.when;
 
+  /// Set once Next found something missing: from then on the missing
+  /// fields are marked, and each mark clears as its field is filled.
+  bool _showErrors = false;
+
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
@@ -272,6 +276,8 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           fieldKey: const Key('item-book-street'),
           controller: _street,
           label: l10n.itemBookStreet,
+          errorText: _emptyError(_street, l10n.itemBookErrStreet),
+          onChanged: _onAddressTyped,
           autofill: AutofillHints.streetAddressLine1,
         ),
         _AddressField(
@@ -289,6 +295,8 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                 fieldKey: const Key('item-book-city'),
                 controller: _city,
                 label: l10n.itemBookCity,
+                errorText: _emptyError(_city, l10n.itemBookErrCity),
+                onChanged: _onAddressTyped,
                 autofill: AutofillHints.addressCity,
               ),
             ),
@@ -312,6 +320,18 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           last: true,
         ),
       ];
+
+  /// The address boxes are needed: gear delivered, or a service somewhere
+  /// not on the list.
+  bool get _needsAddress => _isGear ? _delivery : _placeIsOther;
+
+  /// The line under a box that is still empty after Next, or null.
+  String? _emptyError(TextEditingController c, String message) =>
+      _showErrors && _needsAddress && c.text.trim().isEmpty ? message : null;
+
+  /// Redraws the marks while the person types, once they are shown.
+  ValueChanged<String>? get _onAddressTyped =>
+      _showErrors ? (_) => setState(() {}) : null;
 
   bool get _placeIsOther => _placeKey == EventPlace.otherKey;
 
@@ -391,6 +411,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     }
     final missing = _missing(l10n);
     if (missing != null) {
+      setState(() => _showErrors = true);
       showTopToast(context, missing);
       return;
     }
@@ -452,6 +473,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   void _fromDetails() {
     final missing = _missing(context.l10n);
     if (missing != null) {
+      setState(() => _showErrors = true);
       showTopToast(context, missing);
       return;
     }
@@ -624,6 +646,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
               end: _end ?? _start ?? _today,
               selected: _placeKey,
               onPick: _pickPlace,
+              errorText: _showErrors && _placeKey == null
+                  ? l10n.itemBookErrPlace
+                  : null,
             ),
             if (_placeIsOther) ...[
               const SizedBox(height: 16),
@@ -1314,6 +1339,8 @@ class _AddressField extends StatelessWidget {
     required this.autofill,
     this.keyboardType,
     this.last = false,
+    this.errorText,
+    this.onChanged,
   });
 
   final Key fieldKey;
@@ -1323,6 +1350,10 @@ class _AddressField extends StatelessWidget {
   final TextInputType? keyboardType;
   final bool last;
 
+  /// The line under the box, in red, when it is still needed.
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -1330,6 +1361,7 @@ class _AddressField extends StatelessWidget {
       child: TextField(
         key: fieldKey,
         controller: controller,
+        onChanged: onChanged,
         keyboardType: keyboardType,
         textCapitalization: TextCapitalization.words,
         textInputAction: last ? TextInputAction.done : TextInputAction.next,
@@ -1337,7 +1369,7 @@ class _AddressField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           floatingLabelBehavior: FloatingLabelBehavior.always,
-          border: const OutlineInputBorder(),
+          errorText: errorText,
         ),
       ),
     );
