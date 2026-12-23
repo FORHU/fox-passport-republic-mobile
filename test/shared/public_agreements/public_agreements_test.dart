@@ -515,7 +515,7 @@ void main() {
       await pump(tester);
       expect(find.text('Waiting for everyone to agree'), findsOneWidget);
       expect(find.text('Agreed'), findsOneWidget);
-      expect(find.text('Event Foxer'), findsOneWidget);
+      expect(find.text('Your host'), findsOneWidget);
     });
 
     testWidgets('changed terms to accept', (tester) async {
@@ -531,7 +531,7 @@ void main() {
       );
       when(() => repo.accept('b1')).thenAnswer((_) async {});
       await pump(tester);
-      expect(find.text('The venue owner changed the terms'), findsOneWidget);
+      expect(find.text('The venue changed the terms'), findsOneWidget);
       expect(find.text('Side entrance only'), findsOneWidget);
       await tester.tap(find.text('Accept terms'));
       await tester.pumpAndSettle();
@@ -584,7 +584,7 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       await pump(tester);
-      expect(find.text('The owner said no to a public event'), findsOneWidget);
+      expect(find.text('Your public event was declined'), findsOneWidget);
       expect(find.text('Invited only'), findsOneWidget);
       expect(find.text('You were not charged.'), findsOneWidget);
       // The owner said no, so there is nobody to ask again.
@@ -604,7 +604,7 @@ void main() {
         decideBy: DateTime(2026, 12, 4, 18),
       );
       await pump(tester);
-      expect(find.text("The owner didn't answer in time"), findsOneWidget);
+      expect(find.text('No answer came in time'), findsOneWidget);
       // The time to decide (mobile#577).
       expect(
         find.text(

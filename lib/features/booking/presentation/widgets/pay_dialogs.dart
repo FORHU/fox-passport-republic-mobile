@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/widgets/booked_check.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -203,14 +204,11 @@ Future<void> showPaymentSuccessDialog(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: fox.successSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.check_rounded, size: 36, color: fox.success),
+              BookedCheck(
+                key: const Key('booked-check'),
+                size: 64,
+                background: fox.successSoft,
+                tick: fox.success,
               ),
               const SizedBox(height: 16),
               Text(

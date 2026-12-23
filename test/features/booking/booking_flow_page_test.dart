@@ -187,7 +187,7 @@ void main() {
       expect(find.textContaining('· ${t(15)}'), findsOneWidget);
       expect(find.text('Sky Hall'), findsWidgets);
       expect(find.text('Sound system'), findsOneWidget);
-      expect(find.text('Event Foxer commission (10%)'), findsOneWidget);
+      expect(find.text('Host commission (10%)'), findsOneWidget);
       expect(find.text('₱1,200'), findsOneWidget);
       expect(find.text('FoxPassport fee'), findsOneWidget);
       expect(find.text('₱600'), findsOneWidget);
@@ -533,7 +533,7 @@ void main() {
     expect(find.text('220'), findsOneWidget);
     expect(
       find.text(
-        '20 over capacity. The owner has to approve before you pay.',
+        '20 over capacity. The venue has to approve before you pay.',
       ),
       findsOneWidget,
     );
@@ -546,9 +546,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Request sent'), findsOneWidget);
-    expect(find.text('Waiting for the owner to confirm.'), findsOneWidget);
+    expect(find.text('Waiting for the venue to confirm.'), findsOneWidget);
     expect(find.text('Amount if approved'), findsOneWidget);
-    expect(find.text('Message the owner'), findsOneWidget);
+    expect(find.text('Message the venue'), findsOneWidget);
     expect(find.text('Back to home'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

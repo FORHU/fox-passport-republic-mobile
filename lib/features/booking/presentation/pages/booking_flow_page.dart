@@ -587,11 +587,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             if (_selection.isOverCapacity) ...[
               const SizedBox(height: 12),
               _Notice(
-                text: l10n.bookOverCapacity(_selection.overCapacity),
+                // A package's host answers; otherwise the venue (mobile#782).
+                text: _selection.package?.hostId != null
+                    ? l10n.bookOverCapacityHost(_selection.overCapacity)
+                    : l10n.bookOverCapacity(_selection.overCapacity),
               ),
             ],
             const SizedBox(height: 24),
-            Text(l10n.bookNotesTitle, style: AppTypography.display(size: 15)),
+            Text(
+              _selection.package?.hostId != null
+                  ? l10n.bookNotesTitleHost
+                  : l10n.bookNotesTitle,
+              style: AppTypography.display(size: 15),
+            ),
             const SizedBox(height: 10),
             _NotesField(
               controller: _notes,

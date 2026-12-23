@@ -22,6 +22,7 @@ import 'package:flutter_template/shared/categories/category_labels.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
+import 'package:flutter_template/shared/widgets/booked_check.dart';
 import 'package:flutter_template/shared/widgets/booking_calendar.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/components/button_theme.dart';
@@ -1004,14 +1005,10 @@ class ItemBookedView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const CircleAvatar(
-                radius: 36,
-                backgroundColor: AppColors.accent,
-                child: Icon(
-                  Icons.check_rounded,
-                  size: 38,
-                  color: AppColors.onAccent,
-                ),
+              const BookedCheck(
+                key: Key('booked-check'),
+                background: AppColors.accent,
+                tick: AppColors.onAccent,
               ),
               const SizedBox(height: 20),
               Text(
