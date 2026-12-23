@@ -511,6 +511,17 @@ void main() {
     expect(find.text('Ben'), findsOneWidget);
   }
 
+  testWidgets("tapping the group's name shows who is in it", (tester) async {
+    await openEventChat(tester, eventChat());
+
+    await tester.tap(find.text('Rooftop night').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('People in this chat'), findsOneWidget);
+    expect(find.text('Olga'), findsOneWidget);
+    expect(find.text('Ben'), findsOneWidget);
+  });
+
   testWidgets('a Foxer can take a citizen out of the chat', (tester) async {
     await openMembers(tester, eventChat(role: 'admin'));
 

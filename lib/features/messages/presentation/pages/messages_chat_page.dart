@@ -623,6 +623,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   /// Tapping the header: the other person's profile, or nothing in a group
   /// or an event/venue inbox.
   VoidCallback? _profileOpener(Conversation conversation) {
+    // A group's name and photo open who is in it.
+    if (conversation.isGroup) {
+      return () => showChatMembersSheet(
+            context,
+            conversation: conversation,
+            onRemove: _removeMember,
+          );
+    }
     final id = conversation.otherUserId;
     if (id == null || conversation.isGroup || conversation.isInbox) return null;
     return () => context.push(

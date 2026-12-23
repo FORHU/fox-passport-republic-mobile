@@ -22,8 +22,8 @@ class ChatTopBar extends StatelessWidget {
   final Conversation conversation;
   final VoidCallback onBack;
 
-  /// Tapping the avatar or name; null where there is no profile to open
-  /// (a group, a venue or event inbox).
+  /// Tapping the avatar or name: the profile, or a group's people; null
+  /// where there is nothing to open (a venue or event inbox).
   final VoidCallback? onOpenProfile;
 
   /// Gets the ⋯ button's context, so the menu can sit under it.
