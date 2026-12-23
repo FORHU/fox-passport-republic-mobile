@@ -27,6 +27,13 @@ class DeleteAction extends MessageAction {
   const DeleteAction();
 }
 
+/// An event chat's Foxer pins or unpins a message (api#888).
+class PinAction extends MessageAction {
+  const PinAction({required this.pinned});
+
+  final bool pinned;
+}
+
 /// The chat's emoji set, with spoken names.
 List<FoxReaction> chatReactions(BuildContext context) {
   final l10n = context.l10n;
@@ -42,12 +49,14 @@ List<FoxReaction> chatReactions(BuildContext context) {
 /// Holding a message (HANDOFF `FlowChatActions`): the screen dims, the bubble
 /// lifts, the reaction picker sits above it and Reply, Edit and Delete below.
 /// Edit and Delete only on your own messages, Edit only on text. A
-/// voice-only chat has no Reply or Edit, since both are typing.
+/// voice-only chat has no Reply or Edit, since both are typing. An event
+/// chat's Foxers ([admin]) also pin, and delete anyone's message (api#888).
 Future<MessageAction?> showMessageHold(
   BuildContext context, {
   required ChatMessage message,
   required bool mine,
   bool voiceOnly = false,
+  bool admin = false,
 }) {
   final fox = context.fox;
   final l10n = context.l10n;
@@ -90,7 +99,7 @@ Future<MessageAction?> showMessageHold(
                     showTime: false,
                   ),
                 ),
-                if (mine || !voiceOnly) ...[
+                if (mine || !voiceOnly || admin) ...[
                   const SizedBox(height: 6),
                   FoxPopoverMenu(
                     width: 220,
@@ -107,7 +116,16 @@ Future<MessageAction?> showMessageHold(
                           label: l10n.messageEdit,
                           onTap: () => pick(const EditAction()),
                         ),
-                      if (mine)
+                      if (admin)
+                        FoxMenuItem(
+                          icon: Icons.push_pin_outlined,
+                          label: message.isPinned
+                              ? l10n.eventChatUnpin
+                              : l10n.eventChatPin,
+                          onTap: () =>
+                              pick(PinAction(pinned: !message.isPinned)),
+                        ),
+                      if (mine || admin)
                         FoxMenuItem(
                           icon: Icons.delete_outline_rounded,
                           label: l10n.messageDelete,

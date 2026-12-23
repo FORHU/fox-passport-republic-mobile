@@ -171,7 +171,8 @@ class ChatPhotosStrip extends StatelessWidget {
   }
 }
 
-/// Photo button, the "Type a message" field and the round send button.
+/// Photo button, the "Type a message" field and the round send button, and
+/// a mic when [onRecord] is set (an event chat's Foxers, api#888).
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
     required this.controller,
@@ -179,8 +180,11 @@ class ChatComposer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     required this.onChanged,
+    this.onRecord,
     super.key,
   });
+
+  final VoidCallback? onRecord;
 
   final TextEditingController controller;
   final bool sending;
@@ -231,12 +235,50 @@ class ChatComposer extends StatelessWidget {
               ),
             ),
           ),
+          if (onRecord != null) ...[
+            const SizedBox(width: 8),
+            FoxIconButton(
+              icon: Icons.mic_none_rounded,
+              tooltip: l10n.eventChatRecord,
+              onPressed: sending ? null : onRecord,
+            ),
+          ],
           const SizedBox(width: 8),
           FoxIconButton(
             icon: sending ? Icons.hourglass_top_rounded : Icons.send_rounded,
             tooltip: l10n.messageSend,
             onPressed: sending ? null : onSend,
             variant: FoxIconButtonVariant.filledPrimary,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Where the composer was, while only an event chat's Foxers can send
+/// (api#888).
+class EventChatMutedBar extends StatelessWidget {
+  const EventChatMutedBar({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.voice_over_off_outlined, size: 18, color: fox.muted),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(size: 13, color: fox.muted),
+            ),
           ),
         ],
       ),

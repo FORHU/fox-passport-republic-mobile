@@ -215,7 +215,53 @@ class ChatBookingBanner extends StatelessWidget {
   }
 }
 
-enum ChatMenuChoice { mute, pin, block, report }
+/// The message an event chat's Foxers pinned (api#888), above the thread.
+class ChatPinnedBanner extends StatelessWidget {
+  const ChatPinnedBanner({required this.text, super.key});
+
+  /// What it says; a voice message's label when it has no text.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: fox.primarySoft,
+        border: Border.all(color: fox.primarySoftBorder),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.push_pin_rounded, size: 16, color: fox.primaryText),
+          const SizedBox(width: 8),
+          Text(
+            context.l10n.eventChatPinned,
+            style: AppTypography.body(
+              size: 13,
+              color: fox.primaryText,
+              weight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.body(size: 13, color: fox.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum ChatMenuChoice { mute, pin, block, report, members, adminsOnly }
 
 /// The ⋯ popover (HANDOFF `FlowChatMenu`), under the button.
 Future<ChatMenuChoice?> showChatMenu(
@@ -262,6 +308,28 @@ Future<ChatMenuChoice?> showChatMenu(
                   onTap: () =>
                       Navigator.of(dialogContext).pop(ChatMenuChoice.pin),
                 ),
+                // An event's group chat (api#888): who is in it, and for its
+                // Foxers the switch that lets only them send.
+                if (conversation.bookingId != null)
+                  FoxMenuItem(
+                    icon: Icons.groups_outlined,
+                    label: l10n.eventChatMembers,
+                    subtitle: l10n.eventChatMembersHint,
+                    onTap: () =>
+                        Navigator.of(dialogContext).pop(ChatMenuChoice.members),
+                  ),
+                if (conversation.isChatAdmin)
+                  FoxMenuItem(
+                    icon: conversation.adminsOnly
+                        ? Icons.record_voice_over_outlined
+                        : Icons.voice_over_off_outlined,
+                    label: conversation.adminsOnly
+                        ? l10n.eventChatAdminsOnlyTurnOff
+                        : l10n.eventChatAdminsOnlyTurnOn,
+                    subtitle: l10n.eventChatAdminsOnlyHint,
+                    onTap: () => Navigator.of(dialogContext)
+                        .pop(ChatMenuChoice.adminsOnly),
+                  ),
                 if (!conversation.isGroup &&
                     !conversation.isInbox &&
                     conversation.otherUserId != null) ...[

@@ -395,7 +395,115 @@ void main() {
     expect(find.text('Open group chat'), findsOneWidget);
   });
 
-  test('the inbox calls an event chat attachment a voice message', () {
-    expect(_chat.preview, isA<LastMessageVoice>());
+  Conversation eventChat({String role = 'member', bool adminsOnly = false}) =>
+      Conversation.fromJson({
+        'id': 'c1',
+        'isGroup': true,
+        'name': 'Rooftop night',
+        'bookingId': 'b1',
+        'voiceOnly': role == 'member',
+        'myRole': role,
+        'adminsOnly': adminsOnly,
+        'createdAt': '2026-12-01T00:00:00Z',
+        'participants': [
+          {'id': 'org', 'name': 'Olga', 'role': 'owner'},
+          {'id': 'u2', 'name': 'Ben', 'role': 'member'},
+        ],
+      });
+
+  Future<void> openEventChat(WidgetTester tester, Conversation chat) => pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+      );
+
+  testWidgets("an event chat's Foxer types, with a mic", (tester) async {
+    await openEventChat(tester, eventChat(role: 'admin'));
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byTooltip('Record a voice message'), findsOneWidget);
+    expect(find.text('Voice only'), findsNothing);
+  });
+
+  testWidgets('a muted event chat stops citizens', (tester) async {
+    await openEventChat(tester, eventChat(adminsOnly: true));
+
+    expect(
+      find.text("Only the event's Foxers can send right now."),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Record a voice message'), findsNothing);
+  });
+
+  testWidgets('a muted event chat still lets its Foxers send', (tester) async {
+    await openEventChat(tester, eventChat(role: 'admin', adminsOnly: true));
+
+    expect(
+      find.text("Only the event's Foxers can send right now."),
+      findsNothing,
+    );
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  Future<void> holdMessage(WidgetTester tester) async {
+    await tester.longPress(find.text('See you at nine').first);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("a Foxer can pin or delete someone else's message",
+      (tester) async {
+    await openEventChat(tester, eventChat(role: 'admin'));
+    await holdMessage(tester);
+
+    expect(find.text('Pin'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+  });
+
+  testWidgets("a citizen can't pin or delete someone else's message",
+      (tester) async {
+    await openEventChat(tester, eventChat());
+    await holdMessage(tester);
+
+    expect(find.text('Pin'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+  });
+
+  Future<void> openMembers(WidgetTester tester, Conversation chat) async {
+    await openEventChat(tester, chat);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('People in this chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Olga'), findsOneWidget);
+    expect(find.text('Ben'), findsOneWidget);
+  }
+
+  testWidgets('a Foxer can take a citizen out of the chat', (tester) async {
+    await openMembers(tester, eventChat(role: 'admin'));
+
+    // The organizer can't be taken out; Ben can.
+    expect(find.byTooltip('Take out of chat'), findsOneWidget);
+  });
+
+  testWidgets("a citizen can't take anyone out of the chat", (tester) async {
+    await openMembers(tester, eventChat());
+
+    expect(find.byTooltip('Take out of chat'), findsNothing);
+  });
+
+  test('the inbox calls an event chat photo a photo, and voice voice', () {
+    // Foxers send photos too (api#888), so only isVoice makes it voice.
+    expect(_chat.preview, isA<LastMessageAttachment>());
+    final voice = Conversation.fromJson(const {
+      'id': 'c1',
+      'isGroup': true,
+      'name': 'Rooftop night',
+      'bookingId': 'b1',
+      'createdAt': '2026-12-01T00:00:00Z',
+      'lastMessage': {'content': '', 'hasAttachments': true, 'isVoice': true},
+    });
+    expect(voice.preview, isA<LastMessageVoice>());
   });
 }

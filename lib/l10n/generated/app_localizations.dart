@@ -6733,19 +6733,19 @@ abstract class AppLocalizations {
   /// No description provided for @eventWaitlistFull.
   ///
   /// In en, this message translates to:
-  /// **'This event is full. Join the waitlist and we\'ll tell you when a spot opens.'**
+  /// **'This event is full. Join the waitlist: when a spot opens, it\'s held for you for 2 hours.'**
   String get eventWaitlistFull;
 
   /// No description provided for @eventWaitlistOn.
   ///
   /// In en, this message translates to:
-  /// **'You\'re number {position} of {total} on the waitlist. We\'ll tell you when a spot opens.'**
+  /// **'You\'re number {position} of {total} on the waitlist. When a spot opens, it\'s held for you for 2 hours.'**
   String eventWaitlistOn(int position, int total);
 
   /// No description provided for @eventWaitlistOnNoPlace.
   ///
   /// In en, this message translates to:
-  /// **'You\'re on the waitlist. We\'ll tell you when a spot opens.'**
+  /// **'You\'re on the waitlist. When a spot opens, it\'s held for you for 2 hours.'**
   String get eventWaitlistOnNoPlace;
 
   /// No description provided for @eventWaitlistOpened.
@@ -6793,7 +6793,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitlistNote.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll tell you when a spot opens. Nothing is booked or charged.'**
+  /// **'When a spot opens, we hold it for you for 2 hours. Nothing is booked or charged.'**
   String get waitlistNote;
 
   /// No description provided for @waitlistJoinedOn.
@@ -6813,6 +6813,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You lose your place in line for {event}. If you join again, you start at the back.'**
   String waitlistLeaveBody(String event);
+
+  /// No description provided for @eventWaitlistHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'A spot is held for you until {time}. Book it before then, or it goes to the next person.'**
+  String eventWaitlistHeld(String time);
+
+  /// No description provided for @waitlistHeldUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Spot held for you until {time}'**
+  String waitlistHeldUntil(String time);
 
   /// No description provided for @waitlistStay.
   ///
@@ -8932,12 +8944,6 @@ abstract class AppLocalizations {
   /// **'Map'**
   String get homeGridMap;
 
-  /// No description provided for @homeMapCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No events here yet} =1{1 event near you} other{{count} events near you}}'**
-  String homeMapCount(int count);
-
   /// No description provided for @homeMapPager.
   ///
   /// In en, this message translates to:
@@ -9001,7 +9007,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search venues, Foxers and events'**
+  /// **'Search Foxers, venues and reels'**
   String get homeSearchHint;
 
   /// No description provided for @homeStartPlanning.
@@ -9610,6 +9616,168 @@ abstract class AppLocalizations {
   /// **'Equipment'**
   String get categoryEquipment;
 
+  /// No description provided for @categoryLighting.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighting'**
+  String get categoryLighting;
+
+  /// No description provided for @categoryLedScreens.
+  ///
+  /// In en, this message translates to:
+  /// **'LED screens'**
+  String get categoryLedScreens;
+
+  /// No description provided for @categoryStageTruss.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage & truss'**
+  String get categoryStageTruss;
+
+  /// No description provided for @categorySpecialEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Special effects'**
+  String get categorySpecialEffects;
+
+  /// No description provided for @categoryTents.
+  ///
+  /// In en, this message translates to:
+  /// **'Tents'**
+  String get categoryTents;
+
+  /// No description provided for @categoryLinens.
+  ///
+  /// In en, this message translates to:
+  /// **'Linens & tableware'**
+  String get categoryLinens;
+
+  /// No description provided for @categoryGenerators.
+  ///
+  /// In en, this message translates to:
+  /// **'Generators'**
+  String get categoryGenerators;
+
+  /// No description provided for @categoryBackdrops.
+  ///
+  /// In en, this message translates to:
+  /// **'Backdrops & props'**
+  String get categoryBackdrops;
+
+  /// No description provided for @categoryGowns.
+  ///
+  /// In en, this message translates to:
+  /// **'Gowns & suits'**
+  String get categoryGowns;
+
+  /// No description provided for @categoryPhotoBooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo booth'**
+  String get categoryPhotoBooth;
+
+  /// No description provided for @categoryDrone.
+  ///
+  /// In en, this message translates to:
+  /// **'Drone coverage'**
+  String get categoryDrone;
+
+  /// No description provided for @categoryLiveStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Live streaming'**
+  String get categoryLiveStreaming;
+
+  /// No description provided for @categorySoloPerformer.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo performers'**
+  String get categorySoloPerformer;
+
+  /// No description provided for @categoryDancers.
+  ///
+  /// In en, this message translates to:
+  /// **'Dancers'**
+  String get categoryDancers;
+
+  /// No description provided for @categoryKidsEntertainers.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids\' entertainers'**
+  String get categoryKidsEntertainers;
+
+  /// No description provided for @categoryCakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Cakes & desserts'**
+  String get categoryCakes;
+
+  /// No description provided for @categoryMobileBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar & drinks'**
+  String get categoryMobileBar;
+
+  /// No description provided for @categoryFoodCarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Food carts'**
+  String get categoryFoodCarts;
+
+  /// No description provided for @categoryFlowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Florists'**
+  String get categoryFlowers;
+
+  /// No description provided for @categoryBalloons.
+  ///
+  /// In en, this message translates to:
+  /// **'Balloons'**
+  String get categoryBalloons;
+
+  /// No description provided for @categoryCoordinators.
+  ///
+  /// In en, this message translates to:
+  /// **'Coordinators'**
+  String get categoryCoordinators;
+
+  /// No description provided for @categoryUshers.
+  ///
+  /// In en, this message translates to:
+  /// **'Ushers'**
+  String get categoryUshers;
+
+  /// No description provided for @categorySecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get categorySecurity;
+
+  /// No description provided for @categoryCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning'**
+  String get categoryCleaning;
+
+  /// No description provided for @categoryHairMakeup.
+  ///
+  /// In en, this message translates to:
+  /// **'Hair & makeup'**
+  String get categoryHairMakeup;
+
+  /// No description provided for @categoryBridalCars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridal cars'**
+  String get categoryBridalCars;
+
+  /// No description provided for @categoryShuttles.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest shuttles'**
+  String get categoryShuttles;
+
   /// No description provided for @occasionTitle.
   ///
   /// In en, this message translates to:
@@ -9855,6 +10023,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From'**
   String get itemBookPriceFrom;
+
+  /// No description provided for @itemBookDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The details'**
+  String get itemBookDetailsTitle;
+
+  /// No description provided for @itemBookLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue or address'**
+  String get itemBookLocationHint;
+
+  /// No description provided for @itemBookNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything the Provider should know?'**
+  String get itemBookNotesTitle;
+
+  /// No description provided for @itemBookNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Timing, setup, anything to plan for'**
+  String get itemBookNotesHint;
+
+  /// No description provided for @itemBookReviewWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get itemBookReviewWhen;
+
+  /// No description provided for @itemBookReviewQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'How many'**
+  String get itemBookReviewQuantity;
+
+  /// No description provided for @itemBookReviewGetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting it'**
+  String get itemBookReviewGetting;
+
+  /// No description provided for @itemBookReviewWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get itemBookReviewWhere;
+
+  /// No description provided for @itemBookReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get itemBookReviewNote;
+
+  /// No description provided for @itemBookReviewPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get itemBookReviewPrice;
 
   /// No description provided for @reviewsTitle.
   ///
@@ -19117,7 +19345,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventChatBody.
   ///
   /// In en, this message translates to:
-  /// **'Talk with everyone who is going. Voice messages only.'**
+  /// **'Talk with everyone who is going. Guests send voice messages; the event\'s Foxers can also type.'**
   String get eventChatBody;
 
   /// No description provided for @eventChatOpen.
@@ -19137,6 +19365,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This chat closes when the event ends.'**
   String get eventChatCloses;
+
+  /// No description provided for @eventChatPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get eventChatPinned;
+
+  /// No description provided for @eventChatPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get eventChatPin;
+
+  /// No description provided for @eventChatUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get eventChatUnpin;
+
+  /// No description provided for @eventChatAdminsOnlyBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the event\'s Foxers can send right now.'**
+  String get eventChatAdminsOnlyBar;
+
+  /// No description provided for @eventChatMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this chat'**
+  String get eventChatMembers;
+
+  /// No description provided for @eventChatMembersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is going, and the event\'s Foxers'**
+  String get eventChatMembersHint;
+
+  /// No description provided for @eventChatAdminsOnlyTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Foxers can send'**
+  String get eventChatAdminsOnlyTurnOn;
+
+  /// No description provided for @eventChatAdminsOnlyTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Let everyone send'**
+  String get eventChatAdminsOnlyTurnOff;
+
+  /// No description provided for @eventChatAdminsOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests can still listen and react.'**
+  String get eventChatAdminsOnlyHint;
+
+  /// No description provided for @eventChatRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get eventChatRoleOwner;
+
+  /// No description provided for @eventChatRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxer'**
+  String get eventChatRoleAdmin;
+
+  /// No description provided for @eventChatRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of chat'**
+  String get eventChatRemove;
+
+  /// No description provided for @eventChatRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} out of this chat? They stay on the guest list.'**
+  String eventChatRemoveConfirm(String name);
+
+  /// No description provided for @eventChatRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get eventChatRecord;
 
   /// No description provided for @voiceMessage.
   ///
@@ -20488,11 +20800,251 @@ abstract class AppLocalizations {
   /// **'Providers'**
   String get searchProviders;
 
+  /// No description provided for @searchCountEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 event} other{{count} events}}'**
+  String searchCountEvents(int count);
+
+  /// No description provided for @searchCountVenues.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 venue} other{{count} venues}}'**
+  String searchCountVenues(int count);
+
+  /// No description provided for @searchCountFoxers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Foxer} other{{count} Foxers}}'**
+  String searchCountFoxers(int count);
+
+  /// No description provided for @searchCountProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Provider} other{{count} Providers}}'**
+  String searchCountProviders(int count);
+
   /// No description provided for @homeShortcutMore.
   ///
   /// In en, this message translates to:
   /// **'More'**
   String get homeShortcutMore;
+
+  /// No description provided for @homeCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeCategoryAll;
+
+  /// No description provided for @homeCategoryPhotoVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo & video'**
+  String get homeCategoryPhotoVideo;
+
+  /// No description provided for @homeCategorySound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get homeCategorySound;
+
+  /// No description provided for @homeCategoryLights.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights'**
+  String get homeCategoryLights;
+
+  /// No description provided for @homeCategoryHostDj.
+  ///
+  /// In en, this message translates to:
+  /// **'Host & DJ'**
+  String get homeCategoryHostDj;
+
+  /// No description provided for @homeCategoryDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Decor'**
+  String get homeCategoryDecor;
+
+  /// No description provided for @homeMoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More categories'**
+  String get homeMoreTitle;
+
+  /// No description provided for @homeMoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one to see its Foxers on Home.'**
+  String get homeMoreHint;
+
+  /// No description provided for @homeMoreGroupFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get homeMoreGroupFood;
+
+  /// No description provided for @homeMoreGroupLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get homeMoreGroupLook;
+
+  /// No description provided for @homeMoreGroupStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage & gear'**
+  String get homeMoreGroupStage;
+
+  /// No description provided for @homeMoreGroupTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Talent'**
+  String get homeMoreGroupTalent;
+
+  /// No description provided for @homeMoreGroupCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Coverage'**
+  String get homeMoreGroupCoverage;
+
+  /// No description provided for @homeMoreGroupTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Event team'**
+  String get homeMoreGroupTeam;
+
+  /// No description provided for @homeMoreGroupOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get homeMoreGroupOther;
+
+  /// No description provided for @homeGridPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get homeGridPhotos;
+
+  /// No description provided for @homeMapYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You are here'**
+  String get homeMapYou;
+
+  /// No description provided for @homeSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get homeSearchClear;
+
+  /// No description provided for @homeGridEmptySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No reels match “{words}”.'**
+  String homeGridEmptySearch(String words);
+
+  /// No description provided for @homeMapFoxers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Foxers here yet} =1{1 Foxer near you} other{{count} Foxers near you}}'**
+  String homeMapFoxers(int count);
+
+  /// No description provided for @homeMapNearYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing near you yet} other{{count} near you}}'**
+  String homeMapNearYou(int count);
+
+  /// No description provided for @homeMapInArea.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing in this area yet} other{{count} in this area}}'**
+  String homeMapInArea(int count);
+
+  /// No description provided for @homeMapFoxersInArea.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Foxers in this area yet} =1{1 Foxer in this area} other{{count} Foxers in this area}}'**
+  String homeMapFoxersInArea(int count);
+
+  /// No description provided for @homeMapCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get homeMapCategory;
+
+  /// No description provided for @homeMapCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get homeMapCategoriesTitle;
+
+  /// No description provided for @homeMapCategoriesTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Most booked'**
+  String get homeMapCategoriesTop;
+
+  /// No description provided for @homeMapCluster.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} places here. Tap to zoom in.'**
+  String homeMapCluster(int count);
+
+  /// No description provided for @homeMapSearchArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this area'**
+  String get homeMapSearchArea;
+
+  /// No description provided for @homeMapAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String homeMapAway(String distance);
+
+  /// No description provided for @homeMapMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'{meters} m'**
+  String homeMapMeters(int meters);
+
+  /// No description provided for @homeMapKilometers.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String homeMapKilometers(String km);
+
+  /// No description provided for @homeMapPinGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} and {count} more here'**
+  String homeMapPinGroup(String title, int count);
+
+  /// No description provided for @homeMapHasVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a video'**
+  String get homeMapHasVideo;
+
+  /// No description provided for @homeMapLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location to see Foxers near you'**
+  String get homeMapLocationOff;
+
+  /// No description provided for @homeMapLocationSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get homeMapLocationSettings;
+
+  /// No description provided for @homeMapLocationDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get homeMapLocationDismiss;
 
   /// No description provided for @allCategoriesProviders.
   ///

@@ -12,6 +12,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_composer.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_header.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_hold.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
@@ -177,6 +178,16 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
               onTap: () => context.go(RouteNames.tickets),
             ),
           if (privateVoice) const VoiceChatBanner(),
+          // shortcut: only a pinned message among those loaded shows; fetch
+          // GET /:id/pinned-message if older ones should too.
+          if (conversation.bookingId != null)
+            if (messages.value?.where((m) => m.isPinned).firstOrNull
+                case final pinned?)
+              ChatPinnedBanner(
+                text: pinned.content.trim().isEmpty
+                    ? l10n.voiceMessage
+                    : pinned.content,
+              ),
           Expanded(
             child: messages.when(
               loading: () => Center(
@@ -261,13 +272,18 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     ChatBubble(
                       message: message,
                       isMine: mine,
+                      // A voice message has no menu, except for an event
+                      // chat's Foxers, who pin and delete (api#888).
                       onLongPress: message.isSystem ||
-                              message.attachmentUrls.any(isVoiceUrl)
+                              (message.attachmentUrls.any(isVoiceUrl) &&
+                                  !conversation.isChatAdmin)
                           ? null
                           : () => _showActions(
                                 message,
                                 mine: mine,
-                                voiceOnly: conversation.isVoiceOnly,
+                                voiceOnly: conversation.isVoiceOnly ||
+                                    message.attachmentUrls.any(isVoiceUrl),
+                                admin: conversation.isChatAdmin,
                               ),
                     ),
                   );
@@ -312,67 +328,73 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onDecline: () => _resolveRequest(accept: false),
                     onAccept: () => _resolveRequest(accept: true),
                   )
-                : conversation.isVoiceOnly
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (conversation.voice case final voice?)
-                            VoiceWallet(balanceShownBelow: voice.payerIsMe),
-                          if (conversation.voice case final voice?)
-                            VoicePayBar(
-                              voice: voice,
-                              otherName: conversation.title,
-                              onAction: _changingPayer ? null : _setVoicePayer,
-                              onShop: () => showVoiceShopSheet(context),
+                : conversation.isVoiceOnly && conversation.adminsOnly
+                    ? EventChatMutedBar(text: l10n.eventChatAdminsOnlyBar)
+                    : conversation.isVoiceOnly
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (conversation.voice case final voice?)
+                                VoiceWallet(balanceShownBelow: voice.payerIsMe),
+                              if (conversation.voice case final voice?)
+                                VoicePayBar(
+                                  voice: voice,
+                                  otherName: conversation.title,
+                                  onAction:
+                                      _changingPayer ? null : _setVoicePayer,
+                                  onShop: () => showVoiceShopSheet(context),
+                                ),
+                              if (privateVoice)
+                                VoiceChatComposer(
+                                  onSend: _sendRecording,
+                                  enabled: conversation.voice?.canSend ?? true,
+                                )
+                              else
+                                VoiceComposer(
+                                  onSend: _sendVoice,
+                                  enabled: conversation.voice?.canSend ?? true,
+                                  note: conversation.bookingId == null
+                                      ? null
+                                      : l10n.eventChatCloses,
+                                ),
+                            ],
+                          )
+                        : DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: fox.surface,
+                              border: Border(top: BorderSide(color: fox.line)),
                             ),
-                          if (privateVoice)
-                            VoiceChatComposer(
-                              onSend: _sendRecording,
-                              enabled: conversation.voice?.canSend ?? true,
-                            )
-                          else
-                            VoiceComposer(
-                              onSend: _sendVoice,
-                              enabled: conversation.voice?.canSend ?? true,
-                              note: conversation.bookingId == null
-                                  ? null
-                                  : l10n.eventChatCloses,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_replyTo != null || _editing != null)
+                                  ChatComposerStrip(
+                                    title: _editing != null
+                                        ? l10n.messageEditing
+                                        : l10n.messageReplyingTo,
+                                    text: (_editing ?? _replyTo)!.content,
+                                    onCancel: _clearComposerMode,
+                                  ),
+                                if (_photos.isNotEmpty)
+                                  ChatPhotosStrip(
+                                    photos: _photos,
+                                    onRemove: (i) =>
+                                        setState(() => _photos.removeAt(i)),
+                                    onAdd: _pickPhoto,
+                                  ),
+                                ChatComposer(
+                                  controller: _messageController,
+                                  sending: _sending,
+                                  onSend: _send,
+                                  onAttach: _pickPhoto,
+                                  onChanged: _signalTyping,
+                                  onRecord: conversation.isChatAdmin
+                                      ? _recordForEventChat
+                                      : null,
+                                ),
+                              ],
                             ),
-                        ],
-                      )
-                    : DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: fox.surface,
-                          border: Border(top: BorderSide(color: fox.line)),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_replyTo != null || _editing != null)
-                              ChatComposerStrip(
-                                title: _editing != null
-                                    ? l10n.messageEditing
-                                    : l10n.messageReplyingTo,
-                                text: (_editing ?? _replyTo)!.content,
-                                onCancel: _clearComposerMode,
-                              ),
-                            if (_photos.isNotEmpty)
-                              ChatPhotosStrip(
-                                photos: _photos,
-                                onRemove: (i) =>
-                                    setState(() => _photos.removeAt(i)),
-                                onAdd: _pickPhoto,
-                              ),
-                            ChatComposer(
-                              controller: _messageController,
-                              sending: _sending,
-                              onSend: _send,
-                              onAttach: _pickPhoto,
-                              onChanged: _signalTyping,
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
           ),
         ],
       ),
@@ -520,12 +542,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     ChatMessage message, {
     required bool mine,
     required bool voiceOnly,
+    bool admin = false,
   }) async {
     final action = await showMessageHold(
       context,
       message: message,
       mine: mine,
       voiceOnly: voiceOnly,
+      admin: admin,
     );
     if (action == null || !mounted) return;
 
@@ -547,6 +571,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           final confirmed = await _confirmDelete();
           if (confirmed != true) return;
           await repository.deleteMessage(widget.conversationId, message.id);
+          ref.invalidate(chatMessagesProvider(widget.conversationId));
+        case PinAction(:final pinned):
+          await repository.setMessagePinned(
+            widget.conversationId,
+            message.id,
+            pinned: pinned,
+          );
           ref.invalidate(chatMessagesProvider(widget.conversationId));
         case ReactAction(:final emoji):
           final already = message.reactions.any((r) => r.emoji == emoji);
@@ -632,6 +663,19 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             context.pop();
           }
           return;
+        case ChatMenuChoice.members:
+          await showChatMembersSheet(
+            context,
+            conversation: conversation,
+            onRemove: _removeMember,
+          );
+          return;
+        case ChatMenuChoice.adminsOnly:
+          await repository.setAdminsOnly(
+            widget.conversationId,
+            on: !conversation.adminsOnly,
+          );
+          ref.invalidate(chatMessagesProvider(widget.conversationId));
         case ChatMenuChoice.report:
           await fileReport(
             context,
@@ -645,6 +689,66 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       ref.invalidate(conversationsProvider);
     } on AppException catch (error) {
       if (mounted) _showError(error.message);
+    }
+  }
+
+  /// An event chat's Foxer records a voice message (api#888): the same
+  /// recorder citizens use, in a sheet over the typing composer.
+  Future<void> _recordForEventChat() {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.fox.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: VoiceComposer(
+          onSend: (clip) async {
+            if (await _sendVoice(clip) && sheetContext.mounted) {
+              Navigator.of(sheetContext).pop();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Takes a citizen out of the event chat, once the Foxer confirms.
+  Future<bool> _removeMember(ChatMember member) async {
+    final l10n = context.l10n;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: context.fox.surface,
+        title: Text(
+          l10n.eventChatRemoveConfirm(member.name),
+          style: AppTypography.sheetTitle(color: context.fox.ink),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.messageCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              l10n.eventChatRemove,
+              style: TextStyle(color: context.fox.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return false;
+    try {
+      await ref
+          .read(messagesRepositoryProvider)
+          .removeMember(widget.conversationId, member.id);
+      ref.invalidate(conversationsProvider);
+      return true;
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+      return false;
     }
   }
 
