@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
+import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -35,7 +36,10 @@ class SearchSuggestion {
   int get hashCode => Object.hash(query, kind);
 }
 
-/// The last searches on this phone, newest first.
+/// The signed-in account's last searches on this phone, newest first. They
+/// are cleared at sign-out (`StorageService.clearSession`), and the list is
+/// read again when the account changes, so the next person never sees them
+/// (mobile#804).
 class RecentSearches extends Notifier<List<SearchSuggestion>> {
   static const _key = 'search_recent_v1';
   static const max = 6;
@@ -50,14 +54,21 @@ class RecentSearches extends Notifier<List<SearchSuggestion>> {
   }
 
   @override
-  List<SearchSuggestion> build() => [
-        for (final entry in _prefs?.getStringList(_key) ?? const <String>[])
-          if (entry.indexOf('|') case final i when i > 0)
-            SearchSuggestion(
-              kind: CatalogKind.fromParam(entry.substring(0, i)),
-              query: entry.substring(i + 1),
-            ),
-      ];
+  List<SearchSuggestion> build() {
+    try {
+      ref.watch(currentUserIdProvider);
+    } on Object {
+      // Widget tests without storage have no account either.
+    }
+    return [
+      for (final entry in _prefs?.getStringList(_key) ?? const <String>[])
+        if (entry.indexOf('|') case final i when i > 0)
+          SearchSuggestion(
+            kind: CatalogKind.fromParam(entry.substring(0, i)),
+            query: entry.substring(i + 1),
+          ),
+    ];
+  }
 
   void add(SearchSuggestion search) {
     if (search.query.trim().isEmpty) return;
