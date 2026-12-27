@@ -11,6 +11,7 @@ class RoleRequestSummary extends Equatable {
     required this.status,
     this.flaggedDocuments = const [],
     this.revisionNote,
+    this.rejectionReason,
   });
 
   factory RoleRequestSummary.fromJson(Map<String, dynamic> json) =>
@@ -24,6 +25,10 @@ class RoleRequestSummary extends Equatable {
               if (field != null) field.toString(),
         ],
         revisionNote: json['revisionNote']?.toString(),
+        rejectionReason: switch (json['rejectionReason']?.toString().trim()) {
+          final String r when r.isNotEmpty => r,
+          _ => null,
+        },
       );
 
   final String id;
@@ -37,9 +42,14 @@ class RoleRequestSummary extends Equatable {
   final List<String> flaggedDocuments;
   final String? revisionNote;
 
+  /// Why an admin turned the application down (required since D6); null
+  /// for older rejections that kept none.
+  final String? rejectionReason;
+
   bool get isPending => status == 'pending';
   bool get needsRevision => status == 'revision_requested';
   bool get isApproved => status == 'approved';
+  bool get isRejected => status == 'rejected';
 
   /// The applicant took it back before a decision (api#367).
   bool get isWithdrawn => status == 'withdrawn';
@@ -49,7 +59,7 @@ class RoleRequestSummary extends Equatable {
 
   @override
   List<Object?> get props =>
-      [id, roleType, status, flaggedDocuments, revisionNote];
+      [id, roleType, status, flaggedDocuments, revisionNote, rejectionReason];
 }
 
 /// The user's role applications, newest first as the API returns them.
