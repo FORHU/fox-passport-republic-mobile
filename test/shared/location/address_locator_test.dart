@@ -10,8 +10,7 @@ void main() {
     test('a Plus Code street with the whole address is left empty', () {
       final a = read([
         const Placemark(
-          street:
-              '4PQV+JGF, Old Albay District, Legazpi City, Albay, '
+          street: '4PQV+JGF, Old Albay District, Legazpi City, Albay, '
               'Philippines',
           subLocality: 'Old Albay District',
           locality: 'Legazpi City',
@@ -111,14 +110,15 @@ void main() {
       String? area,
       String? barangay,
       String? road,
-    }) => Placemark(
-      thoroughfare: road,
-      subLocality: barangay,
-      locality: locality,
-      subAdministrativeArea: sub,
-      administrativeArea: area,
-      isoCountryCode: 'PH',
-    );
+    }) =>
+        Placemark(
+          thoroughfare: road,
+          subLocality: barangay,
+          locality: locality,
+          subAdministrativeArea: sub,
+          administrativeArea: area,
+          isoCountryCode: 'PH',
+        );
 
     test('Metro Manila: the province is Metro Manila, whatever its name', () {
       for (final area in [
