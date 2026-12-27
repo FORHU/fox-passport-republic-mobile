@@ -110,6 +110,7 @@ class EventStudioPage extends ConsumerWidget {
     final step = state.step;
     // An event already sent can only have its changes saved.
     final isDraft = state.isNew || state.status == 'draft';
+    final needs = state.showErrors ? state.missingIn(step) : const <String>[];
 
     return StudioScaffold(
       title: eventId == null ? l10n.esTitleNew : l10n.esTitleEdit,
@@ -135,6 +136,10 @@ class EventStudioPage extends ConsumerWidget {
         saving: state.saving,
       ),
       children: [
+        if (needs.isNotEmpty)
+          StudioNeeds(
+            items: [for (final key in needs) _missingLabel(l10n, key)],
+          ),
         switch (step) {
           EventStep.basics => _BasicsStep(id: eventId),
           EventStep.location => _LocationStep(id: eventId),
@@ -155,6 +160,14 @@ String _stepLabel(AppLocalizations l10n, EventStep step) => switch (step) {
       EventStep.review => l10n.esStepReview,
     };
 
+/// What each key of [EventStudioState.missingIn] is called to the host.
+String _missingLabel(AppLocalizations l10n, String key) => switch (key) {
+      'title' => l10n.esTitle,
+      'category' => l10n.esCategory,
+      'categoryOther' => l10n.esReadyOther,
+      _ => key,
+    };
+
 // -- Steps -------------------------------------------------------------------
 
 class _BasicsStep extends ConsumerWidget {
@@ -168,6 +181,10 @@ class _BasicsStep extends ConsumerWidget {
     final state = ref.watch(eventStudioProvider(id));
     final d = state.draft;
     final edit = ref.read(eventStudioProvider(id).notifier).edit;
+    final missing =
+        state.showErrors ? state.missingIn(EventStep.basics) : const <String>[];
+    String? errorFor(String key) =>
+        missing.contains(key) ? l10n.studioRequiredField : null;
     final categories = {
       'Corporate': l10n.esCatCorporate,
       'Birthday': l10n.esCatBirthday,
@@ -194,10 +211,22 @@ class _BasicsStep extends ConsumerWidget {
             children: [
               StudioField(
                 label: l10n.esTitle,
+                errorText: errorFor('title'),
                 value: d.title,
                 onChanged: (v) => edit((x) => x.copyWith(title: v)),
               ),
               Text(l10n.esCategory, style: AppTypography.label()),
+              if (errorFor('category') != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    errorFor('category')!,
+                    style: AppTypography.body(
+                      size: 12,
+                      color: context.fox.danger,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -215,6 +244,7 @@ class _BasicsStep extends ConsumerWidget {
                 const SizedBox(height: 12),
                 StudioField(
                   label: l10n.esCatOtherHint,
+                  errorText: errorFor('categoryOther'),
                   value: d.categoryOther,
                   onChanged: (v) => edit((x) => x.copyWith(categoryOther: v)),
                 ),
