@@ -75,10 +75,12 @@ class StorageService {
     await _prefs.remove(_userModelKey);
     await _prefs.remove(_onboardingKey);
     // Saved tickets are the account's: they do not stay for the next one. The
-    // saved Home lists (`ResponseCache`) go too, so a new sign-in starts clean.
+    // saved Home lists (`ResponseCache`) go too, so a new sign-in starts clean,
+    // and so do recent searches (mobile#804).
     for (final key in _prefs.getKeys().toList()) {
       if (key.startsWith('tickets_cache_') ||
-          key.startsWith('response_cache_')) {
+          key.startsWith('response_cache_') ||
+          key.startsWith('search_recent_')) {
         await _prefs.remove(key);
       }
     }
