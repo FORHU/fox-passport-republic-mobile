@@ -346,6 +346,102 @@ void main() {
       );
     });
 
+    String box(WidgetTester tester, String key) =>
+        tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+    testWidgets('in Metro Manila the province box says Metro Manila', (
+      tester,
+    ) async {
+      await toDelivery(
+        tester,
+        here: const AddressLookup(
+          LocateOutcome.ok,
+          DeviceAddress(
+            street: '6750 Ayala Avenue',
+            barangay: 'San Lorenzo',
+            city: 'Makati City',
+            province: 'Metro Manila',
+            postalCode: '1226',
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('item-book-use-location')));
+      await tester.pumpAndSettle();
+      expect(box(tester, 'item-book-province'), 'Metro Manila');
+
+      await tapBar(tester, 'Next');
+      expect(
+        find.text(
+          'Delivery · 6750 Ayala Avenue, San Lorenzo, Makati City, '
+          'Metro Manila 1226',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a reading with no province leaves the typed one alone', (
+      tester,
+    ) async {
+      await toDelivery(
+        tester,
+        here: const AddressLookup(
+          LocateOutcome.ok,
+          DeviceAddress(street: '5 Rizal Street', city: 'Tabaco'),
+        ),
+      );
+      await tester.enterText(
+        find.byKey(const Key('item-book-province')),
+        'Albay',
+      );
+      await tester.tap(find.byKey(const Key('item-book-use-location')));
+      await tester.pumpAndSettle();
+
+      expect(box(tester, 'item-book-street'), '5 Rizal Street');
+      expect(box(tester, 'item-book-city'), 'Tabaco');
+      expect(box(tester, 'item-book-province'), 'Albay');
+    });
+
+    testWidgets('a typed address, then an edit, is what Review shows', (
+      tester,
+    ) async {
+      await toDelivery(tester);
+      await tester.tap(find.byKey(const Key('item-book-use-location')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('item-book-street')),
+        '14 Legarda Road',
+      );
+      await tester.enterText(find.byKey(const Key('item-book-barangay')), '');
+
+      await tapBar(tester, 'Next');
+      expect(
+        find.text('Delivery · 14 Legarda Road, Baguio City, Benguet 2600'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('typed by hand, without the phone, it is used as typed', (
+      tester,
+    ) async {
+      await toDelivery(
+        tester,
+        here: const AddressLookup(LocateOutcome.failed),
+      );
+      for (final (key, value) in [
+        ('item-book-street', '3 Mabini Street'),
+        ('item-book-city', 'Legazpi City'),
+        ('item-book-province', 'Albay'),
+      ]) {
+        await tester.enterText(find.byKey(Key(key)), value);
+      }
+
+      await tapBar(tester, 'Next');
+      expect(
+        find.text('Delivery · 3 Mabini Street, Legazpi City, Albay'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('without permission it says so and leaves the boxes', (
       tester,
     ) async {

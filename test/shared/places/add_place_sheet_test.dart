@@ -48,6 +48,8 @@ void main() {
         'data': [
           {'code': '0421', 'name': 'Cavite'},
           {'code': '0434', 'name': 'Laguna'},
+          // The API's name for the capital region (mobile#796).
+          {'code': 'NCR', 'name': 'Metro Manila'},
         ],
       },
     );
@@ -205,6 +207,35 @@ void main() {
     expect(sent['lat'], 14.1);
     expect(sent['lng'], 120.9);
     expect(geo.asked, isEmpty, reason: 'the phone gave the pin');
+  });
+
+  testWidgets('a Makati reading picks Metro Manila as the province', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      _FakeGeocoder((lat: 1, lng: 1)),
+      here: const AddressLookup(
+        LocateOutcome.ok,
+        DeviceAddress(
+          street: '6750 Ayala Avenue',
+          city: 'Makati City',
+          province: 'Metro Manila',
+        ),
+        14.55,
+        121.02,
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('place-use-location')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.widgetWithText(DropdownMenu<String>, 'Province'),
+        matching: find.text('Metro Manila'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('without permission it says so and keeps what was typed', (

@@ -133,6 +133,10 @@ class GeolocatorAddressLocator implements AddressLocator {
   /// - In the Philippines `administrativeArea` is the region (Bicol) and
   ///   `subAdministrativeArea` the province (Albay), so the province is read
   ///   from the latter and a region alone is not offered as a province.
+  /// - The capital region has no provinces: its addresses use "Metro Manila"
+  ///   as the province, and its `subAdministrativeArea` is a district
+  ///   ("Fourth District") or the city itself, never a province.
+  /// - A province is never made up: with none in the reading, it stays empty.
   @visibleForTesting
   static DeviceAddress addressFromPlacemarks(List<Placemark> marks) {
     var address = const DeviceAddress();
@@ -140,18 +144,33 @@ class GeolocatorAddressLocator implements AddressLocator {
       final number = _clean(mark.subThoroughfare);
       final road = _clean(mark.thoroughfare);
       final ph = _clean(mark.isoCountryCode)?.toUpperCase() == 'PH';
-      final city = _clean(mark.locality) ??
-          (ph ? null : _clean(mark.subAdministrativeArea));
-      final barangay = _clean(mark.subLocality);
+      final sub = _clean(mark.subAdministrativeArea);
+      final capital = ph && _isCapitalRegion(_clean(mark.administrativeArea));
+      final String? city;
+      if (!ph) {
+        city = _clean(mark.locality) ?? sub;
+      } else if (capital) {
+        city = _clean(mark.locality) ?? (_isDistrict(sub) ? null : sub);
+      } else {
+        city = _clean(mark.locality);
+      }
+      var barangay = _clean(mark.subLocality);
+      if (barangay != null && _same(barangay, city)) barangay = null;
       final street = road != null
           ? [if (number != null) number, road].join(' ')
           : _streetOnly(_clean(mark.street), [city, barangay]);
       final String? province;
-      if (ph) {
-        final sub = _clean(mark.subAdministrativeArea);
-        province = sub != null && sub != city ? sub : null;
-      } else {
+      if (!ph) {
         province = _clean(mark.administrativeArea);
+      } else if (capital) {
+        province = metroManila;
+      } else if (sub == null ||
+          _same(sub, city) ||
+          _isDistrict(sub) ||
+          _isCityName(sub)) {
+        province = null;
+      } else {
+        province = sub;
       }
       address = address.orElse(
         DeviceAddress(
@@ -165,6 +184,32 @@ class GeolocatorAddressLocator implements AddressLocator {
     }
     return address;
   }
+
+  /// What addresses in the capital region give as their province.
+  static const metroManila = 'Metro Manila';
+
+  /// "Metro Manila", "National Capital Region", "NCR" or
+  /// "National Capital Region (NCR)".
+  static bool _isCapitalRegion(String? area) {
+    if (area == null) return false;
+    final s = area.toLowerCase();
+    return s.contains('metro manila') ||
+        s.contains('national capital region') ||
+        RegExp(r'\bncr\b').hasMatch(s);
+  }
+
+  /// "First District", "4th District", "Capital District": a part of the
+  /// capital region, not a province or a city.
+  static bool _isDistrict(String? value) =>
+      value != null &&
+      RegExp(r'\bdistrict\b', caseSensitive: false).hasMatch(value);
+
+  /// "Baguio City" or "City of Baguio": a city's name, so not a province.
+  static bool _isCityName(String value) =>
+      RegExp(r'(^city of\b|\bcity$)', caseSensitive: false).hasMatch(value);
+
+  static bool _same(String a, String? b) =>
+      b != null && a.toLowerCase() == b.toLowerCase();
 
   /// [value] when it names a street, not a Plus Code, a whole address line or
   /// just the place's own name.

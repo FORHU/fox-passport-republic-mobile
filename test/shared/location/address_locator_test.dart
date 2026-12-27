@@ -10,7 +10,8 @@ void main() {
     test('a Plus Code street with the whole address is left empty', () {
       final a = read([
         const Placemark(
-          street: '4PQV+JGF, Old Albay District, Legazpi City, Albay, '
+          street:
+              '4PQV+JGF, Old Albay District, Legazpi City, Albay, '
               'Philippines',
           subLocality: 'Old Albay District',
           locality: 'Legazpi City',
@@ -101,5 +102,151 @@ void main() {
       expect(a.street, 'Peñaranda Street');
       expect(a.province, 'Albay');
     });
+  });
+
+  group('Philippine areas (mobile#796)', () {
+    Placemark ph({
+      String? locality,
+      String? sub,
+      String? area,
+      String? barangay,
+      String? road,
+    }) => Placemark(
+      thoroughfare: road,
+      subLocality: barangay,
+      locality: locality,
+      subAdministrativeArea: sub,
+      administrativeArea: area,
+      isoCountryCode: 'PH',
+    );
+
+    test('Metro Manila: the province is Metro Manila, whatever its name', () {
+      for (final area in [
+        'Metro Manila',
+        'National Capital Region',
+        'NCR',
+        'National Capital Region (NCR)',
+      ]) {
+        final a = read([
+          ph(locality: 'Makati City', area: area, barangay: 'Poblacion'),
+        ]);
+        expect(a.province, 'Metro Manila', reason: area);
+        expect(a.city, 'Makati City', reason: area);
+        expect(a.barangay, 'Poblacion', reason: area);
+      }
+    });
+
+    test('Metro Manila: a district is neither the province nor the city', () {
+      final a = read([
+        ph(locality: 'Taguig', sub: 'Fourth District', area: 'Metro Manila'),
+      ]);
+      expect(a.province, 'Metro Manila');
+      expect(a.city, 'Taguig');
+
+      final noCity = read([
+        ph(sub: 'Capital District', area: 'National Capital Region'),
+      ]);
+      expect(noCity.province, 'Metro Manila');
+      expect(noCity.city, isNull);
+    });
+
+    test('Metro Manila: a city given only as the sub-area is the city', () {
+      final a = read([ph(sub: 'Quezon City', area: 'Metro Manila')]);
+      expect(a.city, 'Quezon City');
+      expect(a.province, 'Metro Manila');
+    });
+
+    test('an independent city keeps the province it sits in', () {
+      final cebu = read([
+        ph(locality: 'Cebu City', sub: 'Cebu', area: 'Central Visayas'),
+      ]);
+      expect(cebu.city, 'Cebu City');
+      expect(cebu.province, 'Cebu');
+
+      final baguio = read([
+        ph(
+          locality: 'Baguio',
+          sub: 'Benguet',
+          area: 'Cordillera Administrative Region',
+        ),
+      ]);
+      expect(baguio.city, 'Baguio');
+      expect(baguio.province, 'Benguet');
+    });
+
+    test('a city name in the sub-area is not offered as a province', () {
+      for (final sub in ['Davao City', 'City of Davao', 'davao city']) {
+        final a = read([ph(locality: 'Davao', sub: sub, area: 'Davao Region')]);
+        expect(a.province, isNull, reason: sub);
+        expect(a.city, 'Davao', reason: sub);
+      }
+    });
+
+    test('a sub-area equal to the city is not a province', () {
+      final a = read([ph(locality: 'Zamboanga City', sub: 'zamboanga city')]);
+      expect(a.province, isNull);
+    });
+
+    test('a provincial city and a municipality read their province', () {
+      final city = read([
+        ph(locality: 'Legazpi City', sub: 'Albay', area: 'Bicol'),
+      ]);
+      expect(city.province, 'Albay');
+      final town = read([
+        ph(
+          locality: 'Tabaco',
+          sub: 'Albay',
+          area: 'Bicol',
+          barangay: 'Bacolod',
+        ),
+      ]);
+      expect(town.city, 'Tabaco');
+      expect(town.province, 'Albay');
+      expect(town.barangay, 'Bacolod');
+    });
+
+    test('with only the region, no province is made up', () {
+      final a = read([ph(locality: 'Tabaco', area: 'Bicol')]);
+      expect(a.province, isNull);
+      expect(a.city, 'Tabaco');
+    });
+
+    test('outside Metro Manila the sub-area is never the city', () {
+      final a = read([ph(sub: 'Albay', area: 'Bicol')]);
+      expect(a.city, isNull);
+      expect(a.province, 'Albay');
+    });
+
+    test('a barangay that repeats the city is dropped', () {
+      final a = read([
+        ph(locality: 'Legazpi City', barangay: 'legazpi city', sub: 'Albay'),
+      ]);
+      expect(a.barangay, isNull);
+      expect(a.city, 'Legazpi City');
+    });
+
+    test('an empty reading gives an empty address', () {
+      expect(read([ph()]).isEmpty, isTrue);
+      expect(read(const []).isEmpty, isTrue);
+      expect(
+        read([ph(locality: '  ', sub: ' ', area: ' ', barangay: '')]).isEmpty,
+        isTrue,
+      );
+    });
+
+    test(
+      'outside the Philippines a district-like sub-area is still the city',
+      () {
+        final a = read([
+          const Placemark(
+            subAdministrativeArea: 'Lake District',
+            administrativeArea: 'England',
+            isoCountryCode: 'GB',
+          ),
+        ]);
+        expect(a.city, 'Lake District');
+        expect(a.province, 'England');
+      },
+    );
   });
 }
