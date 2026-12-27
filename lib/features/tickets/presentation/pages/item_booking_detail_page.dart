@@ -530,13 +530,17 @@ class _BodyState extends ConsumerState<_Body> {
           ),
         ],
         if (isCitizen && !_cancelled && booking.isOpen) ...[
-          const SizedBox(height: 8),
-          OutlinedButton(
-            key: const Key('item-pass-citizen-cancel'),
-            style: OutlinedButton.styleFrom(foregroundColor: fox.danger),
-            onPressed: _cancelling ? null : () => _cancel(context),
-            child: Text(l10n.itemCitizenCancelButton),
-          ),
+          // Over bookings can't be cancelled any more (api#894); reporting a
+          // problem stays.
+          if (booking.canCitizenCancel()) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('item-pass-citizen-cancel'),
+              style: OutlinedButton.styleFrom(foregroundColor: fox.danger),
+              onPressed: _cancelling ? null : () => _cancel(context),
+              child: Text(l10n.itemCitizenCancelButton),
+            ),
+          ],
           const SizedBox(height: 8),
           OutlinedButton(
             key: const Key('item-pass-report'),
