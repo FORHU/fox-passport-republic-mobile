@@ -4084,6 +4084,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rolesClose => 'Close';
 
   @override
+  String get rolesStatusNotApproved => 'NOT APPROVED';
+
+  @override
+  String get rolesRejected =>
+      'Your last application was not approved. You can apply again.';
+
+  @override
+  String rolesRejectedWhy(String reason) {
+    return 'Your last application was not approved: $reason\n\nYou can apply again.';
+  }
+
+  @override
   String get rolesWithdraw => 'Withdraw application';
 
   @override
