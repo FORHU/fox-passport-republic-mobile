@@ -294,6 +294,32 @@ class _BasicsStep extends ConsumerWidget {
                   (x) => x.copyWith(maxAttendees: int.tryParse(v) ?? 0),
                 ),
               ),
+              // Per day (the default) or once for the whole event (api#858).
+              Text(l10n.esBilling, style: AppTypography.label()),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (value, label) in [
+                    ('per_day', l10n.packagePerDay),
+                    ('per_event', l10n.packagePerEvent),
+                  ])
+                    FoxChip(
+                      label: label,
+                      selected: d.billing == value,
+                      onTap: () => edit((x) => x.copyWith(billing: value)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                d.billing == 'per_event'
+                    ? l10n.esBillingPerEventHint
+                    : l10n.esBillingPerDayHint,
+                style: AppTypography.body(size: 12, color: context.fox.muted),
+              ),
+              const SizedBox(height: 16),
               if (state.policies.isNotEmpty) ...[
                 Text(l10n.esPolicy, style: AppTypography.label()),
                 const SizedBox(height: 8),

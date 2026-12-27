@@ -236,6 +236,7 @@ class EventDraft {
     this.categoryOther = '',
     this.description = '',
     this.maxAttendees = 100,
+    this.billing = 'per_day',
     this.country = '',
     this.state = '',
     this.city = '',
@@ -261,6 +262,9 @@ class EventDraft {
   final String categoryOther;
   final String description;
   final int maxAttendees;
+
+  /// How the package's price is charged (api#858): `per_day` or `per_event`.
+  final String billing;
   final String country;
   final String state;
   final String city;
@@ -364,6 +368,7 @@ class EventDraft {
     String? categoryOther,
     String? description,
     int? maxAttendees,
+    String? billing,
     String? country,
     String? state,
     String? city,
@@ -386,6 +391,7 @@ class EventDraft {
         categoryOther: categoryOther ?? this.categoryOther,
         description: description ?? this.description,
         maxAttendees: maxAttendees ?? this.maxAttendees,
+        billing: billing ?? this.billing,
         country: country ?? this.country,
         state: state ?? this.state,
         city: city ?? this.city,
@@ -414,6 +420,7 @@ class EventDraft {
       'category': eventCategoryValue(category),
       'isPublic': false,
       if (maxAttendees > 0) 'maxAttendees': maxAttendees,
+      'billing': billing,
       if (cancellationPolicyId != null)
         'cancellationPolicyId': cancellationPolicyId,
       if (city.trim().isNotEmpty) 'targetCity': city.trim(),

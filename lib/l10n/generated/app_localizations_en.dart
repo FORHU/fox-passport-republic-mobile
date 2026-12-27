@@ -1892,6 +1892,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esAttendees => 'Max attendees';
 
   @override
+  String get esBilling => 'Price charged';
+
+  @override
+  String get packagePerDay => 'Per day';
+
+  @override
+  String get packagePerEvent => 'Per event';
+
+  @override
+  String get esBillingPerDayHint => 'The price is charged for each day booked.';
+
+  @override
+  String get esBillingPerEventHint =>
+      'One price for the whole event, however many days.';
+
+  @override
   String get esPolicy => 'Cancellation policy';
 
   @override

@@ -648,6 +648,14 @@
   "esWordsToGo": "{count} more to reach 100",
   "@esWordsToGo": {"placeholders":{"count":{"type":"int"}}},
   "esAttendees": "Max attendees",
+  "esBilling": "Price charged",
+  "@esBilling": {
+    "description": "How a package's price is charged: per day or per event (api#858)."
+  },
+  "packagePerDay": "Per day",
+  "packagePerEvent": "Per event",
+  "esBillingPerDayHint": "The price is charged for each day booked.",
+  "esBillingPerEventHint": "One price for the whole event, however many days.",
   "esPolicy": "Cancellation policy",
   "esLocationHint": "Where the event takes place. Choosing a venue fills this in for you.",
   "esPhotosHint": "Up to 5 photos. Five is recommended.",

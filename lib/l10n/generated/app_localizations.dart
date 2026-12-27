@@ -3550,6 +3550,36 @@ abstract class AppLocalizations {
   /// **'Max attendees'**
   String get esAttendees;
 
+  /// How a package's price is charged: per day or per event (api#858).
+  ///
+  /// In en, this message translates to:
+  /// **'Price charged'**
+  String get esBilling;
+
+  /// No description provided for @packagePerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get packagePerDay;
+
+  /// No description provided for @packagePerEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Per event'**
+  String get packagePerEvent;
+
+  /// No description provided for @esBillingPerDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is charged for each day booked.'**
+  String get esBillingPerDayHint;
+
+  /// No description provided for @esBillingPerEventHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for the whole event, however many days.'**
+  String get esBillingPerEventHint;
+
   /// No description provided for @esPolicy.
   ///
   /// In en, this message translates to:
