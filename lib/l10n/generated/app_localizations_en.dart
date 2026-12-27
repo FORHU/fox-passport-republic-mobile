@@ -4758,6 +4758,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String bookSessionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookDaysInARow => 'Days in a row';
+
+  @override
+  String get bookSeparateDays => 'Separate days';
+
+  @override
+  String get bookSeparateDaysHint =>
+      'Tap each day you need. Each is its own session: you pay for those days, not the days between.';
+
+  @override
+  String bookMaxSessions(int count) {
+    return 'A booking can hold up to $count sessions. Book the rest separately.';
+  }
+
+  @override
   String get bookNext => 'Next';
 
   @override

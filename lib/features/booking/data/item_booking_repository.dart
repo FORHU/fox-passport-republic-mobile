@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
@@ -21,6 +23,7 @@ class ItemBookingRequest extends Equatable {
     this.location = '',
     this.notes = '',
     this.voucherCode = '',
+    this.sessionDays = const [],
   });
 
   final CatalogItem item;
@@ -41,7 +44,37 @@ class ItemBookingRequest extends Equatable {
   final String notes;
   final String voucherCode;
 
+  /// Services only: separate days, each its own session (api#857). With
+  /// more than one, [start] and [days] are unused.
+  final List<DateTime> sessionDays;
+
   bool get isGear => item.kind == CatalogKind.gear;
+
+  /// Each separate day from its start to its last second, in order; empty
+  /// unless more than one day was picked. The provider is paid for these
+  /// days only, and stays free on the days between.
+  List<({DateTime startAt, DateTime endAt})> get sessions {
+    if (isGear || sessionDays.length < 2) return const [];
+    final days = {
+      for (final d in sessionDays) DateTime(d.year, d.month, d.day),
+    }.toList()
+      ..sort();
+    return [
+      for (final d in days)
+        (startAt: d, endAt: DateTime(d.year, d.month, d.day, 23, 59, 59)),
+    ];
+  }
+
+  /// How many days are charged: one per session, or every day in the range.
+  int get chargedDays => sessions.isEmpty ? days : sessions.length;
+
+  List<Map<String, String>> get _sessionsJson => [
+        for (final s in sessions)
+          {
+            'startAt': s.startAt.toUtc().toIso8601String(),
+            'endAt': s.endAt.toUtc().toIso8601String(),
+          },
+      ];
 
   DateTime get startAt => DateTime(start.year, start.month, start.day);
 
@@ -60,6 +93,7 @@ class ItemBookingRequest extends Equatable {
         location,
         notes,
         voucherCode,
+        sessionDays,
       ];
 }
 
@@ -151,13 +185,13 @@ class ItemBookingRepository {
   Future<VenuePricing> price(ItemBookingRequest r) async {
     if (_offline(r.item)) {
       final rate = r.item.price ?? 0;
-      final items = rate * r.days * r.quantity;
+      final items = rate * r.chargedDays * r.quantity;
       final fee = (items * 0.05).roundToDouble();
       return VenuePricing(
         itemsTotal: items,
         platformFeeAmount: fee,
         totalAmount: items + fee,
-        days: r.days,
+        days: r.chargedDays,
         isSample: true,
       );
     }
@@ -171,6 +205,9 @@ class ItemBookingRepository {
           'startDate': r.startAt.toUtc().toIso8601String(),
           'endDate': r.endAt.toUtc().toIso8601String(),
           'quantity': r.quantity,
+        } else if (r.sessions.isNotEmpty) ...{
+          'serviceId': r.item.id,
+          'sessions': jsonEncode(r._sessionsJson),
         } else ...{
           'serviceId': r.item.id,
           'scheduledDate': r.startAt.toUtc().toIso8601String(),
@@ -181,7 +218,10 @@ class ItemBookingRepository {
     );
     final data = body is Map ? body['data'] : null;
     if (data is! Map) throw StateError('No price in the response');
-    return VenuePricing.fromJson(data.cast<String, dynamic>(), days: r.days);
+    return VenuePricing.fromJson(
+      data.cast<String, dynamic>(),
+      days: r.chargedDays,
+    );
   }
 
   /// Creates the booking. Nothing is charged until [pay].
@@ -209,8 +249,12 @@ class ItemBookingRepository {
           if (r.delivery) 'deliveryAddress': r.address.trim(),
         } else ...{
           'serviceId': r.item.id,
-          'scheduledDate': r.startAt.toUtc().toIso8601String(),
-          if (r.days > 1) 'endDate': r.endAt.toUtc().toIso8601String(),
+          if (r.sessions.isNotEmpty)
+            'sessions': r._sessionsJson
+          else ...{
+            'scheduledDate': r.startAt.toUtc().toIso8601String(),
+            if (r.days > 1) 'endDate': r.endAt.toUtc().toIso8601String(),
+          },
           'location': r.location.trim(),
         },
         if (notes.isNotEmpty) 'notes': notes,

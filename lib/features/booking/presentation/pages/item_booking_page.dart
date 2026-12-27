@@ -75,6 +75,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   static const _maxDays = 60;
 
+  /// Services only: separate days, each its own session (api#857), picked
+  /// one tap at a time. [_start] is then the earliest of them.
+  bool _separate = false;
+  final Set<DateTime> _picked = {};
+  static const _maxSessions = 14;
+
   /// Every day from the first to the last, both counted.
   int get _days => _end == null || _start == null
       ? 1
@@ -133,7 +139,8 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   ItemBookingRequest get _request => ItemBookingRequest(
         item: widget.item,
         start: _start ?? _today,
-        days: _days,
+        days: _separate ? 1 : _days,
+        sessionDays: _separate ? _picked.toList() : const [],
         quantity: _quantity,
         delivery: _delivery,
         address: _address,
@@ -209,6 +216,21 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   /// tap the last, and every day in between counts. A tap before the first
   /// day, or past a booked day, starts again from that day.
   void _pickDay(DateTime day) {
+    if (_separate) {
+      final d = DateTime(day.year, day.month, day.day);
+      if (!_picked.contains(d) && _picked.length >= _maxSessions) {
+        showTopToast(context, context.l10n.bookMaxSessions(_maxSessions));
+        return;
+      }
+      _change(() {
+        if (!_picked.remove(d)) _picked.add(d);
+        _start = _picked.isEmpty
+            ? null
+            : _picked.reduce((a, b) => a.isBefore(b) ? a : b);
+        _end = null;
+      });
+      return;
+    }
     final start = _start;
     final makesRange = start != null &&
         _end == null &&
@@ -558,6 +580,14 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   String? _whenLabel(AppLocalizations l10n, String locale) {
     final start = _start;
     if (start == null) return null;
+    if (_separate && _picked.length > 1) {
+      final days = _picked.toList()..sort();
+      final shown = [
+        for (final d in days.take(3)) DateFormat('d MMM', locale).format(d),
+      ].join(', ');
+      return '$shown${days.length > 3 ? ', …' : ''} · '
+          '${l10n.bookSessionCount(days.length)}';
+    }
     final end = _end;
     final dates = end == null
         ? DateFormat('EEE d MMM', locale).format(start)
@@ -605,11 +635,37 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           const SizedBox(height: 20),
           Text(l10n.bookWhenTitle, style: AppTypography.display(size: 24)),
           const SizedBox(height: 16),
+          if (!_isGear) ...[
+            SegmentedButton<bool>(
+              key: const Key('item-book-separate'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, label: Text(l10n.bookDaysInARow)),
+                ButtonSegment(value: true, label: Text(l10n.bookSeparateDays)),
+              ],
+              selected: {_separate},
+              onSelectionChanged: (s) => _change(() {
+                _separate = s.first;
+                _picked.clear();
+                _start = null;
+                _end = null;
+              }),
+            ),
+            if (_separate) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.bookSeparateDaysHint,
+                style: AppTypography.body(size: 13, color: context.fox.muted),
+              ),
+            ],
+            const SizedBox(height: 16),
+          ],
           BookingCalendar(
             month: _month,
             today: _today,
-            selected: _start,
-            rangeEnd: _end,
+            selected: _separate ? null : _start,
+            picked: _separate ? _picked : const {},
+            rangeEnd: _separate ? null : _end,
             unavailable: _blocked,
             onSelect: _pickDay,
             onMonthChanged: (m) => setState(() => _month = m),

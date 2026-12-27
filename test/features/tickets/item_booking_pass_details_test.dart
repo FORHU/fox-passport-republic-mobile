@@ -118,6 +118,39 @@ void main() {
     expect(find.text('foxer supplier'), findsOneWidget);
   });
 
+  testWidgets('a service of separate sessions lists each, not one span',
+      (tester) async {
+    final booking = ItemBookingRecord(
+      id: 'a1',
+      kind: 'service',
+      title: 'Wedding band',
+      start: DateTime(2030, 3, 5, 18),
+      end: DateTime(2030, 3, 8, 21),
+      status: 'confirmed',
+      total: 6000,
+      currency: 'PHP',
+      userId: 'citizen',
+      ownerId: 'supplier',
+      sessions: [
+        BookedSession(
+          start: DateTime(2030, 3, 5, 18),
+          end: DateTime(2030, 3, 5, 21),
+        ),
+        BookedSession(
+          start: DateTime(2030, 3, 8, 18),
+          end: DateTime(2030, 3, 8, 21),
+        ),
+      ],
+    );
+    await open(tester, 'citizen', booking);
+    expect(find.byKey(const Key('item-pass-sessions')), findsOneWidget);
+    expect(find.text('2 sessions'), findsOneWidget);
+    expect(find.textContaining('Mar 5, 2030'), findsOneWidget);
+    expect(find.textContaining('Mar 8, 2030'), findsOneWidget);
+    // Never one span that reads as the days between booked too.
+    expect(find.text('Mar 5, 2030 – Mar 8, 2030'), findsNothing);
+  });
+
   testWidgets('delivered gear says where it is delivered', (tester) async {
     await open(
       tester,

@@ -332,12 +332,33 @@ class _BodyState extends ConsumerState<_Body> {
           style: AppTypography.display(size: 22, color: fox.ink),
         ),
         const SizedBox(height: 4),
-        Text(
-          sameDay
-              ? dates.format(booking.start)
-              : '${dates.format(booking.start)} – ${dates.format(lastDay)}',
-          style: AppTypography.body(color: fox.muted),
-        ),
+        if (booking.hasSessions)
+          // Each session on its own line, never one span that reads as the
+          // days between booked too (api#857).
+          Column(
+            key: const Key('item-pass-sessions'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.bookSessionCount(booking.sessions.length),
+                style: AppTypography.body(color: fox.ink),
+              ),
+              for (final s in booking.sessions)
+                Text(
+                  '${DateFormat.yMMMEd().format(s.start)} · '
+                  '${DateFormat.jm().format(s.start)} – '
+                  '${DateFormat.jm().format(s.end)}',
+                  style: AppTypography.body(color: fox.muted),
+                ),
+            ],
+          )
+        else
+          Text(
+            sameDay
+                ? dates.format(booking.start)
+                : '${dates.format(booking.start)} – ${dates.format(lastDay)}',
+            style: AppTypography.body(color: fox.muted),
+          ),
         const SizedBox(height: 12),
         Row(
           children: [
