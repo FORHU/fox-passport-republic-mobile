@@ -15058,6 +15058,12 @@ abstract class AppLocalizations {
   /// **'One time'**
   String get listingRateOneTime;
 
+  /// Gear charged one price for the booking, whatever the quantity (api#859).
+  ///
+  /// In en, this message translates to:
+  /// **'Flat rate'**
+  String get listingRateFlat;
+
   /// No description provided for @listingConditionNew.
   ///
   /// In en, this message translates to:
