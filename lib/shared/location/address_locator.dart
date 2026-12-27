@@ -89,15 +89,17 @@ class GeolocatorAddressLocator implements AddressLocator {
     } on Object {
       // Keep the rough fix: the city and province are still right.
     }
-    final native = kIsWeb ? const DeviceAddress() : await _native(lat, lng);
+    final (native, inPh) =
+        kIsWeb ? (const DeviceAddress(), false) : await _native(lat, lng);
     var address = native;
     if (address.street == null || address.city == null) {
       address = address.orElse(await _mapbox(lat, lng));
     }
     if (address.city == null || address.province == null) {
       final place = await _device.placeAt(lat, lng);
+      // That lookup's province is the region in the Philippines (#796).
       address = address.orElse(
-        DeviceAddress(city: place.city, province: place.province),
+        DeviceAddress(city: place.city, province: inPh ? null : place.province),
       );
     }
     return AddressLookup(
@@ -108,31 +110,76 @@ class GeolocatorAddressLocator implements AddressLocator {
     );
   }
 
-  Future<DeviceAddress> _native(double lat, double lng) async {
+  /// The phone's own reading, and whether it places the device in the
+  /// Philippines.
+  Future<(DeviceAddress, bool)> _native(double lat, double lng) async {
     try {
       final marks = await Geocoding().placemarkFromCoordinates(lat, lng);
-      var address = const DeviceAddress();
-      for (final mark in marks) {
-        final number = _clean(mark.subThoroughfare);
-        final road = _clean(mark.thoroughfare);
-        final street = road == null
-            ? _clean(mark.street)
-            : [if (number != null) number, road].join(' ');
-        address = address.orElse(
-          DeviceAddress(
-            street: street,
-            barangay: _clean(mark.subLocality),
-            city: _clean(mark.locality) ?? _clean(mark.subAdministrativeArea),
-            province: _clean(mark.administrativeArea),
-            postalCode: _clean(mark.postalCode),
-          ),
-        );
-      }
-      return address;
+      final inPh = marks.any(
+        (m) => _clean(m.isoCountryCode)?.toUpperCase() == 'PH',
+      );
+      return (addressFromPlacemarks(marks), inPh);
     } on Object {
-      return const DeviceAddress();
+      return (const DeviceAddress(), false);
     }
   }
+
+  /// The address the phone's geocoder gave, read the same way on every
+  /// device (mobile#796).
+  ///
+  /// - With no road name, Android's `street` is often a Plus Code
+  ///   ("4PQV+JGF") or the whole address line; neither is a street, so the
+  ///   street is left for the host to type.
+  /// - In the Philippines `administrativeArea` is the region (Bicol) and
+  ///   `subAdministrativeArea` the province (Albay), so the province is read
+  ///   from the latter and a region alone is not offered as a province.
+  @visibleForTesting
+  static DeviceAddress addressFromPlacemarks(List<Placemark> marks) {
+    var address = const DeviceAddress();
+    for (final mark in marks) {
+      final number = _clean(mark.subThoroughfare);
+      final road = _clean(mark.thoroughfare);
+      final ph = _clean(mark.isoCountryCode)?.toUpperCase() == 'PH';
+      final city = _clean(mark.locality) ??
+          (ph ? null : _clean(mark.subAdministrativeArea));
+      final barangay = _clean(mark.subLocality);
+      final street = road != null
+          ? [if (number != null) number, road].join(' ')
+          : _streetOnly(_clean(mark.street), [city, barangay]);
+      final String? province;
+      if (ph) {
+        final sub = _clean(mark.subAdministrativeArea);
+        province = sub != null && sub != city ? sub : null;
+      } else {
+        province = _clean(mark.administrativeArea);
+      }
+      address = address.orElse(
+        DeviceAddress(
+          street: street,
+          barangay: barangay,
+          city: city,
+          province: province,
+          postalCode: _clean(mark.postalCode),
+        ),
+      );
+    }
+    return address;
+  }
+
+  /// [value] when it names a street, not a Plus Code, a whole address line or
+  /// just the place's own name.
+  static String? _streetOnly(String? value, List<String?> place) {
+    if (value == null) return null;
+    if (_plusCode.hasMatch(value) || value.contains(',')) return null;
+    if (place.contains(value)) return null;
+    return value;
+  }
+
+  // Open Location Code alphabet: short ("4PQV+JGF") or full codes.
+  static final _plusCode = RegExp(
+    r'(^|\s)[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{0,3}(\s|$)',
+    caseSensitive: false,
+  );
 
   Future<DeviceAddress> _mapbox(double lat, double lng) async {
     final token = AppConfig.instance.mapboxToken;
