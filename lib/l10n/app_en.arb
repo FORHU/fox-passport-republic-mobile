@@ -2945,6 +2945,10 @@
   "listingRateMonthly": "Per month",
   "listingRateYearly": "Per year",
   "listingRateOneTime": "One time",
+  "listingRateFlat": "Flat rate",
+  "@listingRateFlat": {
+    "description": "Gear charged one price for the booking, whatever the quantity (api#859)."
+  },
   "listingConditionNew": "New",
   "listingConditionGood": "Good",
   "listingConditionFair": "Fair",

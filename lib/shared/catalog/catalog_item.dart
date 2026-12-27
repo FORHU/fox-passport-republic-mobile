@@ -63,7 +63,8 @@ class CatalogItem extends Equatable {
   /// ISO 4217 code the [price] is in.
   final String currency;
 
-  /// `hourly` | `daily` | `weekly` | `monthly` | `yearly` | `one_time`.
+  /// `hourly` | `daily` | `weekly` | `monthly` | `yearly` | `one_time` |
+  /// `flat` (gear: one price whatever the quantity).
   final String? billingRate;
   final String? imageUrl;
 
