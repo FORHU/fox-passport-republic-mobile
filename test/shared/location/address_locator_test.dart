@@ -182,6 +182,23 @@ void main() {
       }
     });
 
+    test('a city named only in the sub-area is the city, not lost', () {
+      for (final sub in ['City of Baguio', 'Baguio City']) {
+        final a = read([
+          ph(sub: sub, area: 'Cordillera Administrative Region'),
+        ]);
+        expect(a.city, sub, reason: sub);
+        expect(a.province, isNull, reason: sub);
+      }
+    });
+
+    test('the capital region in Filipino is Metro Manila', () {
+      for (final area in ['Kalakhang Maynila', 'Pambansang Punong Rehiyon']) {
+        final a = read([ph(locality: 'Lungsod Quezon', area: area)]);
+        expect(a.province, 'Metro Manila', reason: area);
+      }
+    });
+
     test('a sub-area equal to the city is not a province', () {
       final a = read([ph(locality: 'Zamboanga City', sub: 'zamboanga city')]);
       expect(a.province, isNull);

@@ -152,7 +152,9 @@ class GeolocatorAddressLocator implements AddressLocator {
       } else if (capital) {
         city = _clean(mark.locality) ?? (_isDistrict(sub) ? null : sub);
       } else {
-        city = _clean(mark.locality);
+        // A city named only in the sub-area ("City of Baguio") is the city.
+        city = _clean(mark.locality) ??
+            (sub != null && _isCityName(sub) ? sub : null);
       }
       var barangay = _clean(mark.subLocality);
       if (barangay != null && _same(barangay, city)) barangay = null;
@@ -189,12 +191,15 @@ class GeolocatorAddressLocator implements AddressLocator {
   static const metroManila = 'Metro Manila';
 
   /// "Metro Manila", "National Capital Region", "NCR" or
-  /// "National Capital Region (NCR)".
+  /// "National Capital Region (NCR)", or in Filipino "Kalakhang Maynila" or
+  /// "Pambansang Punong Rehiyon".
   static bool _isCapitalRegion(String? area) {
     if (area == null) return false;
     final s = area.toLowerCase();
     return s.contains('metro manila') ||
         s.contains('national capital region') ||
+        s.contains('kalakhang maynila') ||
+        s.contains('pambansang punong rehiyon') ||
         RegExp(r'\bncr\b').hasMatch(s);
   }
 
