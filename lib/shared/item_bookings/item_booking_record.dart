@@ -141,6 +141,12 @@ class ItemBookingRecord {
   bool get isOpen =>
       !const {'completed', 'cancelled', 'disputed'}.contains(status);
 
+  /// Still open and not over yet, so the citizen can cancel it. Once its
+  /// last day has passed the API refuses (api#894): Report a problem is the
+  /// way then.
+  bool canCitizenCancel({DateTime? now}) =>
+      isOpen && end.isAfter(now ?? DateTime.now());
+
   /// Paid and under way, so the citizen can say it arrived.
   bool get canConfirmArrival => status == 'confirmed' || status == 'active';
 
