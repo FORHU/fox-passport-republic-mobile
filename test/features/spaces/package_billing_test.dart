@@ -53,7 +53,7 @@ void main() {
             'id': 'ev1',
             'name': 'Garden Birthday',
             'estimatedTotal': 500,
-            ...extra
+            ...extra,
           },
         );
     expect(card({'billing': 'per_day'})!.billingRate, 'daily');
