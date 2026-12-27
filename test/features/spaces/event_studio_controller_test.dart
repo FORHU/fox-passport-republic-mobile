@@ -188,6 +188,30 @@ void main() {
       expect(read(c).step, EventStep.basics);
     });
 
+    test(
+        'a published event with no "Other" label is not held on Basics '
+        '(mobile#797 review)', () {
+      const other = EventDraft(title: 'Bonfire', category: 'Other');
+      const live = EventStudioState(
+        draft: other,
+        eventId: 'e1',
+        status: 'published',
+      );
+      expect(live.isDraft, isFalse);
+      expect(live.missingIn(EventStep.basics), isEmpty);
+
+      const saved = EventStudioState(
+        draft: other,
+        eventId: 'e1',
+        status: 'draft',
+      );
+      expect(saved.missingIn(EventStep.basics), ['categoryOther']);
+      expect(
+        const EventStudioState(draft: other).missingIn(EventStep.basics),
+        ['categoryOther'],
+      );
+    });
+
     test('steps forward and back, and not past either end', () async {
       final c = open();
       final s = studio(c)

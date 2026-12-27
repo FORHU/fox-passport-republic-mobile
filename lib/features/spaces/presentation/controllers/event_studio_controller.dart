@@ -85,11 +85,14 @@ class EventStudioState {
   /// Going forward stops at a step that lacks any. Only Basics asks for
   /// something here: the venue stays a line of the Review step's checklist,
   /// which sends the host back to the Package step for it.
+  ///
+  /// The "Other" label is asked of drafts only: a published event whose
+  /// category came back as `other` without one must stay editable.
   List<String> missingIn(EventStep s) => switch (s) {
         EventStep.basics => [
             if (draft.title.trim().isEmpty) 'title',
             if (draft.category == null) 'category',
-            if (draft.categoryOtherMissing) 'categoryOther',
+            if (isDraft && draft.categoryOtherMissing) 'categoryOther',
           ],
         _ => const <String>[],
       };
@@ -150,6 +153,9 @@ class EventStudioState {
   final Map<String, LineInvite> invites;
 
   bool get isNew => eventId == null;
+
+  /// Not yet published: new, or saved as a draft.
+  bool get isDraft => isNew || status == 'draft';
 
   /// Only a draft (or an event not saved yet) can be sent for review.
   bool get canSubmit =>
