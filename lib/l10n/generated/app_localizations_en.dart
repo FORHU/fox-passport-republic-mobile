@@ -13299,8 +13299,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String supplierWithdrawalReviewPrice(String amount) {
-    return 'Updated total: $amount';
+  String supplierWithdrawalReviewBefore(String amount) {
+    return 'Before: $amount';
+  }
+
+  @override
+  String supplierWithdrawalReviewAfter(String amount) {
+    return 'After: $amount';
   }
 
   @override
