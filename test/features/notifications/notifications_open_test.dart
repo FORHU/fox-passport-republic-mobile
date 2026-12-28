@@ -273,8 +273,10 @@ void main() {
           return true;
         },
       );
-      addTearDown(() => tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null));
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
 
       final repo = _FakeNotifications([
         _note('n1', link: '/user/agreements/agreement-1', read: true),
@@ -367,9 +369,12 @@ void main() {
     testWidgets('a failed mark-as-read is shown and does not navigate', (
       tester,
     ) async {
-      final repo = _FakeNotifications([
-        _note('n1', link: '/booking/b1'),
-      ], failMarkRead: true);
+      final repo = _FakeNotifications(
+        [
+          _note('n1', link: '/booking/b1'),
+        ],
+        failMarkRead: true,
+      );
       await _open(tester, repo);
 
       await tester.tap(find.text('Something happened'));
