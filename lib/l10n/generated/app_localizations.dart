@@ -8350,6 +8350,36 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 day} other{{count} days}}'**
   String bookDayCount(int count);
 
+  /// No description provided for @bookSessionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
+  String bookSessionCount(int count);
+
+  /// No description provided for @bookDaysInARow.
+  ///
+  /// In en, this message translates to:
+  /// **'Days in a row'**
+  String get bookDaysInARow;
+
+  /// No description provided for @bookSeparateDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate days'**
+  String get bookSeparateDays;
+
+  /// No description provided for @bookSeparateDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap each day you need. Each is its own session: you pay for those days, not the days between.'**
+  String get bookSeparateDaysHint;
+
+  /// No description provided for @bookMaxSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'A booking can hold up to {count} sessions. Book the rest separately.'**
+  String bookMaxSessions(int count);
+
   /// No description provided for @bookNext.
   ///
   /// In en, this message translates to:

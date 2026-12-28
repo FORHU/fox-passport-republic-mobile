@@ -27,12 +27,10 @@ class ItemBookingRecord {
     ),
     this.refund,
     this.reviewed = false,
+    this.sessions = const [],
   });
 
-  factory ItemBookingRecord.fromJson(
-    String kind,
-    Map<String, dynamic> json,
-  ) {
+  factory ItemBookingRecord.fromJson(String kind, Map<String, dynamic> json) {
     final listing = (json[kind == 'asset' ? 'asset' : 'service'] as Map?)
             ?.cast<String, dynamic>() ??
         const <String, dynamic>{};
@@ -93,6 +91,14 @@ class ItemBookingRecord {
       refund:
           refunds is List ? ItemBookingRefund.ofCancellation(refunds) : null,
       reviewed: json['review'] is Map,
+      sessions: [
+        if (json['sessions'] case final List<Object?> list)
+          for (final s in list)
+            if (s is Map)
+              if ((date(s['startAt']), date(s['endAt']))
+                  case (final DateTime start, final DateTime end))
+                BookedSession(start: start, end: end),
+      ],
     );
   }
 
@@ -153,12 +159,27 @@ class ItemBookingRecord {
   /// The citizen has reviewed it (api#886).
   final bool reviewed;
 
+  /// A service's separate sessions, in time order (api#857). Empty for gear
+  /// and for a booking made before sessions existed: [start] to [end] is it.
+  final List<BookedSession> sessions;
+
+  /// Booked as more than one separate session.
+  bool get hasSessions => sessions.length > 1;
+
   /// Over and not reviewed yet: the citizen said it arrived, or its last day
   /// has passed on a paid booking, as the API checks (api#886).
   bool canReview({DateTime? now}) =>
       !reviewed &&
       (status == 'completed' ||
           (canConfirmArrival && !end.isAfter(now ?? DateTime.now())));
+}
+
+/// One stretch of time a service booking reserves (api#857).
+class BookedSession {
+  const BookedSession({required this.start, required this.end});
+
+  final DateTime start;
+  final DateTime end;
 }
 
 /// What the API recorded about money going back.
