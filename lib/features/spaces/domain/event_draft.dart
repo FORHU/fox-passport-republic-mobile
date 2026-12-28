@@ -229,6 +229,9 @@ class ReadinessItem {
   final bool required;
 }
 
+/// The most the API takes as a price.
+const double maxPackagePrice = 9999999.99;
+
 class EventDraft {
   const EventDraft({
     this.title = '',
@@ -236,6 +239,8 @@ class EventDraft {
     this.categoryOther = '',
     this.description = '',
     this.maxAttendees = 100,
+    this.billing = 'per_day',
+    this.eventPrice,
     this.country = '',
     this.state = '',
     this.city = '',
@@ -261,6 +266,13 @@ class EventDraft {
   final String categoryOther;
   final String description;
   final int maxAttendees;
+
+  /// How the package's price is charged (api#858): `per_day` or `per_event`.
+  final String billing;
+
+  /// What a `per_event` package sells for, fees included. The host sets it;
+  /// it is never worked out for them.
+  final double? eventPrice;
   final String country;
   final String state;
   final String city;
@@ -354,8 +366,14 @@ class EventDraft {
   bool get categoryOtherMissing =>
       category == 'Other' && categoryOther.trim().isEmpty;
 
+  /// A per-event package is saved only with its price (api#858).
+  bool get eventPriceMissing =>
+      billing == 'per_event' &&
+      !((eventPrice ?? 0) > 0 && eventPrice! <= maxPackagePrice);
+
   bool get readyToSubmit =>
       readiness.where((l) => l.required).every((l) => l.met) &&
+      !eventPriceMissing &&
       !categoryOtherMissing;
 
   EventDraft copyWith({
@@ -364,6 +382,9 @@ class EventDraft {
     String? categoryOther,
     String? description,
     int? maxAttendees,
+    String? billing,
+    double? eventPrice,
+    bool clearEventPrice = false,
     String? country,
     String? state,
     String? city,
@@ -386,6 +407,8 @@ class EventDraft {
         categoryOther: categoryOther ?? this.categoryOther,
         description: description ?? this.description,
         maxAttendees: maxAttendees ?? this.maxAttendees,
+        billing: billing ?? this.billing,
+        eventPrice: clearEventPrice ? null : eventPrice ?? this.eventPrice,
         country: country ?? this.country,
         state: state ?? this.state,
         city: city ?? this.city,
@@ -414,6 +437,8 @@ class EventDraft {
       'category': eventCategoryValue(category),
       'isPublic': false,
       if (maxAttendees > 0) 'maxAttendees': maxAttendees,
+      'billing': billing,
+      if (billing == 'per_event') 'eventPrice': eventPrice,
       if (cancellationPolicyId != null)
         'cancellationPolicyId': cancellationPolicyId,
       if (city.trim().isNotEmpty) 'targetCity': city.trim(),

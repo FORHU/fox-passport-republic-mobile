@@ -3550,6 +3550,48 @@ abstract class AppLocalizations {
   /// **'Max attendees'**
   String get esAttendees;
 
+  /// How a package's price is charged: per day or per event (api#858).
+  ///
+  /// In en, this message translates to:
+  /// **'Price charged'**
+  String get esBilling;
+
+  /// No description provided for @packagePerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get packagePerDay;
+
+  /// No description provided for @packagePerEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Per event'**
+  String get packagePerEvent;
+
+  /// No description provided for @esBillingPerDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listings\' prices, charged for each day booked.'**
+  String get esBillingPerDayHint;
+
+  /// No description provided for @esBillingPerEventHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One price you set for the whole event, fees included, however many days. Your Suppliers are paid their own rates from it for the days they work: a booking it can\'t cover is refused until you raise it.'**
+  String get esBillingPerEventHint;
+
+  /// What a per-event package sells for, set by its Event Foxer (api#858).
+  ///
+  /// In en, this message translates to:
+  /// **'Price for the whole event (₱)'**
+  String get esEventPrice;
+
+  /// No description provided for @esNeedsEventPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the price of the whole event before saving.'**
+  String get esNeedsEventPrice;
+
   /// No description provided for @esPolicy.
   ///
   /// In en, this message translates to:
@@ -6706,6 +6748,12 @@ abstract class AppLocalizations {
   /// **'Switch off what you do not need.'**
   String get eventOptionalHint;
 
+  /// No description provided for @eventOptionalHintPerEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off what you do not need. This package has one price for the whole event, so it stays the same.'**
+  String get eventOptionalHintPerEvent;
+
   /// No description provided for @eventPackage.
   ///
   /// In en, this message translates to:
@@ -8463,6 +8511,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Service fee'**
   String get bookServiceFee;
+
+  /// No description provided for @bookFeeIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get bookFeeIncluded;
 
   /// No description provided for @bookVoucher.
   ///

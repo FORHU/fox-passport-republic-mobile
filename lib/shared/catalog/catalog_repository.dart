@@ -326,7 +326,10 @@ class CatalogRepository {
       eventStartAt: DateTime.tryParse('${row['startAt']}')?.toLocal(),
       // Rows without a currency are priced in the platform's own.
       currency: (row['currency'] as String?) ?? kBaseCurrency,
-      billingRate: row['billingRate'] as String?,
+      // A package says per day or per event (api#858): per day reads as a
+      // daily price, per event as one price.
+      billingRate: (row['billingRate'] as String?) ??
+          (row['billing'] == 'per_day' ? 'daily' : null),
       imageUrl: image,
       videoUrl: video is Map ? video['url']?.toString() : null,
       rating: _num(row['rating'] ?? row['averageRating'])?.toDouble(),

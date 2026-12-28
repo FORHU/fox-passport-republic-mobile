@@ -69,6 +69,12 @@ class EventStudioPage extends ConsumerWidget {
               .read(eventStudioProvider(eventId).notifier)
               .goTo(EventStep.basics);
         }
+        if (state.error == 'eventPrice') {
+          showTopToast(context, l10n.esNeedsEventPrice);
+          ref
+              .read(eventStudioProvider(eventId).notifier)
+              .goTo(EventStep.basics);
+        }
         if (state.error == 'pin') showTopToast(context, l10n.esNeedsPin);
       case SaveOutcome.failed:
         showTopToast(
@@ -165,6 +171,7 @@ String _missingLabel(AppLocalizations l10n, String key) => switch (key) {
       'title' => l10n.esTitle,
       'category' => l10n.esCategory,
       'categoryOther' => l10n.esReadyOther,
+      'eventPrice' => l10n.esEventPrice,
       _ => key,
     };
 
@@ -294,6 +301,52 @@ class _BasicsStep extends ConsumerWidget {
                   (x) => x.copyWith(maxAttendees: int.tryParse(v) ?? 0),
                 ),
               ),
+              // Per day (the default) or once for the whole event (api#858).
+              Text(l10n.esBilling, style: AppTypography.label()),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (value, label) in [
+                    ('per_day', l10n.packagePerDay),
+                    ('per_event', l10n.packagePerEvent),
+                  ])
+                    FoxChip(
+                      label: label,
+                      selected: d.billing == value,
+                      onTap: () => edit((x) => x.copyWith(billing: value)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                d.billing == 'per_event'
+                    ? l10n.esBillingPerEventHint
+                    : l10n.esBillingPerDayHint,
+                style: AppTypography.body(size: 12, color: context.fox.muted),
+              ),
+              if (d.billing == 'per_event') ...[
+                const SizedBox(height: 12),
+                StudioField(
+                  label: l10n.esEventPrice,
+                  value: plainNumber(d.eventPrice),
+                  number: true,
+                  required: true,
+                  formatters: const [PriceFormatter()],
+                  errorText: errorFor('eventPrice'),
+                  onChanged: (v) {
+                    final price = double.tryParse(v);
+                    edit(
+                      (x) => x.copyWith(
+                        eventPrice: price,
+                        clearEventPrice: price == null,
+                      ),
+                    );
+                  },
+                ),
+              ],
+              const SizedBox(height: 16),
               if (state.policies.isNotEmpty) ...[
                 Text(l10n.esPolicy, style: AppTypography.label()),
                 const SizedBox(height: 8),
@@ -562,7 +615,8 @@ class _PackageStep extends ConsumerWidget {
           talent: fmt(totals.talent),
           services: fmt(totals.services),
           total: fmt(totals.base),
-          suggested: fmt(totals.suggested),
+          // A per-event package has the price its host set (api#858).
+          suggested: d.billing == 'per_event' ? null : fmt(totals.suggested),
           margin: d.marginPct,
           onMargin: studio.setMargin,
         ),
@@ -1009,7 +1063,9 @@ class _Breakdown extends StatelessWidget {
   final String talent;
   final String services;
   final String total;
-  final String suggested;
+
+  /// Null hides the margin and the price it suggests.
+  final String? suggested;
   final int margin;
   final ValueChanged<int> onMargin;
 
@@ -1048,44 +1104,47 @@ class _Breakdown extends StatelessWidget {
               line(l10n.esCostServices, services),
               const Divider(height: 20),
               line(l10n.esCostTotal, total, bold: true),
-              const SizedBox(height: 14),
-              Text(l10n.esMargin, style: AppTypography.label()),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final pct in const [0, 10, 20, 30, 40])
-                      ButtonSegment(value: pct, label: Text('$pct%')),
-                  ],
-                  selected: {margin},
-                  onSelectionChanged: (s) => onMargin(s.first),
+              if (suggested != null) ...[
+                const SizedBox(height: 14),
+                Text(l10n.esMargin, style: AppTypography.label()),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final pct in const [0, 10, 20, 30, 40])
+                        ButtonSegment(value: pct, label: Text('$pct%')),
+                    ],
+                    selected: {margin},
+                    onSelectionChanged: (s) => onMargin(s.first),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
-        StudioCard(
-          tinted: true,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.esSuggested,
-                  style: AppTypography.body(color: context.fox.ink),
+        if (suggested case final price?)
+          StudioCard(
+            tinted: true,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.esSuggested,
+                    style: AppTypography.body(color: context.fox.ink),
+                  ),
                 ),
-              ),
-              Text(
-                suggested,
-                style: AppTypography.display(
-                  size: 26,
-                  color: context.fox.primaryStrong,
+                Text(
+                  price,
+                  style: AppTypography.display(
+                    size: 26,
+                    color: context.fox.primaryStrong,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -1197,6 +1256,12 @@ class _ReviewStep extends ConsumerWidget {
                 row(
                   l10n.esReadyOther,
                   met: !d.categoryOtherMissing,
+                  required: true,
+                ),
+              if (d.billing == 'per_event')
+                row(
+                  l10n.esEventPrice,
+                  met: !d.eventPriceMissing,
                   required: true,
                 ),
               // Every required Supplier has accepted (api#461).

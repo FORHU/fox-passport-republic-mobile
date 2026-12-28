@@ -1302,6 +1302,7 @@ class _Review extends StatelessWidget {
     final l10n = context.l10n;
     final venue = selection.venue;
     final price = pricing;
+    final perEvent = selection.package?.billing == 'per_event';
     final currency = venue.currency;
     String money(num v) => formatter.format(v, currency, locale: locale);
     String charged(num v) => formatMoney(v, currency, locale: locale);
@@ -1383,7 +1384,9 @@ class _Review extends StatelessWidget {
                         else ...[
                           _PriceLine(
                             label: selection.package != null
-                                ? price.days > 1
+                                // Once for the whole event, or each day
+                                // (api#858).
+                                ? price.days > 1 && !perEvent
                                     ? l10n.bookRateLine(
                                         money(price.itemsTotal / price.days),
                                         l10n.bookDayCount(price.days),
@@ -1398,7 +1401,9 @@ class _Review extends StatelessWidget {
                           const SizedBox(height: 10),
                           _PriceLine(
                             label: l10n.bookServiceFee,
-                            value: money(price.platformFeeAmount),
+                            value: perEvent
+                                ? l10n.bookFeeIncluded
+                                : money(price.platformFeeAmount),
                           ),
                           const SizedBox(height: 10),
                         ],

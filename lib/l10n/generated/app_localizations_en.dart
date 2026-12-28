@@ -1892,6 +1892,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get esAttendees => 'Max attendees';
 
   @override
+  String get esBilling => 'Price charged';
+
+  @override
+  String get packagePerDay => 'Per day';
+
+  @override
+  String get packagePerEvent => 'Per event';
+
+  @override
+  String get esBillingPerDayHint =>
+      'Your listings\' prices, charged for each day booked.';
+
+  @override
+  String get esBillingPerEventHint =>
+      'One price you set for the whole event, fees included, however many days. Your Suppliers are paid their own rates from it for the days they work: a booking it can\'t cover is refused until you raise it.';
+
+  @override
+  String get esEventPrice => 'Price for the whole event (₱)';
+
+  @override
+  String get esNeedsEventPrice =>
+      'Set the price of the whole event before saving.';
+
+  @override
   String get esPolicy => 'Cancellation policy';
 
   @override
@@ -3794,6 +3818,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventOptionalHint => 'Switch off what you do not need.';
 
   @override
+  String get eventOptionalHintPerEvent =>
+      'Switch off what you do not need. This package has one price for the whole event, so it stays the same.';
+
+  @override
   String get eventPackage => 'Package';
 
   @override
@@ -4832,6 +4860,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookServiceFee => 'Service fee';
+
+  @override
+  String get bookFeeIncluded => 'Included';
 
   @override
   String get bookVoucher => 'Voucher';

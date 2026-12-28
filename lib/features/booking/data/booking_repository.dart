@@ -161,10 +161,12 @@ class BookingRepository {
         if (e.statusCode != 404) rethrow;
       }
     }
+    // Once for the whole event, or for each day (api#858).
+    final times = package.billing == 'per_event' ? 1 : days;
     return VenuePricing(
-      itemsTotal: quote.package * days,
-      platformFeeAmount: quote.fee * days,
-      totalAmount: quote.total * days,
+      itemsTotal: quote.package * times,
+      platformFeeAmount: quote.fee * times,
+      totalAmount: quote.total * times,
       days: days,
       isSample: package.isSample,
       breakdown: breakdown,

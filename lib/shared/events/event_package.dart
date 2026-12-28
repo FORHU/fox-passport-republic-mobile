@@ -167,6 +167,7 @@ class EventPackage extends Equatable {
     this.hostId,
     this.placeName,
     this.maxAttendees,
+    this.billing = 'per_day',
     this.currentAttendees = 0,
     this.items = const [],
     this.unavailableItemCount = 0,
@@ -280,6 +281,7 @@ class EventPackage extends Equatable {
       hostId:
           (owner is Map ? owner['id'] : null)?.toString() ?? text('ownerId'),
       maxAttendees: (json['maxAttendees'] as num?)?.toInt(),
+      billing: json['billing'] == 'per_event' ? 'per_event' : 'per_day',
       currentAttendees: (json['currentAttendees'] as num?)?.toInt() ?? 0,
       estimatedTotal: n(json['estimatedTotal']),
       platformFeeAmount: n(json['platformFeeAmount']),
@@ -353,6 +355,10 @@ class EventPackage extends Equatable {
   /// The host's (the Event Foxer's) user id, to message them.
   final String? hostId;
   final int? maxAttendees;
+
+  /// How the price is charged (api#858): `per_day` (for each day booked, and
+  /// what an older API means) or `per_event` (once for the whole event).
+  final String billing;
   final int currentAttendees;
 
   /// The API's estimate for the whole package, platform fee included.
@@ -415,6 +421,15 @@ class EventPackage extends Equatable {
   /// package, and the fee is taken again at the same rate. The server
   /// computes the real total when the booking is made; this is the preview.
   PackageQuote quote(Set<String> excluded) {
+    // One price the Event Foxer set, fees inside: leaving an item out doesn't
+    // change it (api#858).
+    if (billing == 'per_event') {
+      return PackageQuote(
+        package: estimatedTotal,
+        fee: 0,
+        total: estimatedTotal,
+      );
+    }
     // With the API's breakdown for every item, add up the lines still in:
     // the same sums the server charges (api#264), each line rounded alone.
     if (items.isNotEmpty && items.every((i) => i.charge != null)) {
@@ -485,6 +500,7 @@ class EventPackage extends Equatable {
         hostId,
         maxAttendees,
         currentAttendees,
+        billing,
         estimatedTotal,
         platformFeeAmount,
         items,

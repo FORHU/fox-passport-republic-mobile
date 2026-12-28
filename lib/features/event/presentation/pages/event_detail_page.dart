@@ -323,6 +323,10 @@ class _Loaded extends ConsumerWidget {
           icon: Icons.payments_outlined,
           label: l10n.joinFactPrice,
           value: format(quote.total),
+          // Per day or per event (api#858).
+          sub: package.billing == 'per_event'
+              ? l10n.packagePerEvent
+              : l10n.packagePerDay,
         ),
       if (place.isNotEmpty)
         _Fact(
@@ -464,7 +468,9 @@ class _Loaded extends ConsumerWidget {
                         if (optional.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
-                            l10n.eventOptionalHint,
+                            package.billing == 'per_event'
+                                ? l10n.eventOptionalHintPerEvent
+                                : l10n.eventOptionalHint,
                             style: AppTypography.body(
                               size: 12,
                               color: fox.muted,
@@ -475,7 +481,11 @@ class _Loaded extends ConsumerWidget {
                             _ItemRow(
                               item: it,
                               included: !excluded.contains(it.id),
-                              price: format(it.price),
+                              // Leaving it out doesn't lower a per-event
+                              // price (api#858).
+                              price: package.billing == 'per_event'
+                                  ? null
+                                  : format(it.price),
                               trailing: Switch(
                                 value: !excluded.contains(it.id),
                                 activeThumbColor: fox.onPrimary,
