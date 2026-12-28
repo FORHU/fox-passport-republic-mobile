@@ -534,6 +534,81 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  group('only Foxers can send', () {
+    const refusal = UnauthorizedException(
+      'Server wording',
+      statusCode: 403,
+      code: 'CHAT_ADMINS_ONLY',
+    );
+    const notSent = 'A Foxer turned on "Only Foxers can send", '
+        "so your message wasn't sent.";
+
+    testWidgets("a refused voice note says why in the app's words",
+        (tester) async {
+      when(() => api.postOnce(any(), any(), any())).thenThrow(refusal);
+      await openEventChat(tester, eventChat());
+
+      await recordAndStop(tester);
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await settle(tester);
+
+      expect(find.text(notSent), findsOneWidget);
+      expect(find.text('Server wording'), findsNothing);
+    });
+
+    testWidgets('turning it on mid-recording says the note was not sent',
+        (tester) async {
+      var chat = eventChat();
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+        liveChat: () => chat,
+      );
+
+      await tester.tap(find.byIcon(Icons.mic_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      chat = eventChat(adminsOnly: true);
+      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
+          .invalidate(conversationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+      expect(find.text(notSent), findsOneWidget);
+    });
+
+    testWidgets('turning it on with nothing recorded only shows the bar',
+        (tester) async {
+      var chat = eventChat();
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+        liveChat: () => chat,
+      );
+
+      chat = eventChat(adminsOnly: true);
+      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
+          .invalidate(conversationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+      expect(find.text(notSent), findsNothing);
+    });
+  });
+
   Future<void> holdMessage(WidgetTester tester) async {
     await tester.longPress(find.text('See you at nine').first);
     await tester.pumpAndSettle();
@@ -702,80 +777,5 @@ void main() {
       'lastMessage': {'content': '', 'hasAttachments': true, 'isVoice': true},
     });
     expect(voice.preview, isA<LastMessageVoice>());
-  });
-
-  group('only Foxers can send', () {
-    const refusal = UnauthorizedException(
-      'Server wording',
-      statusCode: 403,
-      code: 'CHAT_ADMINS_ONLY',
-    );
-    const notSent = 'A Foxer turned on "Only Foxers can send", '
-        "so your message wasn't sent.";
-
-    testWidgets("a refused voice note says why in the app's words",
-        (tester) async {
-      when(() => api.postOnce(any(), any(), any())).thenThrow(refusal);
-      await openEventChat(tester, eventChat());
-
-      await recordAndStop(tester);
-      await tester.tap(find.byIcon(Icons.send_rounded));
-      await settle(tester);
-
-      expect(find.text(notSent), findsOneWidget);
-      expect(find.text('Server wording'), findsNothing);
-    });
-
-    testWidgets('turning it on mid-recording says the note was not sent',
-        (tester) async {
-      var chat = eventChat();
-      await pump(
-        tester,
-        MessagesChatPage(conversationId: 'c1', conversation: chat),
-        chat: chat,
-        text: 'See you at nine',
-        attachments: const [],
-        liveChat: () => chat,
-      );
-
-      await tester.tap(find.byIcon(Icons.mic_rounded));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-
-      chat = eventChat(adminsOnly: true);
-      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
-          .invalidate(conversationsProvider);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text("Only the event's Foxers can send right now."),
-        findsOneWidget,
-      );
-      expect(find.text(notSent), findsOneWidget);
-    });
-
-    testWidgets('turning it on with nothing recorded only shows the bar',
-        (tester) async {
-      var chat = eventChat();
-      await pump(
-        tester,
-        MessagesChatPage(conversationId: 'c1', conversation: chat),
-        chat: chat,
-        text: 'See you at nine',
-        attachments: const [],
-        liveChat: () => chat,
-      );
-
-      chat = eventChat(adminsOnly: true);
-      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
-          .invalidate(conversationsProvider);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text("Only the event's Foxers can send right now."),
-        findsOneWidget,
-      );
-      expect(find.text(notSent), findsNothing);
-    });
   });
 }
