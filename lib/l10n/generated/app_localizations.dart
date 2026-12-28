@@ -8482,6 +8482,12 @@ abstract class AppLocalizations {
   /// **'Service fee'**
   String get bookServiceFee;
 
+  /// No description provided for @bookFeeIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get bookFeeIncluded;
+
   /// No description provided for @bookVoucher.
   ///
   /// In en, this message translates to:

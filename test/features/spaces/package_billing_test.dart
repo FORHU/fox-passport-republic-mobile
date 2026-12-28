@@ -1,6 +1,7 @@
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/features/spaces/domain/event_detail.dart';
 import 'package:flutter_template/features/spaces/domain/event_draft.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
@@ -10,6 +11,22 @@ import 'package:flutter_test/flutter_test.dart';
 /// whole event (api#858). The API prices it; the app keeps and shows the
 /// choice.
 void main() {
+  test('a pasted price keeps its amount, or is refused', () {
+    String typed(String text, {String before = ''}) => const PriceFormatter()
+        .formatEditUpdate(
+          TextEditingValue(text: before),
+          TextEditingValue(text: text),
+        )
+        .text;
+    expect(typed('₱45,000.50'), '45000.50');
+    expect(typed('45,000'), '45000');
+    expect(typed('45000.5'), '45000.5');
+    expect(typed('45,50', before: '45'), '45');
+    expect(typed('1.234', before: '1.23'), '1.23');
+    expect(typed('12345678', before: '1234567'), '1234567');
+    expect(typed(''), '');
+  });
+
   setUpAll(() => AppConfig.instance = const AppConfig.dev());
 
   test('a new package is per day, and saves its choice', () {

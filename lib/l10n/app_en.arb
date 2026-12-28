@@ -1625,6 +1625,7 @@
   "bookRateLine": "{rate} x {days}",
   "@bookRateLine": {"placeholders": {"rate": {"type": "String"}, "days": {"type": "String"}}},
   "bookServiceFee": "Service fee",
+  "bookFeeIncluded": "Included",
   "bookVoucher": "Voucher",
   "bookAddCode": "Add code",
   "bookDiscount": "Discount",

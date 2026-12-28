@@ -333,11 +333,7 @@ class _BasicsStep extends ConsumerWidget {
                   value: plainNumber(d.eventPrice),
                   number: true,
                   required: true,
-                  formatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d{0,7}(\.\d{0,2})?'),
-                    ),
-                  ],
+                  formatters: const [PriceFormatter()],
                   errorText: errorFor('eventPrice'),
                   onChanged: (v) {
                     final price = double.tryParse(v);
@@ -619,7 +615,8 @@ class _PackageStep extends ConsumerWidget {
           talent: fmt(totals.talent),
           services: fmt(totals.services),
           total: fmt(totals.base),
-          suggested: fmt(totals.suggested),
+          // A per-event package has the price its host set (api#858).
+          suggested: d.billing == 'per_event' ? null : fmt(totals.suggested),
           margin: d.marginPct,
           onMargin: studio.setMargin,
         ),
@@ -1066,7 +1063,9 @@ class _Breakdown extends StatelessWidget {
   final String talent;
   final String services;
   final String total;
-  final String suggested;
+
+  /// Null hides the margin and the price it suggests.
+  final String? suggested;
   final int margin;
   final ValueChanged<int> onMargin;
 
@@ -1105,44 +1104,47 @@ class _Breakdown extends StatelessWidget {
               line(l10n.esCostServices, services),
               const Divider(height: 20),
               line(l10n.esCostTotal, total, bold: true),
-              const SizedBox(height: 14),
-              Text(l10n.esMargin, style: AppTypography.label()),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final pct in const [0, 10, 20, 30, 40])
-                      ButtonSegment(value: pct, label: Text('$pct%')),
-                  ],
-                  selected: {margin},
-                  onSelectionChanged: (s) => onMargin(s.first),
+              if (suggested != null) ...[
+                const SizedBox(height: 14),
+                Text(l10n.esMargin, style: AppTypography.label()),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final pct in const [0, 10, 20, 30, 40])
+                        ButtonSegment(value: pct, label: Text('$pct%')),
+                    ],
+                    selected: {margin},
+                    onSelectionChanged: (s) => onMargin(s.first),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
-        StudioCard(
-          tinted: true,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.esSuggested,
-                  style: AppTypography.body(color: context.fox.ink),
+        if (suggested case final price?)
+          StudioCard(
+            tinted: true,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.esSuggested,
+                    style: AppTypography.body(color: context.fox.ink),
+                  ),
                 ),
-              ),
-              Text(
-                suggested,
-                style: AppTypography.display(
-                  size: 26,
-                  color: context.fox.primaryStrong,
+                Text(
+                  price,
+                  style: AppTypography.display(
+                    size: 26,
+                    color: context.fox.primaryStrong,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

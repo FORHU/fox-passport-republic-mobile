@@ -10,6 +10,31 @@ String plainNumber(num? n) {
   return n == n.roundToDouble() ? '${n.round()}' : '$n';
 }
 
+/// Keeps a peso amount typeable: up to 7 digits and 2 decimals. A pasted
+/// "₱45,000.50" loses its sign and separators; anything else that isn't an
+/// amount is refused whole, never cut down to a different one.
+class PriceFormatter extends TextInputFormatter {
+  const PriceFormatter();
+
+  static final _amount = RegExp(r'^\d{0,7}(\.\d{0,2})?$');
+  static final _grouped = RegExp(r'^\d{1,3}(,\d{3})+(\.\d{0,2})?$');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var text = newValue.text.replaceAll(RegExp(r'[₱\s]'), '');
+    if (_grouped.hasMatch(text)) text = text.replaceAll(',', '');
+    if (!_amount.hasMatch(text)) return oldValue;
+    if (text == newValue.text) return newValue;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
 /// A text field for a studio form. It keeps its own cursor while the draft
 /// behind it changes, and follows the draft when that is loaded or changed from
 /// elsewhere.

@@ -4836,6 +4836,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookServiceFee => 'Service fee';
 
   @override
+  String get bookFeeIncluded => 'Included';
+
+  @override
   String get bookVoucher => 'Voucher';
 
   @override
