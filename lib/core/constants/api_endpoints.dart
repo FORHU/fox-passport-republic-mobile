@@ -495,6 +495,9 @@ class ApiEndpoints {
       '/conversations/$id/participants/$userId';
   static String conversationMessagePin(String id, String messageId) =>
       '/conversations/$id/messages/$messageId/pin';
+  /// The chat's pinned message, or null data when none is pinned (api#888).
+  static String conversationPinnedMessage(String id) =>
+      '/conversations/$id/pinned-message';
   static String conversationMessage(String id, String messageId) =>
       '/conversations/$id/messages/$messageId';
   static String conversationReaction(String id, String messageId) =>

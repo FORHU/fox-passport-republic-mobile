@@ -177,16 +177,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
               onTap: () => context.go(RouteNames.tickets),
             ),
           if (privateVoice) const VoiceChatBanner(),
-          // shortcut: only a pinned message among those loaded shows; fetch
-          // GET /:id/pinned-message if older ones should too.
-          if (conversation.bookingId != null)
-            if (messages.value?.where((m) => m.isPinned).firstOrNull
-                case final pinned?)
-              ChatPinnedBanner(
-                text: pinned.content.trim().isEmpty
-                    ? l10n.voiceMessage
-                    : pinned.content,
-              ),
+          if (_pinnedMessage(conversation, messages) case final pinned?)
+            ChatPinnedBanner(
+              text: pinned.content.trim().isEmpty
+                  ? l10n.voiceMessage
+                  : pinned.content,
+            ),
           Expanded(
             child: messages.when(
               loading: () => Center(
@@ -465,6 +461,21 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     );
   }
 
+  /// The message the pinned banner shows in an event chat, if any.
+  ///
+  /// The chat's own pinned-message read wins, because the pin can be older
+  /// than the messages loaded on screen. Until that read has answered, a
+  /// pinned message among the loaded ones stands in for it.
+  ChatMessage? _pinnedMessage(
+    Conversation conversation,
+    AsyncValue<List<ChatMessage>> messages,
+  ) {
+    if (conversation.bookingId == null) return null;
+    final fetched = ref.watch(pinnedMessageProvider(conversation.id));
+    if (fetched.hasValue) return fetched.value;
+    return messages.value?.where((m) => m.isPinned).firstOrNull;
+  }
+
   void _clearComposerMode() {
     setState(() {
       if (_editing != null) _messageController.clear();
@@ -628,14 +639,18 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           final confirmed = await _confirmDelete();
           if (confirmed != true) return;
           await repository.deleteMessage(widget.conversationId, message.id);
-          ref.invalidate(chatMessagesProvider(widget.conversationId));
+          ref
+            ..invalidate(chatMessagesProvider(widget.conversationId))
+            ..invalidate(pinnedMessageProvider(widget.conversationId));
         case PinAction(:final pinned):
           await repository.setMessagePinned(
             widget.conversationId,
             message.id,
             pinned: pinned,
           );
-          ref.invalidate(chatMessagesProvider(widget.conversationId));
+          ref
+            ..invalidate(chatMessagesProvider(widget.conversationId))
+            ..invalidate(pinnedMessageProvider(widget.conversationId));
         case ReactAction(:final emoji):
           final already = message.reactions.any((r) => r.emoji == emoji);
           await repository.react(

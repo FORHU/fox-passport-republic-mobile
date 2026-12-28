@@ -42,7 +42,8 @@ final typingProvider = NotifierProvider<TypingNotifier, Set<String>>(
 );
 
 /// Turns socket events into refreshes: a new, edited, deleted or reacted-to
-/// message reloads that chat and the conversation list, presence reloads the
+/// message reloads that chat and the conversation list (a pin, edit or delete
+/// also reloads its pinned message), presence reloads the
 /// list (online dots), and typing is kept in [typingProvider].
 ///
 /// Watch it once, high in the tree, while signed in.
@@ -65,6 +66,16 @@ final messagesRealtimeProvider = Provider<void>((ref) {
           ref.invalidate(chatMessagesProvider);
         } else {
           ref.invalidate(chatMessagesProvider(id));
+        }
+        // A pin, an edit or a delete can change what the pinned banner shows.
+        if (event.name == RealtimeEvents.messagePinned ||
+            event.name == RealtimeEvents.messageEdited ||
+            event.name == RealtimeEvents.messageDeleted) {
+          if (id == null) {
+            ref.invalidate(pinnedMessageProvider);
+          } else {
+            ref.invalidate(pinnedMessageProvider(id));
+          }
         }
       case RealtimeEvents.presenceUpdate:
       case RealtimeEvents.groupRemoved:

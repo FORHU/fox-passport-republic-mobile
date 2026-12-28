@@ -700,4 +700,35 @@ void main() {
     });
     expect(voice.preview, isA<LastMessageVoice>());
   });
+
+  testWidgets('the pinned banner shows a pin older than the loaded messages',
+      (tester) async {
+    when(() => api.get(ApiEndpoints.conversationPinnedMessage('c1')))
+        .thenAnswer(
+      (_) async => {
+        'success': true,
+        'data': {
+          'id': 'm0',
+          'senderId': 'u3',
+          'content': 'Doors open at 8',
+          'createdAt': '2026-12-20T10:00:00.000Z',
+          'attachmentUrls': <String>[],
+          'pinnedAt': '2026-12-20T10:05:00.000Z',
+        },
+      },
+    );
+    await openChat(tester);
+
+    expect(find.text('Pinned'), findsOneWidget);
+    expect(find.text('Doors open at 8'), findsOneWidget);
+  });
+
+  testWidgets('no pinned banner when the chat has no pinned message',
+      (tester) async {
+    when(() => api.get(ApiEndpoints.conversationPinnedMessage('c1')))
+        .thenAnswer((_) async => {'success': true, 'data': null});
+    await openChat(tester);
+
+    expect(find.text('Pinned'), findsNothing);
+  });
 }
