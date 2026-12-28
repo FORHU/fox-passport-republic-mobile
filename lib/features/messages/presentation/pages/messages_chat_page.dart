@@ -593,23 +593,6 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     return false;
   }
 
-  /// Opens the citizen's own text thread with the event's Foxers.
-  Future<void> _textTheFoxers(String eventId) async {
-    setState(() => _openingFoxers = true);
-    try {
-      final id =
-          await ref.read(messagesRepositoryProvider).startEventInbox(eventId);
-      ref.invalidate(conversationsProvider);
-      if (mounted) unawaited(context.push(RouteNames.chat(id)));
-    } on AppException catch (error) {
-      if (mounted) _showError(error.message);
-    } on Object {
-      if (mounted) _showError(context.l10n.messageStartFailed);
-    } finally {
-      if (mounted) setState(() => _openingFoxers = false);
-    }
-  }
-
   Future<void> _setVoicePayer(VoicePayerAction action) async {
     setState(() => _changingPayer = true);
     try {
@@ -837,6 +820,23 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     } on AppException catch (error) {
       if (mounted) _showError(error.message);
       return false;
+    }
+  }
+
+  /// Opens the citizen's own text thread with the event's Foxers.
+  Future<void> _textTheFoxers(String eventId) async {
+    setState(() => _openingFoxers = true);
+    try {
+      final id =
+          await ref.read(messagesRepositoryProvider).startEventInbox(eventId);
+      ref.invalidate(conversationsProvider);
+      if (mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+    } on Object {
+      if (mounted) _showError(context.l10n.messageStartFailed);
+    } finally {
+      if (mounted) setState(() => _openingFoxers = false);
     }
   }
 

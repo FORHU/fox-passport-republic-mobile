@@ -534,6 +534,29 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  Future<void> holdMessage(WidgetTester tester) async {
+    await tester.longPress(find.text('See you at nine').first);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("a Foxer can pin or delete someone else's message",
+      (tester) async {
+    await openEventChat(tester, eventChat(role: 'admin'));
+    await holdMessage(tester);
+
+    expect(find.text('Pin'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+  });
+
+  testWidgets("a citizen can't pin or delete someone else's message",
+      (tester) async {
+    await openEventChat(tester, eventChat());
+    await holdMessage(tester);
+
+    expect(find.text('Pin'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+  });
+
   group('Text the Foxers', () {
     testWidgets('a citizen in an event chat can text its Foxers',
         (tester) async {
@@ -601,29 +624,6 @@ void main() {
       ).called(1);
       expect(find.text('inbox thread'), findsOneWidget);
     });
-  });
-
-  Future<void> holdMessage(WidgetTester tester) async {
-    await tester.longPress(find.text('See you at nine').first);
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets("a Foxer can pin or delete someone else's message",
-      (tester) async {
-    await openEventChat(tester, eventChat(role: 'admin'));
-    await holdMessage(tester);
-
-    expect(find.text('Pin'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
-  });
-
-  testWidgets("a citizen can't pin or delete someone else's message",
-      (tester) async {
-    await openEventChat(tester, eventChat());
-    await holdMessage(tester);
-
-    expect(find.text('Pin'), findsNothing);
-    expect(find.text('Delete'), findsNothing);
   });
 
   Future<void> openMembers(WidgetTester tester, Conversation chat) async {
