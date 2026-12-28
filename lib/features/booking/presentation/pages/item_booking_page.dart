@@ -479,8 +479,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     setState(() => _step = step);
   }
 
-  /// Back one step; the first step closes the page.
+  /// Back one step; the first step closes the page. Nothing happens while
+  /// the booking or payment is going through: leaving then would hide
+  /// whether it worked.
   void _back() {
+    if (_busy) return;
     switch (_step) {
       case _ItemStep.when:
         context.pop();
@@ -563,7 +566,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                   _ => item.title,
                 },
                 first: _step == _ItemStep.when,
-                onLeading: _back,
+                onLeading: _busy ? null : _back,
                 filled: filled,
                 steps: _counted,
               ),
@@ -786,6 +789,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             locale: locale,
             l10n: l10n,
             formatter: money,
+            onRetry: _reprice,
           ),
         ]),
       _ItemStep.pay => ItemPayStep(
@@ -796,12 +800,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           locale: locale,
           formatter: money,
           onPay: _agreed && !_busy ? _book : null,
-          onBreakdown: () => _go(_ItemStep.review),
+          onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
-            onCancellation: () => _go(_ItemStep.review),
+            onCancellation: _back,
           ),
         ),
     };
@@ -1140,6 +1144,7 @@ class _PriceBox extends StatelessWidget {
     required this.locale,
     required this.l10n,
     required this.formatter,
+    required this.onRetry,
   });
 
   /// What is booked, for the first line ("Baguio Lechon and Buffet").
@@ -1152,6 +1157,9 @@ class _PriceBox extends StatelessWidget {
   final String locale;
   final AppLocalizations l10n;
   final MoneyFormatter formatter;
+
+  /// Asks for the price again after it could not be loaded.
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -1193,9 +1201,19 @@ class _PriceBox extends StatelessWidget {
         ),
       );
     } else if (error != null) {
-      content = Text(
-        error!,
-        style: AppTypography.body(color: AppColors.error),
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            error!,
+            style: AppTypography.body(color: AppColors.error),
+          ),
+          TextButton(
+            key: const Key('item-book-price-retry'),
+            onPressed: onRetry,
+            child: Text(l10n.retry),
+          ),
+        ],
       );
     } else if (p != null) {
       content = Column(

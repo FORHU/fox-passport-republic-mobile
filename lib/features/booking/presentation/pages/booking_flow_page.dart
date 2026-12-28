@@ -88,6 +88,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   String? _priceError;
   bool _priceLoading = false;
 
+  /// Counts price requests, so a slower earlier answer never replaces a
+  /// newer one after a quick edit on Review.
+  int _priceToken = 0;
+
   /// The guest list, kept here until there is a booking to save it to.
   List<Guest> _guestList = const [];
 
@@ -147,21 +151,23 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   }
 
   Future<void> _loadPrice() async {
+    final token = ++_priceToken;
     setState(() {
       _priceLoading = true;
       _priceError = null;
       _pricing = null;
     });
     final l10n = context.l10n;
+    bool current() => mounted && token == _priceToken;
     try {
       final price = await ref.read(bookingRepositoryProvider).price(_selection);
-      if (mounted) setState(() => _pricing = price);
+      if (current()) setState(() => _pricing = price);
     } on AppException catch (e) {
-      if (mounted) setState(() => _priceError = e.message);
+      if (current()) setState(() => _priceError = e.message);
     } on Object {
-      if (mounted) setState(() => _priceError = l10n.bookPriceFailed);
+      if (current()) setState(() => _priceError = l10n.bookPriceFailed);
     } finally {
-      if (mounted) setState(() => _priceLoading = false);
+      if (current()) setState(() => _priceLoading = false);
     }
   }
 
@@ -196,7 +202,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     if (step == _Step.review) unawaited(_loadPrice());
   }
 
+  /// Leaves the step, unless a booking or payment is going through: leaving
+  /// then would hide whether it worked.
   void _back() {
+    if (_paying) return;
     switch (_step) {
       case _Step.dates:
       case _Step.done:
@@ -512,7 +521,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                         : Icons.arrow_back_rounded,
                     leadingLabel:
                         _step == _Step.dates ? l10n.bookClose : l10n.bookBack,
-                    onLeading: _back,
+                    onLeading: _paying ? null : _back,
                     counter: filled == 0
                         ? null
                         : l10n.bookStepCounter(filled, steps),
@@ -645,6 +654,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           formatter: ref.watch(moneyFormatterProvider),
           onEditDate: () => _go(_Step.dates),
           onEditGuests: () => _go(_Step.guests),
+          onRetry: _loadPrice,
           onVoucher: () => showTopToast(context, l10n.comingSoonVoucher),
           // A venue booking shows the venue's own terms.
           cancellation: _selection.package == null
@@ -659,12 +669,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
           onTap: _confirmAndPay,
-          onBreakdown: () => _go(_Step.review),
+          onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
-            onCancellation: () => _go(_Step.review),
+            onCancellation: _back,
           ),
           card: _cardOnScreen
               ? CardChooser(
@@ -776,7 +786,9 @@ class _Header extends StatelessWidget {
   final String? title2;
   final IconData leadingIcon;
   final String leadingLabel;
-  final VoidCallback onLeading;
+
+  /// Null while a booking or payment is going through.
+  final VoidCallback? onLeading;
   final String? counter;
   final int filled;
   final int steps;
@@ -1275,6 +1287,7 @@ class _Review extends StatelessWidget {
     required this.onEditDate,
     required this.onEditGuests,
     required this.onEditWho,
+    required this.onRetry,
     required this.onVoucher,
     this.who,
     this.cancellation,
@@ -1289,6 +1302,9 @@ class _Review extends StatelessWidget {
   final VoidCallback onEditDate;
   final VoidCallback onEditGuests;
   final VoidCallback onEditWho;
+
+  /// Asks for the price again after it could not be loaded.
+  final VoidCallback onRetry;
   final VoidCallback onVoucher;
 
   /// Who can come; null while that isn't asked.
@@ -1373,9 +1389,19 @@ class _Review extends StatelessWidget {
                   ),
                 )
               : price == null
-                  ? Text(
-                      error ?? l10n.bookPriceFailed,
-                      style: AppTypography.body(color: AppColors.error),
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          error ?? l10n.bookPriceFailed,
+                          style: AppTypography.body(color: AppColors.error),
+                        ),
+                        TextButton(
+                          key: const Key('booking-price-retry'),
+                          onPressed: onRetry,
+                          child: Text(l10n.retry),
+                        ),
+                      ],
                     )
                   : Column(
                       children: [
