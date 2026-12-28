@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -50,6 +52,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   final _scrollController = ScrollController();
   bool _sending = false;
   bool _changingPayer = false;
+  bool _openingFoxers = false;
   bool _requestResolved = false;
 
   /// Their voice notes that were new when first shown, the ones I have
@@ -386,6 +389,17 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
               },
             ),
           ),
+          // Citizens talk to each other by voice here, and type to the event's
+          // Foxers in a thread of their own, also while only Foxers can send.
+          if (!isRequest &&
+              conversation.bookingId != null &&
+              !conversation.isChatAdmin &&
+              conversation.eventId != null)
+            TextTheFoxersBar(
+              onTap: _openingFoxers
+                  ? null
+                  : () => _textTheFoxers(conversation.eventId!),
+            ),
           SafeArea(
             top: false,
             // The voice composer fills the bottom inset itself.
@@ -577,6 +591,23 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       if (mounted) _showError(context.l10n.voiceSendFailed);
     }
     return false;
+  }
+
+  /// Opens the citizen's own text thread with the event's Foxers.
+  Future<void> _textTheFoxers(String eventId) async {
+    setState(() => _openingFoxers = true);
+    try {
+      final id =
+          await ref.read(messagesRepositoryProvider).startEventInbox(eventId);
+      ref.invalidate(conversationsProvider);
+      if (mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+    } on Object {
+      if (mounted) _showError(context.l10n.messageStartFailed);
+    } finally {
+      if (mounted) setState(() => _openingFoxers = false);
+    }
   }
 
   Future<void> _setVoicePayer(VoicePayerAction action) async {

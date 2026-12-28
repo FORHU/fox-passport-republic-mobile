@@ -133,6 +133,15 @@ class MessagesRepository {
     return _conversationId(body);
   }
 
+  /// Opens (or finds) the caller's text thread with an event's Foxers, its
+  /// inbox, and returns its id.
+  Future<String> startEventInbox(String eventId) async {
+    final body = await _api.post(ApiEndpoints.conversationsInbox, {
+      'eventId': eventId,
+    });
+    return _conversationId(body);
+  }
+
   /// [emoji] null removes the user's reaction.
   Future<void> react(
     String conversationId,

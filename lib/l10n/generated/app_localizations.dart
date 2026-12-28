@@ -19852,6 +19852,18 @@ abstract class AppLocalizations {
   /// **'Guests can still listen and react.'**
   String get eventChatAdminsOnlyHint;
 
+  /// No description provided for @eventChatTextFoxers.
+  ///
+  /// In en, this message translates to:
+  /// **'Text the Foxers'**
+  String get eventChatTextFoxers;
+
+  /// No description provided for @eventChatTextFoxersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the event\'s Foxers see this.'**
+  String get eventChatTextFoxersHint;
+
   /// No description provided for @eventChatRoleOwner.
   ///
   /// In en, this message translates to:

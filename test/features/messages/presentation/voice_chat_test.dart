@@ -18,6 +18,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
@@ -26,6 +27,7 @@ import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
@@ -446,6 +448,7 @@ void main() {
         'bookingId': 'b1',
         'voiceOnly': role == 'member',
         'myRole': role,
+        'eventId': 'ev1',
         'adminsOnly': adminsOnly,
         'createdAt': '2026-12-01T00:00:00Z',
         'participants': [
@@ -529,6 +532,75 @@ void main() {
       findsNothing,
     );
     expect(find.byType(TextField), findsOneWidget);
+  });
+
+  group('Text the Foxers', () {
+    testWidgets('a citizen in an event chat can text its Foxers',
+        (tester) async {
+      await openEventChat(tester, eventChat());
+
+      expect(find.text('Text the Foxers'), findsOneWidget);
+      expect(find.text("Only the event's Foxers see this."), findsOneWidget);
+    });
+
+    testWidgets('it stays while only Foxers can send', (tester) async {
+      await openEventChat(tester, eventChat(adminsOnly: true));
+
+      expect(find.text('Text the Foxers'), findsOneWidget);
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("a Foxer doesn't get it", (tester) async {
+      await openEventChat(tester, eventChat(role: 'admin'));
+
+      expect(find.text('Text the Foxers'), findsNothing);
+    });
+
+    testWidgets("tapping it opens the citizen's thread with the Foxers",
+        (tester) async {
+      when(() => api.post(ApiEndpoints.conversationsInbox, any())).thenAnswer(
+        (_) async => {
+          'data': {'id': 'inbox1'},
+        },
+      );
+      final chat = eventChat();
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) =>
+                MessagesChatPage(conversationId: 'c1', conversation: chat),
+          ),
+          GoRoute(
+            path: RouteNames.chat('inbox1'),
+            builder: (_, __) => const Text('inbox thread'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await pump(
+        tester,
+        MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+      );
+
+      await tester.tap(find.text('Text the Foxers'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => api.post(ApiEndpoints.conversationsInbox, {'eventId': 'ev1'}),
+      ).called(1);
+      expect(find.text('inbox thread'), findsOneWidget);
+    });
   });
 
   Future<void> holdMessage(WidgetTester tester) async {

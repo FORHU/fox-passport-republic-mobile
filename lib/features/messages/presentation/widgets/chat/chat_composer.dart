@@ -271,6 +271,64 @@ class ChatComposer extends StatelessWidget {
   }
 }
 
+/// Above a citizen's composer in an event chat: the way to type to the
+/// event's Foxers, in a thread only they see, since citizens talk to each
+/// other by voice here.
+class TextTheFoxersBar extends StatelessWidget {
+  const TextTheFoxersBar({required this.onTap, super.key});
+
+  /// Null while the thread is being opened.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    return Material(
+      color: fox.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: fox.line)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          child: Row(
+            children: [
+              Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 18,
+                color: fox.primaryText,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.eventChatTextFoxers,
+                      style: AppTypography.body(
+                        color: fox.ink,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      l10n.eventChatTextFoxersHint,
+                      style: AppTypography.caption(color: fox.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: fox.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Where the composer was, while only an event chat's Foxers can send
 /// (api#888).
 class EventChatMutedBar extends StatelessWidget {
