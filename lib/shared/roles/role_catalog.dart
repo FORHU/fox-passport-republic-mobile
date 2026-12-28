@@ -40,7 +40,8 @@ class RoleCatalogEntry {
 
   final String type;
 
-  /// The API's `RoleType` enum value (also what `User.roleType` holds).
+  /// The API role application type. Event Coordinator is a request type, not
+  /// a `User.roleType` account role.
   final String roleType;
 
   /// Path of the application form on the web app.
@@ -84,10 +85,10 @@ const providerSubsections = <RoleCatalogSubsection>[
   ),
   RoleCatalogSubsection(
     key: 'coordinator',
-    roleType: 'organizer',
+    roleType: 'eventCoordinator',
     title: 'Event Coordinator',
     desc: 'Execute event logistics and manage on-site operations.',
-    href: '/foxer/apply?type=organizer',
+    href: '/foxer/apply?type=eventCoordinator',
   ),
 ];
 
@@ -98,6 +99,8 @@ String? roleTitleFor(String roleType) {
     if (r.roleType == roleType) return r.title;
   }
   return switch (roleType) {
+    'eventCoordinator' => 'Event Coordinator',
+    // Older pending applications still persist the legacy application kind.
     'organizer' => 'Event Coordinator',
     'investor' => 'Partner Foxer',
     _ => null,

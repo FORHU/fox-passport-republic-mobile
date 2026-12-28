@@ -24,7 +24,8 @@ class _Session extends AuthController {
           id: 'u1',
           email: 'a@b.co',
           name: 'Sam',
-          roleType: ['organizer'],
+          roleType: ['providerFoxer'],
+          isEventCoordinator: true,
         ),
       );
 }
@@ -84,16 +85,19 @@ void main() {
       expect(MyAppointment.tryParse({'kind': 'organizer'}), isNull);
       expect(MyAppointment.tryParse({'id': '3', 'kind': 'boss'}), isNull);
       expect(
-        MyAppointment.tryParse({'id': '4', 'kind': 'organizer', 'state': 'x'})
-            ?.state,
+        MyAppointment.tryParse({
+          'id': '4',
+          'kind': 'organizer',
+          'state': 'x',
+        })?.state,
         AppointmentState.other,
       );
     });
   });
 
   group('the Organizer space', () {
-    test('opens for the organizer role only', () {
-      expect(AppSpace.organizer.isAvailableTo(['organizer']), isTrue);
+    test('opens for the Event Coordinator specialty', () {
+      expect(AppSpace.organizer.isAvailableTo(['eventCoordinator']), isTrue);
       expect(AppSpace.organizer.isAvailableTo(['eventFoxer']), isFalse);
       expect(AppSpace.forPath('/space/organizer/more'), AppSpace.organizer);
     });
@@ -201,10 +205,7 @@ void main() {
     });
 
     testWidgets('the Invitations page lists only invitations', (tester) async {
-      rows = [
-        _row('1', state: 'invited', name: 'Sky Hall team'),
-        _row('2'),
-      ];
+      rows = [_row('1', state: 'invited', name: 'Sky Hall team'), _row('2')];
       await pump(tester, const OrganizerInvitationsPage());
 
       expect(find.text('Sky Hall team'), findsOneWidget);

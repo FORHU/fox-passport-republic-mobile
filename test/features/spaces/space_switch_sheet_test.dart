@@ -24,7 +24,8 @@ class _Session extends AuthController {
           id: 'u1',
           email: 'a@b.co',
           name: 'Ada',
-          roleType: roles,
+          roleType: roles.where((role) => role != 'eventCoordinator').toList(),
+          isEventCoordinator: roles.contains('eventCoordinator'),
         ),
       );
 }
@@ -131,10 +132,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(activeSpaceProvider), AppSpace.venue);
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      '/space/venue',
-    );
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/space/venue');
     expect(find.text('Venue shell'), findsOneWidget);
   });
 
@@ -147,7 +145,11 @@ void main() {
       requests: const [
         RoleRequestSummary(id: 'r1', roleType: 'eventFoxer', status: 'pending'),
         RoleRequestSummary(id: 'r2', roleType: 'eventFoxer', status: 'pending'),
-        RoleRequestSummary(id: 'r3', roleType: 'organizer', status: 'pending'),
+        RoleRequestSummary(
+          id: 'r3',
+          roleType: 'eventCoordinator',
+          status: 'pending',
+        ),
       ],
     );
     await openSheet(tester);
@@ -167,7 +169,7 @@ void main() {
   testWidgets('a Coordinator sits under Not a space and opens its shell', (
     tester,
   ) async {
-    await pump(tester, roles: const ['venueFoxer', 'organizer']);
+    await pump(tester, roles: const ['venueFoxer', 'eventCoordinator']);
     await openSheet(tester);
 
     expect(find.text('NOT A SPACE'), findsOneWidget);

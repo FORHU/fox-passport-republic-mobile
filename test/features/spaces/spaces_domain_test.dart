@@ -72,9 +72,9 @@ void main() {
       expect(AppSpace.availableTo(const ['investor']), [AppSpace.citizen]);
     });
 
-    test('an Organizer opens the Organizer space', () {
+    test('an Event Coordinator opens the Organizer space', () {
       expect(
-        AppSpace.availableTo(const ['organizer']),
+        AppSpace.availableTo(const ['eventCoordinator']),
         [AppSpace.citizen, AppSpace.organizer],
       );
     });

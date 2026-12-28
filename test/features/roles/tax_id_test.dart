@@ -145,9 +145,10 @@ void main() {
     expect(draft.toData()['tinNumber'], '12345678-9');
     expect(draft.toData()['tinCountry'], 'CA');
     expect(
-      const RoleApplicationDraft(roleType: 'venueFoxer', tinCountry: 'CA')
-          .toData()
-          .containsKey('tinCountry'),
+      const RoleApplicationDraft(
+        roleType: 'venueFoxer',
+        tinCountry: 'CA',
+      ).toData().containsKey('tinCountry'),
       isFalse,
       reason: 'no number, no country',
     );
@@ -193,8 +194,9 @@ void main() {
         address: 'Makati',
         tinNumber: '123456789',
         documents: {
-          for (final doc in const RoleApplicationDraft(roleType: 'venueFoxer')
-              .requiredDocuments)
+          for (final doc in const RoleApplicationDraft(
+            roleType: 'venueFoxer',
+          ).requiredDocuments)
             doc: PickedPhoto(bytes: Uint8List.fromList([1]), name: 'x.png'),
         },
       );
@@ -203,7 +205,7 @@ void main() {
     });
 
     test("an Event Coordinator's documents stay required", () {
-      const organizer = RoleApplicationDraft(roleType: 'organizer');
+      const organizer = RoleApplicationDraft(roleType: 'eventCoordinator');
       expect(organizer.requiredDocuments, organizer.askedDocuments);
     });
   });
@@ -211,8 +213,11 @@ void main() {
   group('contact number (mobile#537)', () {
     test('a country row carries its calling code', () {
       expect(
-        TaxCountry.tryParse({'code': 'CA', 'name': 'Canada', 'phoneCode': '1'})
-            ?.phoneCode,
+        TaxCountry.tryParse({
+          'code': 'CA',
+          'name': 'Canada',
+          'phoneCode': '1',
+        })?.phoneCode,
         '1',
       );
       expect(

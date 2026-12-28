@@ -86,7 +86,7 @@ void main() {
           provider,
           const RoleRequestSummary(
             id: 'o',
-            roleType: 'organizer',
+            roleType: 'eventCoordinator',
             status: 'pending',
           ),
         ),
@@ -241,7 +241,7 @@ void main() {
               (ref) async => const [
                 RoleRequestSummary(
                   id: 'r9',
-                  roleType: 'organizer',
+                  roleType: 'eventCoordinator',
                   status: 'revision_requested',
                   flaggedDocuments: ['validId1'],
                 ),
