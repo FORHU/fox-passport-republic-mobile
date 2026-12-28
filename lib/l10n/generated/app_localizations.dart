@@ -22330,11 +22330,17 @@ abstract class AppLocalizations {
   /// **'{itemName} was removed. Review and accept the updated booking price to continue.'**
   String supplierWithdrawalReviewBody(String itemName);
 
-  /// No description provided for @supplierWithdrawalReviewPrice.
+  /// No description provided for @supplierWithdrawalReviewBefore.
   ///
   /// In en, this message translates to:
-  /// **'Updated total: {amount}'**
-  String supplierWithdrawalReviewPrice(String amount);
+  /// **'Before: {amount}'**
+  String supplierWithdrawalReviewBefore(String amount);
+
+  /// No description provided for @supplierWithdrawalReviewAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After: {amount}'**
+  String supplierWithdrawalReviewAfter(String amount);
 
   /// No description provided for @supplierWithdrawalReviewManual.
   ///

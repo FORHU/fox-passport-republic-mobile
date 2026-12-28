@@ -4657,8 +4657,16 @@
       }
     }
   },
-  "supplierWithdrawalReviewPrice": "Updated total: {amount}",
-  "@supplierWithdrawalReviewPrice": {
+  "supplierWithdrawalReviewBefore": "Before: {amount}",
+  "@supplierWithdrawalReviewBefore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierWithdrawalReviewAfter": "After: {amount}",
+  "@supplierWithdrawalReviewAfter": {
     "placeholders": {
       "amount": {
         "type": "String"
