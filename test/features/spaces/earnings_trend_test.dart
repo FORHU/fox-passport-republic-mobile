@@ -45,6 +45,19 @@ void main() {
     });
   });
 
+  test('a payout counts less what refunds took back (api#928)', () {
+    num? amountOf(Object? reversed) => PayoutRow.tryParse({
+          'id': 'p1',
+          'payoutAmount': '1000.00',
+          'reversedAmount': reversed,
+          'status': 'paid',
+        })?.amount;
+
+    expect(amountOf('300.50'), 699.5);
+    expect(amountOf(0), 1000);
+    expect(amountOf(null), 1000);
+  });
+
   group('monthChange', () {
     test('is the percentage against last month', () {
       final change = monthChange(
