@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
@@ -24,11 +25,13 @@ ChatMessage _message({bool read = false}) => ChatMessage(
     );
 
 Future<void> _pump(WidgetTester tester, Widget bubble) => tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: Center(child: bubble)),
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: Center(child: bubble)),
+        ),
       ),
     );
 
