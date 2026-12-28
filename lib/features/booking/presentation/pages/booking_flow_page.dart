@@ -9,9 +9,11 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -87,6 +89,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
 
   /// The booked days could not be loaded, so every day looks free.
   bool _unavailableFailed = false;
+
+  /// What the person already has booked over the chosen days (#718's check,
+  /// as gear and services have it). A slower earlier answer never replaces a
+  /// newer one.
+  List<ScheduleConflict> _conflicts = const [];
+  int _conflictsToken = 0;
 
   VenuePricing? _pricing;
   String? _priceError;
@@ -177,6 +185,18 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     }
   }
 
+  /// Looks up what the person already has on the chosen days. The page is
+  /// behind sign-in, and a failed check shows nothing.
+  Future<void> _loadConflicts() async {
+    final token = ++_conflictsToken;
+    final selection = _selection;
+    final found =
+        await ref.read(bookingRepositoryProvider).conflicts(selection);
+    if (mounted && token == _conflictsToken) {
+      setState(() => _conflicts = found);
+    }
+  }
+
   /// The first tap picks a day. A second, later tap makes it a range covering
   /// every day between, unless a booked day is in the way. Tapping again
   /// after a range, or an earlier day, starts over from that day. A range
@@ -193,6 +213,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         });
     if (!makesRange) {
       setState(() => _selection = _selection.withDates(day, null));
+      unawaited(_loadConflicts());
       return;
     }
     final range = _selection.withDates(start, day);
@@ -201,6 +222,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       return;
     }
     setState(() => _selection = range);
+    unawaited(_loadConflicts());
   }
 
   void _go(_Step step) {
@@ -576,6 +598,13 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               const SizedBox(height: 12),
               BookedDaysNotice(onRetry: _loadUnavailable),
             ],
+            if (_conflicts.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ScheduleConflictNote(
+                _conflicts,
+                key: const Key('booking-conflicts'),
+              ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -651,6 +680,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         ),
       _Step.review => _Review(
           selection: _selection,
+          conflicts: _conflicts,
           who: !_asksWho
               ? null
               : _visibility.isPublic
@@ -1299,6 +1329,7 @@ class _Review extends StatelessWidget {
     required this.onEditWho,
     required this.onRetry,
     required this.onVoucher,
+    this.conflicts = const [],
     this.who,
     this.cancellation,
   });
@@ -1316,6 +1347,9 @@ class _Review extends StatelessWidget {
   /// Asks for the price again after it could not be loaded.
   final VoidCallback onRetry;
   final VoidCallback onVoucher;
+
+  /// What the person already has booked over these days.
+  final List<ScheduleConflict> conflicts;
 
   /// Who can come; null while that isn't asked.
   final String? who;
@@ -1389,6 +1423,13 @@ class _Review extends StatelessWidget {
             ],
           ),
         ),
+        if (conflicts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ScheduleConflictNote(
+            conflicts,
+            key: const Key('booking-conflicts'),
+          ),
+        ],
         const SizedBox(height: 12),
         _Card(
           child: loading
