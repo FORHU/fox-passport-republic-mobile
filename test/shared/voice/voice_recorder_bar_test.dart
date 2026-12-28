@@ -153,11 +153,11 @@ void main() {
     expect(find.text('field'), findsOneWidget);
   });
 
-  testWidgets('at 60 s it stops into review, not send', (tester) async {
+  testWidgets('at 30 s it stops into review, not send', (tester) async {
     await pump(tester);
     await tester.tap(mic());
     await tester.pump();
-    await tester.pump(const Duration(seconds: 61));
+    await tester.pump(const Duration(seconds: 31));
     await settleClip(tester);
 
     expect(find.byType(VoicePill), findsOneWidget);

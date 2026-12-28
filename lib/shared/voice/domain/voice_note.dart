@@ -26,8 +26,9 @@ class VoiceNote extends Equatable {
   List<Object?> get props => [id, url, duration, waveform, transcript];
 }
 
-/// The longest note in a comment or a private chat, and in a hello.
-const voiceNoteMax = Duration(seconds: 60);
+/// The longest note in a chat or a comment, and in a hello. Kept short to keep
+/// what is stored and played back small; the API refuses longer ones.
+const voiceNoteMax = Duration(seconds: 30);
 const voiceHelloMax = Duration(seconds: 30);
 
 /// A note as the API sends it: `{url, durationMs, waveform: [..], transcript}`.
