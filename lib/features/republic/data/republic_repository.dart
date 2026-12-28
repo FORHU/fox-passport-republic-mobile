@@ -217,7 +217,7 @@ class RepublicRepository {
     );
   }
 
-  /// Posts a voice comment (up to 60 s) with its bars and length.
+  /// Posts a voice comment (up to 30 s) with its bars and length.
   Future<void> addVoiceComment(
     String postId,
     VoiceRecording recording, {

@@ -11901,7 +11901,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceChatNoText =>
-      'Or hold the mic. No text here, notes up to 60 s.';
+      'Or hold the mic. No text here, notes up to 30 s.';
 
   @override
   String get voiceHeard => 'Heard';

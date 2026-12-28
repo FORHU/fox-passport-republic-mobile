@@ -4015,7 +4015,7 @@
   "voiceChatAcceptedMine": "You accepted {name}’s request",
   "@voiceChatAcceptedMine": {"placeholders":{"name":{"type":"String"}}},
   "voiceChatTapToTalk": "Tap to talk",
-  "voiceChatNoText": "Or hold the mic. No text here, notes up to 60 s.",
+  "voiceChatNoText": "Or hold the mic. No text here, notes up to 30 s.",
   "voiceHeard": "Heard",
   "commentsRecordVoice": "Record a voice comment",
   "commentsSendVoice": "Send voice comment",
