@@ -646,7 +646,7 @@ Future<void> openTicketDirections(BuildContext context, Ticket ticket) async {
   }
   final opened = await openExternalDirections(ticket);
   if (!opened && context.mounted) {
-    showTopToast(context, context.l10n.comingSoonMap);
+    showTopToast(context, context.l10n.directionsMapsFailed);
   }
 }
 

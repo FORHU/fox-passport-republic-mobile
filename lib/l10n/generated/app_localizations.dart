@@ -2560,6 +2560,12 @@ abstract class AppLocalizations {
   /// **'Open in maps app'**
   String get directionsOpenMaps;
 
+  /// No description provided for @directionsMapsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t open a maps app on this phone.'**
+  String get directionsMapsFailed;
+
   /// No description provided for @directionsArrivedTitle.
   ///
   /// In en, this message translates to:

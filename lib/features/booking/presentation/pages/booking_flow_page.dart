@@ -29,6 +29,7 @@ import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/payments/card_chooser.dart';
 import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/unsaved_visibility_notice.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
@@ -282,6 +283,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// booking stands whether or not this works; the result screen says, and can
   /// try again.
   void _saveChoices(BookingReceipt receipt) {
+    _refreshBookings();
     if (receipt.isSample) return;
     if (_guestList.isNotEmpty) {
       unawaited(
@@ -295,6 +297,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             .save(receipt.id, _visibility),
       );
     }
+  }
+
+  /// The Bookings tab stays open behind this page, so it is told to load
+  /// again: otherwise it shows the list from before this booking.
+  void _refreshBookings() {
+    if (mounted) ref.invalidate(upcomingTicketsProvider);
   }
 
   /// A public event (api#578): the booking is made and the owner asked;
@@ -311,6 +319,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           : await ref.read(bookingRepositoryProvider).create(selection, price);
       _receipt = receipt;
       _receiptFor = selection;
+      _refreshBookings();
       if (receipt.isSample) {
         if (mounted) setState(() => _step = _Step.done);
         return;
