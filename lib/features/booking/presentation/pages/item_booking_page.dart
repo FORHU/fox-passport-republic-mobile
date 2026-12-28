@@ -16,6 +16,7 @@ import 'package:flutter_template/features/booking/presentation/widgets/booked_da
 import 'package:flutter_template/features/booking/presentation/widgets/event_place_field.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -686,7 +687,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           ],
           if (_conflicts.isNotEmpty) ...[
             const SizedBox(height: 20),
-            _ConflictNote(_conflicts),
+            ScheduleConflictNote(
+              _conflicts,
+              key: const Key('item-book-conflicts'),
+            ),
           ],
         ]),
       _ItemStep.details => list([
@@ -786,7 +790,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           ),
           if (_conflicts.isNotEmpty) ...[
             const SizedBox(height: 16),
-            _ConflictNote(_conflicts),
+            ScheduleConflictNote(
+              _conflicts,
+              key: const Key('item-book-conflicts'),
+            ),
           ],
           const SizedBox(height: 24),
           _Section(l10n.itemBookReviewPrice),
@@ -1090,56 +1097,6 @@ class _QuantityStepperState extends State<_QuantityStepper> {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// A heads-up that the person already has something on the chosen days. It
-/// never stops the booking.
-class _ConflictNote extends StatelessWidget {
-  const _ConflictNote(this.conflicts);
-
-  final List<ScheduleConflict> conflicts;
-
-  @override
-  Widget build(BuildContext context) {
-    final fox = context.fox;
-    final l10n = context.l10n;
-    String kind(String type) => switch (type) {
-          'venue' => l10n.conflictVenue,
-          'asset' => l10n.conflictGear,
-          'service' => l10n.conflictService,
-          _ => l10n.conflictEvent,
-        };
-    final names = [
-      for (final c in conflicts.take(3))
-        '${c.title.isEmpty ? kind(c.type) : c.title} (${kind(c.type)})',
-    ].join(', ');
-    return Container(
-      key: const Key('item-book-conflicts'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: fox.goldSoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: fox.goldLine),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.event_busy_outlined, size: 18, color: fox.gold),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.conflictNote(
-                conflicts.length,
-                names,
-                conflicts.length > 3 ? l10n.conflictAndMore : '',
-              ),
-              style: AppTypography.body(color: fox.ink, size: 13),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
