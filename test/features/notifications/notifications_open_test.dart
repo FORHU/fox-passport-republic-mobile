@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/config/app_config.dart';
+import 'package:flutter_template/core/config/environment.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/domain/entities/user_notification.dart';
@@ -126,16 +129,14 @@ void main() {
     });
 
     test('a conversation opens that chat, other message links the list', () {
-      expect(
-        notificationRoute('/messages?conversationId=c9'),
-        '/messages/c9',
-      );
+      expect(notificationRoute('/messages?conversationId=c9'), '/messages/c9');
       expect(notificationRoute('/messages?userId=u2'), '/messages');
       expect(notificationRoute('/messages'), '/messages');
     });
 
     test('the passport and the calendar open their tabs', () {
       expect(notificationRoute('/user/passport'), '/passport');
+      expect(notificationRoute('/user/agreements/a1'), isNull);
       expect(notificationRoute('/calendar'), '/tickets?segment=calendar');
     });
 
@@ -229,15 +230,9 @@ void main() {
 
     test('a comment or a mention in one opens the post and its comments', () {
       final comment = note('feed:comment', {'postId': 'p1', 'commentId': 'c1'});
-      expect(
-        notificationRoute(comment.link),
-        '/republic/post/p1?comments=1',
-      );
+      expect(notificationRoute(comment.link), '/republic/post/p1?comments=1');
       final mention = note('feed:mention', {'postId': 'p1', 'commentId': 'c1'});
-      expect(
-        notificationRoute(mention.link),
-        '/republic/post/p1?comments=1',
-      );
+      expect(notificationRoute(mention.link), '/republic/post/p1?comments=1');
       // Mentioned in the post itself: no comment to look at.
       expect(
         notificationRoute(note('feed:mention', {'postId': 'p1'}).link),
@@ -256,6 +251,41 @@ void main() {
   });
 
   group('NotificationsPage', () {
+    testWidgets('opens Foxer agreement notifications on the web agreement page',
+        (
+      tester,
+    ) async {
+      AppConfig.instance = const AppConfig(
+        environment: Environment.dev,
+        appName: 'Test',
+        baseUrl: 'http://localhost',
+        webAppUrl: 'https://foxpassport.test',
+      );
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      String? openedUrl;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async {
+          if (call.method == 'launch') {
+            openedUrl =
+                (call.arguments as Map<Object?, Object?>)['url'] as String?;
+          }
+          return true;
+        },
+      );
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null));
+
+      final repo = _FakeNotifications([
+        _note('n1', link: '/user/agreements/agreement-1', read: true),
+      ]);
+      await _open(tester, repo);
+      await tester.tap(find.text('Something happened'));
+      await tester.pumpAndSettle();
+
+      expect(openedUrl, 'https://foxpassport.test/user/agreements/agreement-1');
+    });
+
     testWidgets('tapping an unread chat notification marks it and opens it', (
       tester,
     ) async {
@@ -337,10 +367,9 @@ void main() {
     testWidgets('a failed mark-as-read is shown and does not navigate', (
       tester,
     ) async {
-      final repo = _FakeNotifications(
-        [_note('n1', link: '/booking/b1')],
-        failMarkRead: true,
-      );
+      final repo = _FakeNotifications([
+        _note('n1', link: '/booking/b1'),
+      ], failMarkRead: true);
       await _open(tester, repo);
 
       await tester.tap(find.text('Something happened'));
