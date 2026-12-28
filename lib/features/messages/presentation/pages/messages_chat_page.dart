@@ -45,9 +45,20 @@ class MessagesChatPage extends ConsumerStatefulWidget {
   ConsumerState<MessagesChatPage> createState() => _MessagesChatPageState();
 }
 
+/// The API's code when a citizen sends while only the event's Foxers can
+/// (api#888).
+const _adminsOnlyCode = 'CHAT_ADMINS_ONLY';
+
 class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+
+  /// True while a voice note is being recorded or waits to be sent.
+  final _voiceDraft = ValueNotifier<bool>(false);
+
+  /// Set once a citizen has been told that only Foxers can send, so a refused
+  /// send and the switch arriving don't both say so.
+  bool _toldAdminsOnly = false;
   bool _sending = false;
   bool _changingPayer = false;
   bool _requestResolved = false;
@@ -77,6 +88,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
+    _voiceDraft.dispose();
     super.dispose();
   }
 
@@ -124,6 +136,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             .firstOrNull ??
         widget.conversation;
     final messages = ref.watch(chatMessagesProvider(widget.conversationId));
+    ref.listen(conversationsProvider, _onConversationsChanged);
     final me = ref.watch(authControllerProvider).user;
     final currentUserId = me?.id;
 
@@ -416,6 +429,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                 ),
                               VoiceChatComposer(
                                 onSend: _sendRecording,
+                                hasDraft: _voiceDraft,
                                 enabled: conversation.voice?.canSend ?? true,
                                 note: conversation.bookingId == null
                                     ? null
@@ -548,7 +562,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         ..invalidate(chatMessagesProvider(widget.conversationId))
         ..invalidate(conversationsProvider);
     } on AppException catch (error) {
-      if (mounted) _showError(error.message);
+      if (!mounted) return;
+      if (_isAdminsOnly(error)) {
+        ref.invalidate(conversationsProvider);
+        _tellAdminsOnly();
+      } else {
+        _showError(error.message);
+      }
     } on Object {
       if (mounted) _showError(context.l10n.messageUploadFailed);
     } finally {
@@ -570,13 +590,53 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       return true;
     } on AppException catch (error) {
       if (!mounted) return false;
-      // A refusal means the chat's payment state changed under us.
+      // A refusal means the chat's payment state, or who may send, changed
+      // under us.
       ref.invalidate(conversationsProvider);
-      _showError(error.message);
+      if (_isAdminsOnly(error)) {
+        _tellAdminsOnly();
+      } else {
+        _showError(error.message);
+      }
     } on Object {
       if (mounted) _showError(context.l10n.voiceSendFailed);
     }
     return false;
+  }
+
+  bool _isAdminsOnly(AppException error) =>
+      error is UnauthorizedException && error.code == _adminsOnlyCode;
+
+  /// Says, once, that a Foxer turned on "Only Foxers can send" and what the
+  /// citizen had going was not sent. The muted bar takes the composer's place
+  /// when the chat reloads.
+  void _tellAdminsOnly() {
+    if (_toldAdminsOnly) return;
+    _toldAdminsOnly = true;
+    _showError(context.l10n.eventChatAdminsOnlyNotSent);
+  }
+
+  /// A Foxer turning on "Only Foxers can send" swaps a citizen's composer for
+  /// the muted bar, which throws away a note being recorded or reviewed: say
+  /// so, instead of letting it vanish.
+  void _onConversationsChanged(
+    AsyncValue<List<Conversation>>? previous,
+    AsyncValue<List<Conversation>> next,
+  ) {
+    bool? mutedFor(AsyncValue<List<Conversation>>? value) => value?.value
+        ?.where((c) => c.id == widget.conversationId)
+        .map((c) => c.isVoiceOnly && c.adminsOnly)
+        .firstOrNull;
+    final before = mutedFor(previous);
+    final after = mutedFor(next);
+    if (after == null) return;
+    if (!after) {
+      _toldAdminsOnly = false;
+      return;
+    }
+    if (before == false && _voiceDraft.value) _tellAdminsOnly();
+    // The composer, and the note with it, is gone.
+    _voiceDraft.value = false;
   }
 
   Future<void> _setVoicePayer(VoicePayerAction action) async {

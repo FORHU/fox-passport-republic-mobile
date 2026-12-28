@@ -11625,6 +11625,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the event\'s Foxers can send right now.';
 
   @override
+  String get eventChatAdminsOnlyNotSent =>
+      'A Foxer turned on \"Only Foxers can send\", so your message wasn\'t sent.';
+
+  @override
   String get eventChatMembers => 'People in this chat';
 
   @override

@@ -3926,6 +3926,7 @@
   "eventChatPin": "Pin",
   "eventChatUnpin": "Unpin",
   "eventChatAdminsOnlyBar": "Only the event's Foxers can send right now.",
+  "eventChatAdminsOnlyNotSent": "A Foxer turned on \"Only Foxers can send\", so your message wasn't sent.",
   "eventChatMembers": "People in this chat",
   "eventChatMembersHint": "Who is going, and the event's Foxers",
   "eventChatAdminsOnlyTurnOn": "Only Foxers can send",

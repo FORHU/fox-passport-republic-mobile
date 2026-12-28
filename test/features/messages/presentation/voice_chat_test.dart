@@ -105,6 +105,7 @@ void main() {
     List<String> attachments = const ['https://x.test/voice/a.m4a'],
     VoiceNote? voice,
     bool empty = false,
+    Conversation Function()? liveChat,
   }) async {
     final storage = _MockStorage();
     when(storage.readUserModel).thenReturn(null);
@@ -120,7 +121,9 @@ void main() {
           authControllerProvider.overrideWith(_Auth.new),
           realtimeServiceProvider.overrideWithValue(null),
           voiceRecorderProvider.overrideWithValue(() => recorder),
-          conversationsProvider.overrideWith((ref) async => [chat]),
+          conversationsProvider.overrideWith(
+            (ref) async => [liveChat?.call() ?? chat],
+          ),
           chatMessagesProvider.overrideWith(
             (ref, id) async => [
               if (!empty)
@@ -699,5 +702,80 @@ void main() {
       'lastMessage': {'content': '', 'hasAttachments': true, 'isVoice': true},
     });
     expect(voice.preview, isA<LastMessageVoice>());
+  });
+
+  group('only Foxers can send', () {
+    const refusal = UnauthorizedException(
+      'Server wording',
+      statusCode: 403,
+      code: 'CHAT_ADMINS_ONLY',
+    );
+    const notSent = 'A Foxer turned on "Only Foxers can send", '
+        "so your message wasn't sent.";
+
+    testWidgets("a refused voice note says why in the app's words",
+        (tester) async {
+      when(() => api.postOnce(any(), any(), any())).thenThrow(refusal);
+      await openEventChat(tester, eventChat());
+
+      await recordAndStop(tester);
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await settle(tester);
+
+      expect(find.text(notSent), findsOneWidget);
+      expect(find.text('Server wording'), findsNothing);
+    });
+
+    testWidgets('turning it on mid-recording says the note was not sent',
+        (tester) async {
+      var chat = eventChat();
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+        liveChat: () => chat,
+      );
+
+      await tester.tap(find.byIcon(Icons.mic_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      chat = eventChat(adminsOnly: true);
+      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
+          .invalidate(conversationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+      expect(find.text(notSent), findsOneWidget);
+    });
+
+    testWidgets('turning it on with nothing recorded only shows the bar',
+        (tester) async {
+      var chat = eventChat();
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+        liveChat: () => chat,
+      );
+
+      chat = eventChat(adminsOnly: true);
+      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
+          .invalidate(conversationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+      expect(find.text(notSent), findsNothing);
+    });
   });
 }

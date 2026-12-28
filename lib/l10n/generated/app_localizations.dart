@@ -19822,6 +19822,12 @@ abstract class AppLocalizations {
   /// **'Only the event\'s Foxers can send right now.'**
   String get eventChatAdminsOnlyBar;
 
+  /// No description provided for @eventChatAdminsOnlyNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'A Foxer turned on \"Only Foxers can send\", so your message wasn\'t sent.'**
+  String get eventChatAdminsOnlyNotSent;
+
   /// No description provided for @eventChatMembers.
   ///
   /// In en, this message translates to:
