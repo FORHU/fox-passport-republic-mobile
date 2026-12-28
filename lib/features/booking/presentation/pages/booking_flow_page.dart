@@ -9,8 +9,11 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -26,6 +29,7 @@ import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
 import 'package:flutter_template/shared/payments/card_chooser.dart';
 import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/unsaved_visibility_notice.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
@@ -84,9 +88,22 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   _Step _step = _Step.dates;
   Set<DateTime> _unavailable = {};
 
+  /// The booked days could not be loaded, so every day looks free.
+  bool _unavailableFailed = false;
+
+  /// What the person already has booked over the chosen days (#718's check,
+  /// as gear and services have it). A slower earlier answer never replaces a
+  /// newer one.
+  List<ScheduleConflict> _conflicts = const [];
+  int _conflictsToken = 0;
+
   VenuePricing? _pricing;
   String? _priceError;
   bool _priceLoading = false;
+
+  /// Counts price requests, so a slower earlier answer never replaces a
+  /// newer one after a quick edit on Review.
+  int _priceToken = 0;
 
   /// The guest list, kept here until there is a booking to save it to.
   List<Guest> _guestList = const [];
@@ -133,6 +150,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   }
 
   Future<void> _loadUnavailable() async {
+    if (_unavailableFailed) setState(() => _unavailableFailed = false);
     try {
       final days = await ref.read(bookingRepositoryProvider).unavailableDates(
             widget.venue,
@@ -141,27 +159,42 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           );
       if (mounted) setState(() => _unavailable = days);
     } on Object {
-      // Without the list every day is offered; the server still refuses a
-      // day that is taken.
+      // Every day is still offered and the server refuses a taken one, but
+      // the calendar says it could not check, and can ask again.
+      if (mounted) setState(() => _unavailableFailed = true);
     }
   }
 
   Future<void> _loadPrice() async {
+    final token = ++_priceToken;
     setState(() {
       _priceLoading = true;
       _priceError = null;
       _pricing = null;
     });
     final l10n = context.l10n;
+    bool current() => mounted && token == _priceToken;
     try {
       final price = await ref.read(bookingRepositoryProvider).price(_selection);
-      if (mounted) setState(() => _pricing = price);
+      if (current()) setState(() => _pricing = price);
     } on AppException catch (e) {
-      if (mounted) setState(() => _priceError = e.message);
+      if (current()) setState(() => _priceError = e.message);
     } on Object {
-      if (mounted) setState(() => _priceError = l10n.bookPriceFailed);
+      if (current()) setState(() => _priceError = l10n.bookPriceFailed);
     } finally {
-      if (mounted) setState(() => _priceLoading = false);
+      if (current()) setState(() => _priceLoading = false);
+    }
+  }
+
+  /// Looks up what the person already has on the chosen days. The page is
+  /// behind sign-in, and a failed check shows nothing.
+  Future<void> _loadConflicts() async {
+    final token = ++_conflictsToken;
+    final selection = _selection;
+    final found =
+        await ref.read(bookingRepositoryProvider).conflicts(selection);
+    if (mounted && token == _conflictsToken) {
+      setState(() => _conflicts = found);
     }
   }
 
@@ -181,6 +214,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         });
     if (!makesRange) {
       setState(() => _selection = _selection.withDates(day, null));
+      unawaited(_loadConflicts());
       return;
     }
     final range = _selection.withDates(start, day);
@@ -189,6 +223,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       return;
     }
     setState(() => _selection = range);
+    unawaited(_loadConflicts());
   }
 
   void _go(_Step step) {
@@ -196,7 +231,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     if (step == _Step.review) unawaited(_loadPrice());
   }
 
+  /// Leaves the step, unless a booking or payment is going through: leaving
+  /// then would hide whether it worked.
   void _back() {
+    if (_paying) return;
     switch (_step) {
       case _Step.dates:
       case _Step.done:
@@ -245,6 +283,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// booking stands whether or not this works; the result screen says, and can
   /// try again.
   void _saveChoices(BookingReceipt receipt) {
+    _refreshBookings();
     if (receipt.isSample) return;
     if (_guestList.isNotEmpty) {
       unawaited(
@@ -258,6 +297,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             .save(receipt.id, _visibility),
       );
     }
+  }
+
+  /// The Bookings tab stays open behind this page, so it is told to load
+  /// again: otherwise it shows the list from before this booking.
+  void _refreshBookings() {
+    if (mounted) ref.invalidate(upcomingTicketsProvider);
   }
 
   /// A public event (api#578): the booking is made and the owner asked;
@@ -274,6 +319,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           : await ref.read(bookingRepositoryProvider).create(selection, price);
       _receipt = receipt;
       _receiptFor = selection;
+      _refreshBookings();
       if (receipt.isSample) {
         if (mounted) setState(() => _step = _Step.done);
         return;
@@ -512,7 +558,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                         : Icons.arrow_back_rounded,
                     leadingLabel:
                         _step == _Step.dates ? l10n.bookClose : l10n.bookBack,
-                    onLeading: _back,
+                    onLeading: _paying ? null : _back,
                     counter: filled == 0
                         ? null
                         : l10n.bookStepCounter(filled, steps),
@@ -557,6 +603,17 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               onSelect: _pickDate,
               onMonthChanged: (m) => setState(() => _month = m),
             ),
+            if (_unavailableFailed) ...[
+              const SizedBox(height: 12),
+              BookedDaysNotice(onRetry: _loadUnavailable),
+            ],
+            if (_conflicts.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ScheduleConflictNote(
+                _conflicts,
+                key: const Key('booking-conflicts'),
+              ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -632,6 +689,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         ),
       _Step.review => _Review(
           selection: _selection,
+          conflicts: _conflicts,
           who: !_asksWho
               ? null
               : _visibility.isPublic
@@ -645,6 +703,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           formatter: ref.watch(moneyFormatterProvider),
           onEditDate: () => _go(_Step.dates),
           onEditGuests: () => _go(_Step.guests),
+          onRetry: _loadPrice,
           onVoucher: () => showTopToast(context, l10n.comingSoonVoucher),
           // A venue booking shows the venue's own terms.
           cancellation: _selection.package == null
@@ -659,12 +718,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
           onTap: _confirmAndPay,
-          onBreakdown: () => _go(_Step.review),
+          onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
-            onCancellation: () => _go(_Step.review),
+            onCancellation: _back,
           ),
           card: _cardOnScreen
               ? CardChooser(
@@ -776,7 +835,9 @@ class _Header extends StatelessWidget {
   final String? title2;
   final IconData leadingIcon;
   final String leadingLabel;
-  final VoidCallback onLeading;
+
+  /// Null while a booking or payment is going through.
+  final VoidCallback? onLeading;
   final String? counter;
   final int filled;
   final int steps;
@@ -1275,7 +1336,9 @@ class _Review extends StatelessWidget {
     required this.onEditDate,
     required this.onEditGuests,
     required this.onEditWho,
+    required this.onRetry,
     required this.onVoucher,
+    this.conflicts = const [],
     this.who,
     this.cancellation,
   });
@@ -1289,7 +1352,13 @@ class _Review extends StatelessWidget {
   final VoidCallback onEditDate;
   final VoidCallback onEditGuests;
   final VoidCallback onEditWho;
+
+  /// Asks for the price again after it could not be loaded.
+  final VoidCallback onRetry;
   final VoidCallback onVoucher;
+
+  /// What the person already has booked over these days.
+  final List<ScheduleConflict> conflicts;
 
   /// Who can come; null while that isn't asked.
   final String? who;
@@ -1363,6 +1432,13 @@ class _Review extends StatelessWidget {
             ],
           ),
         ),
+        if (conflicts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ScheduleConflictNote(
+            conflicts,
+            key: const Key('booking-conflicts'),
+          ),
+        ],
         const SizedBox(height: 12),
         _Card(
           child: loading
@@ -1373,9 +1449,19 @@ class _Review extends StatelessWidget {
                   ),
                 )
               : price == null
-                  ? Text(
-                      error ?? l10n.bookPriceFailed,
-                      style: AppTypography.body(color: AppColors.error),
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          error ?? l10n.bookPriceFailed,
+                          style: AppTypography.body(color: AppColors.error),
+                        ),
+                        TextButton(
+                          key: const Key('booking-price-retry'),
+                          onPressed: onRetry,
+                          child: Text(l10n.retry),
+                        ),
+                      ],
                     )
                   : Column(
                       children: [

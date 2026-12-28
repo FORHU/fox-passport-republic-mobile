@@ -4,6 +4,7 @@ import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
@@ -95,6 +96,30 @@ class BookingRepository {
       if (days.contains(d.day)) out.add(d);
     }
     return out;
+  }
+
+  /// What the person already has booked over [s]'s days; empty for a sample,
+  /// with no day picked, or when the check fails (it is only a heads-up).
+  Future<List<ScheduleConflict>> conflicts(BookingSelection s) async {
+    final start = s.startAt;
+    final end = s.endAt;
+    if (s.venue.isSample || start == null || end == null) return const [];
+    try {
+      final body = await _api.get(
+        ApiEndpoints.bookingScheduleConflicts,
+        query: {
+          'startDate': start.toUtc().toIso8601String(),
+          'endDate': end.toUtc().toIso8601String(),
+        },
+      );
+      final data = body is Map ? body['data'] : body;
+      return [
+        for (final c in data is List ? data : const [])
+          if (c is Map<String, dynamic>) ScheduleConflict.fromJson(c),
+      ];
+    } on Object {
+      return const [];
+    }
   }
 
   Future<VenuePricing> price(BookingSelection s) async {

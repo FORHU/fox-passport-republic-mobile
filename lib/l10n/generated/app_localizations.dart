@@ -2560,6 +2560,12 @@ abstract class AppLocalizations {
   /// **'Open in maps app'**
   String get directionsOpenMaps;
 
+  /// No description provided for @directionsMapsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t open a maps app on this phone.'**
+  String get directionsMapsFailed;
+
   /// No description provided for @directionsArrivedTitle.
   ///
   /// In en, this message translates to:
@@ -8577,6 +8583,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t price this booking.'**
   String get bookPriceFailed;
+
+  /// No description provided for @bookDaysFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check which days are booked.'**
+  String get bookDaysFailed;
 
   /// No description provided for @bookPayTitle.
   ///
@@ -19822,6 +19834,12 @@ abstract class AppLocalizations {
   /// **'Only the event\'s Foxers can send right now.'**
   String get eventChatAdminsOnlyBar;
 
+  /// No description provided for @eventChatAdminsOnlyNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'A Foxer turned on \"Only Foxers can send\", so your message wasn\'t sent.'**
+  String get eventChatAdminsOnlyNotSent;
+
   /// No description provided for @eventChatMembers.
   ///
   /// In en, this message translates to:
@@ -19851,6 +19869,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guests can still listen and react.'**
   String get eventChatAdminsOnlyHint;
+
+  /// No description provided for @eventChatTextFoxers.
+  ///
+  /// In en, this message translates to:
+  /// **'Text the Foxers'**
+  String get eventChatTextFoxers;
+
+  /// No description provided for @eventChatTextFoxersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the event\'s Foxers see this.'**
+  String get eventChatTextFoxersHint;
 
   /// No description provided for @eventChatRoleOwner.
   ///
@@ -20251,7 +20281,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceChatNoText.
   ///
   /// In en, this message translates to:
-  /// **'Or hold the mic. No text here, notes up to 60 s.'**
+  /// **'Or hold the mic. No text here, notes up to 30 s.'**
   String get voiceChatNoText;
 
   /// No description provided for @voiceHeard.
@@ -22330,11 +22360,17 @@ abstract class AppLocalizations {
   /// **'{itemName} was removed. Review and accept the updated booking price to continue.'**
   String supplierWithdrawalReviewBody(String itemName);
 
-  /// No description provided for @supplierWithdrawalReviewPrice.
+  /// No description provided for @supplierWithdrawalReviewBefore.
   ///
   /// In en, this message translates to:
-  /// **'Updated total: {amount}'**
-  String supplierWithdrawalReviewPrice(String amount);
+  /// **'Before: {amount}'**
+  String supplierWithdrawalReviewBefore(String amount);
+
+  /// No description provided for @supplierWithdrawalReviewAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After: {amount}'**
+  String supplierWithdrawalReviewAfter(String amount);
 
   /// No description provided for @supplierWithdrawalReviewManual.
   ///

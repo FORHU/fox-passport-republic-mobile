@@ -18,6 +18,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/event_chat/event_chat_card.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
@@ -26,6 +27,7 @@ import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApi extends Mock implements ApiService {}
@@ -105,6 +107,7 @@ void main() {
     List<String> attachments = const ['https://x.test/voice/a.m4a'],
     VoiceNote? voice,
     bool empty = false,
+    Conversation Function()? liveChat,
   }) async {
     final storage = _MockStorage();
     when(storage.readUserModel).thenReturn(null);
@@ -120,7 +123,9 @@ void main() {
           authControllerProvider.overrideWith(_Auth.new),
           realtimeServiceProvider.overrideWithValue(null),
           voiceRecorderProvider.overrideWithValue(() => recorder),
-          conversationsProvider.overrideWith((ref) async => [chat]),
+          conversationsProvider.overrideWith(
+            (ref) async => [liveChat?.call() ?? chat],
+          ),
           chatMessagesProvider.overrideWith(
             (ref, id) async => [
               if (!empty)
@@ -446,6 +451,7 @@ void main() {
         'bookingId': 'b1',
         'voiceOnly': role == 'member',
         'myRole': role,
+        'eventId': 'ev1',
         'adminsOnly': adminsOnly,
         'createdAt': '2026-12-01T00:00:00Z',
         'participants': [
@@ -531,6 +537,81 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  group('only Foxers can send', () {
+    const refusal = UnauthorizedException(
+      'Server wording',
+      statusCode: 403,
+      code: 'CHAT_ADMINS_ONLY',
+    );
+    const notSent = 'A Foxer turned on "Only Foxers can send", '
+        "so your message wasn't sent.";
+
+    testWidgets("a refused voice note says why in the app's words",
+        (tester) async {
+      when(() => api.postOnce(any(), any(), any())).thenThrow(refusal);
+      await openEventChat(tester, eventChat());
+
+      await recordAndStop(tester);
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await settle(tester);
+
+      expect(find.text(notSent), findsOneWidget);
+      expect(find.text('Server wording'), findsNothing);
+    });
+
+    testWidgets('turning it on mid-recording says the note was not sent',
+        (tester) async {
+      var chat = eventChat();
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+        liveChat: () => chat,
+      );
+
+      await tester.tap(find.byIcon(Icons.mic_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      chat = eventChat(adminsOnly: true);
+      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
+          .invalidate(conversationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+      expect(find.text(notSent), findsOneWidget);
+    });
+
+    testWidgets('turning it on with nothing recorded only shows the bar',
+        (tester) async {
+      var chat = eventChat();
+      await pump(
+        tester,
+        MessagesChatPage(conversationId: 'c1', conversation: chat),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+        liveChat: () => chat,
+      );
+
+      chat = eventChat(adminsOnly: true);
+      ProviderScope.containerOf(tester.element(find.byType(MessagesChatPage)))
+          .invalidate(conversationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+      expect(find.text(notSent), findsNothing);
+    });
+  });
+
   Future<void> holdMessage(WidgetTester tester) async {
     await tester.longPress(find.text('See you at nine').first);
     await tester.pumpAndSettle();
@@ -552,6 +633,75 @@ void main() {
 
     expect(find.text('Pin'), findsNothing);
     expect(find.text('Delete'), findsNothing);
+  });
+
+  group('Text the Foxers', () {
+    testWidgets('a citizen in an event chat can text its Foxers',
+        (tester) async {
+      await openEventChat(tester, eventChat());
+
+      expect(find.text('Text the Foxers'), findsOneWidget);
+      expect(find.text("Only the event's Foxers see this."), findsOneWidget);
+    });
+
+    testWidgets('it stays while only Foxers can send', (tester) async {
+      await openEventChat(tester, eventChat(adminsOnly: true));
+
+      expect(find.text('Text the Foxers'), findsOneWidget);
+      expect(
+        find.text("Only the event's Foxers can send right now."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("a Foxer doesn't get it", (tester) async {
+      await openEventChat(tester, eventChat(role: 'admin'));
+
+      expect(find.text('Text the Foxers'), findsNothing);
+    });
+
+    testWidgets("tapping it opens the citizen's thread with the Foxers",
+        (tester) async {
+      when(() => api.post(ApiEndpoints.conversationsInbox, any())).thenAnswer(
+        (_) async => {
+          'data': {'id': 'inbox1'},
+        },
+      );
+      final chat = eventChat();
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) =>
+                MessagesChatPage(conversationId: 'c1', conversation: chat),
+          ),
+          GoRoute(
+            path: RouteNames.chat('inbox1'),
+            builder: (_, __) => const Text('inbox thread'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await pump(
+        tester,
+        MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+        chat: chat,
+        text: 'See you at nine',
+        attachments: const [],
+      );
+
+      await tester.tap(find.text('Text the Foxers'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => api.post(ApiEndpoints.conversationsInbox, {'eventId': 'ev1'}),
+      ).called(1);
+      expect(find.text('inbox thread'), findsOneWidget);
+    });
   });
 
   Future<void> openMembers(WidgetTester tester, Conversation chat) async {
@@ -699,5 +849,36 @@ void main() {
       'lastMessage': {'content': '', 'hasAttachments': true, 'isVoice': true},
     });
     expect(voice.preview, isA<LastMessageVoice>());
+  });
+
+  testWidgets('the pinned banner shows a pin older than the loaded messages',
+      (tester) async {
+    when(() => api.get(ApiEndpoints.conversationPinnedMessage('c1')))
+        .thenAnswer(
+      (_) async => {
+        'success': true,
+        'data': {
+          'id': 'm0',
+          'senderId': 'u3',
+          'content': 'Doors open at 8',
+          'createdAt': '2026-12-20T10:00:00.000Z',
+          'attachmentUrls': <String>[],
+          'pinnedAt': '2026-12-20T10:05:00.000Z',
+        },
+      },
+    );
+    await openChat(tester);
+
+    expect(find.text('Pinned'), findsOneWidget);
+    expect(find.text('Doors open at 8'), findsOneWidget);
+  });
+
+  testWidgets('no pinned banner when the chat has no pinned message',
+      (tester) async {
+    when(() => api.get(ApiEndpoints.conversationPinnedMessage('c1')))
+        .thenAnswer((_) async => {'success': true, 'data': null});
+    await openChat(tester);
+
+    expect(find.text('Pinned'), findsNothing);
   });
 }

@@ -1355,6 +1355,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get directionsOpenMaps => 'Open in maps app';
 
   @override
+  String get directionsMapsFailed =>
+      'We couldn\'t open a maps app on this phone.';
+
+  @override
   String get directionsArrivedTitle => 'You\'re here';
 
   @override
@@ -4893,6 +4897,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookPriceFailed => 'We couldn\'t price this booking.';
+
+  @override
+  String get bookDaysFailed => 'We couldn\'t check which days are booked.';
 
   @override
   String get bookPayTitle => 'Pay';
@@ -11625,6 +11632,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the event\'s Foxers can send right now.';
 
   @override
+  String get eventChatAdminsOnlyNotSent =>
+      'A Foxer turned on \"Only Foxers can send\", so your message wasn\'t sent.';
+
+  @override
   String get eventChatMembers => 'People in this chat';
 
   @override
@@ -11638,6 +11649,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventChatAdminsOnlyHint => 'Guests can still listen and react.';
+
+  @override
+  String get eventChatTextFoxers => 'Text the Foxers';
+
+  @override
+  String get eventChatTextFoxersHint => 'Only the event\'s Foxers see this.';
 
   @override
   String get eventChatRoleOwner => 'Organizer';
@@ -11901,7 +11918,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceChatNoText =>
-      'Or hold the mic. No text here, notes up to 60 s.';
+      'Or hold the mic. No text here, notes up to 30 s.';
 
   @override
   String get voiceHeard => 'Heard';
@@ -13292,8 +13309,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String supplierWithdrawalReviewPrice(String amount) {
-    return 'Updated total: $amount';
+  String supplierWithdrawalReviewBefore(String amount) {
+    return 'Before: $amount';
+  }
+
+  @override
+  String supplierWithdrawalReviewAfter(String amount) {
+    return 'After: $amount';
   }
 
   @override

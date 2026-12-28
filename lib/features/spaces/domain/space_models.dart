@@ -688,11 +688,11 @@ class PayoutRow extends Equatable {
   /// Null for a row with no id.
   static PayoutRow? tryParse(Object? row) {
     if (row is! Map || row['id'] == null) return null;
-    final amount = row['payoutAmount'];
+    // A decimal column comes back as a string.
+    num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
     return PayoutRow(
       id: '${row['id']}',
-      // A decimal column comes back as a string.
-      amount: amount is num ? amount : num.tryParse('$amount') ?? 0,
+      amount: n(row['payoutAmount']) - n(row['reversedAmount']),
       status: '${row['status'] ?? ''}',
       source: '${row['sourceType'] ?? ''}',
       createdAt: DateTime.tryParse('${row['createdAt']}')?.toLocal(),
@@ -701,6 +701,9 @@ class PayoutRow extends Equatable {
   }
 
   final String id;
+
+  /// What the person keeps: less what refunds took back after it was sent
+  /// (api#928), as the totals count it.
   final num amount;
 
   /// `pending`, `paid` or `failed`.

@@ -196,11 +196,15 @@ class VoiceChatComposer extends StatelessWidget {
     required this.onSend,
     this.enabled = true,
     this.note,
+    this.hasDraft,
     super.key,
   });
 
   /// A line under the hint, such as when an event's chat closes.
   final String? note;
+
+  /// True while a note is being recorded or waits to be sent.
+  final ValueNotifier<bool>? hasDraft;
 
   /// Uploads the note. False keeps it in review, to try again.
   final Future<bool> Function(VoiceRecording recording) onSend;
@@ -228,6 +232,7 @@ class VoiceChatComposer extends StatelessWidget {
           child: VoiceRecorderBar(
             voiceEnabled: enabled,
             onSend: onSend,
+            hasDraft: hasDraft,
             idle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

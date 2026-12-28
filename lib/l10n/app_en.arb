@@ -463,6 +463,7 @@
   "directionsNoLocation": "Turn on location to see the route from where you are.",
   "directionsNoRoute": "No route was found from here.",
   "directionsOpenMaps": "Open in maps app",
+  "directionsMapsFailed": "We couldn't open a maps app on this phone.",
   "directionsArrivedTitle": "You're here",
   "directionsArrivedBody": "You've arrived at {event}.",
   "@directionsArrivedBody": {"placeholders":{"event":{"type":"String"}}},
@@ -1643,6 +1644,7 @@
   "bookContinuePay": "Continue to payment",
   "bookRequestToBook": "Request to book",
   "bookPriceFailed": "We couldn't price this booking.",
+  "bookDaysFailed": "We couldn't check which days are booked.",
   "bookPayTitle": "Pay",
   "bookCardNumber": "Card number",
   "bookExpiry": "MM / YY",
@@ -3926,11 +3928,14 @@
   "eventChatPin": "Pin",
   "eventChatUnpin": "Unpin",
   "eventChatAdminsOnlyBar": "Only the event's Foxers can send right now.",
+  "eventChatAdminsOnlyNotSent": "A Foxer turned on \"Only Foxers can send\", so your message wasn't sent.",
   "eventChatMembers": "People in this chat",
   "eventChatMembersHint": "Who is going, and the event's Foxers",
   "eventChatAdminsOnlyTurnOn": "Only Foxers can send",
   "eventChatAdminsOnlyTurnOff": "Let everyone send",
   "eventChatAdminsOnlyHint": "Guests can still listen and react.",
+  "eventChatTextFoxers": "Text the Foxers",
+  "eventChatTextFoxersHint": "Only the event's Foxers see this.",
   "eventChatRoleOwner": "Organizer",
   "eventChatRoleAdmin": "Foxer",
   "eventChatRemove": "Take out of chat",
@@ -4015,7 +4020,7 @@
   "voiceChatAcceptedMine": "You accepted {name}’s request",
   "@voiceChatAcceptedMine": {"placeholders":{"name":{"type":"String"}}},
   "voiceChatTapToTalk": "Tap to talk",
-  "voiceChatNoText": "Or hold the mic. No text here, notes up to 60 s.",
+  "voiceChatNoText": "Or hold the mic. No text here, notes up to 30 s.",
   "voiceHeard": "Heard",
   "commentsRecordVoice": "Record a voice comment",
   "commentsSendVoice": "Send voice comment",
@@ -4657,8 +4662,16 @@
       }
     }
   },
-  "supplierWithdrawalReviewPrice": "Updated total: {amount}",
-  "@supplierWithdrawalReviewPrice": {
+  "supplierWithdrawalReviewBefore": "Before: {amount}",
+  "@supplierWithdrawalReviewBefore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierWithdrawalReviewAfter": "After: {amount}",
+  "@supplierWithdrawalReviewAfter": {
     "placeholders": {
       "amount": {
         "type": "String"

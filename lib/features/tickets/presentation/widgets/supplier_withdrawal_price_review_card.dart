@@ -102,14 +102,25 @@ class _SupplierWithdrawalPriceReviewCardState
               style: AppTypography.body(),
             ),
             const SizedBox(height: 8),
-            if (review.revisedTotal case final total?)
+            if (review.revisedTotal case final total?) ...[
               Text(
-                l10n.supplierWithdrawalReviewPrice(
-                  formatMoney(total, review.currency, locale: locale),
+                l10n.supplierWithdrawalReviewBefore(
+                  formatMoney(
+                    review.previousTotal,
+                    review.currency,
+                    locale: locale,
+                  ),
                 ),
                 style: AppTypography.body(size: 13, color: AppColors.textMuted),
-              )
-            else
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.supplierWithdrawalReviewAfter(
+                  formatMoney(total, review.currency, locale: locale),
+                ),
+                style: AppTypography.body(),
+              ),
+            ] else
               Text(
                 l10n.supplierWithdrawalReviewManual,
                 style: AppTypography.body(size: 13, color: AppColors.textMuted),

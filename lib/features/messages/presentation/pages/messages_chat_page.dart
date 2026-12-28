@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -45,11 +47,23 @@ class MessagesChatPage extends ConsumerStatefulWidget {
   ConsumerState<MessagesChatPage> createState() => _MessagesChatPageState();
 }
 
+/// The API's code when a citizen sends while only the event's Foxers can
+/// (api#888).
+const _adminsOnlyCode = 'CHAT_ADMINS_ONLY';
+
 class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+
+  /// True while a voice note is being recorded or waits to be sent.
+  final _voiceDraft = ValueNotifier<bool>(false);
+
+  /// Set once a citizen has been told that only Foxers can send, so a refused
+  /// send and the switch arriving don't both say so.
+  bool _toldAdminsOnly = false;
   bool _sending = false;
   bool _changingPayer = false;
+  bool _openingFoxers = false;
   bool _requestResolved = false;
 
   /// Their voice notes that were new when first shown, the ones I have
@@ -77,6 +91,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
+    _voiceDraft.dispose();
     super.dispose();
   }
 
@@ -124,6 +139,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             .firstOrNull ??
         widget.conversation;
     final messages = ref.watch(chatMessagesProvider(widget.conversationId));
+    ref.listen(conversationsProvider, _onConversationsChanged);
     final me = ref.watch(authControllerProvider).user;
     final currentUserId = me?.id;
 
@@ -177,16 +193,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
               onTap: () => context.go(RouteNames.tickets),
             ),
           if (privateVoice) const VoiceChatBanner(),
-          // shortcut: only a pinned message among those loaded shows; fetch
-          // GET /:id/pinned-message if older ones should too.
-          if (conversation.bookingId != null)
-            if (messages.value?.where((m) => m.isPinned).firstOrNull
-                case final pinned?)
-              ChatPinnedBanner(
-                text: pinned.content.trim().isEmpty
-                    ? l10n.voiceMessage
-                    : pinned.content,
-              ),
+          if (_pinnedMessage(conversation, messages) case final pinned?)
+            ChatPinnedBanner(
+              text: pinned.content.trim().isEmpty
+                  ? l10n.voiceMessage
+                  : pinned.content,
+            ),
           Expanded(
             child: messages.when(
               loading: () => Center(
@@ -386,6 +398,17 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
               },
             ),
           ),
+          // Citizens talk to each other by voice here, and type to the event's
+          // Foxers in a thread of their own, also while only Foxers can send.
+          if (!isRequest &&
+              conversation.bookingId != null &&
+              !conversation.isChatAdmin &&
+              conversation.eventId != null)
+            TextTheFoxersBar(
+              onTap: _openingFoxers
+                  ? null
+                  : () => _textTheFoxers(conversation.eventId!),
+            ),
           SafeArea(
             top: false,
             // The voice composer fills the bottom inset itself.
@@ -416,6 +439,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                 ),
                               VoiceChatComposer(
                                 onSend: _sendRecording,
+                                hasDraft: _voiceDraft,
                                 enabled: conversation.voice?.canSend ?? true,
                                 note: conversation.bookingId == null
                                     ? null
@@ -463,6 +487,21 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         ],
       ),
     );
+  }
+
+  /// The message the pinned banner shows in an event chat, if any.
+  ///
+  /// The chat's own pinned-message read wins, because the pin can be older
+  /// than the messages loaded on screen. Until that read has answered, a
+  /// pinned message among the loaded ones stands in for it.
+  ChatMessage? _pinnedMessage(
+    Conversation conversation,
+    AsyncValue<List<ChatMessage>> messages,
+  ) {
+    if (conversation.bookingId == null) return null;
+    final fetched = ref.watch(pinnedMessageProvider(conversation.id));
+    if (fetched.hasValue) return fetched.value;
+    return messages.value?.where((m) => m.isPinned).firstOrNull;
   }
 
   void _clearComposerMode() {
@@ -548,7 +587,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         ..invalidate(chatMessagesProvider(widget.conversationId))
         ..invalidate(conversationsProvider);
     } on AppException catch (error) {
-      if (mounted) _showError(error.message);
+      if (!mounted) return;
+      if (_isAdminsOnly(error)) {
+        ref.invalidate(conversationsProvider);
+        _tellAdminsOnly();
+      } else {
+        _showError(error.message);
+      }
     } on Object {
       if (mounted) _showError(context.l10n.messageUploadFailed);
     } finally {
@@ -570,13 +615,53 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       return true;
     } on AppException catch (error) {
       if (!mounted) return false;
-      // A refusal means the chat's payment state changed under us.
+      // A refusal means the chat's payment state, or who may send, changed
+      // under us.
       ref.invalidate(conversationsProvider);
-      _showError(error.message);
+      if (_isAdminsOnly(error)) {
+        _tellAdminsOnly();
+      } else {
+        _showError(error.message);
+      }
     } on Object {
       if (mounted) _showError(context.l10n.voiceSendFailed);
     }
     return false;
+  }
+
+  bool _isAdminsOnly(AppException error) =>
+      error is UnauthorizedException && error.code == _adminsOnlyCode;
+
+  /// Says, once, that a Foxer turned on "Only Foxers can send" and what the
+  /// citizen had going was not sent. The muted bar takes the composer's place
+  /// when the chat reloads.
+  void _tellAdminsOnly() {
+    if (_toldAdminsOnly) return;
+    _toldAdminsOnly = true;
+    _showError(context.l10n.eventChatAdminsOnlyNotSent);
+  }
+
+  /// A Foxer turning on "Only Foxers can send" swaps a citizen's composer for
+  /// the muted bar, which throws away a note being recorded or reviewed: say
+  /// so, instead of letting it vanish.
+  void _onConversationsChanged(
+    AsyncValue<List<Conversation>>? previous,
+    AsyncValue<List<Conversation>> next,
+  ) {
+    bool? mutedFor(AsyncValue<List<Conversation>>? value) => value?.value
+        ?.where((c) => c.id == widget.conversationId)
+        .map((c) => c.isVoiceOnly && c.adminsOnly)
+        .firstOrNull;
+    final before = mutedFor(previous);
+    final after = mutedFor(next);
+    if (after == null) return;
+    if (!after) {
+      _toldAdminsOnly = false;
+      return;
+    }
+    if (before == false && _voiceDraft.value) _tellAdminsOnly();
+    // The composer, and the note with it, is gone.
+    _voiceDraft.value = false;
   }
 
   Future<void> _setVoicePayer(VoicePayerAction action) async {
@@ -628,14 +713,18 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           final confirmed = await _confirmDelete();
           if (confirmed != true) return;
           await repository.deleteMessage(widget.conversationId, message.id);
-          ref.invalidate(chatMessagesProvider(widget.conversationId));
+          ref
+            ..invalidate(chatMessagesProvider(widget.conversationId))
+            ..invalidate(pinnedMessageProvider(widget.conversationId));
         case PinAction(:final pinned):
           await repository.setMessagePinned(
             widget.conversationId,
             message.id,
             pinned: pinned,
           );
-          ref.invalidate(chatMessagesProvider(widget.conversationId));
+          ref
+            ..invalidate(chatMessagesProvider(widget.conversationId))
+            ..invalidate(pinnedMessageProvider(widget.conversationId));
         case ReactAction(:final emoji):
           final already = message.reactions.any((r) => r.emoji == emoji);
           await repository.react(
@@ -806,6 +895,23 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     } on AppException catch (error) {
       if (mounted) _showError(error.message);
       return false;
+    }
+  }
+
+  /// Opens the citizen's own text thread with the event's Foxers.
+  Future<void> _textTheFoxers(String eventId) async {
+    setState(() => _openingFoxers = true);
+    try {
+      final id =
+          await ref.read(messagesRepositoryProvider).startEventInbox(eventId);
+      ref.invalidate(conversationsProvider);
+      if (mounted) unawaited(context.push(RouteNames.chat(id)));
+    } on AppException catch (error) {
+      if (mounted) _showError(error.message);
+    } on Object {
+      if (mounted) _showError(context.l10n.messageStartFailed);
+    } finally {
+      if (mounted) setState(() => _openingFoxers = false);
     }
   }
 

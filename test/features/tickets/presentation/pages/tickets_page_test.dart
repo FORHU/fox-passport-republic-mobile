@@ -305,4 +305,59 @@ void main() {
     expect(find.text('View booking'), findsOneWidget);
     expect(find.byKey(const Key('history-again-p2')), findsNothing);
   });
+
+  group('gear and service bookings', () {
+    testWidgets('are not under "No upcoming bookings yet"', (tester) async {
+      final now = DateUtils.dateOnly(DateTime.now());
+      await tester.pumpWidget(
+        _app(itemBookings: [item('speaker', now.add(const Duration(days: 3)))]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('item-booking-speaker')), findsOneWidget);
+      expect(find.text('No upcoming bookings yet'), findsNothing);
+    });
+
+    testWidgets('that failed to load say so and can be asked for again', (
+      tester,
+    ) async {
+      final now = DateUtils.dateOnly(DateTime.now());
+      var loads = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          // Riverpod would try again by itself; here the person does.
+          retry: (_, __) => null,
+          overrides: [
+            availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
+            upcomingTicketsProvider.overrideWith((ref) async => const []),
+            pastTicketsProvider.overrideWith((ref) async => const []),
+            myItemBookingsProvider.overrideWith((ref) async {
+              loads++;
+              if (loads == 1) throw Exception('offline');
+              return [item('speaker', now.add(const Duration(days: 3)))];
+            }),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: TicketsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final failed = find.byKey(const Key('item-bookings-failed'));
+      expect(loads, 1);
+      expect(failed, findsOneWidget);
+      await tester.ensureVisible(failed);
+      await tester.tap(
+        find.descendant(of: failed, matching: find.text('Try again')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(loads, 2);
+      expect(failed, findsNothing);
+      expect(find.byKey(const Key('item-booking-speaker')), findsOneWidget);
+    });
+  });
 }

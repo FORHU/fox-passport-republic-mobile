@@ -27,7 +27,7 @@ class VoiceRecorderBar extends ConsumerStatefulWidget {
     this.showTextSend = false,
     this.onTextSend,
     this.hasDraft,
-    this.maxLength = const Duration(seconds: 60),
+    this.maxLength = voiceNoteMax,
     super.key,
   });
 

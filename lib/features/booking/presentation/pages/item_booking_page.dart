@@ -12,9 +12,11 @@ import 'package:flutter_template/features/booking/data/booking_repository.dart'
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/event_place_field.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -94,6 +96,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   bool _delivery = false;
 
   Set<DateTime> _blocked = {};
+
+  /// The booked days could not be loaded, so every day looks free.
+  bool _blockedFailed = false;
   VenuePricing? _pricing;
 
   /// What the person already has booked over the chosen days.
@@ -149,13 +154,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       );
 
   Future<void> _loadBlocked() async {
+    if (_blockedFailed) setState(() => _blockedFailed = false);
     try {
       final days = await ref
           .read(itemBookingRepositoryProvider)
           .blockedDays(widget.item, location: _eventLocation);
       if (mounted) setState(() => _blocked = days);
     } on Object {
-      // Every day is offered; the server still refuses a taken one.
+      // Every day is still offered and the server refuses a taken one, but
+      // the calendar says it could not check, and can ask again.
+      if (mounted) setState(() => _blockedFailed = true);
     }
   }
 
@@ -479,8 +487,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     setState(() => _step = step);
   }
 
-  /// Back one step; the first step closes the page.
+  /// Back one step; the first step closes the page. Nothing happens while
+  /// the booking or payment is going through: leaving then would hide
+  /// whether it worked.
   void _back() {
+    if (_busy) return;
     switch (_step) {
       case _ItemStep.when:
         context.pop();
@@ -563,7 +574,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
                   _ => item.title,
                 },
                 first: _step == _ItemStep.when,
-                onLeading: _back,
+                onLeading: _busy ? null : _back,
                 filled: filled,
                 steps: _counted,
               ),
@@ -670,9 +681,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             onSelect: _pickDay,
             onMonthChanged: (m) => setState(() => _month = m),
           ),
+          if (_blockedFailed) ...[
+            const SizedBox(height: 12),
+            BookedDaysNotice(onRetry: _loadBlocked),
+          ],
           if (_conflicts.isNotEmpty) ...[
             const SizedBox(height: 20),
-            _ConflictNote(_conflicts),
+            ScheduleConflictNote(
+              _conflicts,
+              key: const Key('item-book-conflicts'),
+            ),
           ],
         ]),
       _ItemStep.details => list([
@@ -772,7 +790,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           ),
           if (_conflicts.isNotEmpty) ...[
             const SizedBox(height: 16),
-            _ConflictNote(_conflicts),
+            ScheduleConflictNote(
+              _conflicts,
+              key: const Key('item-book-conflicts'),
+            ),
           ],
           const SizedBox(height: 24),
           _Section(l10n.itemBookReviewPrice),
@@ -786,6 +807,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             locale: locale,
             l10n: l10n,
             formatter: money,
+            onRetry: _reprice,
           ),
         ]),
       _ItemStep.pay => ItemPayStep(
@@ -796,12 +818,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           locale: locale,
           formatter: money,
           onPay: _agreed && !_busy ? _book : null,
-          onBreakdown: () => _go(_ItemStep.review),
+          onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
-            onCancellation: () => _go(_ItemStep.review),
+            onCancellation: _back,
           ),
         ),
     };
@@ -1079,56 +1101,6 @@ class _QuantityStepperState extends State<_QuantityStepper> {
   }
 }
 
-/// A heads-up that the person already has something on the chosen days. It
-/// never stops the booking.
-class _ConflictNote extends StatelessWidget {
-  const _ConflictNote(this.conflicts);
-
-  final List<ScheduleConflict> conflicts;
-
-  @override
-  Widget build(BuildContext context) {
-    final fox = context.fox;
-    final l10n = context.l10n;
-    String kind(String type) => switch (type) {
-          'venue' => l10n.conflictVenue,
-          'asset' => l10n.conflictGear,
-          'service' => l10n.conflictService,
-          _ => l10n.conflictEvent,
-        };
-    final names = [
-      for (final c in conflicts.take(3))
-        '${c.title.isEmpty ? kind(c.type) : c.title} (${kind(c.type)})',
-    ].join(', ');
-    return Container(
-      key: const Key('item-book-conflicts'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: fox.goldSoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: fox.goldLine),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.event_busy_outlined, size: 18, color: fox.gold),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.conflictNote(
-                conflicts.length,
-                names,
-                conflicts.length > 3 ? l10n.conflictAndMore : '',
-              ),
-              style: AppTypography.body(color: fox.ink, size: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _PriceBox extends StatelessWidget {
   const _PriceBox({
     required this.label,
@@ -1140,6 +1112,7 @@ class _PriceBox extends StatelessWidget {
     required this.locale,
     required this.l10n,
     required this.formatter,
+    required this.onRetry,
   });
 
   /// What is booked, for the first line ("Baguio Lechon and Buffet").
@@ -1152,6 +1125,9 @@ class _PriceBox extends StatelessWidget {
   final String locale;
   final AppLocalizations l10n;
   final MoneyFormatter formatter;
+
+  /// Asks for the price again after it could not be loaded.
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -1193,9 +1169,19 @@ class _PriceBox extends StatelessWidget {
         ),
       );
     } else if (error != null) {
-      content = Text(
-        error!,
-        style: AppTypography.body(color: AppColors.error),
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            error!,
+            style: AppTypography.body(color: AppColors.error),
+          ),
+          TextButton(
+            key: const Key('item-book-price-retry'),
+            onPressed: onRetry,
+            child: Text(l10n.retry),
+          ),
+        ],
       );
     } else if (p != null) {
       content = Column(

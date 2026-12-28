@@ -76,7 +76,7 @@ void main() {
     },
   );
 
-  testWidgets('shows the revised price and allows the Citizen to accept it', (
+  testWidgets('shows before and after, and lets the Citizen accept', (
     tester,
   ) async {
     var reviewReads = 0;
@@ -100,7 +100,8 @@ void main() {
     await show(tester);
 
     expect(find.textContaining('Sound system'), findsOneWidget);
-    expect(find.textContaining('Updated total:'), findsOneWidget);
+    expect(find.text('Before: ₱15,000'), findsOneWidget);
+    expect(find.text('After: ₱12,500'), findsOneWidget);
     final accept = find.text('Accept updated price');
     expect(accept, findsOneWidget);
     await tester.tap(accept);
@@ -134,5 +135,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Accept updated price'), findsNothing);
+    expect(find.textContaining('Before:'), findsNothing);
+    expect(find.textContaining('After:'), findsNothing);
   });
 }

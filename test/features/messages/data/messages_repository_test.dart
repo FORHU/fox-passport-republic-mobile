@@ -138,4 +138,30 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('reads the pinned message, or null when none is pinned', () async {
+    when(() => api.get(ApiEndpoints.conversationPinnedMessage('c1')))
+        .thenAnswer(
+      (_) async => {
+        'success': true,
+        'data': {
+          'id': 'm0',
+          'senderId': 'u3',
+          'content': 'Doors open at 8',
+          'createdAt': '2026-12-20T10:00:00.000Z',
+          'attachmentUrls': <String>[],
+          'pinnedAt': '2026-12-20T10:05:00.000Z',
+        },
+      },
+    );
+
+    final pinned = await repository.getPinnedMessage('c1');
+    expect(pinned?.id, 'm0');
+    expect(pinned?.content, 'Doors open at 8');
+    expect(pinned?.isPinned, isTrue);
+
+    when(() => api.get(ApiEndpoints.conversationPinnedMessage('c2')))
+        .thenAnswer((_) async => {'success': true, 'data': null});
+    expect(await repository.getPinnedMessage('c2'), isNull);
+  });
 }
