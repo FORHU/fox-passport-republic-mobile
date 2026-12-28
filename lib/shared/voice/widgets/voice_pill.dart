@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/asset_url.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/shared/voice/data/voice_note_cache.dart';
 import 'package:flutter_template/shared/voice/domain/voice_note.dart';
 import 'package:flutter_template/shared/voice/widgets/waveform_bars.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -23,8 +25,9 @@ enum VoicePillTone { soft, mine, theirs }
 final ValueNotifier<Object?> _playing = ValueNotifier<Object?>(null);
 
 /// A voice note player: play/pause, bars with played progress, the clock and,
-/// in comments, a 1x/1.5x/2x speed chip. The sound loads on first play.
-class VoicePill extends StatefulWidget {
+/// in comments, a 1x/1.5x/2x speed chip. The sound loads on first play, and
+/// is kept on the phone (see [VoiceNoteCache]) so it loads once.
+class VoicePill extends ConsumerStatefulWidget {
   const VoicePill({
     required this.note,
     this.tone = VoicePillTone.soft,
@@ -64,10 +67,10 @@ class VoicePill extends StatefulWidget {
   final VoidCallback? onPlayed;
 
   @override
-  State<VoicePill> createState() => _VoicePillState();
+  ConsumerState<VoicePill> createState() => _VoicePillState();
 }
 
-class _VoicePillState extends State<VoicePill> {
+class _VoicePillState extends ConsumerState<VoicePill> {
   static const _speeds = [1.0, 1.5, 2.0];
 
   VideoPlayerController? _player;
@@ -114,7 +117,7 @@ class _VoicePillState extends State<VoicePill> {
     }
   }
 
-  VideoPlayerController _open(String url) {
+  Future<VideoPlayerController> _open(String url) async {
     // Seeded demo notes ship as assets.
     if (url.startsWith('asset:')) {
       return VideoPlayerController.asset(url.substring(6));
@@ -123,7 +126,18 @@ class _VoicePillState extends State<VoicePill> {
     if (url.startsWith('file:')) {
       return VideoPlayerController.file(File(url.substring(5)));
     }
-    return VideoPlayerController.networkUrl(Uri.parse(resolveAssetUrl(url)));
+    final remote = resolveAssetUrl(url);
+    // Played from the phone once it is saved there, so a replay downloads
+    // nothing. When it can't be saved, it streams as before.
+    final cache = ref.read(voiceNoteCacheProvider);
+    final saved = cache == null
+        ? null
+        : await cache
+            .fileFor(widget.note, remote)
+            .timeout(const Duration(seconds: 20), onTimeout: () => null)
+            .catchError((Object _) => null);
+    if (saved != null) return VideoPlayerController.file(saved);
+    return VideoPlayerController.networkUrl(Uri.parse(remote));
   }
 
   Future<void> _toggle() async {
@@ -137,7 +151,11 @@ class _VoicePillState extends State<VoicePill> {
     try {
       if (player == null) {
         setState(() => _loading = true);
-        player = _open(widget.note.url);
+        player = await _open(widget.note.url);
+        if (!mounted) {
+          await player.dispose();
+          return;
+        }
         // An address the phone cannot reach would otherwise spin forever.
         await player.initialize().timeout(const Duration(seconds: 15));
         if (!mounted) {
