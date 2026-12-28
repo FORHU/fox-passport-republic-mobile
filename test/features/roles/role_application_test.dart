@@ -67,33 +67,34 @@ void main() {
 
   group('RoleApplicationDraft', () {
     test(
-        'a provider application sends business name, asset/service types, and options',
-        () {
-      final provider = RoleApplicationDraft(
-        roleType: 'providerFoxer',
-        businessName: 'Apex Audio & Staging',
-        types: 'Speakers, DJ Sets',
-        experience: '5',
-        nbiNumber: '987654',
-        portfolio: 'https://apex.test',
-        tinNumber: '123456789',
-        specializations: const ['sound_system', 'dj'],
-        documents: _allDocuments(),
-      );
-      expect(provider.toData(), {
-        'businessName': 'Apex Audio & Staging',
-        'assetTypes': ['Speakers', 'DJ Sets'],
-        'serviceTypes': ['Speakers', 'DJ Sets'],
-        'experience': 5,
-        'nbiClearanceIdNumber': '987654',
-        'portfolioUrls': ['https://apex.test'],
-        'tinNumber': '123456789',
-        'specializations': ['sound_system', 'dj'],
-      });
-      expect(provider.isComplete, isTrue);
-      expect(provider.copyWith(businessName: '').isComplete, isFalse);
-      expect(provider.copyWith(types: '').isComplete, isFalse);
-    });
+      'a provider application sends business name, asset/service types, and options',
+      () {
+        final provider = RoleApplicationDraft(
+          roleType: 'providerFoxer',
+          businessName: 'Apex Audio & Staging',
+          types: 'Speakers, DJ Sets',
+          experience: '5',
+          nbiNumber: '987654',
+          portfolio: 'https://apex.test',
+          tinNumber: '123456789',
+          specializations: const ['sound_system', 'dj'],
+          documents: _allDocuments(),
+        );
+        expect(provider.toData(), {
+          'businessName': 'Apex Audio & Staging',
+          'assetTypes': ['Speakers', 'DJ Sets'],
+          'serviceTypes': ['Speakers', 'DJ Sets'],
+          'experience': 5,
+          'nbiClearanceIdNumber': '987654',
+          'portfolioUrls': ['https://apex.test'],
+          'tinNumber': '123456789',
+          'specializations': ['sound_system', 'dj'],
+        });
+        expect(provider.isComplete, isTrue);
+        expect(provider.copyWith(businessName: '').isComplete, isFalse);
+        expect(provider.copyWith(types: '').isComplete, isFalse);
+      },
+    );
 
     test('each document goes under the name the API reads', () {
       final form = RoleApplicationDraft(
@@ -102,10 +103,13 @@ void main() {
       ).toForm();
 
       expect(form.fields.map((f) => f.key), containsAll(['roleType', 'data']));
-      expect(
-        form.files.map((f) => f.key).toSet(),
-        {'validId1', 'nbiFile', 'tinIdFile', 'birPermitFile', 'selfieFile'},
-      );
+      expect(form.files.map((f) => f.key).toSet(), {
+        'validId1',
+        'nbiFile',
+        'tinIdFile',
+        'birPermitFile',
+        'selfieFile',
+      });
     });
 
     test('is complete only with the details and every document', () {
@@ -120,10 +124,7 @@ void main() {
       expect(provider.isComplete, isTrue);
       expect(provider.copyWith(businessName: '').isComplete, isFalse);
       expect(provider.copyWith(types: ' , ').isComplete, isFalse);
-      expect(
-        provider.copyWith(specializations: const []).isComplete,
-        isFalse,
-      );
+      expect(provider.copyWith(specializations: const []).isComplete, isFalse);
       expect(
         RoleApplicationDraft.maxSpecializationsFor('providerFoxer'),
         isNull,
@@ -245,34 +246,40 @@ void main() {
       );
     });
 
-    test('a link that is not a full web address holds the application back',
-        () {
-      final event = RoleApplicationDraft(
-        roleType: 'eventFoxer',
-        bio: 'Planner',
-        city: 'Cebu',
-        country: 'Philippines',
-        documents: _allDocuments(),
-      );
-      for (final bad in [
-        'behance.net/fox',
-        'javascript:alert(1)',
-        'ftp://files.example.com',
-        'https://portfolio',
-        'https://me:pw@example.com',
-      ]) {
-        final draft = event.copyWith(portfolio: bad);
-        expect(draft.portfolioProblem, PortfolioLinkInvalid(bad), reason: bad);
-        expect(draft.isComplete, isFalse, reason: bad);
-      }
-      final six = [
-        for (var i = 1; i <= 6; i++) 'https://s$i.example.com',
-      ].join(',');
-      expect(
-        event.copyWith(portfolio: six).portfolioProblem,
-        const PortfolioLinksTooMany(),
-      );
-    });
+    test(
+      'a link that is not a full web address holds the application back',
+      () {
+        final event = RoleApplicationDraft(
+          roleType: 'eventFoxer',
+          bio: 'Planner',
+          city: 'Cebu',
+          country: 'Philippines',
+          documents: _allDocuments(),
+        );
+        for (final bad in [
+          'behance.net/fox',
+          'javascript:alert(1)',
+          'ftp://files.example.com',
+          'https://portfolio',
+          'https://me:pw@example.com',
+        ]) {
+          final draft = event.copyWith(portfolio: bad);
+          expect(
+            draft.portfolioProblem,
+            PortfolioLinkInvalid(bad),
+            reason: bad,
+          );
+          expect(draft.isComplete, isFalse, reason: bad);
+        }
+        final six = [
+          for (var i = 1; i <= 6; i++) 'https://s$i.example.com',
+        ].join(',');
+        expect(
+          event.copyWith(portfolio: six).portfolioProblem,
+          const PortfolioLinksTooMany(),
+        );
+      },
+    );
 
     test('the portfolio file is optional and goes under its own name', () {
       final event = RoleApplicationDraft(
@@ -296,7 +303,7 @@ void main() {
 
     test('an organizer application is sent the way the web sends it', () {
       final organizer = RoleApplicationDraft(
-        roleType: 'organizer',
+        roleType: 'eventCoordinator',
         bio: ' Ran 40 weddings ',
         city: 'Makati',
         state: 'Metro Manila',
@@ -311,61 +318,69 @@ void main() {
         'experience': 6,
         'specializations': ['wedding', 'hotel'],
       });
-      expect(specializationOptions('organizer'), contains('beach_resort'));
-      expect(specializationOptions('organizer'), contains('corporate'));
+      expect(
+        specializationOptions('eventCoordinator'),
+        contains('beach_resort'),
+      );
+      expect(specializationOptions('eventCoordinator'), contains('corporate'));
     });
 
-    test('an organizer needs a bio, a place, experience and three documents',
-        () {
-      final organizer = RoleApplicationDraft(
-        roleType: 'organizer',
-        bio: 'Planner',
-        city: 'Cebu',
-        country: 'Philippines',
-        experience: '0',
-        documents: _organizerDocuments(),
-      );
-      // No NBI number, TIN, BIR permit or services are asked of an organizer,
-      // and none of those documents is needed.
-      expect(organizer.isComplete, isTrue);
-      expect(organizer.requiredDocuments, [
-        KycDocument.validId,
-        KycDocument.backgroundClearance,
-        KycDocument.selfie,
-      ]);
-      expect(organizer.copyWith(bio: ' ').isComplete, isFalse);
-      expect(organizer.copyWith(city: '').isComplete, isFalse);
-      expect(organizer.copyWith(country: '').isComplete, isFalse);
-      expect(organizer.copyWith(experience: '').isComplete, isFalse);
-      expect(organizer.copyWith(experience: '101').isComplete, isFalse);
-      expect(
-        organizer
-            .copyWith(
-              documents: {...organizer.documents}
-                ..remove(KycDocument.backgroundClearance),
-            )
-            .isComplete,
-        isFalse,
-      );
-    });
+    test(
+      'an organizer needs a bio, a place, experience and three documents',
+      () {
+        final organizer = RoleApplicationDraft(
+          roleType: 'eventCoordinator',
+          bio: 'Planner',
+          city: 'Cebu',
+          country: 'Philippines',
+          experience: '0',
+          documents: _organizerDocuments(),
+        );
+        // No NBI number, TIN, BIR permit or services are asked of an organizer,
+        // and none of those documents is needed.
+        expect(organizer.isComplete, isTrue);
+        expect(organizer.requiredDocuments, [
+          KycDocument.validId,
+          KycDocument.backgroundClearance,
+          KycDocument.selfie,
+        ]);
+        expect(organizer.copyWith(bio: ' ').isComplete, isFalse);
+        expect(organizer.copyWith(city: '').isComplete, isFalse);
+        expect(organizer.copyWith(country: '').isComplete, isFalse);
+        expect(organizer.copyWith(experience: '').isComplete, isFalse);
+        expect(organizer.copyWith(experience: '101').isComplete, isFalse);
+        expect(
+          organizer
+              .copyWith(
+                documents: {...organizer.documents}
+                  ..remove(KycDocument.backgroundClearance),
+              )
+              .isComplete,
+          isFalse,
+        );
+      },
+    );
 
     test('an organizer sends the background clearance under its own name', () {
       final form = RoleApplicationDraft(
-        roleType: 'organizer',
+        roleType: 'eventCoordinator',
         documents: _organizerDocuments(),
       ).toForm();
 
-      expect(
-        form.files.map((f) => f.key).toSet(),
-        {'validId1', 'backgroundClearanceFile', 'selfieFile'},
-      );
+      expect(form.files.map((f) => f.key).toSet(), {
+        'validId1',
+        'backgroundClearanceFile',
+        'selfieFile',
+      });
     });
 
     test('provider, venue, event and organizer apply from the phone', () {
-      expect(
-        appliesInApp,
-        {'providerFoxer', 'venueFoxer', 'eventFoxer', 'organizer'},
-      );
+      expect(appliesInApp, {
+        'providerFoxer',
+        'venueFoxer',
+        'eventFoxer',
+        'eventCoordinator',
+      });
       expect(
         RouteNames.roleApply('providerFoxer'),
         '/roles/apply/providerFoxer',
@@ -376,9 +391,7 @@ void main() {
   group('the controller', () {
     ProviderContainer container(String role) {
       final c = ProviderContainer(
-        overrides: [
-          roleApplicationRepositoryProvider.overrideWithValue(repo),
-        ],
+        overrides: [roleApplicationRepositoryProvider.overrideWithValue(repo)],
       );
       addTearDown(c.dispose);
       c.listen(roleApplicationProvider(role), (_, __) {});
@@ -469,8 +482,9 @@ void main() {
               (ref) => (specialties ?? () async => _catalog)(),
             ),
             roleApplicationRepositoryProvider.overrideWithValue(repo),
-            providerSpecialtiesRepositoryProvider
-                .overrideWithValue(specialtiesRepo),
+            providerSpecialtiesRepositoryProvider.overrideWithValue(
+              specialtiesRepo,
+            ),
             photoPickerProvider.overrideWithValue(_FakePicker()),
           ],
           child: MaterialApp(
@@ -540,35 +554,33 @@ void main() {
 
     Finder sendButton() => find.text('Send for review');
 
-    testWidgets('a Provider can suggest a missing specialty without picking it',
-        (
-      tester,
-    ) async {
-      when(() => specialtiesRepo.suggest(any())).thenAnswer((_) async {});
-      await openSuggestion(tester);
+    testWidgets(
+      'a Provider can suggest a missing specialty without picking it',
+      (tester) async {
+        when(() => specialtiesRepo.suggest(any())).thenAnswer((_) async {});
+        await openSuggestion(tester);
 
-      await tester.enterText(
-        find.byKey(const Key('suggest-specialty-name')),
-        '  Drone photography ',
-      );
-      await tester.pump();
-      await tester.ensureVisible(sendButton());
-      await tester.tap(sendButton());
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('suggest-specialty-name')),
+          '  Drone photography ',
+        );
+        await tester.pump();
+        await tester.ensureVisible(sendButton());
+        await tester.tap(sendButton());
+        await tester.pumpAndSettle();
 
-      verify(() => specialtiesRepo.suggest('Drone photography')).called(1);
-      expect(
-        find.textContaining('"Drone photography" was sent for review'),
-        findsOneWidget,
-      );
-      // It is a request for review, not a pick sent with the application.
-      expect(find.byType(InputChip), findsNothing);
-      expect(sendButton(), findsNothing);
-    });
+        verify(() => specialtiesRepo.suggest('Drone photography')).called(1);
+        expect(
+          find.textContaining('"Drone photography" was sent for review'),
+          findsOneWidget,
+        );
+        // It is a request for review, not a pick sent with the application.
+        expect(find.byType(InputChip), findsNothing);
+        expect(sendButton(), findsNothing);
+      },
+    );
 
-    testWidgets('a refused suggestion shows what the API said', (
-      tester,
-    ) async {
+    testWidgets('a refused suggestion shows what the API said', (tester) async {
       when(() => specialtiesRepo.suggest(any())).thenThrow(
         const ServerException('This specialty is already in the list'),
       );
@@ -630,10 +642,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 2);
-      expect(
-        find.text('Photography', skipOffstage: false),
-        findsOneWidget,
-      );
+      expect(find.text('Photography', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('a Provider is asked for a business name and experience', (
@@ -670,7 +679,7 @@ void main() {
     testWidgets('an organizer asks for a bio, a place and experience', (
       tester,
     ) async {
-      await open(tester, 'organizer');
+      await open(tester, 'eventCoordinator');
 
       expect(find.text('Event Coordinator'), findsAtLeastNWidgets(1));
       expect(find.text('About you and your event experience'), findsOneWidget);

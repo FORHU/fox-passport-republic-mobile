@@ -131,9 +131,7 @@ void main() {
   }
 
   ElevatedButton button(WidgetTester tester, String label) =>
-      tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, label),
-      );
+      tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, label));
 
   testWidgets('a Venue Foxer goes through every step and sends', (
     tester,
@@ -202,10 +200,12 @@ void main() {
     final countries = Completer<List<TaxCountry>>();
     when(() => repo.taxCountries()).thenAnswer((_) => countries.future);
     when(() => repo.profileCountry()).thenAnswer((_) async => 'Canada');
-    when(() => repo.tinFormats('CA'))
-        .thenAnswer((_) async => TinFormats.tryParse(caBody));
-    when(() => repo.tinFormats('PH'))
-        .thenAnswer((_) async => TinFormats.tryParse(phBody));
+    when(
+      () => repo.tinFormats('CA'),
+    ).thenAnswer((_) async => TinFormats.tryParse(caBody));
+    when(
+      () => repo.tinFormats('PH'),
+    ).thenAnswer((_) async => TinFormats.tryParse(phBody));
     // Start before the countries arrive: the dropdown still shows the
     // profile's country once they do.
     tester.view
@@ -318,10 +318,11 @@ void main() {
     await open(tester, 'eventFoxer');
     await tapText(tester, 'Start');
     await fillField(
-        tester,
-        'About you and your event experience',
-        'I run '
-            'weddings');
+      tester,
+      'About you and your event experience',
+      'I run '
+          'weddings',
+    );
     await fillField(tester, 'City', 'Cebu City');
     await fillField(tester, 'Country', 'Philippines');
     await tester.pumpAndSettle();
@@ -375,7 +376,7 @@ void main() {
   testWidgets('an Event Coordinator sees the Provider switch and needs years', (
     tester,
   ) async {
-    await open(tester, 'organizer');
+    await open(tester, 'eventCoordinator');
 
     // Reached from Provider Foxer, so the switch names kinds of work and the
     // eyebrow stays Provider Foxer (mobile#526).
@@ -413,7 +414,7 @@ void main() {
         authControllerProvider.overrideWith(() => _Session(roles)),
       ],
     );
-    await open(tester, 'organizer');
+    await open(tester, 'eventCoordinator');
 
     expect(
       find.textContaining(
@@ -425,57 +426,58 @@ void main() {
   });
 
   testWidgets(
-      'Start opens the Provider application with Event coordinators picked', (
-    tester,
-  ) async {
-    roles = const [];
-    addTearDown(() => roles = const ['providerFoxer']);
-    container.dispose();
-    container = ProviderContainer(
-      overrides: [
-        roleApplicationRepositoryProvider.overrideWithValue(repo),
-        deviceLocatorProvider.overrideWithValue(locator),
-        authControllerProvider.overrideWith(() => _Session(roles)),
-      ],
-    );
-    tester.view
-      ..physicalSize = const Size(400, 1600)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final router = GoRouter(
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (_, __) => const RoleWizardPage(roleType: 'organizer'),
+    'Start opens the Provider application with Event coordinators picked',
+    (tester) async {
+      roles = const [];
+      addTearDown(() => roles = const ['providerFoxer']);
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          roleApplicationRepositoryProvider.overrideWithValue(repo),
+          deviceLocatorProvider.overrideWithValue(locator),
+          authControllerProvider.overrideWith(() => _Session(roles)),
+        ],
+      );
+      tester.view
+        ..physicalSize = const Size(400, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) =>
+                const RoleWizardPage(roleType: 'eventCoordinator'),
+          ),
+          GoRoute(
+            path: '/roles/apply/providerFoxer',
+            builder: (_, __) => const Text('Provider application'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            theme: AppTheme.dark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
         ),
-        GoRoute(
-          path: '/roles/apply/providerFoxer',
-          builder: (_, __) => const Text('Provider application'),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp.router(
-          theme: AppTheme.dark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: router,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tapText(tester, 'Start');
+      await tapText(tester, 'Start');
 
-    expect(find.text('Provider application'), findsOneWidget);
-    final draft = container.read(providerApplicationProvider).draft;
-    expect(
-      draft.specializations,
-      contains(ProviderApplicationDraft.coordinatorSpecialty),
-    );
-    expect(draft.picksCoordinator, isTrue, reason: 'asks for the clearance');
-  });
+      expect(find.text('Provider application'), findsOneWidget);
+      final draft = container.read(providerApplicationProvider).draft;
+      expect(
+        draft.specializations,
+        contains(ProviderApplicationDraft.coordinatorSpecialty),
+      );
+      expect(draft.picksCoordinator, isTrue, reason: 'asks for the clearance');
+    },
+  );
 }

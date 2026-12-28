@@ -30,7 +30,7 @@ enum _Step { intro, about, categories, documents, review, sent }
 class RoleWizardPage extends ConsumerStatefulWidget {
   const RoleWizardPage({required this.roleType, super.key});
 
-  /// `venueFoxer`, `eventFoxer` or `organizer`.
+  /// `venueFoxer`, `eventFoxer` or `eventCoordinator`.
   final String roleType;
 
   @override
@@ -45,7 +45,7 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
   String get _role => widget.roleType;
   bool get _isVenue => _role == 'venueFoxer';
   bool get _isEvent => _role == 'eventFoxer';
-  bool get _isCoordinator => _role == 'organizer';
+  bool get _isCoordinator => _role == 'eventCoordinator';
 
   RoleApplicationController get _controller =>
       ref.read(roleApplicationProvider(_role).notifier);
@@ -147,8 +147,9 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
     // not a Provider yet applies through the Provider application.
     final needsProvider = _isCoordinator &&
         !ref.watch(
-          authControllerProvider
-              .select((s) => s.user?.hasRole('providerFoxer') ?? false),
+          authControllerProvider.select(
+            (s) => s.user?.hasRole('providerFoxer') ?? false,
+          ),
         );
     final docsHint = _isCoordinator
         ? l10n.roleWizCoordDocsHint
@@ -156,7 +157,9 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
             ? l10n.roleWizEventDocsHint
             : l10n.provApplyStepDocumentsHint;
     return ApplyIntro(
-      top: _isCoordinator ? const ApplyRoleSwitch(current: 'organizer') : null,
+      top: _isCoordinator
+          ? const ApplyRoleSwitch(current: 'eventCoordinator')
+          : null,
       // Event coordination is applied for from the Provider Foxer path
       // (mobile#526), so its intro keeps the Provider Foxer eyebrow.
       eyebrow:
@@ -241,10 +244,8 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
               suffixIcon: suffix,
               helperText: note,
               helperMaxLines: 3,
-              helperStyle: AppTypography.body(
-                size: 12,
-                color: AppColors.warning,
-              ),
+              helperStyle:
+                  AppTypography.body(size: 12, color: AppColors.warning),
             ),
             onChanged: onChanged,
           ),
@@ -401,8 +402,9 @@ class _RoleWizardPageState extends ConsumerState<RoleWizardPage> {
             error: switch (d.portfolioProblem) {
               PortfolioLinkInvalid(:final link) =>
                 l10n.roleApplyPortfolioLinkInvalid(link),
-              PortfolioLinksTooMany() =>
-                l10n.roleApplyPortfolioTooMany(maxPortfolioLinks),
+              PortfolioLinksTooMany() => l10n.roleApplyPortfolioTooMany(
+                  maxPortfolioLinks,
+                ),
               null => null,
             },
           ),

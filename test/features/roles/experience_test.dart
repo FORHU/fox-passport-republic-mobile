@@ -99,7 +99,7 @@ void main() {
 
     test('an Event Coordinator claim uses the portfolio file as the CV', () {
       const organizer = RoleApplicationDraft(
-        roleType: 'organizer',
+        roleType: 'eventCoordinator',
         experience: '50',
         claimingExperience: true,
       );

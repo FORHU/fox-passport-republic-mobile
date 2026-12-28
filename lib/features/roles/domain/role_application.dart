@@ -13,7 +13,7 @@ const appliesInApp = <String>{
   'providerFoxer',
   'venueFoxer',
   'eventFoxer',
-  'organizer',
+  'eventCoordinator',
 };
 
 /// The documents an application asks for. [field] is the name the API reads
@@ -144,7 +144,7 @@ class RoleApplicationDraft extends Equatable {
   bool get isProvider => roleType == 'providerFoxer';
   bool get isVenue => roleType == 'venueFoxer';
   bool get isEvent => roleType == 'eventFoxer';
-  bool get isOrganizer => roleType == 'organizer';
+  bool get isOrganizer => roleType == 'eventCoordinator';
 
   /// False when [tinCountry] issues no tax number (the API's `issuesTin`),
   /// so the tax document can't be required (mobile#529).
@@ -177,10 +177,11 @@ class RoleApplicationDraft extends Equatable {
       ];
 
   /// "City, State, Country", as the web sends it, leaving out what is blank.
-  String get location => [city, state, country]
-      .map((p) => p.trim())
-      .where((p) => p.isNotEmpty)
-      .join(', ');
+  String get location => [
+        city,
+        state,
+        country,
+      ].map((p) => p.trim()).where((p) => p.isNotEmpty).join(', ');
 
   /// How many specializations a role may pick. A Provider has no limit (it
   /// must pick at least one); the other roles keep to three.
@@ -385,7 +386,7 @@ class RoleApplicationDraft extends Equatable {
 /// them, in the web's order.
 List<String> specializationOptions(String roleType) => switch (roleType) {
       // What an Organizer has helped run: event kinds, then venue kinds.
-      'organizer' => const [
+      'eventCoordinator' => const [
           'wedding',
           'birthday',
           'corporate',
@@ -401,7 +402,7 @@ List<String> specializationOptions(String roleType) => switch (roleType) {
           'birthday',
           'wedding',
           'social',
-          'other',
+          'other'
         ],
       'venueFoxer' => const [
           'indoor',

@@ -236,12 +236,12 @@ class ApplyRoleSwitch extends StatelessWidget {
 
   final String current;
 
-  static const roles = ['providerFoxer', 'organizer'];
+  static const roles = ['providerFoxer', 'eventCoordinator'];
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    String label(String role) => role == 'organizer'
+    String label(String role) => role == 'eventCoordinator'
         ? l10n.applyWorkKindCoordination
         : l10n.applyWorkKindGear;
     return Column(
@@ -276,9 +276,8 @@ class ApplyRoleSwitch extends StatelessWidget {
                   borderRadius: AppRadius.brSm,
                   onTap: role == current
                       ? null
-                      : () => context.pushReplacement(
-                            RouteNames.roleApply(role),
-                          ),
+                      : () =>
+                          context.pushReplacement(RouteNames.roleApply(role)),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
@@ -393,9 +392,7 @@ class ApplyIntro extends StatelessWidget {
                     children: [
                       Text(
                         s.$1,
-                        style: AppTypography.body(
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTypography.body(color: AppColors.textPrimary),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -614,9 +611,9 @@ class ApplyReviewSection extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
                   minimumSize: const Size(44, 44),
-                  textStyle: AppTypography.body(size: 13).copyWith(
-                    decoration: TextDecoration.underline,
-                  ),
+                  textStyle: AppTypography.body(
+                    size: 13,
+                  ).copyWith(decoration: TextDecoration.underline),
                 ),
                 child: Semantics(
                   label: '${l10n.provApplyEdit} $title',
@@ -838,9 +835,7 @@ class ApplySent extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTypography.body(
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTypography.body(color: AppColors.textPrimary),
                       ),
                       const SizedBox(height: 2),
                       Text(

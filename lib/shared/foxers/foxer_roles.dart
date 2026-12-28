@@ -1,8 +1,7 @@
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/theme/tokens/fox_colors.dart';
 
-/// The roles a Passport can show (`HANDOFF.md` Phase 9). Mobile reads roles
-/// as the API's strings; this is the one place they are mapped. `investor`
+/// Roles and specialties a Passport can show (`HANDOFF.md` Phase 9). `investor`
 /// is not shown on mobile.
 enum FoxerRole {
   venue('venueFoxer'),
@@ -10,11 +9,11 @@ enum FoxerRole {
   event('eventFoxer'),
 
   /// An Event Coordinator: an assignment to an event or venue, not a space.
-  coordinator('organizer');
+  coordinator('eventCoordinator');
 
   const FoxerRole(this.apiName);
 
-  /// The role as the API names it.
+  /// The account or application kind used to identify this capability.
   final String apiName;
 
   /// Every role in [roles] this app shows, once each, in the order given.

@@ -33,9 +33,10 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Session extends AuthController {
-  _Session(this.roles);
+  _Session(this.roles, {this.isEventCoordinator = false});
 
   final List<String> roles;
+  final bool isEventCoordinator;
 
   @override
   AuthState build() => AuthState(
@@ -44,6 +45,7 @@ class _Session extends AuthController {
           email: 'ada@example.com',
           name: 'Ada',
           roleType: roles,
+          isEventCoordinator: isEventCoordinator,
         ),
       );
 }
@@ -55,6 +57,7 @@ void main() {
   Future<void> boot(
     WidgetTester tester, {
     required List<String> roles,
+    bool isEventCoordinator = false,
     String? savedSpace,
     List<Override> overrides = const [],
     bool seenTours = true,
@@ -76,7 +79,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        authControllerProvider.overrideWith(() => _Session(roles)),
+        authControllerProvider.overrideWith(
+          () => _Session(roles, isEventCoordinator: isEventCoordinator),
+        ),
         realtimeServiceProvider.overrideWithValue(null),
         ...overrides,
       ],
@@ -262,10 +267,12 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('an Organizer has a space with five tabs', (tester) async {
+  testWidgets('an Event Coordinator has a space with five tabs',
+      (tester) async {
     await boot(
       tester,
-      roles: const ['organizer'],
+      roles: const ['providerFoxer'],
+      isEventCoordinator: true,
       overrides: [
         myAppointmentsProvider.overrideWith((ref) async => const []),
       ],

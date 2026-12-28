@@ -30,7 +30,7 @@ enum AppSpace {
   organizer(
     root: '/space/organizer',
     icon: Icons.groups_outlined,
-    requiredRoles: ['organizer'],
+    requiredRoles: ['eventCoordinator'],
   );
 
   const AppSpace({

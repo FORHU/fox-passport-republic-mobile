@@ -63,12 +63,13 @@ class _RoleApplicationPageState extends ConsumerState<RoleApplicationPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(roleApplicationProvider(_activeRoleType));
-    final controller =
-        ref.read(roleApplicationProvider(_activeRoleType).notifier);
+    final controller = ref.read(
+      roleApplicationProvider(_activeRoleType).notifier,
+    );
     final d = state.draft;
     final title = roleTitleFor(_activeRoleType);
-    final isProviderFamily =
-        _activeRoleType == 'providerFoxer' || _activeRoleType == 'organizer';
+    final isProviderFamily = _activeRoleType == 'providerFoxer' ||
+        _activeRoleType == 'eventCoordinator';
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -93,7 +94,7 @@ class _RoleApplicationPageState extends ConsumerState<RoleApplicationPage> {
                 children: [
                   for (final tab in const [
                     ('providerFoxer', 'Provider Foxer'),
-                    ('organizer', 'Event Coordinator'),
+                    ('eventCoordinator', 'Event Coordinator'),
                   ])
                     Expanded(
                       child: InkWell(
@@ -290,8 +291,9 @@ class _RoleApplicationPageState extends ConsumerState<RoleApplicationPage> {
                     photo: d.portfolioFile,
                     onPicked: (p) =>
                         controller.edit((x) => x.copyWith(portfolioFile: p)),
-                    onRemove: () => controller
-                        .edit((x) => x.copyWith(clearPortfolioFile: true)),
+                    onRemove: () => controller.edit(
+                      (x) => x.copyWith(clearPortfolioFile: true),
+                    ),
                   ),
               ],
             ),
@@ -552,10 +554,7 @@ class _ProviderSpecializations extends ConsumerWidget {
               ),
               if (picked.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
-                  l10n.profileSpecialties,
-                  style: AppTypography.label(),
-                ),
+                Text(l10n.profileSpecialties, style: AppTypography.label()),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
