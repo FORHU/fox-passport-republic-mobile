@@ -325,6 +325,8 @@ void main() {
       var loads = 0;
       await tester.pumpWidget(
         ProviderScope(
+          // Riverpod would try again by itself; here the person does.
+          retry: (_, __) => null,
           overrides: [
             availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
             upcomingTicketsProvider.overrideWith((ref) async => const []),
@@ -345,6 +347,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final failed = find.byKey(const Key('item-bookings-failed'));
+      expect(loads, 1);
       expect(failed, findsOneWidget);
       await tester.ensureVisible(failed);
       await tester.tap(
