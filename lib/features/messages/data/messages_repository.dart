@@ -36,6 +36,23 @@ final chatMessagesProvider =
   return ref.watch(messagesRepositoryProvider).getMessages(conversationId);
 });
 
+/// The chat's pinned message, read on its own so the banner shows it even when
+/// it is older than the messages loaded on screen.
+///
+/// Not retried: when this fails the banner falls back to the loaded messages.
+// The family type is long and adds nothing here, so it is left inferred.
+// ignore: specify_nonobvious_property_types
+final pinnedMessageProvider =
+    FutureProvider.autoDispose.family<ChatMessage?, String>(
+  (ref, conversationId) {
+    ref.watch(currentUserIdProvider);
+    return ref
+        .watch(messagesRepositoryProvider)
+        .getPinnedMessage(conversationId);
+  },
+  retry: (_, __) => null,
+);
+
 enum VoicePayerAction { stop, resume, take }
 
 class MessagesRepository {
@@ -177,6 +194,22 @@ class MessagesRepository {
       ApiEndpoints.conversationPin(conversationId),
       {'pinned': pinned},
     );
+  }
+
+  /// The chat's pinned message, or null when none is pinned.
+  Future<ChatMessage?> getPinnedMessage(String conversationId) async {
+    final payload = await _api.get(
+      ApiEndpoints.conversationPinnedMessage(conversationId),
+    );
+    if (payload is! Map) {
+      throw const FormatException('Invalid pinned message response');
+    }
+    final data = payload['data'];
+    if (data == null) return null;
+    if (data is! Map) {
+      throw const FormatException('Invalid pinned message response');
+    }
+    return ChatMessage.fromJson(Map<String, dynamic>.from(data));
   }
 
   /// Pins or unpins a message; in an event chat only its Foxers (api#888).
