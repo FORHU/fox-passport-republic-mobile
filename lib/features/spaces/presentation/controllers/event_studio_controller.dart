@@ -93,6 +93,7 @@ class EventStudioState {
             if (draft.title.trim().isEmpty) 'title',
             if (draft.category == null) 'category',
             if (isDraft && draft.categoryOtherMissing) 'categoryOther',
+            if (draft.eventPriceMissing) 'eventPrice',
           ],
         _ => const <String>[],
       };
@@ -691,6 +692,10 @@ class EventStudioController extends Notifier<EventStudioState> {
     final draft = state.draft;
     if (draft.title.trim().isEmpty) {
       state = state.copyWith(error: 'title');
+      return SaveOutcome.blocked;
+    }
+    if (draft.eventPriceMissing) {
+      state = state.copyWith(error: 'eventPrice');
       return SaveOutcome.blocked;
     }
     if (submit && !state.canSubmit) return SaveOutcome.blocked;

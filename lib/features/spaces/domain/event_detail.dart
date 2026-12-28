@@ -266,6 +266,7 @@ class EventDetail {
         description: description,
         maxAttendees: (_num(raw['maxAttendees']) ?? 100).round(),
         billing: raw['billing'] == 'per_event' ? 'per_event' : 'per_day',
+        eventPrice: _num(raw['eventPrice']),
         country: _text(raw['targetCountry']) ?? '',
         state: _text(raw['targetState']) ?? '',
         city: _text(raw['targetCity']) ?? '',

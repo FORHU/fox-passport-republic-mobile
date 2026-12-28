@@ -16,10 +16,48 @@ void main() {
     const draft = EventDraft();
     expect(draft.billing, 'per_day');
     expect(draft.toJson()['billing'], 'per_day');
+    expect(draft.toJson().containsKey('eventPrice'), isFalse);
+    final perEvent = draft.copyWith(billing: 'per_event', eventPrice: 45000);
+    expect(perEvent.toJson()['billing'], 'per_event');
+    expect(perEvent.toJson()['eventPrice'], 45000);
+  });
+
+  test('a per-event package needs its price, and only then', () {
+    const draft = EventDraft(billing: 'per_event');
+    expect(draft.eventPriceMissing, isTrue);
+    expect(draft.copyWith(eventPrice: 0).eventPriceMissing, isTrue);
+    expect(draft.copyWith(eventPrice: 10000000).eventPriceMissing, isTrue);
+    expect(draft.copyWith(eventPrice: 0.5).eventPriceMissing, isFalse);
     expect(
-      draft.copyWith(billing: 'per_event').toJson()['billing'],
-      'per_event',
+      draft
+          .copyWith(eventPrice: 5)
+          .copyWith(clearEventPrice: true)
+          .eventPriceMissing,
+      isTrue,
     );
+    expect(const EventDraft().eventPriceMissing, isFalse);
+  });
+
+  test("a per-event price doesn't change when an optional item is out", () {
+    final pkg = EventPackage.fromJson(const {
+      'id': 'ev1',
+      'name': 'Garden Birthday',
+      'billing': 'per_event',
+      'eventPrice': '45000',
+      'estimatedTotal': 45000,
+      'breakdown': null,
+      'templateAssets': [
+        {
+          'id': 'a1',
+          'isOptional': true,
+          'agreedPrice': 5000,
+          'asset': {'name': 'Speaker'},
+        },
+      ],
+    });
+    final quote = pkg.quote({'a1'});
+    expect(quote.total, 45000);
+    expect(quote.breakdown, isNull);
   });
 
   test('a saved package reads its choice back; none is per day', () {
@@ -31,7 +69,9 @@ void main() {
             ...extra,
           },
         })!;
-    expect(read({'billing': 'per_event'}).draft.billing, 'per_event');
+    final saved = read({'billing': 'per_event', 'eventPrice': '45000.50'});
+    expect(saved.draft.billing, 'per_event');
+    expect(saved.draft.eventPrice, 45000.5);
     expect(read({}).draft.billing, 'per_day');
   });
 

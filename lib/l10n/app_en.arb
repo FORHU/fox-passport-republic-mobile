@@ -654,8 +654,13 @@
   },
   "packagePerDay": "Per day",
   "packagePerEvent": "Per event",
-  "esBillingPerDayHint": "The price is charged for each day booked.",
-  "esBillingPerEventHint": "One price for the whole event, however many days.",
+  "esBillingPerDayHint": "Your listings' prices, charged for each day booked.",
+  "esBillingPerEventHint": "One price you set for the whole event, fees included, however many days. Your Suppliers are paid their own rates from it for the days they work: a booking it can't cover is refused until you raise it.",
+  "esEventPrice": "Price for the whole event (₱)",
+  "@esEventPrice": {
+    "description": "What a per-event package sells for, set by its Event Foxer (api#858)."
+  },
+  "esNeedsEventPrice": "Set the price of the whole event before saving.",
   "esPolicy": "Cancellation policy",
   "esLocationHint": "Where the event takes place. Choosing a venue fills this in for you.",
   "esPhotosHint": "Up to 5 photos. Five is recommended.",
@@ -1270,6 +1275,7 @@
   "@eventIncludedCount": {"placeholders": {"included": {"type": "int"}, "total": {"type": "int"}}},
   "eventWhenSub": "Free days shown next",
   "eventOptionalHint": "Switch off what you do not need.",
+  "eventOptionalHintPerEvent": "Switch off what you do not need. This package has one price for the whole event, so it stays the same.",
   "eventPackage": "Package",
   "eventHostedBy": "Hosted by {name}",
   "@eventHostedBy": {"placeholders": {"name": {"type": "String"}}},

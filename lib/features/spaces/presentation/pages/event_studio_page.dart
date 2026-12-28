@@ -69,6 +69,12 @@ class EventStudioPage extends ConsumerWidget {
               .read(eventStudioProvider(eventId).notifier)
               .goTo(EventStep.basics);
         }
+        if (state.error == 'eventPrice') {
+          showTopToast(context, l10n.esNeedsEventPrice);
+          ref
+              .read(eventStudioProvider(eventId).notifier)
+              .goTo(EventStep.basics);
+        }
         if (state.error == 'pin') showTopToast(context, l10n.esNeedsPin);
       case SaveOutcome.failed:
         showTopToast(
@@ -165,6 +171,7 @@ String _missingLabel(AppLocalizations l10n, String key) => switch (key) {
       'title' => l10n.esTitle,
       'category' => l10n.esCategory,
       'categoryOther' => l10n.esReadyOther,
+      'eventPrice' => l10n.esEventPrice,
       _ => key,
     };
 
@@ -319,6 +326,30 @@ class _BasicsStep extends ConsumerWidget {
                     : l10n.esBillingPerDayHint,
                 style: AppTypography.body(size: 12, color: context.fox.muted),
               ),
+              if (d.billing == 'per_event') ...[
+                const SizedBox(height: 12),
+                StudioField(
+                  label: l10n.esEventPrice,
+                  value: plainNumber(d.eventPrice),
+                  number: true,
+                  required: true,
+                  formatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^\d{0,7}(\.\d{0,2})?'),
+                    ),
+                  ],
+                  errorText: errorFor('eventPrice'),
+                  onChanged: (v) {
+                    final price = double.tryParse(v);
+                    edit(
+                      (x) => x.copyWith(
+                        eventPrice: price,
+                        clearEventPrice: price == null,
+                      ),
+                    );
+                  },
+                ),
+              ],
               const SizedBox(height: 16),
               if (state.policies.isNotEmpty) ...[
                 Text(l10n.esPolicy, style: AppTypography.label()),
@@ -1223,6 +1254,12 @@ class _ReviewStep extends ConsumerWidget {
                 row(
                   l10n.esReadyOther,
                   met: !d.categoryOtherMissing,
+                  required: true,
+                ),
+              if (d.billing == 'per_event')
+                row(
+                  l10n.esEventPrice,
+                  met: !d.eventPriceMissing,
                   required: true,
                 ),
               // Every required Supplier has accepted (api#461).

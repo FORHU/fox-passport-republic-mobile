@@ -421,6 +421,15 @@ class EventPackage extends Equatable {
   /// package, and the fee is taken again at the same rate. The server
   /// computes the real total when the booking is made; this is the preview.
   PackageQuote quote(Set<String> excluded) {
+    // One price the Event Foxer set, fees inside: leaving an item out doesn't
+    // change it (api#858).
+    if (billing == 'per_event') {
+      return PackageQuote(
+        package: estimatedTotal,
+        fee: 0,
+        total: estimatedTotal,
+      );
+    }
     // With the API's breakdown for every item, add up the lines still in:
     // the same sums the server charges (api#264), each line rounded alone.
     if (items.isNotEmpty && items.every((i) => i.charge != null)) {
