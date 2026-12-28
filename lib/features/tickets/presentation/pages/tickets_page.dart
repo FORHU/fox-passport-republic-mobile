@@ -256,9 +256,12 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                     }),
                   ],
                   data: (list) {
-                    // Gear or a service listed below means something is
-                    // booked: "nothing booked yet" would be wrong.
-                    if (list.isEmpty && _shownItemBookings.isEmpty) {
+                    if (list.isEmpty) {
+                      // Gear or a service listed below means something is
+                      // booked: "nothing booked yet" would be wrong.
+                      if (_shownItemBookings.isNotEmpty) {
+                        return const <Widget>[];
+                      }
                       return [
                         if (_segment == _Segment.upcoming)
                           _empty(
