@@ -4895,6 +4895,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookPriceFailed => 'We couldn\'t price this booking.';
 
   @override
+  String get bookDaysFailed => 'We couldn\'t check which days are booked.';
+
+  @override
   String get bookPayTitle => 'Pay';
 
   @override

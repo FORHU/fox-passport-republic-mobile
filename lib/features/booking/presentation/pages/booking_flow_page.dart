@@ -9,6 +9,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
@@ -84,6 +85,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   _Step _step = _Step.dates;
   Set<DateTime> _unavailable = {};
 
+  /// The booked days could not be loaded, so every day looks free.
+  bool _unavailableFailed = false;
+
   VenuePricing? _pricing;
   String? _priceError;
   bool _priceLoading = false;
@@ -137,6 +141,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   }
 
   Future<void> _loadUnavailable() async {
+    if (_unavailableFailed) setState(() => _unavailableFailed = false);
     try {
       final days = await ref.read(bookingRepositoryProvider).unavailableDates(
             widget.venue,
@@ -145,8 +150,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           );
       if (mounted) setState(() => _unavailable = days);
     } on Object {
-      // Without the list every day is offered; the server still refuses a
-      // day that is taken.
+      // Every day is still offered and the server refuses a taken one, but
+      // the calendar says it could not check, and can ask again.
+      if (mounted) setState(() => _unavailableFailed = true);
     }
   }
 
@@ -566,6 +572,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               onSelect: _pickDate,
               onMonthChanged: (m) => setState(() => _month = m),
             ),
+            if (_unavailableFailed) ...[
+              const SizedBox(height: 12),
+              BookedDaysNotice(onRetry: _loadUnavailable),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

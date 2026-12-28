@@ -12,6 +12,7 @@ import 'package:flutter_template/features/booking/data/booking_repository.dart'
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/event_place_field.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
@@ -94,6 +95,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   bool _delivery = false;
 
   Set<DateTime> _blocked = {};
+
+  /// The booked days could not be loaded, so every day looks free.
+  bool _blockedFailed = false;
   VenuePricing? _pricing;
 
   /// What the person already has booked over the chosen days.
@@ -149,13 +153,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       );
 
   Future<void> _loadBlocked() async {
+    if (_blockedFailed) setState(() => _blockedFailed = false);
     try {
       final days = await ref
           .read(itemBookingRepositoryProvider)
           .blockedDays(widget.item, location: _eventLocation);
       if (mounted) setState(() => _blocked = days);
     } on Object {
-      // Every day is offered; the server still refuses a taken one.
+      // Every day is still offered and the server refuses a taken one, but
+      // the calendar says it could not check, and can ask again.
+      if (mounted) setState(() => _blockedFailed = true);
     }
   }
 
@@ -673,6 +680,10 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             onSelect: _pickDay,
             onMonthChanged: (m) => setState(() => _month = m),
           ),
+          if (_blockedFailed) ...[
+            const SizedBox(height: 12),
+            BookedDaysNotice(onRetry: _loadBlocked),
+          ],
           if (_conflicts.isNotEmpty) ...[
             const SizedBox(height: 20),
             _ConflictNote(_conflicts),

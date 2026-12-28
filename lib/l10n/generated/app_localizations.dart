@@ -8578,6 +8578,12 @@ abstract class AppLocalizations {
   /// **'We couldn\'t price this booking.'**
   String get bookPriceFailed;
 
+  /// No description provided for @bookDaysFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check which days are booked.'**
+  String get bookDaysFailed;
+
   /// No description provided for @bookPayTitle.
   ///
   /// In en, this message translates to:
