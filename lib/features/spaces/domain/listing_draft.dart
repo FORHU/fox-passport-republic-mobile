@@ -68,6 +68,7 @@ const billingRates = <String>[
   'monthly',
   'yearly',
   'one_time',
+  'flat',
 ];
 
 /// What a provider fills in while adding or editing a service or a piece of

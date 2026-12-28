@@ -8625,6 +8625,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingRateOneTime => 'One time';
 
   @override
+  String get listingRateFlat => 'Flat rate';
+
+  @override
   String get listingConditionNew => 'New';
 
   @override

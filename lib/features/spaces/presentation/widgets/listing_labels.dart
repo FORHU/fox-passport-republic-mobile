@@ -25,6 +25,8 @@ String listingRateLabel(AppLocalizations l10n, String code) => switch (code) {
       'weekly' => l10n.listingRateWeekly,
       'monthly' => l10n.listingRateMonthly,
       'yearly' => l10n.listingRateYearly,
+      // One price whatever the quantity (api#859).
+      'flat' => l10n.listingRateFlat,
       _ => l10n.listingRateOneTime,
     };
 

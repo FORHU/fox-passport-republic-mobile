@@ -257,7 +257,17 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final saved = DateTime(2026, 10, 20, 9, 30);
-      final ticket = Ticket.fromCache(_ticket('a').toCache(), saved);
+      // A start that never reads 9:30 or Oct 20, the saved time, whenever
+      // the test runs (mobile#808).
+      final now = DateTime.now();
+      var start = DateTime(now.year, now.month, now.day + 2, 14);
+      if (start.month == 10 && start.day == 20) {
+        start = start.add(const Duration(days: 1));
+      }
+      final ticket = Ticket.fromCache(
+        _ticket('a', start: start).toCache(),
+        saved,
+      );
 
       await tester.pumpWidget(
         ProviderScope(
