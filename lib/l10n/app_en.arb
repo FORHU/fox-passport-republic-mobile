@@ -3934,6 +3934,8 @@
   "eventChatAdminsOnlyTurnOn": "Only Foxers can send",
   "eventChatAdminsOnlyTurnOff": "Let everyone send",
   "eventChatAdminsOnlyHint": "Guests can still listen and react.",
+  "eventChatTextFoxers": "Text the Foxers",
+  "eventChatTextFoxersHint": "Only the event's Foxers see this.",
   "eventChatRoleOwner": "Organizer",
   "eventChatRoleAdmin": "Foxer",
   "eventChatRemove": "Take out of chat",

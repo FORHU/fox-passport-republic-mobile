@@ -11651,6 +11651,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventChatAdminsOnlyHint => 'Guests can still listen and react.';
 
   @override
+  String get eventChatTextFoxers => 'Text the Foxers';
+
+  @override
+  String get eventChatTextFoxersHint => 'Only the event\'s Foxers see this.';
+
+  @override
   String get eventChatRoleOwner => 'Organizer';
 
   @override

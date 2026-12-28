@@ -24,6 +24,7 @@ class Conversation {
     this.otherUserOnline = false,
     this.avatarUrl,
     this.bookingId,
+    this.eventId,
     this.voiceOnly = false,
     this.lastMessageIsVoice = false,
     this.voice,
@@ -85,6 +86,7 @@ class Conversation {
       otherUserOnline: otherUser?['isOnline'] == true,
       avatarUrl: (otherUser?['imgId'] ?? json['imgId']) as String?,
       bookingId: json['bookingId'] as String?,
+      eventId: json['eventId'] as String?,
       voiceOnly: json['voiceOnly'] == true,
       lastMessageIsVoice: lastMessage?['isVoice'] == true,
       voice: VoiceState.fromJson(_asMap(json['voice'])),
@@ -124,6 +126,9 @@ class Conversation {
 
   /// Set on the group chat of a booked event (api#645).
   final String? bookingId;
+
+  /// The event of that group chat, whose inbox a citizen texts its Foxers in.
+  final String? eventId;
 
   /// The server's word that this private chat is between two citizens
   /// (api#657).
