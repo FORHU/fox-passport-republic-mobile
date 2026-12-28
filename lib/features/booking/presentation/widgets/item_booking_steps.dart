@@ -26,7 +26,9 @@ class ItemStepHeader extends StatelessWidget {
 
   /// The first step closes the page; the others go one step back.
   final bool first;
-  final VoidCallback onLeading;
+
+  /// Null while a booking or payment is going through.
+  final VoidCallback? onLeading;
   final int filled;
   final int steps;
 
