@@ -40,13 +40,17 @@ const _venue = CatalogItem(
   billingRate: 'daily',
 );
 
-/// A venue whose first [failures] price requests fail, and whose payment
-/// waits until [payment] is completed.
+/// A venue whose first [failures] price requests and first [daysFailures]
+/// booked-day requests fail, and whose payment waits until [payment] is
+/// completed.
 class _VenueRepo extends BookingRepository {
-  _VenueRepo({this.failures = 0}) : super(_MockApi(), StubPaymentGateway());
+  _VenueRepo({this.failures = 0, this.daysFailures = 0})
+      : super(_MockApi(), StubPaymentGateway());
 
   int failures;
+  int daysFailures;
   int priceCalls = 0;
+  int daysCalls = 0;
   final payment = Completer<void>();
 
   @override
@@ -54,8 +58,14 @@ class _VenueRepo extends BookingRepository {
     CatalogItem venue, {
     required DateTime from,
     String? templateId,
-  }) async =>
-      {};
+  }) async {
+    daysCalls++;
+    if (daysFailures > 0) {
+      daysFailures--;
+      throw _down;
+    }
+    return {};
+  }
 
   @override
   Future<VenuePricing> price(BookingSelection s) async {
@@ -110,12 +120,31 @@ class _SlowGateway implements PaymentGateway {
       payment.future;
 }
 
-/// Sample gear, whose first [failures] price requests fail.
+/// Sample gear, whose first [failures] price requests and first
+/// [daysFailures] booked-day requests fail.
 class _ItemRepo extends ItemBookingRepository {
-  _ItemRepo(PaymentGateway gateway, {this.failures = 0})
-      : super(_MockApi(), gateway);
+  _ItemRepo(
+    PaymentGateway gateway, {
+    this.failures = 0,
+    this.daysFailures = 0,
+  }) : super(_MockApi(), gateway);
 
   int failures;
+  int daysFailures;
+  int daysCalls = 0;
+
+  @override
+  Future<Set<DateTime>> blockedDays(
+    CatalogItem item, {
+    String location = '',
+  }) async {
+    daysCalls++;
+    if (daysFailures > 0) {
+      daysFailures--;
+      throw _down;
+    }
+    return {};
+  }
 
   @override
   Future<VenuePricing> price(ItemBookingRequest r) async {
@@ -150,6 +179,19 @@ void _bigScreen(WidgetTester tester) {
 }
 
 Future<void> _openVenue(WidgetTester tester, _VenueRepo repo) async {
+  await _pumpVenue(tester, repo);
+  // Next month: every day in it is still ahead, whatever today is.
+  await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('20').first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Next'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Next'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpVenue(WidgetTester tester, _VenueRepo repo) async {
   _bigScreen(tester);
   await tester.pumpWidget(
     ProviderScope(
@@ -162,18 +204,21 @@ Future<void> _openVenue(WidgetTester tester, _VenueRepo repo) async {
     ),
   );
   await tester.pumpAndSettle();
-  // Next month: every day in it is still ahead, whatever today is.
-  await tester.tap(find.byIcon(Icons.chevron_right_rounded));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('20').first);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Next'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Next'));
-  await tester.pumpAndSettle();
 }
 
 Future<void> _openGear(WidgetTester tester, _ItemRepo repo) async {
+  await _pumpGear(tester, repo);
+  await tester.tap(find.byTooltip('Next month'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('28').first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ElevatedButton, 'Next'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ElevatedButton, 'Next'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpGear(WidgetTester tester, _ItemRepo repo) async {
   _bigScreen(tester);
   await tester.pumpWidget(
     ProviderScope(
@@ -191,14 +236,6 @@ Future<void> _openGear(WidgetTester tester, _ItemRepo repo) async {
       ),
     ),
   );
-  await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('Next month'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('28').first);
-  await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ElevatedButton, 'Next'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ElevatedButton, 'Next'));
   await tester.pumpAndSettle();
 }
 
@@ -317,6 +354,50 @@ void main() {
       await tester.tap(back);
       await tester.pumpAndSettle();
       expect(find.text('Review'), findsOneWidget);
+    });
+  });
+
+  group('booked days that failed to load', () {
+    const failed = Key('booked-days-failed');
+    const retry = Key('booked-days-retry');
+
+    testWidgets('say so on a venue, and can be asked for again', (
+      tester,
+    ) async {
+      final repo = _VenueRepo(daysFailures: 1);
+      await _pumpVenue(tester, repo);
+
+      expect(find.byKey(failed), findsOneWidget);
+      expect(
+        find.text("We couldn't check which days are booked."),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(retry));
+      await tester.pumpAndSettle();
+
+      expect(repo.daysCalls, 2);
+      expect(find.byKey(failed), findsNothing);
+    });
+
+    testWidgets('say so for gear, and can be asked for again', (
+      tester,
+    ) async {
+      final repo = _ItemRepo(_SlowGateway(), daysFailures: 1);
+      await _pumpGear(tester, repo);
+
+      expect(find.byKey(failed), findsOneWidget);
+
+      await tester.tap(find.byKey(retry));
+      await tester.pumpAndSettle();
+
+      expect(repo.daysCalls, 2);
+      expect(find.byKey(failed), findsNothing);
+    });
+
+    testWidgets('are not mentioned when they load', (tester) async {
+      await _pumpVenue(tester, _VenueRepo());
+      expect(find.byKey(failed), findsNothing);
     });
   });
 }

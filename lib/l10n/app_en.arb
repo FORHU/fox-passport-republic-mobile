@@ -1643,6 +1643,7 @@
   "bookContinuePay": "Continue to payment",
   "bookRequestToBook": "Request to book",
   "bookPriceFailed": "We couldn't price this booking.",
+  "bookDaysFailed": "We couldn't check which days are booked.",
   "bookPayTitle": "Pay",
   "bookCardNumber": "Card number",
   "bookExpiry": "MM / YY",
