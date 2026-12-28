@@ -1355,6 +1355,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get directionsOpenMaps => 'Open in maps app';
 
   @override
+  String get directionsMapsFailed =>
+      'We couldn\'t open a maps app on this phone.';
+
+  @override
   String get directionsArrivedTitle => 'You\'re here';
 
   @override

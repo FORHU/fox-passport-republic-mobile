@@ -463,6 +463,7 @@
   "directionsNoLocation": "Turn on location to see the route from where you are.",
   "directionsNoRoute": "No route was found from here.",
   "directionsOpenMaps": "Open in maps app",
+  "directionsMapsFailed": "We couldn't open a maps app on this phone.",
   "directionsArrivedTitle": "You're here",
   "directionsArrivedBody": "You've arrived at {event}.",
   "@directionsArrivedBody": {"placeholders":{"event":{"type":"String"}}},

@@ -17,6 +17,7 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/invited_events/invited_event.dart';
 import 'package:flutter_template/shared/invited_events/invited_events_repository.dart';
+import 'package:flutter_template/shared/item_bookings/item_booking_record.dart';
 import 'package:flutter_template/shared/item_bookings/item_booking_tile.dart';
 import 'package:flutter_template/shared/item_bookings/item_bookings_repository.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
@@ -255,7 +256,9 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                     }),
                   ],
                   data: (list) {
-                    if (list.isEmpty) {
+                    // Gear or a service listed below means something is
+                    // booked: "nothing booked yet" would be wrong.
+                    if (list.isEmpty && _shownItemBookings.isEmpty) {
                       return [
                         if (_segment == _Segment.upcoming)
                           _empty(
@@ -293,26 +296,47 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
   }
 
   /// The person's gear and service bookings that are still to come
-  /// (Upcoming) or over (History). Nothing while loading or on an error: the
-  /// event tickets above carry the page.
-  List<Widget> _itemBookings(AppLocalizations l10n) {
+  /// (Upcoming) or over (History); none while they load or failed to.
+  List<ItemBookingRecord> get _shownItemBookings {
     final all = ref.watch(myItemBookingsProvider).asData?.value ?? const [];
     final upcoming = _segment == _Segment.upcoming;
-    final shown = [
+    return [
       for (final b in all)
         if (upcoming ==
             (b.isOpen && !b.end.isBefore(DateUtils.dateOnly(DateTime.now()))))
           b,
     ];
+  }
+
+  /// The gear and service bookings, under their own label. Nothing while
+  /// loading: the event tickets above carry the page. When they fail to load,
+  /// the label stays with a Try again, so they don't quietly go missing.
+  List<Widget> _itemBookings(AppLocalizations l10n) {
+    final label = Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 4),
+      child: Text(
+        l10n.itemBookingsTitle.toUpperCase(),
+        style: AppTypography.label(),
+      ),
+    );
+    if (ref.watch(myItemBookingsProvider).hasError) {
+      return [
+        label,
+        KeyedSubtree(
+          key: const Key('item-bookings-failed'),
+          child: _loadError(
+            l10n.apiLoadFailed,
+            l10n.retry,
+            () => ref.invalidate(myItemBookingsProvider),
+          ),
+        ),
+      ];
+    }
+    final upcoming = _segment == _Segment.upcoming;
+    final shown = _shownItemBookings;
     if (shown.isEmpty) return const [];
     return [
-      Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 4),
-        child: Text(
-          l10n.itemBookingsTitle.toUpperCase(),
-          style: AppTypography.label(),
-        ),
-      ),
+      label,
       for (final b in upcoming ? shown : shown.reversed)
         ItemBookingTile(booking: b),
     ];
