@@ -402,7 +402,7 @@ List<String> specializationOptions(String roleType) => switch (roleType) {
           'birthday',
           'wedding',
           'social',
-          'other'
+          'other',
         ],
       'venueFoxer' => const [
           'indoor',
