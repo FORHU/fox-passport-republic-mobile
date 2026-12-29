@@ -4771,7 +4771,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a first day, then a later one: every day between is booked too, up to 60 days. Tap again to start over.';
 
   @override
-  String get bookPackageDaysHint => 'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
+  String get bookPackageDaysHint =>
+      'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
 
   @override
   String bookMaxDays(int count) {
@@ -12985,6 +12986,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get itemPassReportDone =>
       'Reported. We\'ll look into it and get back to you.';
+
+  @override
+  String get bookingProblemTitle => 'Problem with this booking?';
+
+  @override
+  String get bookingProblemLoadFailed => 'We couldn\'t check your reports.';
+
+  @override
+  String get bookingProblemPrompt =>
+      'Tell us as soon as you can. Our team reviews it before the Foxers are paid.';
+
+  @override
+  String get bookingProblemReport => 'Report a problem';
+
+  @override
+  String get bookingProblemDetailsLabel => 'What went wrong?';
+
+  @override
+  String get bookingProblemVisibilityHint =>
+      'The Foxers on this booking can read what you write.';
+
+  @override
+  String get bookingProblemSendFailed =>
+      'We couldn\'t send your report. Please try again.';
+
+  @override
+  String get bookingProblemSending => 'Sending…';
+
+  @override
+  String get bookingProblemSend => 'Send report';
+
+  @override
+  String get bookingProblemNotNow => 'Not now';
+
+  @override
+  String get bookingProblemOpen => 'Being reviewed';
+
+  @override
+  String get bookingProblemUpheld => 'Decided in your favor';
+
+  @override
+  String get bookingProblemDismissed => 'Closed';
+
+  @override
+  String bookingProblemReportedOn(String date) {
+    return 'Reported $date';
+  }
+
+  @override
+  String get bookingProblemUnderReview =>
+      'Our team is reviewing it. The Foxers aren\'t paid for this booking until it\'s decided.';
+
+  @override
+  String bookingProblemAnswer(String answer) {
+    return 'Our team\'s answer: $answer';
+  }
 
   @override
   String get itemPassCancel => 'I can\'t deliver this';

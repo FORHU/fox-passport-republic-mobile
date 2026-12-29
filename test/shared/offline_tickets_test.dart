@@ -9,6 +9,8 @@ import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/tickets/booking_problems_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_cache.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
@@ -268,10 +270,17 @@ void main() {
         _ticket('a', start: start).toCache(),
         saved,
       );
+      final bookingProblemsApi = _MockApi();
+      when(() => bookingProblemsApi.get(any()))
+          .thenAnswer((_) async => {'data': <Object>[]});
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            bookingProblemsRepositoryProvider.overrideWithValue(
+              BookingProblemsRepository(bookingProblemsApi),
+            ),
+            realtimeServiceProvider.overrideWithValue(null),
             availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
             upcomingTicketsProvider.overrideWith((ref) async => [ticket]),
             pastTicketsProvider.overrideWith((ref) async => <Ticket>[]),

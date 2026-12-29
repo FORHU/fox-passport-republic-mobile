@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/tickets/booking_problems_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _Api extends Mock implements ApiService {}
 
 Ticket _ticket(String id, String name, DateTime start, {String? status}) =>
     Ticket(
@@ -20,8 +26,14 @@ Ticket _ticket(String id, String name, DateTime start, {String? status}) =>
     );
 
 Widget _app({List<Ticket> upcoming = const [], List<Ticket> past = const []}) {
+  final api = _Api();
+  when(() => api.get(any())).thenAnswer((_) async => {'data': <Object>[]});
   return ProviderScope(
     overrides: [
+      bookingProblemsRepositoryProvider.overrideWithValue(
+        BookingProblemsRepository(api),
+      ),
+      realtimeServiceProvider.overrideWithValue(null),
       availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
       upcomingTicketsProvider.overrideWith((ref) async => upcoming),
       pastTicketsProvider.overrideWith((ref) async => past),

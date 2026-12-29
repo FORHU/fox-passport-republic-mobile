@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/booking_problem_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/ticket_card.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
@@ -54,6 +55,8 @@ class BookingDetailPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             TicketCard(ticket: ticket),
+            const SizedBox(height: 16),
+            BookingProblemCard(ticket: ticket),
           ],
         ),
       ),

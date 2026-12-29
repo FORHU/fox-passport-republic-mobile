@@ -296,6 +296,8 @@ class ApiEndpoints {
   static const String packagePricePreview = '/bookings/package-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
+  static String bookingProblems(String id) =>
+      '/bookings/${Uri.encodeComponent(id)}/problems';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
   static String bookingVisibility(String id) => '/bookings/$id/visibility';
 
