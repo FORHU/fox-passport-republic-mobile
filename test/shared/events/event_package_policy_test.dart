@@ -40,6 +40,27 @@ void main() {
       );
     });
 
+    test('reads only the first venue and the first service', () {
+      Map<String, dynamic> row(String key, String? policy) => {
+            'id': 't-$key',
+            key: {'name': key, 'cancellationPolicyId': policy},
+          };
+      final second = EventPackage.fromJson({
+        'id': 'p1',
+        'name': 'Social Night',
+        'templateVenues': [row('venue', null), row('venue', 'ven2')],
+        'templateServices': [row('service', 'svc')],
+      });
+      expect(second.cancellationPolicyId, 'svc');
+      final none = EventPackage.fromJson({
+        'id': 'p1',
+        'name': 'Social Night',
+        'templateVenues': [row('venue', null), row('venue', 'ven2')],
+        'templateServices': [row('service', null), row('service', 'svc2')],
+      });
+      expect(none.cancellationPolicyId, isNull);
+    });
+
     test('is null when nothing names one', () {
       expect(
         EventPackage.fromJson(json(null, null, null)).cancellationPolicyId,

@@ -241,17 +241,15 @@ class EventPackage extends Equatable {
 
     // The policy a refund follows, found the way the API stamps it when
     // payment starts (`stampAgreedPolicies`): the package's own, else its
-    // first venue's, else its first service's. Null: none, so a full refund
-    // before the start.
+    // first venue's, else its first service's. Only the first row counts,
+    // even when it has no policy and a later one does. Null: none, so a full
+    // refund before the start.
     String? policyOf(String key, String nested) {
       final rows = json[key];
-      if (rows is! List) return null;
-      for (final row in rows) {
-        final listing = row is Map ? row[nested] : null;
-        final id = listing is Map ? listing['cancellationPolicyId'] : null;
-        if (id is String && id.isNotEmpty) return id;
-      }
-      return null;
+      final first = rows is List && rows.isNotEmpty ? rows.first : null;
+      final listing = first is Map ? first[nested] : null;
+      final id = listing is Map ? listing['cancellationPolicyId'] : null;
+      return id is String && id.isNotEmpty ? id : null;
     }
 
     // A missing pin stays null; `n` would turn it into 0, 0.

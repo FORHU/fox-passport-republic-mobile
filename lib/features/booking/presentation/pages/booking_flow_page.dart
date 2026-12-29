@@ -130,7 +130,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
-  bool get _canPay => _agreed && (!_cardOnScreen || _card != null);
+  bool get _canPay =>
+      _agreed && _policyShown && (!_cardOnScreen || _card != null);
+
+  /// The cancellation policy the box agrees to is on screen: loaded, or known
+  /// to be none (mobile#829).
+  bool get _policyShown => ref.read(_cancellationProvider) is AsyncData;
 
   /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
   /// sheet asks for it when Pay is tapped.
@@ -723,6 +728,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
             onCancellation: _back,
+            policy: _cancellation(),
           ),
           card: _cardOnScreen
               ? CardChooser(
@@ -737,11 +743,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
 
   /// The cancellation terms this booking follows: the venue's, or the event
   /// package's.
-  AsyncValue<CancellationTerms?> _cancellation() {
+  AsyncValue<CancellationTerms?> _cancellation() =>
+      ref.watch(_cancellationProvider);
+
+  ProviderListenable<AsyncValue<CancellationTerms?>> get _cancellationProvider {
     final package = _selection.package;
     return package == null
-        ? ref.watch(venueCancellationProvider(_selection.venue))
-        : ref.watch(packageCancellationProvider(package));
+        ? venueCancellationProvider(_selection.venue)
+        : packageCancellationProvider(package);
   }
 
   void _retryCancellation() {

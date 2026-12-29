@@ -548,6 +548,58 @@ void main() {
       );
     });
 
+    // mobile#833 review: no agreeing to a policy that isn't on screen.
+    testWidgets('keep Pay off until they are on screen', (tester) async {
+      var calls = 0;
+      await toReview(
+        tester,
+        ProviderScope(
+          overrides: [
+            bookingRepositoryProvider.overrideWithValue(
+              BookingRepository(_MockApi(), StubPaymentGateway()),
+            ),
+            venueCancellationProvider.overrideWith((ref, venue) async {
+              calls++;
+              if (calls == 1) throw Exception('offline');
+              return null;
+            }),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: BookingFlowPage(venue: _venue),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Continue to payment'));
+      await tester.pumpAndSettle();
+
+      final terms = find.byKey(const ValueKey('pay-terms'));
+      await tester.ensureVisible(terms);
+      expect(tester.widget<Checkbox>(terms).onChanged, isNull);
+      expect(find.byKey(const ValueKey('pay-terms-note')), findsOneWidget);
+      await tester.tap(find.textContaining('Pay ₱'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm your payment'), findsNothing);
+
+      // Back on Review, Try again loads it, and Pay goes ahead.
+      await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.arrow_back_rounded),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('booking-cancellation-retry')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue to payment'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(terms);
+      expect(find.byKey(const ValueKey('pay-terms-note')), findsNothing);
+      await tester.tap(terms);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Pay ₱'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm your payment'), findsOneWidget);
+    });
+
     // mobile#829: an event package's own policy, not a general line.
     testWidgets("are the event package's own", (tester) async {
       const package = EventPackage(

@@ -124,6 +124,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
+  /// The cancellation policy the box agrees to is on screen: loaded, or known
+  /// to be none (mobile#829).
+  bool get _policyShown =>
+      ref.read(itemCancellationProvider(widget.item)) is AsyncData;
+
   bool get _isGear => widget.item.kind == CatalogKind.gear;
 
   @override
@@ -449,7 +454,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       return;
     }
     final price = _pricing;
-    if (price == null || _busy) return;
+    if (price == null || _busy || !_agreed || !_policyShown) return;
     final repo = ref.read(itemBookingRepositoryProvider);
     setState(() => _busy = true);
     try {
@@ -824,13 +829,14 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           when: _whenLabel(l10n, locale) ?? '',
           locale: locale,
           formatter: money,
-          onPay: _agreed && !_busy ? _book : null,
+          onPay: _agreed && _policyShown && !_busy ? _book : null,
           onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
             onCancellation: _back,
+            policy: ref.watch(itemCancellationProvider(item)),
           ),
         ),
     };
@@ -871,7 +877,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         width: double.infinity,
         child: button(
           l10n.bookPayAmount(total ?? ''),
-          _agreed && !_busy && price != null ? _book : null,
+          _agreed && _policyShown && !_busy && price != null ? _book : null,
         ),
       );
     } else {
