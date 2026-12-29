@@ -4771,6 +4771,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a first day, then a later one: every day between is booked too, up to 60 days. Tap again to start over.';
 
   @override
+  String get bookPackageDaysHint => 'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
+
+  @override
   String bookMaxDays(int count) {
     return 'You can book up to $count days at a time.';
   }
@@ -10205,6 +10208,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ticketPayNow(String amount) {
     return 'Pay $amount';
+  }
+
+  @override
+  String ticketPayBy(String when) {
+    return 'Pay by $when';
+  }
+
+  @override
+  String ticketPayByNote(String when) {
+    return 'Pay by $when. If it isn\'t paid by then, the booking is cancelled.';
   }
 
   @override
