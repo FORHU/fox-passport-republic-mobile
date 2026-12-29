@@ -359,18 +359,13 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
   ),
 );
 
-/// A venue's cancellation terms for the booking review (mobile#502). Null
-/// while there are none to show, or when they could not be read: the review
-/// then keeps its general line.
+/// A venue's cancellation terms for the booking review (mobile#502). A null
+/// value means the API loaded successfully and the venue has no policy.
 // The family type is not exported by flutter_riverpod, so it is inferred.
 // ignore: specify_nonobvious_property_types
 final venueCancellationProvider =
     FutureProvider.autoDispose.family<CancellationTerms?, CatalogItem>(
   (ref, venue) async {
-    try {
-      return await ref.read(bookingRepositoryProvider).cancellationTerms(venue);
-    } on Object {
-      return null;
-    }
+    return ref.read(bookingRepositoryProvider).cancellationTerms(venue);
   },
 );

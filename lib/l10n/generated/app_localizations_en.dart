@@ -4881,7 +4881,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookTotal => 'Total';
 
   @override
-  String get bookCancelPolicy => 'Free cancellation for 48 hours.';
+  String get bookCancelPolicy =>
+      'Cancel any time before the booking starts for a full refund.';
+
+  @override
+  String get bookCancelPolicyLoading => 'Loading cancellation policy…';
+
+  @override
+  String get bookCancelPolicyUnavailable =>
+      'We couldn’t load the cancellation policy. Please try again before paying.';
 
   @override
   String get bookSampleAmounts => 'Sample amounts';

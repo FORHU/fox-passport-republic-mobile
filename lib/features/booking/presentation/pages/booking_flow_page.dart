@@ -706,9 +706,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           onRetry: _loadPrice,
           onVoucher: () => showTopToast(context, l10n.comingSoonVoucher),
           // A venue booking shows the venue's own terms.
-          cancellation: _selection.package == null
-              ? ref.watch(venueCancellationProvider(_selection.venue)).value
-              : null,
+          cancellationState: _selection.package == null
+              ? ref.watch(venueCancellationProvider(_selection.venue))
+              : const AsyncData(null),
         ),
       _Step.pay => _Pay(
           total: _pricing?.totalAmount ?? 0,
@@ -1338,9 +1338,9 @@ class _Review extends StatelessWidget {
     required this.onEditWho,
     required this.onRetry,
     required this.onVoucher,
+    required this.cancellationState,
     this.conflicts = const [],
     this.who,
-    this.cancellation,
   });
 
   final BookingSelection selection;
@@ -1363,8 +1363,9 @@ class _Review extends StatelessWidget {
   /// Who can come; null while that isn't asked.
   final String? who;
 
-  /// The venue's own cancellation terms (mobile#502), when known.
-  final CancellationTerms? cancellation;
+  /// Keeps a failed policy request distinct from a successfully loaded venue
+  /// with no policy (which uses the API's full-refund-before-start default).
+  final AsyncValue<CancellationTerms?> cancellationState;
 
   @override
   Widget build(BuildContext context) {
@@ -1535,9 +1536,13 @@ class _Review extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                cancellation == null
-                    ? l10n.bookCancelPolicy
-                    : cancellationTermsText(l10n, cancellation!),
+                cancellationState.when(
+                  data: (terms) => terms == null
+                      ? l10n.bookCancelPolicy
+                      : cancellationTermsText(l10n, terms),
+                  loading: () => l10n.bookCancelPolicyLoading,
+                  error: (_, __) => l10n.bookCancelPolicyUnavailable,
+                ),
                 key: const Key('booking-cancellation'),
                 style: AppTypography.body(size: 12),
               ),

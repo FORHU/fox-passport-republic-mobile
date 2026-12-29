@@ -8551,8 +8551,20 @@ abstract class AppLocalizations {
   /// No description provided for @bookCancelPolicy.
   ///
   /// In en, this message translates to:
-  /// **'Free cancellation for 48 hours.'**
+  /// **'Cancel any time before the booking starts for a full refund.'**
   String get bookCancelPolicy;
+
+  /// No description provided for @bookCancelPolicyLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading cancellation policy…'**
+  String get bookCancelPolicyLoading;
+
+  /// No description provided for @bookCancelPolicyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load the cancellation policy. Please try again before paying.'**
+  String get bookCancelPolicyUnavailable;
 
   /// No description provided for @bookSampleAmounts.
   ///

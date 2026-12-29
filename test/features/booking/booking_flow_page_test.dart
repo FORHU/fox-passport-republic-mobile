@@ -506,7 +506,39 @@ void main() {
       // A sample venue has no policy.
       await toReview(tester, _app());
 
-      expect(shown(tester), 'Free cancellation for 48 hours.');
+      expect(
+        shown(tester),
+        'Cancel any time before the booking starts for a full refund.',
+      );
+    });
+
+    testWidgets('show an unavailable message when the policy could not load', (
+      tester,
+    ) async {
+      await toReview(
+        tester,
+        ProviderScope(
+          overrides: [
+            bookingRepositoryProvider.overrideWithValue(
+              BookingRepository(_MockApi(), StubPaymentGateway()),
+            ),
+            venueCancellationProvider.overrideWith(
+              (ref, venue) async => throw StateError('request failed'),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: BookingFlowPage(venue: _venue),
+          ),
+        ),
+      );
+
+      expect(
+        shown(tester),
+        'We couldn’t load the cancellation policy. '
+        'Please try again before paying.',
+      );
     });
 
     test('are read from the venue', () async {
