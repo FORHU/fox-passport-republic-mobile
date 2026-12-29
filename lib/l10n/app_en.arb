@@ -122,6 +122,7 @@
   "registerPrivacyLink": "Privacy Policy",
   "registerTermsRequired": "Please accept the Terms of Service and Privacy Policy to continue",
   "registerLegalUnavailable": "The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.",
+  "registerConsentRecordFailed": "Account created, but the acceptance record could not be saved.",
 
   "loginTitle": "Welcome back",
   "loginSubtitle": "Pick up where you left off.",

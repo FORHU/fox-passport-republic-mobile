@@ -796,6 +796,12 @@ abstract class AppLocalizations {
   /// **'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.'**
   String get registerLegalUnavailable;
 
+  /// No description provided for @registerConsentRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created, but the acceptance record could not be saved.'**
+  String get registerConsentRecordFailed;
+
   /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/web_app_launcher.dart';
+import 'package:flutter_template/features/auth/data/models/consent_document_model.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/auth_page_shell.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/register_form.dart';
@@ -153,6 +154,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!_passwordSubmitted) setState(() => _passwordSubmitted = true);
     if (!_passwordKey.currentState!.validate()) return;
 
+    final consentApi = ref.read(consentRemoteDataSourceProvider);
+    List<ConsentDocumentModel>? consentDocuments;
+    try {
+      consentDocuments = await consentApi.registrationDocuments();
+    } on Object {
+      // API enforcement is intentionally off while document versions are
+      // being prepared. Account creation can continue; we report the missing
+      // evidence instead of claiming that acceptance was recorded.
+    }
+
     final created =
         await ref.read(authControllerProvider.notifier).completeSignUp(
               email: _codeSentTo!,
@@ -164,6 +175,23 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             );
     if (!mounted) return;
     if (created) {
+      final userId = ref.read(authControllerProvider).user?.id;
+      if (userId == null || consentDocuments?.length != 2) {
+        showTopToast(context, context.l10n.registerConsentRecordFailed);
+        return;
+      }
+      try {
+        await consentApi.recordRegistrationAcceptance(
+          userId: userId,
+          documents: consentDocuments!,
+        );
+      } on Object {
+        if (mounted) {
+          showTopToast(context, context.l10n.registerConsentRecordFailed);
+        }
+        return;
+      }
+      if (!mounted) return;
       // Signed in: the router moves on to choosing a username.
       showTopToast(context, context.l10n.authAccountCreated);
     } else {

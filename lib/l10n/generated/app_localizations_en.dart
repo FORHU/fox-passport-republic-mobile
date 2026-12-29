@@ -375,6 +375,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.';
 
   @override
+  String get registerConsentRecordFailed =>
+      'Account created, but the acceptance record could not be saved.';
+
+  @override
   String get loginTitle => 'Welcome back';
 
   @override

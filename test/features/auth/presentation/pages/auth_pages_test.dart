@@ -4,6 +4,8 @@ import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/failure.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/validators.dart';
+import 'package:flutter_template/features/auth/data/datasources/consent_remote_datasource.dart';
+import 'package:flutter_template/features/auth/data/models/consent_document_model.dart';
 import 'package:flutter_template/features/auth/data/repositories/auth_repository.dart';
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
@@ -184,6 +186,9 @@ void main() {
 /// exhaustive parity check); these tests prove the forms wire them up.
 class MockAuthRepository extends Mock implements AuthRepository {}
 
+class _MockConsentRemoteDataSource extends Mock
+    implements ConsentRemoteDataSource {}
+
 void authValidationTests() {
   late SharedPreferences prefs;
 
@@ -241,9 +246,33 @@ void authValidationTests() {
   }
 
   late MockAuthRepository repo;
+  late _MockConsentRemoteDataSource consent;
 
   setUp(() {
     repo = MockAuthRepository();
+    consent = _MockConsentRemoteDataSource();
+    when(() => consent.registrationDocuments()).thenAnswer(
+      (_) async => const [
+        ConsentDocumentModel(
+          type: 'terms',
+          version: 'draft-1',
+          sha256: 'a',
+          status: 'draft',
+        ),
+        ConsentDocumentModel(
+          type: 'privacy',
+          version: 'draft-1',
+          sha256: 'b',
+          status: 'draft',
+        ),
+      ],
+    );
+    when(
+      () => consent.recordRegistrationAcceptance(
+        userId: any(named: 'userId'),
+        documents: any(named: 'documents'),
+      ),
+    ).thenAnswer((_) async {});
     when(() => repo.startSignUp(any()))
         .thenAnswer((_) async => const Right(null));
     when(() => repo.verifySignUpEmail(any(), any())).thenAnswer(
@@ -286,6 +315,7 @@ void authValidationTests() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           authRepositoryProvider.overrideWithValue(repo),
+          consentRemoteDataSourceProvider.overrideWithValue(consent),
         ],
         child: MaterialApp(
           theme: AppTheme.dark,
@@ -513,6 +543,12 @@ void authValidationTests() {
           middleName: 'Byron',
           lastName: 'Lovelace',
           password: 'Abcdefghijklmn1!',
+        ),
+      ).called(1);
+      verify(
+        () => consent.recordRegistrationAcceptance(
+          userId: 'u1',
+          documents: any(named: 'documents'),
         ),
       ).called(1);
       expect(
