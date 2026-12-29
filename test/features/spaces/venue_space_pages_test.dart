@@ -101,6 +101,7 @@ void main() {
     List<SpaceListing> venues = const [],
     List<VenueRequest> requests = const [],
     PayoutSummary payouts = const PayoutSummary(),
+    List<UpcomingPayout> upcoming = const [],
     StripeStatus stripe = const StripeStatus(),
     List<CalendarEntry> calendar = const [],
     PartnerLists partners = const PartnerLists(),
@@ -154,6 +155,7 @@ void main() {
           venueRequestsProvider
               .overrideWith((ref) => requestsLoad ?? Future.value(requests)),
           payoutsProvider.overrideWith((ref) async => payouts),
+          upcomingPayoutsProvider.overrideWith((ref) async => upcoming),
           stripeStatusProvider.overrideWith((ref) async => stripe),
           venueCalendarProvider.overrideWith((ref, range) async => calendar),
           partnersProvider.overrideWith((ref) async => partners),
@@ -836,6 +838,65 @@ void main() {
       expect(find.text('Pending'), findsWidgets);
       expect(find.textContaining('Venue booking'), findsOneWidget);
       expect(find.textContaining('Other'), findsOneWidget);
+    });
+
+    testWidgets('shows API payout dates, delay reasons, and holds', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const EarningsPage(),
+        payouts: const PayoutSummary(
+          rows: [
+            PayoutRow(
+              id: 'p1',
+              amount: 1000,
+              status: 'pending',
+              source: 'event_asset_transaction',
+              onHold: true,
+            ),
+          ],
+        ),
+        upcoming: [
+          UpcomingPayout(
+            kind: 'service',
+            bookingId: 'b1',
+            name: 'Photo session',
+            amount: 2500,
+            currency: 'PHP',
+            endsAt: DateTime(2030, 2, 3, 14),
+            eligibleAt: DateTime(2030, 2, 6, 14),
+            delayReason: 'agreement_disputed',
+          ),
+          UpcomingPayout(
+            kind: 'asset',
+            bookingId: 'b2',
+            name: 'Camera',
+            amount: 1000,
+            currency: 'PHP',
+            endsAt: DateTime(2030, 2, 4, 14),
+            eligibleAt: DateTime(2030, 2, 7, 14),
+            delayReason: 'protection_period',
+          ),
+        ],
+      );
+
+      expect(
+        find.textContaining('On hold. Contact support for details.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          'Waiting: a dispute about your agreement with FoxPassport',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Payable from Feb 7, 2030'),
+        findsOneWidget,
+      );
+      expect(find.text('Photo session'), findsOneWidget);
+      expect(find.text('Camera'), findsOneWidget);
     });
 
     testWidgets('invites them to set up payouts when they are not on', (

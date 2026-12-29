@@ -62,7 +62,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -85,11 +85,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
@@ -6033,6 +6033,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get payoutSourceOther;
+
+  /// No description provided for @payoutUpcomingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming payouts'**
+  String get payoutUpcomingTitle;
+
+  /// No description provided for @payoutUpcomingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming payouts.'**
+  String get payoutUpcomingEmpty;
+
+  /// No description provided for @payoutUpcomingLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming payouts couldn\'t load.'**
+  String get payoutUpcomingLoadFailed;
+
+  /// No description provided for @payoutUpcomingGear.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear booking'**
+  String get payoutUpcomingGear;
+
+  /// No description provided for @payoutUpcomingService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service booking'**
+  String get payoutUpcomingService;
+
+  /// No description provided for @payoutWaitOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold. Contact support for details.'**
+  String get payoutWaitOnHold;
+
+  /// No description provided for @payoutWaitBookingDisputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting: the client reported a problem, and our team is reviewing it.'**
+  String get payoutWaitBookingDisputed;
+
+  /// No description provided for @payoutWaitPaymentDisputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting: the client\'s bank is disputing the payment.'**
+  String get payoutWaitPaymentDisputed;
+
+  /// No description provided for @payoutWaitRefundPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a refund on this booking to be settled.'**
+  String get payoutWaitRefundPending;
+
+  /// No description provided for @payoutWaitAgreementDisputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting: a dispute about your agreement with FoxPassport is being reviewed.'**
+  String get payoutWaitAgreementDisputed;
+
+  /// No description provided for @payoutWaitBookingNotOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Payable from {date}, 72 hours after the booking ends.'**
+  String payoutWaitBookingNotOver(String date);
+
+  /// No description provided for @payoutWaitProtectionPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payable from {date}, if the client doesn\'t report a problem.'**
+  String payoutWaitProtectionPeriod(String date);
+
+  /// No description provided for @payoutWaitBookingNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the booking to be completed.'**
+  String get payoutWaitBookingNotCompleted;
 
   /// No description provided for @moreTitle.
   ///
@@ -22680,8 +22758,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

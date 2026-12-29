@@ -313,6 +313,19 @@ class SpacesRepository {
     return PayoutSummary.fromJson(body);
   }
 
+  /// Gear and service bookings that do not have a payout row yet.
+  Future<List<UpcomingPayout>> upcomingPayouts() async {
+    final body = await _api.get(ApiEndpoints.payoutsUpcoming);
+    final data = body is Map ? body['data'] : null;
+    if (data is! List) {
+      throw const FormatException('Upcoming payouts response is not a list');
+    }
+    return [
+      for (final row in data)
+        if (UpcomingPayout.tryParse(row) case final payout?) payout,
+    ];
+  }
+
   Future<StripeStatus> stripeStatus() async {
     final body = await _api.get(ApiEndpoints.stripeStatus);
     return StripeStatus.fromJson(body);
@@ -1134,6 +1147,11 @@ final packageStandingProvider =
 final FutureProvider<PayoutSummary> payoutsProvider =
     FutureProvider.autoDispose<PayoutSummary>(
   (ref) => ref.watch(spacesRepositoryProvider).payouts(),
+);
+
+final FutureProvider<List<UpcomingPayout>> upcomingPayoutsProvider =
+    FutureProvider.autoDispose<List<UpcomingPayout>>(
+  (ref) => ref.watch(spacesRepositoryProvider).upcomingPayouts(),
 );
 
 /// The Event Foxer's commission rate; a failure reads as "unknown" so a card
