@@ -371,6 +371,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please accept the Terms of Service and Privacy Policy to continue';
 
   @override
+  String registerConsentDocumentVersion(String version, String status) {
+    return 'Version $version · $status';
+  }
+
+  @override
   String get registerLegalUnavailable =>
       'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.';
 
@@ -4775,7 +4780,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a first day, then a later one: every day between is booked too, up to 60 days. Tap again to start over.';
 
   @override
-  String get bookPackageDaysHint => 'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
+  String get bookPackageDaysHint =>
+      'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
 
   @override
   String bookMaxDays(int count) {

@@ -790,6 +790,12 @@ abstract class AppLocalizations {
   /// **'Please accept the Terms of Service and Privacy Policy to continue'**
   String get registerTermsRequired;
 
+  /// No description provided for @registerConsentDocumentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} · {status}'**
+  String registerConsentDocumentVersion(String version, String status);
+
   /// No description provided for @registerLegalUnavailable.
   ///
   /// In en, this message translates to:
@@ -17581,7 +17587,7 @@ abstract class AppLocalizations {
   /// No description provided for @ticketPayByNote.
   ///
   /// In en, this message translates to:
-  /// **'Pay by {when}. If it isn't paid by then, the booking is cancelled.'**
+  /// **'Pay by {when}. If it isn\'t paid by then, the booking is cancelled.'**
   String ticketPayByNote(String when);
 
   /// No description provided for @ticketPaid.

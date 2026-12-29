@@ -32,18 +32,21 @@ void main() {
               'version': 'draft-2',
               'sha256': List.filled(64, 'a').join(),
               'status': 'draft',
+              'canonicalMarkdown': 'test terms body',
             },
             {
               'type': 'terms',
               'version': 'draft-1',
               'sha256': List.filled(64, 'b').join(),
               'status': 'retired',
+              'canonicalMarkdown': 'retired test body',
             },
             {
               'type': 'privacy',
               'version': 'draft-4',
               'sha256': List.filled(64, 'c').join(),
               'status': 'draft',
+              'canonicalMarkdown': 'test privacy body',
             },
           ],
         },
@@ -76,12 +79,14 @@ void main() {
           'version': 'draft-2',
           'sha256': List.filled(64, 'a').join(),
           'status': 'draft',
+          'canonicalMarkdown': 'test terms body',
         },
         {
           'type': 'privacy',
           'version': 'draft-4',
           'sha256': List.filled(64, 'c').join(),
           'status': 'draft',
+          'canonicalMarkdown': 'test privacy body',
         },
       ].map(ConsentDocumentModel.fromJson).toList();
 
@@ -125,6 +130,7 @@ void main() {
       'version': 'draft-2',
       'sha256': List.filled(64, 'a').join(),
       'status': 'draft',
+      'canonicalMarkdown': 'test terms body',
     });
 
     await expectLater(

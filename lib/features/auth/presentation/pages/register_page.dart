@@ -52,6 +52,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   /// different email starts again.
   String? _codeSentTo;
   String? _token;
+  List<ConsentDocumentModel> _registrationDocuments = const [];
 
   Timer? _timer;
   int _secondsLeft = 0;
@@ -125,8 +126,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         .verifySignUpEmail(_codeSentTo!, _code.text);
     if (!mounted) return;
     if (token == null) return _showError();
+
+    var documents = const <ConsentDocumentModel>[];
+    try {
+      documents = await ref
+          .read(consentRemoteDataSourceProvider)
+          .registrationDocuments();
+    } on Object {
+      // Enforcement stays off while the Owner supplies the document versions.
+      // The registration screen can still be used while the registry is empty.
+    }
+    if (!mounted) return;
     setState(() {
       _token = token;
+      _registrationDocuments = documents;
       _step = 3;
     });
   }
@@ -155,14 +168,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!_passwordKey.currentState!.validate()) return;
 
     final consentApi = ref.read(consentRemoteDataSourceProvider);
-    List<ConsentDocumentModel>? consentDocuments;
-    try {
-      consentDocuments = await consentApi.registrationDocuments();
-    } on Object {
-      // API enforcement is intentionally off while document versions are
-      // being prepared. Account creation can continue; we report the missing
-      // evidence instead of claiming that acceptance was recorded.
-    }
+    final consentDocuments = _registrationDocuments;
 
     final created =
         await ref.read(authControllerProvider.notifier).completeSignUp(
@@ -176,14 +182,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!mounted) return;
     if (created) {
       final userId = ref.read(authControllerProvider).user?.id;
-      if (userId == null || consentDocuments?.length != 2) {
+      if (userId == null || consentDocuments.length != 2) {
         showTopToast(context, context.l10n.registerConsentRecordFailed);
         return;
       }
       try {
         await consentApi.recordRegistrationAcceptance(
           userId: userId,
-          documents: consentDocuments!,
+          documents: consentDocuments,
         );
       } on Object {
         if (mounted) {
@@ -199,7 +205,61 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
   }
 
-  Future<void> _openLegal(String path) async {
+  Future<void> _openLegal(String type, String path) async {
+    ConsentDocumentModel? document;
+    for (final candidate in _registrationDocuments) {
+      if (candidate.type == type) {
+        document = candidate;
+        break;
+      }
+    }
+
+    if (document case final current?) {
+      final title = type == 'terms'
+          ? context.l10n.registerTermsLink
+          : context.l10n.registerPrivacyLink;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 560,
+              maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.58,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dialogContext.l10n.registerConsentDocumentVersion(
+                    current.version,
+                    current.status,
+                  ),
+                  style: Theme.of(dialogContext).textTheme.labelMedium,
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: SelectableText(current.canonicalMarkdown),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                MaterialLocalizations.of(dialogContext).closeButtonLabel,
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     final opened = await openWebApp(path);
     if (!opened && mounted) {
       showTopToast(context, context.l10n.registerLegalUnavailable);
@@ -257,8 +317,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               confirm: _confirm,
               loading: loading,
               onCreate: _create,
-              onTerms: () => _openLegal('/terms'),
-              onPrivacy: () => _openLegal('/privacy'),
+              onTerms: () => _openLegal('terms', '/terms'),
+              onPrivacy: () => _openLegal('privacy', '/privacy'),
             ),
         },
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/failure.dart';
@@ -245,6 +246,23 @@ void authValidationTests() {
     await tester.pump(Duration.zero);
   }
 
+  Future<void> tapRichText(WidgetTester tester, String text) async {
+    final finder = find.byWidgetPredicate(
+      (widget) =>
+          widget is RichText && widget.text.toPlainText().contains(text),
+    );
+    await scrollTo(tester, finder);
+    final richText = tester.widget<RichText>(finder);
+    final paragraph = tester.renderObject<RenderParagraph>(finder);
+    final index = richText.text.toPlainText().indexOf(text);
+    final caret = paragraph.getOffsetForCaret(
+      TextPosition(offset: index + 1),
+      Rect.zero,
+    );
+    await tester.tapAt(tester.getTopLeft(finder) + caret + const Offset(2, 8));
+    await tester.pumpAndSettle();
+  }
+
   late MockAuthRepository repo;
   late _MockConsentRemoteDataSource consent;
 
@@ -258,12 +276,14 @@ void authValidationTests() {
           version: 'draft-1',
           sha256: 'a',
           status: 'draft',
+          canonicalMarkdown: 'test terms body',
         ),
         ConsentDocumentModel(
           type: 'privacy',
           version: 'draft-1',
           sha256: 'b',
           status: 'draft',
+          canonicalMarkdown: 'test privacy body',
         ),
       ],
     );
@@ -479,6 +499,25 @@ void authValidationTests() {
       expect(find.text('Resend code in 0:30'), findsOneWidget);
     });
 
+    testWidgets('shows the fetched document version and text before signup',
+        (tester) async {
+      await showRegister(tester);
+      await toPasswordStep(tester);
+
+      await tapRichText(tester, 'Terms of Service');
+      expect(find.text('Version draft-1 · draft'), findsOneWidget);
+      expect(find.text('test terms body'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await tapRichText(tester, 'Privacy Policy');
+      expect(find.text('test privacy body'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      verify(() => consent.registrationDocuments()).called(1);
+    });
+
     testWidgets('back from the code keeps the details and sends no new code',
         (tester) async {
       await showRegister(tester);
@@ -551,6 +590,7 @@ void authValidationTests() {
           documents: any(named: 'documents'),
         ),
       ).called(1);
+      verify(() => consent.registrationDocuments()).called(1);
       expect(
         find.text('Account created! Now pick a username.'),
         findsOneWidget,
