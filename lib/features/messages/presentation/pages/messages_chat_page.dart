@@ -423,11 +423,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onAccept: () => _resolveRequest(accept: true),
                   )
                 : conversation.isClosed ||
+                        conversation.isReadOnly ||
                         conversation.isVoiceOnly && conversation.adminsOnly
                     ? EventChatMutedBar(
                         text: conversation.isClosed
                             ? l10n.foxerChatClosed
-                            : l10n.eventChatAdminsOnlyBar,
+                            : conversation.isReadOnly
+                                ? l10n.groupReadOnlyBar
+                                : l10n.eventChatAdminsOnlyBar,
                       )
                     : conversation.isVoiceOnly
                         ? Column(
@@ -773,6 +776,33 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     );
   }
 
+  Future<bool?> _confirmLeave() {
+    final l10n = context.l10n;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: context.fox.surface,
+        title: Text(
+          l10n.groupLeaveConfirm,
+          style: AppTypography.sheetTitle(color: context.fox.ink),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.messageCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              l10n.groupLeave,
+              style: TextStyle(color: context.fox.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Tapping the header: the other person's profile, or nothing in a group
   /// or an event/venue inbox.
   VoidCallback? _profileOpener(Conversation conversation) {
@@ -825,6 +855,12 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           return;
         case ChatMenuChoice.foxerChats:
           await context.push(RouteNames.foxerChats(conversation.eventId!));
+          return;
+        case ChatMenuChoice.leave:
+          if (await _confirmLeave() != true || !mounted) return;
+          await repository.leaveGroup(widget.conversationId);
+          ref.invalidate(conversationsProvider);
+          if (mounted) context.pop();
           return;
         case ChatMenuChoice.adminsOnly:
           await repository.setAdminsOnly(

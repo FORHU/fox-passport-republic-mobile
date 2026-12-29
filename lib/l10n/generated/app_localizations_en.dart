@@ -11692,6 +11692,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foxerChatClosed => 'The event is over. This chat is read-only.';
 
   @override
+  String get groupReadOnlyBar =>
+      'Group chats are for Foxers now. You can still read this chat or leave it.';
+
+  @override
+  String get groupLeave => 'Leave group';
+
+  @override
+  String get groupLeaveConfirm =>
+      'Leave this group? You won\'t see its messages again.';
+
+  @override
   String get foxerChatClosedTag => 'Closed';
 
   @override

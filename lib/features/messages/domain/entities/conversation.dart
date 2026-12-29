@@ -35,6 +35,7 @@ class Conversation {
     this.foxerEventId,
     this.foxerEventName,
     this.isClosed = false,
+    this.isReadOnly = false,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -101,6 +102,7 @@ class Conversation {
       foxerEventId: foxerEvent?['id'] as String?,
       foxerEventName: foxerEvent?['name'] as String?,
       isClosed: json['closed'] == true,
+      isReadOnly: json['readOnly'] == true,
     );
   }
 
@@ -163,6 +165,10 @@ class Conversation {
 
   /// The side chat's event is over, so it is read-only.
   final bool isClosed;
+
+  /// A group outside an event, made before groups were for Foxers only, that
+  /// I'm in as a citizen: I read it and can leave, but don't send.
+  final bool isReadOnly;
 
   bool get isFoxerChat => foxerEventId != null;
 

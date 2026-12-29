@@ -256,6 +256,12 @@ class MessagesRepository {
   }
 
   /// Lets only an event chat's Foxers send, or everyone again (api#888).
+  /// Takes me out of a group chat (`DELETE /conversations/:id/participants/me`).
+  Future<void> leaveGroup(String conversationId) async {
+    await _api
+        .delete(ApiEndpoints.conversationParticipant(conversationId, 'me'));
+  }
+
   Future<void> setAdminsOnly(String conversationId, {required bool on}) async {
     await _api.patch(
       ApiEndpoints.conversationAdminsOnly(conversationId),
