@@ -373,8 +373,7 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
 // ignore: specify_nonobvious_property_types
 final venueCancellationProvider =
     FutureProvider.autoDispose.family<CancellationTerms?, CatalogItem>(
-  (ref, venue) =>
-      ref.read(bookingRepositoryProvider).cancellationTerms(venue),
+  (ref, venue) => ref.read(bookingRepositoryProvider).cancellationTerms(venue),
   // Try again is on the screen; no retry behind it.
   retry: (_, __) => null,
 );

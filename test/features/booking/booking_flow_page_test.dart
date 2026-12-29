@@ -609,8 +609,8 @@ void main() {
           },
         },
       );
-      final terms = await BookingRepository(api, StubPaymentGateway())
-          .packageCancellationTerms(
+      final repo = BookingRepository(api, StubPaymentGateway());
+      final terms = await repo.packageCancellationTerms(
         const EventPackage(
           id: 'p1',
           name: 'Social Night',
