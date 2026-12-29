@@ -10,6 +10,8 @@ import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/policies/cancellation_policy_reader.dart';
+import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 
 /// What the citizen chose for a piece of gear or a service.
 class ItemBookingRequest extends Equatable {
@@ -110,6 +112,21 @@ class ItemBookingRepository {
       item.isSample || AppConfig.instance.useMock;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// The listing's cancellation terms, to show before paying (mobile#829).
+  /// Null when it has none: a full refund before the start.
+  Future<CancellationTerms?> cancellationTerms(CatalogItem item) async {
+    if (_offline(item)) return null;
+    final gear = item.kind == CatalogKind.gear;
+    final body = await _api.get(
+      '${gear ? ApiEndpoints.assets : ApiEndpoints.services}/${item.id}',
+    );
+    // `{ asset: {...} }` or `{ service: {...} }`, or the listing itself.
+    final data = body is Map
+        ? (body[gear ? 'asset' : 'service'] ?? body['data'] ?? body)
+        : null;
+    return data is Map ? readListingCancellation(_api, data) : null;
+  }
 
   /// Days that cannot be booked. A service names the days its owner is
   /// engaged or travelling; gear is blocked once every unit is out.
@@ -319,4 +336,16 @@ final itemBookingRepositoryProvider = Provider<ItemBookingRepository>(
     ref.watch(apiServiceProvider),
     ref.watch(paymentGatewayProvider),
   ),
+);
+
+/// A piece of gear's or a service's cancellation terms for the booking review
+/// (mobile#829). Null when it has none; a failure stays an error.
+// The family type is not exported by flutter_riverpod, so it is inferred.
+// ignore: specify_nonobvious_property_types
+final itemCancellationProvider =
+    FutureProvider.autoDispose.family<CancellationTerms?, CatalogItem>(
+  (ref, item) =>
+      ref.read(itemBookingRepositoryProvider).cancellationTerms(item),
+  // Try again is on the screen; no retry behind it.
+  retry: (_, __) => null,
 );

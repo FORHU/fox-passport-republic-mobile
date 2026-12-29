@@ -13,6 +13,7 @@ import 'package:flutter_template/features/booking/data/item_booking_repository.d
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/cancellation_line.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/event_place_field.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
@@ -808,6 +809,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             l10n: l10n,
             formatter: money,
             onRetry: _reprice,
+          ),
+          const SizedBox(height: 12),
+          // What "I agree to the cancellation policy" on Pay refers to.
+          CancellationLine(
+            terms: ref.watch(itemCancellationProvider(item)),
+            onRetry: () => ref.invalidate(itemCancellationProvider(item)),
           ),
         ]),
       _ItemStep.pay => ItemPayStep(

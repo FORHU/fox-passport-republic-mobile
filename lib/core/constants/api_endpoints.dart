@@ -486,6 +486,8 @@ class ApiEndpoints {
   static const String uploadPrivate = '/files/upload-private';
   static const String venueBoundaries = '/venues/boundaries';
   static const String cancellationPolicies = '/cancellation-policies';
+  static String cancellationPolicy(String id) =>
+      '/cancellation-policies/${Uri.encodeComponent(id)}';
   static const String fxRates = '/fx/rates';
   static String conversationMute(String id) => '/conversations/$id/mute';
   static String conversationPin(String id) => '/conversations/$id/pin';
