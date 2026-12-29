@@ -2872,6 +2872,18 @@ abstract class AppLocalizations {
   /// **'{name} wants to message you. They won\'t know you\'ve seen this until you accept.'**
   String chatRequestNote(String name);
 
+  /// No description provided for @chatRequestWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to accept your message request. You can send more once they do.'**
+  String chatRequestWaiting(String name);
+
+  /// No description provided for @chatRequestWaitingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'They haven\'t accepted your message request yet.'**
+  String get chatRequestWaitingShort;
+
   /// No description provided for @chatViewProfile.
   ///
   /// In en, this message translates to:

@@ -135,3 +135,36 @@ class ChatRequestBar extends StatelessWidget {
     );
   }
 }
+
+/// Over the composer of a message request I sent: it waits for the other
+/// person, and until they accept or reply, my first message is the only one.
+class ChatRequestWaitingBar extends StatelessWidget {
+  const ChatRequestWaitingBar({required this.name, super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        border: Border(top: BorderSide(color: fox.line)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.hourglass_top_rounded, size: 18, color: fox.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              context.l10n.chatRequestWaiting(name),
+              style: AppTypography.body(size: 13, color: fox.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
