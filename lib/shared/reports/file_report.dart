@@ -12,7 +12,10 @@ import 'package:flutter_template/shared/widgets/top_toast.dart';
 enum ReportTarget {
   user,
   venue,
-  event;
+  event,
+
+  /// A message in a chat I'm in; the API keeps what it said.
+  message;
 
   /// How the API names it.
   String get wire => name;

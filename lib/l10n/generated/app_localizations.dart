@@ -20596,6 +20596,36 @@ abstract class AppLocalizations {
   /// **'Report'**
   String get voiceReport;
 
+  /// No description provided for @messageReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get messageReport;
+
+  /// No description provided for @messageReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this message'**
+  String get messageReportTitle;
+
+  /// No description provided for @chatMemberMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String chatMemberMore(String name);
+
+  /// No description provided for @chatBlockedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from someone you blocked'**
+  String get chatBlockedMessage;
+
+  /// No description provided for @chatBlockedMessageShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get chatBlockedMessageShow;
+
   /// No description provided for @voiceOpenCard.
   ///
   /// In en, this message translates to:

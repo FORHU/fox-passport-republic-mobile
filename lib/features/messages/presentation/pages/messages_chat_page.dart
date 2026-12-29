@@ -10,6 +10,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_blocked_message.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_bubbles.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_composer.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_header.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/voice_pa
 import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/blocks/blocked_ids.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
@@ -62,6 +64,9 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   /// Set once a citizen has been told that only Foxers can send, so a refused
   /// send and the switch arriving don't both say so.
   bool _toldAdminsOnly = false;
+
+  /// Messages from someone I blocked that I chose to see anyway.
+  final Set<String> _shownBlocked = {};
   bool _sending = false;
   bool _changingPayer = false;
   bool _openingFoxers = false;
@@ -170,6 +175,11 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     final privateVoice = conversation.isVoiceOnly &&
         !conversation.isGroup &&
         !conversation.isInbox;
+    // In a group, a blocked person's messages fold away (one-to-one chats
+    // with them are closed by the block itself).
+    final blocked = conversation.isGroup
+        ? ref.watch(blockedUserIdsProvider)
+        : const <String>{};
     final intro = isRequest
         ? ChatRequestIntro(
             conversation: conversation,
@@ -260,6 +270,19 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     );
                   }
                   final mine = message.senderId == currentUserId;
+                  if (!mine &&
+                      !message.isSystem &&
+                      blocked.contains(message.senderId) &&
+                      !_shownBlocked.contains(message.id)) {
+                    children.add(
+                      ChatBlockedMessage(
+                        onShow: () =>
+                            setState(() => _shownBlocked.add(message.id)),
+                      ),
+                    );
+                    previousDate = date;
+                    continue;
+                  }
                   final member = conversation.isGroup
                       ? conversation.members
                           .where((m) => m.id == message.senderId)
@@ -318,12 +341,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                           receipts: !conversation.isGroup,
                           showTime: !grouped,
                           // An event chat's Foxers pin and delete (api#888).
-                          onLongPress: conversation.isChatAdmin
+                          // Foxers pin and delete; anyone can report
+                          // someone else's voice note.
+                          onLongPress: conversation.isChatAdmin || !mine
                               ? () => _showActions(
                                     message,
                                     mine: mine,
                                     voiceOnly: true,
-                                    admin: true,
+                                    admin: conversation.isChatAdmin,
                                   )
                               : null,
                         ),
@@ -740,10 +765,32 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             already ? null : emoji,
           );
           ref.invalidate(chatMessagesProvider(widget.conversationId));
+        case ReportAction():
+          await fileReport(
+            context,
+            ref,
+            target: ReportTarget.message,
+            id: message.id,
+            title: context.l10n.messageReportTitle,
+          );
       }
     } on AppException catch (error) {
       if (mounted) _showError(error.message);
     }
+  }
+
+  Future<void> _reportMember(ChatMember member) => fileReport(
+        context,
+        ref,
+        target: ReportTarget.user,
+        id: member.id,
+        title: member.name,
+      );
+
+  /// Blocking someone in a group leaves me in the chat with them: their
+  /// messages fold away from then on.
+  Future<void> _blockMember(ChatMember member) async {
+    await confirmBlock(context, ref, userId: member.id, name: member.name);
   }
 
   Future<bool?> _confirmDelete() {
@@ -867,6 +914,9 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         onAdd: conversation.canManageFoxerChat
             ? () => _addFoxers(conversation)
             : null,
+        meId: ref.read(currentUserIdProvider),
+        onReport: _reportMember,
+        onBlock: _blockMember,
       );
 
   /// Adds more of the event's Foxers to a Foxers-only side chat.
