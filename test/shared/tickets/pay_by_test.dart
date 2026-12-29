@@ -15,7 +15,7 @@ void main() {
           'status': status,
           'startAt': '2030-03-10T10:00:00.000Z',
           'endAt': '2030-03-10T16:00:00.000Z',
-          'event': {'name': 'Social Night'},
+          'event': const {'name': 'Social Night'},
           'payBy': payBy,
         });
 
