@@ -130,7 +130,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
-  bool get _canPay => _agreed && (!_cardOnScreen || _card != null);
+  bool get _canPay =>
+      _agreed && _policyShown && (!_cardOnScreen || _card != null);
+
+  /// The cancellation policy the box agrees to is on screen: loaded, or known
+  /// to be none (mobile#829).
+  bool get _policyShown => ref.read(_cancellationProvider) is AsyncData;
 
   /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
   /// sheet asks for it when Pay is tapped.
@@ -713,10 +718,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           onEditGuests: () => _go(_Step.guests),
           onRetry: _loadPrice,
           onVoucher: () => showTopToast(context, l10n.comingSoonVoucher),
-          // A venue booking shows the venue's own terms.
-          cancellation: _selection.package == null
-              ? ref.watch(venueCancellationProvider(_selection.venue)).value
-              : null,
+          // The venue's own terms, or the event package's (mobile#829).
+          cancellation: _cancellation(),
+          onRetryCancellation: _retryCancellation,
         ),
       _Step.pay => _Pay(
           total: _pricing?.totalAmount ?? 0,
@@ -732,6 +736,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
             onCancellation: _back,
+            policy: _cancellation(),
           ),
           card: _cardOnScreen
               ? CardChooser(
@@ -742,6 +747,27 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         ),
       _Step.done => const SizedBox.shrink(),
     };
+  }
+
+  /// The cancellation terms this booking follows: the venue's, or the event
+  /// package's.
+  AsyncValue<CancellationTerms?> _cancellation() =>
+      ref.watch(_cancellationProvider);
+
+  FutureProvider<CancellationTerms?> get _cancellationProvider {
+    final package = _selection.package;
+    return package == null
+        ? venueCancellationProvider(_selection.venue)
+        : packageCancellationProvider(package);
+  }
+
+  void _retryCancellation() {
+    final package = _selection.package;
+    if (package == null) {
+      ref.invalidate(venueCancellationProvider(_selection.venue));
+    } else {
+      ref.invalidate(packageCancellationProvider(package));
+    }
   }
 
   Widget _bottomBar(AppLocalizations l10n, String locale) {
@@ -1346,9 +1372,10 @@ class _Review extends StatelessWidget {
     required this.onEditWho,
     required this.onRetry,
     required this.onVoucher,
+    required this.cancellation,
+    required this.onRetryCancellation,
     this.conflicts = const [],
     this.who,
-    this.cancellation,
   });
 
   final BookingSelection selection;
@@ -1371,8 +1398,12 @@ class _Review extends StatelessWidget {
   /// Who can come; null while that isn't asked.
   final String? who;
 
-  /// The venue's own cancellation terms (mobile#502), when known.
-  final CancellationTerms? cancellation;
+  /// The cancellation terms the booking follows (mobile#502, mobile#829):
+  /// null data is no policy, a full refund before the start.
+  final AsyncValue<CancellationTerms?> cancellation;
+
+  /// Reads the cancellation terms again after they could not be loaded.
+  final VoidCallback onRetryCancellation;
 
   @override
   Widget build(BuildContext context) {
@@ -1543,15 +1574,31 @@ class _Review extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                cancellation == null
-                    ? l10n.bookCancelPolicy
-                    : cancellationTermsText(l10n, cancellation!),
+                switch (cancellation) {
+                  AsyncData(:final value) => value == null
+                      ? l10n.bookCancelPolicy
+                      : cancellationTermsText(l10n, value),
+                  AsyncError() => l10n.bookCancelPolicyFailed,
+                  _ => l10n.bookCancelPolicyLoading,
+                },
                 key: const Key('booking-cancellation'),
-                style: AppTypography.body(size: 12),
+                style: AppTypography.body(
+                  size: 12,
+                  color: cancellation is AsyncError ? AppColors.error : null,
+                ),
               ),
             ),
           ],
         ),
+        if (cancellation is AsyncError)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('booking-cancellation-retry'),
+              onPressed: onRetryCancellation,
+              child: Text(l10n.retry),
+            ),
+          ),
         if (price != null && formatter.converts(currency)) ...[
           const SizedBox(height: 8),
           Text(

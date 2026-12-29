@@ -13,6 +13,7 @@ import 'package:flutter_template/features/booking/data/item_booking_repository.d
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/cancellation_line.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/event_place_field.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
@@ -122,6 +123,11 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
 
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
+
+  /// The cancellation policy the box agrees to is on screen: loaded, or known
+  /// to be none (mobile#829).
+  bool get _policyShown =>
+      ref.read(itemCancellationProvider(widget.item)) is AsyncData;
 
   bool get _isGear => widget.item.kind == CatalogKind.gear;
 
@@ -448,7 +454,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       return;
     }
     final price = _pricing;
-    if (price == null || _busy) return;
+    if (price == null || _busy || !_agreed || !_policyShown) return;
     final repo = ref.read(itemBookingRepositoryProvider);
     setState(() => _busy = true);
     try {
@@ -809,6 +815,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             formatter: money,
             onRetry: _reprice,
           ),
+          const SizedBox(height: 12),
+          // What "I agree to the cancellation policy" on Pay refers to.
+          CancellationLine(
+            terms: ref.watch(itemCancellationProvider(item)),
+            onRetry: () => ref.invalidate(itemCancellationProvider(item)),
+          ),
         ]),
       _ItemStep.pay => ItemPayStep(
           total: _pricing?.totalAmount ?? 0,
@@ -817,13 +829,14 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
           when: _whenLabel(l10n, locale) ?? '',
           locale: locale,
           formatter: money,
-          onPay: _agreed && !_busy ? _book : null,
+          onPay: _agreed && _policyShown && !_busy ? _book : null,
           onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
             onCancellation: _back,
+            policy: ref.watch(itemCancellationProvider(item)),
           ),
         ),
     };
@@ -864,7 +877,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         width: double.infinity,
         child: button(
           l10n.bookPayAmount(total ?? ''),
-          _agreed && !_busy && price != null ? _book : null,
+          _agreed && _policyShown && !_busy && price != null ? _book : null,
         ),
       );
     } else {

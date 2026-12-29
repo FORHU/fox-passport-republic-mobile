@@ -274,7 +274,10 @@ void main() {
     final repo = _PriceRises();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [bookingRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          bookingRepositoryProvider.overrideWithValue(repo),
+          venueCancellationProvider.overrideWith((ref, venue) async => null),
+        ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

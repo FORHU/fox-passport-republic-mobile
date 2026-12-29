@@ -10,6 +10,7 @@ import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
 import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/payments/stripe_payment_gateway.dart';
+import 'package:flutter_template/shared/policies/cancellation_policy_reader.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 
 // Tests and the booking page reach the gateway through here.
@@ -44,9 +45,15 @@ class BookingRepository {
     final body = await _api.get(ApiEndpoints.venueById(venue.id));
     // `{ venue: {...} }`, or the venue itself.
     final data = body is Map ? (body['venue'] ?? body['data'] ?? body) : null;
-    return data is Map
-        ? CancellationTerms.fromPolicy(data['cancellationPolicy'])
-        : null;
+    return data is Map ? readListingCancellation(_api, data) : null;
+  }
+
+  /// The terms a booking of [package] follows (mobile#829): the policy the
+  /// package names, else its first venue's or service's. Null: no policy, a
+  /// full refund before the start.
+  Future<CancellationTerms?> packageCancellationTerms(EventPackage package) {
+    if (package.isSample) return Future.value();
+    return readCancellationPolicy(_api, package.cancellationPolicyId);
   }
 
   /// Days that cannot be booked, from [from] for a year.
@@ -360,17 +367,24 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
 );
 
 /// A venue's cancellation terms for the booking review (mobile#502). Null
-/// while there are none to show, or when they could not be read: the review
-/// then keeps its general line.
+/// when it has none (a full refund before the start). A failure stays an
+/// error, so the review says so and offers Try again (mobile#829).
 // The family type is not exported by flutter_riverpod, so it is inferred.
 // ignore: specify_nonobvious_property_types
 final venueCancellationProvider =
     FutureProvider.autoDispose.family<CancellationTerms?, CatalogItem>(
-  (ref, venue) async {
-    try {
-      return await ref.read(bookingRepositoryProvider).cancellationTerms(venue);
-    } on Object {
-      return null;
-    }
-  },
+  (ref, venue) => ref.read(bookingRepositoryProvider).cancellationTerms(venue),
+  // Try again is on the screen; no retry behind it.
+  retry: (_, __) => null,
+);
+
+/// The cancellation terms of an event package booking (mobile#829), read
+/// the same way as [venueCancellationProvider].
+// ignore: specify_nonobvious_property_types
+final packageCancellationProvider =
+    FutureProvider.autoDispose.family<CancellationTerms?, EventPackage>(
+  (ref, package) =>
+      ref.read(bookingRepositoryProvider).packageCancellationTerms(package),
+  // Try again is on the screen; no retry behind it.
+  retry: (_, __) => null,
 );

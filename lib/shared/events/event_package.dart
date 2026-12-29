@@ -175,6 +175,7 @@ class EventPackage extends Equatable {
     this.isSample = false,
     this.priorityOpenAt,
     this.publicOpenAt,
+    this.cancellationPolicyId,
   });
 
   /// Reads `GET /event-templates/browse/:id`.
@@ -238,6 +239,19 @@ class EventPackage extends Equatable {
       return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
+    // The policy a refund follows, found the way the API stamps it when
+    // payment starts (`stampAgreedPolicies`): the package's own, else its
+    // first venue's, else its first service's. Only the first row counts,
+    // even when it has no policy and a later one does. Null: none, so a full
+    // refund before the start.
+    String? policyOf(String key, String nested) {
+      final rows = json[key];
+      final first = rows is List && rows.isNotEmpty ? rows.first : null;
+      final listing = first is Map ? first[nested] : null;
+      final id = listing is Map ? listing['cancellationPolicyId'] : null;
+      return id is String && id.isNotEmpty ? id : null;
+    }
+
     // A missing pin stays null; `n` would turn it into 0, 0.
     double? coordinate(Object? v) => v is num ? v.toDouble() : null;
 
@@ -293,6 +307,9 @@ class EventPackage extends Equatable {
         ...read('templateServices', 'service', PackageItemKind.service),
       ],
       unavailableItemCount: unavailableItemCount,
+      cancellationPolicyId: text('cancellationPolicyId') ??
+          policyOf('templateVenues', 'venue') ??
+          policyOf('templateServices', 'service'),
     );
   }
 
@@ -374,6 +391,10 @@ class EventPackage extends Equatable {
   /// open to all. See [bookingOpening].
   final DateTime? priorityOpenAt;
   final DateTime? publicOpenAt;
+
+  /// The cancellation policy a booking of this package follows, or null when
+  /// there is none (a full refund before the start).
+  final String? cancellationPolicyId;
 
   /// Whether this viewer can book now, and if not, from when. Mirrors the
   /// API's rule (`booking-window.ts`) for display only: the API decides every
@@ -509,6 +530,7 @@ class EventPackage extends Equatable {
         isSample,
         priorityOpenAt,
         publicOpenAt,
+        cancellationPolicyId,
       ];
 }
 

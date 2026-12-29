@@ -195,7 +195,11 @@ Future<void> _pumpVenue(WidgetTester tester, _VenueRepo repo) async {
   _bigScreen(tester);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [bookingRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        bookingRepositoryProvider.overrideWithValue(repo),
+        // No policy on this venue; Pay waits for it to load (mobile#829).
+        venueCancellationProvider.overrideWith((ref, venue) async => null),
+      ],
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,

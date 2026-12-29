@@ -13,6 +13,7 @@ import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/matches/match_request.dart';
 import 'package:flutter_template/shared/matches/match_requests_repository.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
+import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/theme/app_theme.dart';
@@ -103,6 +104,7 @@ void main() {
     AddressLookup here = _sessionRoad,
     List<Ticket> tickets = const [],
     List<MyPlace> places = const [],
+    Future<CancellationTerms?> Function()? policy,
   }) async {
     tester.view
       ..physicalSize = const Size(800, 2400)
@@ -120,6 +122,8 @@ void main() {
           addressLocatorProvider.overrideWithValue(_Here(here)),
           upcomingTicketsProvider.overrideWith((ref) async => tickets),
           myPlacesProvider.overrideWith((ref) async => places),
+          if (policy != null)
+            itemCancellationProvider.overrideWith((ref, _) => policy()),
         ],
         child: MaterialApp(
           theme: theme,
@@ -685,6 +689,48 @@ void main() {
 
     expect(gateway.paid, 1);
     expect(find.text("You're booked"), findsOneWidget);
+  });
+
+  // mobile#833 review: no agreeing to a policy that isn't on screen.
+  testWidgets('Pay stays off until the cancellation policy is on screen', (
+    tester,
+  ) async {
+    var calls = 0;
+    await open(
+      tester,
+      _gear,
+      policy: () async {
+        calls++;
+        if (calls == 1) throw Exception('offline');
+        return null;
+      },
+    );
+    await pickDay(tester);
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Next');
+    await tapBar(tester, 'Continue to payment');
+
+    final terms = find.byKey(const ValueKey('pay-terms'));
+    final pay = find.byWidgetPredicate(
+      (w) =>
+          w is ElevatedButton &&
+          w.child is Text &&
+          (w.child! as Text).data!.startsWith('Pay '),
+    );
+    expect(tester.widget<Checkbox>(terms).onChanged, isNull);
+    expect(find.byKey(const ValueKey('pay-terms-note')), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(pay).onPressed, isNull);
+
+    // Back on Review, Try again loads it, and the box and Pay work.
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('item-cancellation-retry')));
+    await tester.pumpAndSettle();
+    await tapBar(tester, 'Continue to payment');
+    expect(find.byKey(const ValueKey('pay-terms-note')), findsNothing);
+    await tester.tap(terms);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(pay).onPressed, isNotNull);
   });
 
   // On the phone the page was blank: the app's buttons are full width, and

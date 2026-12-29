@@ -500,13 +500,181 @@ void main() {
       );
     });
 
-    testWidgets('keep the general line when there are none to read', (
+    testWidgets('say a full refund before the start when there are none', (
       tester,
     ) async {
       // A sample venue has no policy.
       await toReview(tester, _app());
 
-      expect(shown(tester), 'Free cancellation for 48 hours.');
+      expect(
+        shown(tester),
+        'No cancellation policy: you get a full refund if you cancel before '
+        'the booking starts.',
+      );
+    });
+
+    // mobile#829: a policy that could not be read is not "no policy".
+    testWidgets('say they could not be loaded, and ask again', (
+      tester,
+    ) async {
+      var calls = 0;
+      await toReview(
+        tester,
+        ProviderScope(
+          overrides: [
+            bookingRepositoryProvider.overrideWithValue(
+              BookingRepository(_MockApi(), StubPaymentGateway()),
+            ),
+            venueCancellationProvider.overrideWith((ref, venue) async {
+              calls++;
+              if (calls == 1) throw Exception('offline');
+              return const CancellationTerms.nonRefundable();
+            }),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: BookingFlowPage(venue: _venue),
+          ),
+        ),
+      );
+
+      expect(shown(tester), "We couldn't load the cancellation policy.");
+      await tester.tap(find.byKey(const Key('booking-cancellation-retry')));
+      await tester.pumpAndSettle();
+      expect(
+        shown(tester),
+        'Non-refundable: no refund if the booking is cancelled.',
+      );
+    });
+
+    // mobile#833 review: no agreeing to a policy that isn't on screen.
+    testWidgets('keep Pay off until they are on screen', (tester) async {
+      var calls = 0;
+      await toReview(
+        tester,
+        ProviderScope(
+          overrides: [
+            bookingRepositoryProvider.overrideWithValue(
+              BookingRepository(_MockApi(), StubPaymentGateway()),
+            ),
+            venueCancellationProvider.overrideWith((ref, venue) async {
+              calls++;
+              if (calls == 1) throw Exception('offline');
+              return null;
+            }),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: BookingFlowPage(venue: _venue),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Continue to payment'));
+      await tester.pumpAndSettle();
+
+      final terms = find.byKey(const ValueKey('pay-terms'));
+      await tester.ensureVisible(terms);
+      expect(tester.widget<Checkbox>(terms).onChanged, isNull);
+      expect(find.byKey(const ValueKey('pay-terms-note')), findsOneWidget);
+      await tester.tap(find.textContaining('Pay ₱'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm your payment'), findsNothing);
+
+      // Back on Review, Try again loads it, and Pay goes ahead.
+      await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.arrow_back_rounded),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('booking-cancellation-retry')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue to payment'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(terms);
+      expect(find.byKey(const ValueKey('pay-terms-note')), findsNothing);
+      await tester.tap(terms);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Pay ₱'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm your payment'), findsOneWidget);
+    });
+
+    // mobile#829: an event package's own policy, not a general line.
+    testWidgets("are the event package's own", (tester) async {
+      const package = EventPackage(
+        id: 'p1',
+        name: 'Social Night',
+        estimatedTotal: 14160,
+        platformFeeAmount: 600,
+        isSample: true,
+        cancellationPolicyId: 'pol-1',
+        items: [
+          PackageItem(
+            id: 'v',
+            kind: PackageItemKind.venue,
+            name: 'Sky Hall',
+            price: 10000,
+            isOptional: false,
+          ),
+        ],
+      );
+      await toReview(
+        tester,
+        ProviderScope(
+          overrides: [
+            bookingRepositoryProvider.overrideWithValue(
+              BookingRepository(_MockApi(), StubPaymentGateway()),
+            ),
+            packageCancellationProvider.overrideWith(
+              (ref, package) async => const CancellationTerms.flexible(
+                refundPercent: 50,
+                hoursBefore: 168,
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: BookingFlowPage(venue: _venue, package: package),
+          ),
+        ),
+      );
+
+      expect(
+        shown(tester),
+        '50% refund if cancelled at least 7 days before the booking.',
+      );
+    });
+
+    test("an event package's are read from the policy it names", () async {
+      final api = _MockApi();
+      when(() => api.get('/cancellation-policies/pol-1')).thenAnswer(
+        (_) async => {
+          'success': true,
+          'data': {
+            'id': 'pol-1',
+            'name': 'Strict',
+            'rules': [
+              {'hoursBeforeEvent': 72, 'refundPercent': 50},
+            ],
+          },
+        },
+      );
+      final repo = BookingRepository(api, StubPaymentGateway());
+      final terms = await repo.packageCancellationTerms(
+        const EventPackage(
+          id: 'p1',
+          name: 'Social Night',
+          estimatedTotal: 100,
+          platformFeeAmount: 0,
+          cancellationPolicyId: 'pol-1',
+        ),
+      );
+      expect(
+        terms,
+        const CancellationTerms.flexible(refundPercent: 50, hoursBefore: 72),
+      );
     });
 
     test('are read from the venue', () async {
