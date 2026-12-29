@@ -17575,7 +17575,7 @@ abstract class AppLocalizations {
   /// No description provided for @ticketPayByNote.
   ///
   /// In en, this message translates to:
-  /// **'Pay by {when}. If it isn't paid by then, the booking is cancelled.'**
+  /// **'Pay by {when}. If it isn\'t paid by then, the booking is cancelled.'**
   String ticketPayByNote(String when);
 
   /// No description provided for @ticketPaid.
