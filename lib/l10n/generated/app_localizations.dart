@@ -8392,6 +8392,12 @@ abstract class AppLocalizations {
   /// **'Tap a first day, then a later one: every day between is booked too, up to 60 days. Tap again to start over.'**
   String get bookRangeHint;
 
+  /// No description provided for @bookPackageDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.'**
+  String get bookPackageDaysHint;
+
   /// No description provided for @bookMaxDays.
   ///
   /// In en, this message translates to:
@@ -17565,6 +17571,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pay {amount}'**
   String ticketPayNow(String amount);
+
+  /// No description provided for @ticketPayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {when}'**
+  String ticketPayBy(String when);
+
+  /// No description provided for @ticketPayByNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {when}. If it isn't paid by then, the booking is cancelled.'**
+  String ticketPayByNote(String when);
 
   /// No description provided for @ticketPaid.
   ///
