@@ -21808,6 +21808,102 @@ abstract class AppLocalizations {
   /// **'Reported. We\'ll look into it and get back to you.'**
   String get itemPassReportDone;
 
+  /// No description provided for @bookingProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem with this booking?'**
+  String get bookingProblemTitle;
+
+  /// No description provided for @bookingProblemLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check your reports.'**
+  String get bookingProblemLoadFailed;
+
+  /// No description provided for @bookingProblemPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us as soon as you can. Our team reviews it before the Foxers are paid.'**
+  String get bookingProblemPrompt;
+
+  /// No description provided for @bookingProblemReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get bookingProblemReport;
+
+  /// No description provided for @bookingProblemDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What went wrong?'**
+  String get bookingProblemDetailsLabel;
+
+  /// No description provided for @bookingProblemVisibilityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Foxers on this booking can read what you write.'**
+  String get bookingProblemVisibilityHint;
+
+  /// No description provided for @bookingProblemSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your report. Please try again.'**
+  String get bookingProblemSendFailed;
+
+  /// No description provided for @bookingProblemSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get bookingProblemSending;
+
+  /// No description provided for @bookingProblemSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get bookingProblemSend;
+
+  /// No description provided for @bookingProblemNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get bookingProblemNotNow;
+
+  /// No description provided for @bookingProblemOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Being reviewed'**
+  String get bookingProblemOpen;
+
+  /// No description provided for @bookingProblemUpheld.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided in your favor'**
+  String get bookingProblemUpheld;
+
+  /// No description provided for @bookingProblemDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get bookingProblemDismissed;
+
+  /// No description provided for @bookingProblemReportedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported {date}'**
+  String bookingProblemReportedOn(String date);
+
+  /// No description provided for @bookingProblemUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team is reviewing it. The Foxers aren\'t paid for this booking until it\'s decided.'**
+  String get bookingProblemUnderReview;
+
+  /// No description provided for @bookingProblemAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team\'s answer: {answer}'**
+  String bookingProblemAnswer(String answer);
+
   /// No description provided for @itemPassCancel.
   ///
   /// In en, this message translates to:
