@@ -10,6 +10,7 @@ import 'package:flutter_template/features/tickets/presentation/widgets/invited_e
 import 'package:flutter_template/features/tickets/presentation/widgets/match_request_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/next_up_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/offline_note.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/pay_by_line.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/ticket_card.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/tickets_skeleton.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/waitlist_section.dart';
@@ -668,6 +669,10 @@ class _BookingRow extends StatelessWidget {
                       label: TicketCard.statusLabel(l10n, ticket.status),
                       colors: TicketCard.statusColors(fox, ticket.status),
                     ),
+                    if (ticket.payByFrom(DateTime.now()) case final by?) ...[
+                      const SizedBox(height: 6),
+                      PayByLine(payBy: by),
+                    ],
                   ],
                 ),
               ),

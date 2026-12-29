@@ -24,6 +24,7 @@ class Ticket extends Equatable {
     this.isPrivatePlace = false,
     this.placeNotes,
     this.cachedAt,
+    this.payBy,
   });
 
   /// Reads a booking as `GET /bookings/upcoming` returns it.
@@ -61,6 +62,7 @@ class Ticket extends Equatable {
           : _placeAddress(place),
       isPrivatePlace: place != null || eventMap?['placeId'] != null,
       placeNotes: _text(place?['notes']),
+      payBy: DateTime.tryParse('${json['payBy']}')?.toLocal(),
     );
   }
 
@@ -130,6 +132,18 @@ class Ticket extends Equatable {
   /// The event's host (its Event Foxer), to ask about the booking. Null on a
   /// sample and on a ticket saved before this was kept.
   final String? hostId;
+
+  /// When an agreed but unpaid private booking is cancelled if it is still
+  /// not paid (api#815): null while a Supplier is still deciding, once the
+  /// time has passed, on a public event and on a saved copy.
+  final DateTime? payBy;
+
+  /// [payBy] while it still means something: the booking is unpaid and the
+  /// time is ahead.
+  DateTime? payByFrom(DateTime now) {
+    final by = payBy;
+    return status == 'pending' && by != null && by.isAfter(now) ? by : null;
+  }
 
   /// The person already reviewed this booking.
   final bool hasReview;
@@ -274,5 +288,6 @@ class Ticket extends Equatable {
         isPrivatePlace,
         placeNotes,
         cachedAt,
+        payBy,
       ];
 }

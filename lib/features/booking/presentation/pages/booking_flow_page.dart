@@ -628,6 +628,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               ),
             ),
             if (_selection.package != null) ...[
+              // The package calendar closes any day one of its Suppliers is
+              // busy (api#815).
+              const SizedBox(height: 8),
+              Text(
+                l10n.bookPackageDaysHint,
+                key: const Key('book-package-days'),
+                style: AppTypography.body(size: 12),
+              ),
               const SizedBox(height: 12),
               _StartTime(
                 hour: _selection.startHour,
