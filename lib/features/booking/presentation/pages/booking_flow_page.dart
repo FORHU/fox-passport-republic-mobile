@@ -746,7 +746,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   AsyncValue<CancellationTerms?> _cancellation() =>
       ref.watch(_cancellationProvider);
 
-  ProviderListenable<AsyncValue<CancellationTerms?>> get _cancellationProvider {
+  FutureProvider<CancellationTerms?> get _cancellationProvider {
     final package = _selection.package;
     return package == null
         ? venueCancellationProvider(_selection.venue)
