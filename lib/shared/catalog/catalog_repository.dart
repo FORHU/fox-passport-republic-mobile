@@ -294,6 +294,8 @@ class CatalogRepository {
     final title = (row['name'] ?? row['title'])?.toString();
     if (id == null || title == null || title.isEmpty) return null;
 
+    // A Foxer row sends its average as `avgRating` (api#983).
+    final rated = row['rating'] ?? row['averageRating'] ?? row['avgRating'];
     String? image;
     final images = row['images'];
     if (images is List && images.isNotEmpty) {
@@ -332,7 +334,7 @@ class CatalogRepository {
           (row['billing'] == 'per_day' ? 'daily' : null),
       imageUrl: image,
       videoUrl: video is Map ? video['url']?.toString() : null,
-      rating: _num(row['rating'] ?? row['averageRating'])?.toDouble(),
+      rating: _num(rated)?.toDouble(),
       category: ((row['category'] ?? row['eventCategory']) as String?)?.trim(),
       host: row['owner'] is Map
           ? (row['owner'] as Map)['name']?.toString()
