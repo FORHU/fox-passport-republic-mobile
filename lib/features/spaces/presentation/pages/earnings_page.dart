@@ -6,6 +6,7 @@ import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/presentation/controllers/payout_setup_controller.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/payout_wait_text.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
@@ -46,8 +47,8 @@ class EarningsPage extends ConsumerWidget {
     final rate =
         isEvent ? ref.watch(commissionPctProvider).asData?.value : null;
 
-    String format(num amount) =>
-        money.format(amount, kBaseCurrency, locale: locale);
+    String format(num amount, [String currency = kBaseCurrency]) =>
+        money.format(amount, currency, locale: locale);
 
     return Scaffold(
       backgroundColor: fox.ground,
@@ -157,6 +158,8 @@ class EarningsPage extends ConsumerWidget {
                 onSetUp: () => _setUp(context, ref),
               ),
               const SizedBox(height: 14),
+              _UpcomingPayouts(locale: locale, format: format),
+              const SizedBox(height: 14),
               Text(
                 l10n.earningsRecent.toUpperCase(),
                 style: AppTypography.eyebrow(color: fox.muted),
@@ -175,6 +178,131 @@ class EarningsPage extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _UpcomingPayouts extends ConsumerWidget {
+  const _UpcomingPayouts({required this.locale, required this.format});
+
+  final String locale;
+  final String Function(num, [String]) format;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    final payouts = ref.watch(upcomingPayoutsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.payoutUpcomingTitle.toUpperCase(),
+          style: AppTypography.eyebrow(color: fox.muted),
+        ),
+        const SizedBox(height: 8),
+        payouts.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (_, __) => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.payoutUpcomingLoadFailed,
+                  style: AppTypography.body(color: fox.muted),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.retry,
+                onPressed: () => ref.invalidate(upcomingPayoutsProvider),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+          data: (rows) => rows.isEmpty
+              ? Text(
+                  l10n.payoutUpcomingEmpty,
+                  style: AppTypography.body(color: fox.muted),
+                )
+              : Column(
+                  children: [
+                    for (final row in rows) ...[
+                      _UpcomingPayoutTile(
+                        row: row,
+                        locale: locale,
+                        format: format,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UpcomingPayoutTile extends StatelessWidget {
+  const _UpcomingPayoutTile({
+    required this.row,
+    required this.locale,
+    required this.format,
+  });
+
+  final UpcomingPayout row;
+  final String locale;
+  final String Function(num, [String]) format;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: fox.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: fox.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.name.isEmpty
+                          ? row.kind == 'asset'
+                              ? l10n.payoutUpcomingGear
+                              : l10n.payoutUpcomingService
+                          : row.name,
+                      style: AppTypography.cardTitle(color: fox.ink, size: 15),
+                    ),
+                    Text(
+                      row.kind == 'asset'
+                          ? l10n.payoutUpcomingGear
+                          : l10n.payoutUpcomingService,
+                      style: AppTypography.body(size: 12, color: fox.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                format(row.amount, row.currency),
+                style: AppTypography.cardTitle(color: fox.ink, size: 15),
+              ),
+            ],
+          ),
+          PayoutWaitText(
+            eligibleAt: row.eligibleAt,
+            delayReason: row.delayReason,
+            locale: locale,
+          ),
+        ],
       ),
     );
   }
@@ -327,6 +455,13 @@ class _PayoutTile extends StatelessWidget {
                   Text(
                     DateFormat.MMMd(locale).format(when),
                     style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
+                if (row.status != 'paid')
+                  PayoutWaitText(
+                    eligibleAt: row.eligibleAt,
+                    delayReason: row.delayReason,
+                    onHold: row.onHold,
+                    locale: locale,
                   ),
               ],
             ),

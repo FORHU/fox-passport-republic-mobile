@@ -3416,6 +3416,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payoutSourceOther => 'Other';
 
   @override
+  String get payoutUpcomingTitle => 'Upcoming payouts';
+
+  @override
+  String get payoutUpcomingEmpty => 'No upcoming payouts.';
+
+  @override
+  String get payoutUpcomingLoadFailed => 'Upcoming payouts couldn\'t load.';
+
+  @override
+  String get payoutUpcomingGear => 'Gear booking';
+
+  @override
+  String get payoutUpcomingService => 'Service booking';
+
+  @override
+  String get payoutWaitOnHold => 'On hold. Contact support for details.';
+
+  @override
+  String get payoutWaitBookingDisputed =>
+      'Waiting: the client reported a problem, and our team is reviewing it.';
+
+  @override
+  String get payoutWaitPaymentDisputed =>
+      'Waiting: the client\'s bank is disputing the payment.';
+
+  @override
+  String get payoutWaitRefundPending =>
+      'Waiting for a refund on this booking to be settled.';
+
+  @override
+  String get payoutWaitAgreementDisputed =>
+      'Waiting: a dispute about your agreement with FoxPassport is being reviewed.';
+
+  @override
+  String payoutWaitBookingNotOver(String date) {
+    return 'Payable from $date, 72 hours after the booking ends.';
+  }
+
+  @override
+  String payoutWaitProtectionPeriod(String date) {
+    return 'Payable from $date, if the client doesn\'t report a problem.';
+  }
+
+  @override
+  String get payoutWaitBookingNotCompleted =>
+      'Waiting for the booking to be completed.';
+
+  @override
   String get moreTitle => 'More';
 
   @override
@@ -4771,7 +4819,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a first day, then a later one: every day between is booked too, up to 60 days. Tap again to start over.';
 
   @override
-  String get bookPackageDaysHint => 'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
+  String get bookPackageDaysHint =>
+      'Days when a Supplier in this package is busy are closed, so everyone is free on the days you can pick.';
 
   @override
   String bookMaxDays(int count) {

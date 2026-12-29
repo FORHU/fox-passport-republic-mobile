@@ -240,6 +240,7 @@ class ApiEndpoints {
       '/venue-affiliations/$id/cancel';
   static String venueAffiliation(String id) => '/venue-affiliations/$id';
   static const String payoutsMe = '/payouts/me';
+  static const String payoutsUpcoming = '/payouts/me/upcoming';
 
   /// How far the person's payout account (Stripe) is set up.
   static const String stripeStatus = '/stripe-connect/status';
