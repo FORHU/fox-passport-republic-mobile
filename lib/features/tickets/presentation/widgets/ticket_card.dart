@@ -319,6 +319,7 @@ class TicketCard extends ConsumerWidget {
           ReplacementProposalCard(
             bookingId: ticket.id,
             hostId: ticket.hostId,
+            payBy: ticket.payByFrom(DateTime.now()),
           ),
         if (_mayHaveProposal)
           SupplierWithdrawalPriceReviewCard(bookingId: ticket.id),
