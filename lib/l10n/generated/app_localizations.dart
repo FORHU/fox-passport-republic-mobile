@@ -6577,7 +6577,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountBody.
   ///
   /// In en, this message translates to:
-  /// **'This is permanent. All your data, including bookings, badges, stamps and listings, will be erased. Cancel any active bookings first.'**
+  /// **'This can't be undone. You'll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. Cancel any active bookings first.'**
   String get deleteAccountBody;
 
   /// No description provided for @deleteAccountPassword.
@@ -19885,7 +19885,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventChatRoleOwner.
   ///
   /// In en, this message translates to:
-  /// **'Organizer'**
+  /// **'Host'**
   String get eventChatRoleOwner;
 
   /// No description provided for @eventChatRoleAdmin.

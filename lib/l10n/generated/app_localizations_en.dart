@@ -3719,7 +3719,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'This is permanent. All your data, including bookings, badges, stamps and listings, will be erased. Cancel any active bookings first.';
+      'This can\'t be undone. You\'ll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. Cancel any active bookings first.';
 
   @override
   String get deleteAccountPassword => 'Confirm your password';
@@ -11657,7 +11657,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventChatTextFoxersHint => 'Only the event\'s Foxers see this.';
 
   @override
-  String get eventChatRoleOwner => 'Organizer';
+  String get eventChatRoleOwner =>
+      'Host';
 
   @override
   String get eventChatRoleAdmin => 'Foxer';

@@ -153,8 +153,13 @@ class ItemBookingRecord {
   bool canCitizenCancel({DateTime? now}) =>
       isOpen && end.isAfter(now ?? DateTime.now());
 
-  /// Paid and under way, so the citizen can say it arrived.
-  bool get canConfirmArrival => status == 'confirmed' || status == 'active';
+  /// Paid and not yet said to have arrived, so the citizen can say it did.
+  /// Saying so makes it `active`, and the API takes it only once
+  /// (`ARRIVABLE_STATUSES`): an active booking no longer offers it.
+  bool get canConfirmArrival => status == 'confirmed';
+
+  /// Paid, and either still to come or said to have arrived.
+  bool get _paidAndOpen => status == 'confirmed' || status == 'active';
 
   /// The citizen has reviewed it (api#886).
   final bool reviewed;
@@ -171,7 +176,7 @@ class ItemBookingRecord {
   bool canReview({DateTime? now}) =>
       !reviewed &&
       (status == 'completed' ||
-          (canConfirmArrival && !end.isAfter(now ?? DateTime.now())));
+          (_paidAndOpen && !end.isAfter(now ?? DateTime.now())));
 }
 
 /// One stretch of time a service booking reserves (api#857).
