@@ -1984,6 +1984,24 @@ abstract class AppLocalizations {
   /// **'Groups'**
   String get messageFilterGroups;
 
+  /// No description provided for @messageFilterFoxers.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxers'**
+  String get messageFilterFoxers;
+
+  /// No description provided for @messageFoxerChatLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxers chat · {event}'**
+  String messageFoxerChatLine(String event);
+
+  /// No description provided for @messageFoxerChatClosedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed · {event}'**
+  String messageFoxerChatClosedLine(String event);
+
   /// No description provided for @messageFilterRequests.
   ///
   /// In en, this message translates to:
