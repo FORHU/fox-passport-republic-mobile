@@ -116,6 +116,11 @@ class RouteNames {
       '$messages/voice-request/:requestId';
   static String chat(String conversationId) =>
       '$messages/${Uri.encodeComponent(conversationId)}';
+
+  /// An event's Foxers-only side chats, for its Foxers.
+  static String foxerChats(String eventId) =>
+      '$messages/event/${Uri.encodeComponent(eventId)}/foxers';
+  static const String foxerChatsPattern = '$messages/event/:eventId/foxers';
   static const String passport = '/passport';
 
   /// The Passport opened on its Badges tab.

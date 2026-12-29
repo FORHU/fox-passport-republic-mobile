@@ -19882,6 +19882,126 @@ abstract class AppLocalizations {
   /// **'Only the event\'s Foxers see this.'**
   String get eventChatTextFoxersHint;
 
+  /// No description provided for @foxerChatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxers chats'**
+  String get foxerChatsTitle;
+
+  /// No description provided for @foxerChatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats for this event\'s Foxers only'**
+  String get foxerChatsHint;
+
+  /// No description provided for @foxerChatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Foxers chats yet. Start one for part of the team.'**
+  String get foxerChatsEmpty;
+
+  /// No description provided for @foxerChatNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Foxers chat'**
+  String get foxerChatNew;
+
+  /// No description provided for @foxerChatName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat name'**
+  String get foxerChatName;
+
+  /// No description provided for @foxerChatPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s in it'**
+  String get foxerChatPeople;
+
+  /// No description provided for @foxerChatStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start chat'**
+  String get foxerChatStart;
+
+  /// No description provided for @foxerChatAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Foxers'**
+  String get foxerChatAdd;
+
+  /// No description provided for @foxerChatAddDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get foxerChatAddDone;
+
+  /// No description provided for @foxerChatNoneToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Foxer of this event is already in this chat.'**
+  String get foxerChatNoneToAdd;
+
+  /// No description provided for @foxerChatClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The event is over. This chat is read-only.'**
+  String get foxerChatClosed;
+
+  /// No description provided for @foxerChatClosedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get foxerChatClosedTag;
+
+  /// No description provided for @foxerChatRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Started this chat'**
+  String get foxerChatRoleOwner;
+
+  /// No description provided for @foxerChatRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get foxerChatRoleAdmin;
+
+  /// No description provided for @foxerChatRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} out of this chat?'**
+  String foxerChatRemoveConfirm(String name);
+
+  /// No description provided for @foxerKindOrganizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get foxerKindOrganizer;
+
+  /// No description provided for @foxerKindTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer team'**
+  String get foxerKindTeam;
+
+  /// No description provided for @foxerKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get foxerKindVenue;
+
+  /// No description provided for @foxerKindService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get foxerKindService;
+
+  /// No description provided for @foxerKindAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get foxerKindAsset;
+
   /// No description provided for @eventChatRoleOwner.
   ///
   /// In en, this message translates to:

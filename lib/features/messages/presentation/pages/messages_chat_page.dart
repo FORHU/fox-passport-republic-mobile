@@ -17,6 +17,7 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/foxer_chat_sheets.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_pay_bar.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
@@ -421,8 +422,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onDecline: () => _resolveRequest(accept: false),
                     onAccept: () => _resolveRequest(accept: true),
                   )
-                : conversation.isVoiceOnly && conversation.adminsOnly
-                    ? EventChatMutedBar(text: l10n.eventChatAdminsOnlyBar)
+                : conversation.isClosed ||
+                        conversation.isVoiceOnly && conversation.adminsOnly
+                    ? EventChatMutedBar(
+                        text: conversation.isClosed
+                            ? l10n.foxerChatClosed
+                            : l10n.eventChatAdminsOnlyBar,
+                      )
                     : conversation.isVoiceOnly
                         ? Column(
                             mainAxisSize: MainAxisSize.min,
@@ -476,7 +482,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                   onSend: _send,
                                   onAttach: _pickPhoto,
                                   onChanged: _signalTyping,
-                                  onVoice: conversation.isChatAdmin
+                                  onVoice: conversation.isChatAdmin ||
+                                          conversation.isFoxerChat
                                       ? _sendRecording
                                       : null,
                                 ),
@@ -771,12 +778,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   VoidCallback? _profileOpener(Conversation conversation) {
     // A group's name and photo open who is in it.
     if (conversation.isGroup) {
-      return () => showChatMembersSheet(
-            context,
-            conversation: conversation,
-            onRemove: _removeMember,
-            onOpen: _openMember,
-          );
+      return () => _showMembers(conversation);
     }
     final id = conversation.otherUserId;
     if (id == null || conversation.isGroup || conversation.isInbox) return null;
@@ -819,12 +821,10 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           }
           return;
         case ChatMenuChoice.members:
-          await showChatMembersSheet(
-            context,
-            conversation: conversation,
-            onRemove: _removeMember,
-            onOpen: _openMember,
-          );
+          await _showMembers(conversation);
+          return;
+        case ChatMenuChoice.foxerChats:
+          await context.push(RouteNames.foxerChats(conversation.eventId!));
           return;
         case ChatMenuChoice.adminsOnly:
           await repository.setAdminsOnly(
@@ -859,15 +859,40 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             : RouteNames.citizen(member.id),
       );
 
-  /// Takes a citizen out of the event chat, once the Foxer confirms.
-  Future<bool> _removeMember(ChatMember member) async {
+  Future<void> _showMembers(Conversation conversation) => showChatMembersSheet(
+        context,
+        conversation: conversation,
+        onRemove: (m) => _removeMember(m, sideChat: conversation.isFoxerChat),
+        onOpen: _openMember,
+        onAdd: conversation.canManageFoxerChat
+            ? () => _addFoxers(conversation)
+            : null,
+      );
+
+  /// Adds more of the event's Foxers to a Foxers-only side chat.
+  Future<void> _addFoxers(Conversation conversation) async {
+    final added = await showAddFoxersSheet(
+      context,
+      eventId: conversation.foxerEventId!,
+      conversationId: widget.conversationId,
+      inChat: {for (final m in conversation.members) m.id},
+    );
+    if (added ?? false) ref.invalidate(conversationsProvider);
+  }
+
+  /// Takes someone out of the chat, once a Foxer running it confirms: a
+  /// citizen out of the event chat, or anyone but its starter out of a
+  /// Foxers-only side chat.
+  Future<bool> _removeMember(ChatMember member, {bool sideChat = false}) async {
     final l10n = context.l10n;
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: context.fox.surface,
         title: Text(
-          l10n.eventChatRemoveConfirm(member.name),
+          sideChat
+              ? l10n.foxerChatRemoveConfirm(member.name)
+              : l10n.eventChatRemoveConfirm(member.name),
           style: AppTypography.sheetTitle(color: context.fox.ink),
         ),
         actions: [

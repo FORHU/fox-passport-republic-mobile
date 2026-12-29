@@ -88,6 +88,17 @@ class ChatTopBar extends StatelessWidget {
                             ),
                             if (!conversation.isGroup && !conversation.isInbox)
                               _Subtitle(conversation: conversation),
+                            // A Foxers-only side chat names its event.
+                            if (conversation.foxerEventName case final event?)
+                              Text(
+                                event,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(
+                                  size: 12,
+                                  color: fox.muted,
+                                ),
+                              ),
                             if (conversation.isVoiceOnly &&
                                 (conversation.isGroup || conversation.isInbox))
                               Text(
@@ -261,7 +272,15 @@ class ChatPinnedBanner extends StatelessWidget {
   }
 }
 
-enum ChatMenuChoice { mute, pin, block, report, members, adminsOnly }
+enum ChatMenuChoice {
+  mute,
+  pin,
+  block,
+  report,
+  members,
+  adminsOnly,
+  foxerChats,
+}
 
 /// The ⋯ popover (HANDOFF `FlowChatMenu`), under the button.
 Future<ChatMenuChoice?> showChatMenu(
@@ -310,13 +329,22 @@ Future<ChatMenuChoice?> showChatMenu(
                 ),
                 // An event's group chat (api#888): who is in it, and for its
                 // Foxers the switch that lets only them send.
-                if (conversation.bookingId != null)
+                if (conversation.bookingId != null || conversation.isFoxerChat)
                   FoxMenuItem(
                     icon: Icons.groups_outlined,
                     label: l10n.eventChatMembers,
                     subtitle: l10n.eventChatMembersHint,
                     onTap: () =>
                         Navigator.of(dialogContext).pop(ChatMenuChoice.members),
+                  ),
+                // The event's Foxers-only side chats, for its Foxers.
+                if (conversation.isChatAdmin && conversation.eventId != null)
+                  FoxMenuItem(
+                    icon: Icons.forum_outlined,
+                    label: l10n.foxerChatsTitle,
+                    subtitle: l10n.foxerChatsHint,
+                    onTap: () => Navigator.of(dialogContext)
+                        .pop(ChatMenuChoice.foxerChats),
                   ),
                 if (conversation.isChatAdmin)
                   FoxMenuItem(
