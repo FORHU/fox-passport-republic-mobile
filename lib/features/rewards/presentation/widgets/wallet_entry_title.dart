@@ -11,6 +11,8 @@ final _voicePackageReason = RegExp(r'^Bought (\d+) voice messages$');
 String walletEntryTitle(AppLocalizations l10n, WalletEntry entry) {
   if (entry.isBought) {
     return switch (entry.boughtFor) {
+      // Its payment was refunded or disputed, so the Tokens went back.
+      'top_up' when entry.coinsDelta < 0 => l10n.rewardsLifeReversal,
       'top_up' => l10n.rewardsBoughtTopUp,
       'voice_package' when entry.messages != null =>
         l10n.rewardsVoiceMessages(entry.messages!),
