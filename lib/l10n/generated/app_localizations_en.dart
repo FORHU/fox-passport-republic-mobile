@@ -12203,6 +12203,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceReport => 'Report';
 
   @override
+  String get messageReport => 'Report';
+
+  @override
+  String get messageReportTitle => 'Report this message';
+
+  @override
+  String chatMemberMore(String name) {
+    return 'More for $name';
+  }
+
+  @override
+  String get chatBlockedMessage => 'Message from someone you blocked';
+
+  @override
+  String get chatBlockedMessageShow => 'Show';
+
+  @override
   String voiceOpenCard(String name) {
     return 'Open $name’s voice card';
   }
