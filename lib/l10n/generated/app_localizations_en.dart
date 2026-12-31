@@ -371,8 +371,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please accept the Terms of Service and Privacy Policy to continue';
 
   @override
+  String registerConsentDocumentVersion(String version, String status) {
+    return 'Version $version · $status';
+  }
+
+  @override
   String get registerLegalUnavailable =>
       'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.';
+
+  @override
+  String get registerConsentRecordFailed =>
+      'Account created, but the acceptance record could not be saved.';
 
   @override
   String get loginTitle => 'Welcome back';

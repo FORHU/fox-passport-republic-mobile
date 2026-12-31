@@ -7,6 +7,8 @@ class ApiEndpoints {
 
   // ── Auth (Better Auth) ─────────────────────────────────────────────────
   static const String login = '/auth/sign-in/email';
+  static const String consentCurrent = '/consent/documents/current';
+  static const String consentAcceptances = '/consent/acceptances';
   // Sign-up, email confirmed before the password (api#817): start mails a
   // code, verify-email trades it for a token, complete creates the account.
   static const String signUpStart = '/auth/sign-up/start';

@@ -790,11 +790,23 @@ abstract class AppLocalizations {
   /// **'Please accept the Terms of Service and Privacy Policy to continue'**
   String get registerTermsRequired;
 
+  /// No description provided for @registerConsentDocumentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} · {status}'**
+  String registerConsentDocumentVersion(String version, String status);
+
   /// No description provided for @registerLegalUnavailable.
   ///
   /// In en, this message translates to:
   /// **'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.'**
   String get registerLegalUnavailable;
+
+  /// No description provided for @registerConsentRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created, but the acceptance record could not be saved.'**
+  String get registerConsentRecordFailed;
 
   /// No description provided for @loginTitle.
   ///

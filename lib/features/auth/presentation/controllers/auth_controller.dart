@@ -10,6 +10,7 @@ import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/core/services/cookie_service.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:flutter_template/features/auth/data/datasources/consent_remote_datasource.dart';
 import 'package:flutter_template/features/auth/data/datasources/social_credential_source.dart';
 import 'package:flutter_template/features/auth/data/repositories/auth_repository.dart';
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
@@ -38,6 +39,10 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
     social: PlatformSocialCredentialSource(AppConfig.instance),
   );
 });
+
+final consentRemoteDataSourceProvider = Provider<ConsentRemoteDataSource>(
+  (ref) => ConsentRemoteDataSource(ref.watch(apiServiceProvider)),
+);
 
 /// Whether to render the Google / Facebook buttons at all.
 final socialSignInSupportedProvider = Provider<bool>(
