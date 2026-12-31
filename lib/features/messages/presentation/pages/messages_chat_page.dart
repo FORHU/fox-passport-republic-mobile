@@ -10,6 +10,7 @@ import 'package:flutter_template/features/messages/data/messages_repository.dart
 import 'package:flutter_template/features/messages/data/photo_picker.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_blocked_message.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_bubbles.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_composer.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_header.dart';
@@ -17,10 +18,12 @@ import 'package:flutter_template/features/messages/presentation/widgets/chat/cha
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_members_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/chat_request.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/chat/voice_chat.dart';
+import 'package:flutter_template/features/messages/presentation/widgets/foxer_chat_sheets.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_pay_bar.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_shop_sheet.dart';
 import 'package:flutter_template/features/messages/presentation/widgets/voice_wallet.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/blocks/blocked_ids.dart';
 import 'package:flutter_template/shared/blocks/confirm_block.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/reports/file_report.dart';
@@ -51,6 +54,9 @@ class MessagesChatPage extends ConsumerStatefulWidget {
 /// (api#888).
 const _adminsOnlyCode = 'CHAT_ADMINS_ONLY';
 
+/// The API's answer to a second message while my message request waits.
+const _requestPendingCode = 'REQUEST_PENDING';
+
 class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
@@ -61,6 +67,9 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   /// Set once a citizen has been told that only Foxers can send, so a refused
   /// send and the switch arriving don't both say so.
   bool _toldAdminsOnly = false;
+
+  /// Messages from someone I blocked that I chose to see anyway.
+  final Set<String> _shownBlocked = {};
   bool _sending = false;
   bool _changingPayer = false;
   bool _openingFoxers = false;
@@ -164,11 +173,17 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         conversation.hasPendingRequest &&
         !_requestResolved;
     final typing = ref.watch(typingProvider).contains(conversation.id);
+    final waiting = _waitingForAccept(conversation, messages);
     final otherUserId = conversation.otherUserId;
     // A one-to-one voice chat between citizens (not an event group chat).
     final privateVoice = conversation.isVoiceOnly &&
         !conversation.isGroup &&
         !conversation.isInbox;
+    // In a group, a blocked person's messages fold away (one-to-one chats
+    // with them are closed by the block itself).
+    final blocked = conversation.isGroup
+        ? ref.watch(blockedUserIdsProvider)
+        : const <String>{};
     final intro = isRequest
         ? ChatRequestIntro(
             conversation: conversation,
@@ -259,6 +274,19 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     );
                   }
                   final mine = message.senderId == currentUserId;
+                  if (!mine &&
+                      !message.isSystem &&
+                      blocked.contains(message.senderId) &&
+                      !_shownBlocked.contains(message.id)) {
+                    children.add(
+                      ChatBlockedMessage(
+                        onShow: () =>
+                            setState(() => _shownBlocked.add(message.id)),
+                      ),
+                    );
+                    previousDate = date;
+                    continue;
+                  }
                   final member = conversation.isGroup
                       ? conversation.members
                           .where((m) => m.id == message.senderId)
@@ -317,12 +345,14 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                           receipts: !conversation.isGroup,
                           showTime: !grouped,
                           // An event chat's Foxers pin and delete (api#888).
-                          onLongPress: conversation.isChatAdmin
+                          // Foxers pin and delete; anyone can report
+                          // someone else's voice note.
+                          onLongPress: conversation.isChatAdmin || !mine
                               ? () => _showActions(
                                     message,
                                     mine: mine,
                                     voiceOnly: true,
-                                    admin: true,
+                                    admin: conversation.isChatAdmin,
                                   )
                               : null,
                         ),
@@ -409,6 +439,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                   ? null
                   : () => _textTheFoxers(conversation.eventId!),
             ),
+          // A message request I sent waits, once its first message is in.
+          if (waiting) ChatRequestWaitingBar(name: conversation.title),
           SafeArea(
             top: false,
             // The voice composer fills the bottom inset itself.
@@ -421,8 +453,16 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                     onDecline: () => _resolveRequest(accept: false),
                     onAccept: () => _resolveRequest(accept: true),
                   )
-                : conversation.isVoiceOnly && conversation.adminsOnly
-                    ? EventChatMutedBar(text: l10n.eventChatAdminsOnlyBar)
+                : conversation.isClosed ||
+                        conversation.isReadOnly ||
+                        conversation.isVoiceOnly && conversation.adminsOnly
+                    ? EventChatMutedBar(
+                        text: conversation.isClosed
+                            ? l10n.foxerChatClosed
+                            : conversation.isReadOnly
+                                ? l10n.groupReadOnlyBar
+                                : l10n.eventChatAdminsOnlyBar,
+                      )
                     : conversation.isVoiceOnly
                         ? Column(
                             mainAxisSize: MainAxisSize.min,
@@ -475,8 +515,10 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                   sending: _sending,
                                   onSend: _send,
                                   onAttach: _pickPhoto,
+                                  enabled: !waiting,
                                   onChanged: _signalTyping,
-                                  onVoice: conversation.isChatAdmin
+                                  onVoice: conversation.isChatAdmin ||
+                                          conversation.isFoxerChat
                                       ? _sendRecording
                                       : null,
                                 ),
@@ -487,6 +529,21 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         ],
       ),
     );
+  }
+
+  /// A typed chat I started that still waits for the other person to accept,
+  /// after my one message while it waits.
+  bool _waitingForAccept(
+    Conversation conversation,
+    AsyncValue<List<ChatMessage>> messages,
+  ) {
+    if (!conversation.hasPendingRequest ||
+        conversation.isIncomingRequest ||
+        conversation.isVoiceOnly) {
+      return false;
+    }
+    final me = ref.watch(currentUserIdProvider);
+    return messages.value?.any((m) => m.senderId == me && !m.isSystem) ?? false;
   }
 
   /// The message the pinned banner shows in an event chat, if any.
@@ -591,6 +648,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       if (_isAdminsOnly(error)) {
         ref.invalidate(conversationsProvider);
         _tellAdminsOnly();
+      } else if (error is UnauthorizedException &&
+          error.code == _requestPendingCode) {
+        // The request already has its one message: show the waiting state.
+        ref
+          ..invalidate(conversationsProvider)
+          ..invalidate(chatMessagesProvider(widget.conversationId));
+        _showError(context.l10n.chatRequestWaitingShort);
       } else {
         _showError(error.message);
       }
@@ -733,10 +797,32 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             already ? null : emoji,
           );
           ref.invalidate(chatMessagesProvider(widget.conversationId));
+        case ReportAction():
+          await fileReport(
+            context,
+            ref,
+            target: ReportTarget.message,
+            id: message.id,
+            title: context.l10n.messageReportTitle,
+          );
       }
     } on AppException catch (error) {
       if (mounted) _showError(error.message);
     }
+  }
+
+  Future<void> _reportMember(ChatMember member) => fileReport(
+        context,
+        ref,
+        target: ReportTarget.user,
+        id: member.id,
+        title: member.name,
+      );
+
+  /// Blocking someone in a group leaves me in the chat with them: their
+  /// messages fold away from then on.
+  Future<void> _blockMember(ChatMember member) async {
+    await confirmBlock(context, ref, userId: member.id, name: member.name);
   }
 
   Future<bool?> _confirmDelete() {
@@ -766,17 +852,39 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
     );
   }
 
+  Future<bool?> _confirmLeave() {
+    final l10n = context.l10n;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: context.fox.surface,
+        title: Text(
+          l10n.groupLeaveConfirm,
+          style: AppTypography.sheetTitle(color: context.fox.ink),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.messageCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              l10n.groupLeave,
+              style: TextStyle(color: context.fox.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Tapping the header: the other person's profile, or nothing in a group
   /// or an event/venue inbox.
   VoidCallback? _profileOpener(Conversation conversation) {
     // A group's name and photo open who is in it.
     if (conversation.isGroup) {
-      return () => showChatMembersSheet(
-            context,
-            conversation: conversation,
-            onRemove: _removeMember,
-            onOpen: _openMember,
-          );
+      return () => _showMembers(conversation);
     }
     final id = conversation.otherUserId;
     if (id == null || conversation.isGroup || conversation.isInbox) return null;
@@ -819,12 +927,16 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
           }
           return;
         case ChatMenuChoice.members:
-          await showChatMembersSheet(
-            context,
-            conversation: conversation,
-            onRemove: _removeMember,
-            onOpen: _openMember,
-          );
+          await _showMembers(conversation);
+          return;
+        case ChatMenuChoice.foxerChats:
+          await context.push(RouteNames.foxerChats(conversation.eventId!));
+          return;
+        case ChatMenuChoice.leave:
+          if (await _confirmLeave() != true || !mounted) return;
+          await repository.leaveGroup(widget.conversationId);
+          ref.invalidate(conversationsProvider);
+          if (mounted) context.pop();
           return;
         case ChatMenuChoice.adminsOnly:
           await repository.setAdminsOnly(
@@ -859,15 +971,43 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
             : RouteNames.citizen(member.id),
       );
 
-  /// Takes a citizen out of the event chat, once the Foxer confirms.
-  Future<bool> _removeMember(ChatMember member) async {
+  Future<void> _showMembers(Conversation conversation) => showChatMembersSheet(
+        context,
+        conversation: conversation,
+        onRemove: (m) => _removeMember(m, sideChat: conversation.isFoxerChat),
+        onOpen: _openMember,
+        onAdd: conversation.canManageFoxerChat
+            ? () => _addFoxers(conversation)
+            : null,
+        meId: ref.read(currentUserIdProvider),
+        onReport: _reportMember,
+        onBlock: _blockMember,
+      );
+
+  /// Adds more of the event's Foxers to a Foxers-only side chat.
+  Future<void> _addFoxers(Conversation conversation) async {
+    final added = await showAddFoxersSheet(
+      context,
+      eventId: conversation.foxerEventId!,
+      conversationId: widget.conversationId,
+      inChat: {for (final m in conversation.members) m.id},
+    );
+    if (added ?? false) ref.invalidate(conversationsProvider);
+  }
+
+  /// Takes someone out of the chat, once a Foxer running it confirms: a
+  /// citizen out of the event chat, or anyone but its starter out of a
+  /// Foxers-only side chat.
+  Future<bool> _removeMember(ChatMember member, {bool sideChat = false}) async {
     final l10n = context.l10n;
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: context.fox.surface,
         title: Text(
-          l10n.eventChatRemoveConfirm(member.name),
+          sideChat
+              ? l10n.foxerChatRemoveConfirm(member.name)
+              : l10n.eventChatRemoveConfirm(member.name),
           style: AppTypography.sheetTitle(color: context.fox.ink),
         ),
         actions: [

@@ -184,8 +184,12 @@ class ChatComposer extends StatelessWidget {
     required this.onAttach,
     required this.onChanged,
     this.onVoice,
+    this.enabled = true,
     super.key,
   });
+
+  /// False greys it out, as while a message request I sent waits.
+  final bool enabled;
 
   /// Uploads a recording; false keeps it in review, to try again.
   final Future<bool> Function(VoiceRecording recording)? onVoice;
@@ -209,12 +213,13 @@ class ChatComposer extends StatelessWidget {
         FoxIconButton(
           icon: Icons.add_photo_alternate_outlined,
           tooltip: l10n.messageAttachPhoto,
-          onPressed: onAttach,
+          onPressed: enabled ? onAttach : null,
         ),
         const SizedBox(width: 8),
         Expanded(
           child: TextField(
             controller: controller,
+            enabled: enabled,
             onChanged: onChanged,
             minLines: 1,
             maxLines: 4,
@@ -252,7 +257,7 @@ class ChatComposer extends StatelessWidget {
                       ? Icons.hourglass_top_rounded
                       : Icons.send_rounded,
                   tooltip: l10n.messageSend,
-                  onPressed: sending ? null : onSend,
+                  onPressed: sending || !enabled ? null : onSend,
                   variant: FoxIconButtonVariant.filledPrimary,
                 ),
               ],

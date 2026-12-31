@@ -31,6 +31,11 @@ bool isPriceChanged(Object error) =>
       _ => false,
     };
 
+/// The API answered that these choices can't be priced as they are, rather
+/// than failing to answer.
+bool isRefused(Object error) =>
+    error is ServerException && error.statusCode == 400;
+
 /// Venue booking: availability, price, the booking itself and its payment.
 class BookingRepository {
   BookingRepository(this._api, this._gateway);

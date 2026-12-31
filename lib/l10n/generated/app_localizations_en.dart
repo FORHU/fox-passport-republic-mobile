@@ -371,8 +371,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please accept the Terms of Service and Privacy Policy to continue';
 
   @override
+  String registerConsentDocumentVersion(String version, String status) {
+    return 'Version $version · $status';
+  }
+
+  @override
   String get registerLegalUnavailable =>
       'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.';
+
+  @override
+  String get registerConsentRecordFailed =>
+      'Account created, but the acceptance record could not be saved.';
 
   @override
   String get loginTitle => 'Welcome back';
@@ -1020,6 +1029,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageFilterGroups => 'Groups';
 
   @override
+  String get messageFilterFoxers => 'Foxers';
+
+  @override
+  String messageFoxerChatLine(String event) {
+    return 'Foxers chat · $event';
+  }
+
+  @override
+  String messageFoxerChatClosedLine(String event) {
+    return 'Closed · $event';
+  }
+
+  @override
   String get messageFilterRequests => 'Requests';
 
   @override
@@ -1530,6 +1552,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatRequestNote(String name) {
     return '$name wants to message you. They won\'t know you\'ve seen this until you accept.';
   }
+
+  @override
+  String chatRequestWaiting(String name) {
+    return 'Waiting for $name to accept your message request. You can send more once they do.';
+  }
+
+  @override
+  String get chatRequestWaitingShort =>
+      'They haven\'t accepted your message request yet.';
 
   @override
   String get chatViewProfile => 'View profile';
@@ -3773,7 +3804,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'This is permanent. All your data, including bookings, badges, stamps and listings, will be erased. Cancel any active bookings first.';
+      'This can\'t be undone. You\'ll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. Cancel any active bookings first.';
 
   @override
   String get deleteAccountPassword => 'Confirm your password';
@@ -4933,6 +4964,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookAddCode => 'Add code';
 
   @override
+  String get bookVoucherCode => 'Voucher code';
+
+  @override
+  String bookVoucherUsed(String code) {
+    return 'Voucher ($code)';
+  }
+
+  @override
+  String get bookVoucherApply => 'Apply';
+
+  @override
+  String get bookVoucherRemove => 'Remove';
+
+  @override
+  String get bookVoucherFailed => 'Could not apply this code.';
+
+  @override
   String get bookDiscount => 'Discount';
 
   @override
@@ -5080,9 +5128,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoonMessages => 'Messages are coming soon';
-
-  @override
-  String get comingSoonVoucher => 'Voucher codes are coming soon';
 
   @override
   String get map => 'Map';
@@ -11733,7 +11778,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventChatTextFoxersHint => 'Only the event\'s Foxers see this.';
 
   @override
-  String get eventChatRoleOwner => 'Organizer';
+  String get foxerChatsTitle => 'Foxers chats';
+
+  @override
+  String get foxerChatsHint => 'Chats for this event\'s Foxers only';
+
+  @override
+  String get foxerChatsEmpty =>
+      'No Foxers chats yet. Start one for part of the team.';
+
+  @override
+  String get foxerChatNew => 'New Foxers chat';
+
+  @override
+  String get foxerChatName => 'Chat name';
+
+  @override
+  String get foxerChatPeople => 'Who\'s in it';
+
+  @override
+  String get foxerChatStart => 'Start chat';
+
+  @override
+  String get foxerChatAdd => 'Add Foxers';
+
+  @override
+  String get foxerChatAddDone => 'Add';
+
+  @override
+  String get foxerChatNoneToAdd =>
+      'Every Foxer of this event is already in this chat.';
+
+  @override
+  String get foxerChatClosed => 'The event is over. This chat is read-only.';
+
+  @override
+  String get groupReadOnlyBar =>
+      'Group chats are for Foxers now. You can still read this chat or leave it.';
+
+  @override
+  String get groupLeave => 'Leave group';
+
+  @override
+  String get groupLeaveConfirm =>
+      'Leave this group? You won\'t see its messages again.';
+
+  @override
+  String get foxerChatClosedTag => 'Closed';
+
+  @override
+  String get foxerChatRoleOwner => 'Started this chat';
+
+  @override
+  String get foxerChatRoleAdmin => 'Organizer';
+
+  @override
+  String foxerChatRemoveConfirm(String name) {
+    return 'Take $name out of this chat?';
+  }
+
+  @override
+  String get foxerKindOrganizer => 'Organizer';
+
+  @override
+  String get foxerKindTeam => 'Organizer team';
+
+  @override
+  String get foxerKindVenue => 'Venue';
+
+  @override
+  String get foxerKindService => 'Service';
+
+  @override
+  String get foxerKindAsset => 'Gear';
+
+  @override
+  String get eventChatRoleOwner => 'Host';
 
   @override
   String get eventChatRoleAdmin => 'Foxer';
@@ -12128,6 +12248,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceReport => 'Report';
+
+  @override
+  String get messageReport => 'Report';
+
+  @override
+  String get messageReportTitle => 'Report this message';
+
+  @override
+  String chatMemberMore(String name) {
+    return 'More for $name';
+  }
+
+  @override
+  String get chatBlockedMessage => 'Message from someone you blocked';
+
+  @override
+  String get chatBlockedMessageShow => 'Show';
 
   @override
   String voiceOpenCard(String name) {

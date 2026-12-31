@@ -37,6 +37,7 @@ import 'package:flutter_template/features/match_requests/presentation/pages/matc
 import 'package:flutter_template/features/match_requests/presentation/pages/match_requests_page.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/presentation/pages/foxer_chats_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_chat_page.dart';
 import 'package:flutter_template/features/messages/presentation/pages/messages_page.dart';
 import 'package:flutter_template/features/messages/presentation/private_voice/record_request_sheet.dart';
@@ -570,6 +571,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => VoiceRequestPage(
           requestId: state.pathParameters['requestId']!,
         ),
+      ),
+      GoRoute(
+        path: RouteNames.foxerChatsPattern,
+        builder: (context, state) =>
+            FoxerChatsPage(eventId: state.pathParameters['eventId']!),
       ),
       // A chat is full screen, outside the shell, so the bottom navigation is
       // not drawn over the composer.

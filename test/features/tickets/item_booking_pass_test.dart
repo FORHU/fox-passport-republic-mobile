@@ -160,6 +160,18 @@ void main() {
     verify(() => bookings.reportProblem('asset', 'a1', 'Never came')).called(1);
   });
 
+  // The API takes "it arrived" once; after that the booking is active.
+  testWidgets('an arrived booking no longer offers "it arrived"', (
+    tester,
+  ) async {
+    when(() => bookings.byId('asset', 'a1'))
+        .thenAnswer((_) async => _gear(status: 'active'));
+    await open(tester, 'citizen');
+
+    expect(find.byKey(const Key('item-pass-arrived')), findsNothing);
+    expect(find.byKey(const Key('item-pass-report')), findsOneWidget);
+  });
+
   testWidgets(
     'citizen cancellation displays the successful refund result',
     (

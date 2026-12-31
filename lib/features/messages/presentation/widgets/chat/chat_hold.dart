@@ -108,6 +108,11 @@ class PinAction extends MessageAction {
   final bool pinned;
 }
 
+/// Reports someone else's message to the FoxPassport team.
+class ReportAction extends MessageAction {
+  const ReportAction();
+}
+
 /// The chat's emoji set, with spoken names.
 List<FoxReaction> chatReactions(BuildContext context) {
   final l10n = context.l10n;
@@ -125,6 +130,7 @@ List<FoxReaction> chatReactions(BuildContext context) {
 /// Edit and Delete only on your own messages, Edit only on text. A
 /// voice-only chat has no Reply or Edit, since both are typing. An event
 /// chat's Foxers ([admin]) also pin, and delete anyone's message (api#888).
+/// Anyone else's message, a voice note too, can be reported.
 Future<MessageAction?> showMessageHold(
   BuildContext context, {
   required ChatMessage message,
@@ -173,7 +179,7 @@ Future<MessageAction?> showMessageHold(
                     showTime: false,
                   ),
                 ),
-                if (mine || !voiceOnly || admin) ...[
+                if (mine || !voiceOnly || admin || !message.isSystem) ...[
                   const SizedBox(height: 6),
                   FoxPopoverMenu(
                     width: 220,
@@ -205,6 +211,13 @@ Future<MessageAction?> showMessageHold(
                           label: l10n.messageDelete,
                           destructive: true,
                           onTap: () => pick(const DeleteAction()),
+                        ),
+                      if (!mine && !message.isSystem)
+                        FoxMenuItem(
+                          icon: Icons.flag_outlined,
+                          label: l10n.messageReport,
+                          destructive: true,
+                          onTap: () => pick(const ReportAction()),
                         ),
                     ],
                   ),

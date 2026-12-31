@@ -790,11 +790,23 @@ abstract class AppLocalizations {
   /// **'Please accept the Terms of Service and Privacy Policy to continue'**
   String get registerTermsRequired;
 
+  /// No description provided for @registerConsentDocumentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} · {status}'**
+  String registerConsentDocumentVersion(String version, String status);
+
   /// No description provided for @registerLegalUnavailable.
   ///
   /// In en, this message translates to:
   /// **'The Terms and Privacy Policy open on the FoxPassport web app, which is not configured yet.'**
   String get registerLegalUnavailable;
+
+  /// No description provided for @registerConsentRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created, but the acceptance record could not be saved.'**
+  String get registerConsentRecordFailed;
 
   /// No description provided for @loginTitle.
   ///
@@ -1984,6 +1996,24 @@ abstract class AppLocalizations {
   /// **'Groups'**
   String get messageFilterGroups;
 
+  /// No description provided for @messageFilterFoxers.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxers'**
+  String get messageFilterFoxers;
+
+  /// No description provided for @messageFoxerChatLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxers chat · {event}'**
+  String messageFoxerChatLine(String event);
+
+  /// No description provided for @messageFoxerChatClosedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed · {event}'**
+  String messageFoxerChatClosedLine(String event);
+
   /// No description provided for @messageFilterRequests.
   ///
   /// In en, this message translates to:
@@ -2871,6 +2901,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} wants to message you. They won\'t know you\'ve seen this until you accept.'**
   String chatRequestNote(String name);
+
+  /// No description provided for @chatRequestWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to accept your message request. You can send more once they do.'**
+  String chatRequestWaiting(String name);
+
+  /// No description provided for @chatRequestWaitingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'They haven\'t accepted your message request yet.'**
+  String get chatRequestWaitingShort;
 
   /// No description provided for @chatViewProfile.
   ///
@@ -6661,7 +6703,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountBody.
   ///
   /// In en, this message translates to:
-  /// **'This is permanent. All your data, including bookings, badges, stamps and listings, will be erased. Cancel any active bookings first.'**
+  /// **'This can\'t be undone. You\'ll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. Cancel any active bookings first.'**
   String get deleteAccountBody;
 
   /// No description provided for @deleteAccountPassword.
@@ -8626,6 +8668,36 @@ abstract class AppLocalizations {
   /// **'Add code'**
   String get bookAddCode;
 
+  /// No description provided for @bookVoucherCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher code'**
+  String get bookVoucherCode;
+
+  /// No description provided for @bookVoucherUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher ({code})'**
+  String bookVoucherUsed(String code);
+
+  /// No description provided for @bookVoucherApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get bookVoucherApply;
+
+  /// No description provided for @bookVoucherRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get bookVoucherRemove;
+
+  /// No description provided for @bookVoucherFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not apply this code.'**
+  String get bookVoucherFailed;
+
   /// No description provided for @bookDiscount.
   ///
   /// In en, this message translates to:
@@ -8907,12 +8979,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Messages are coming soon'**
   String get comingSoonMessages;
-
-  /// No description provided for @comingSoonVoucher.
-  ///
-  /// In en, this message translates to:
-  /// **'Voucher codes are coming soon'**
-  String get comingSoonVoucher;
 
   /// No description provided for @map.
   ///
@@ -19996,10 +20062,148 @@ abstract class AppLocalizations {
   /// **'Only the event\'s Foxers see this.'**
   String get eventChatTextFoxersHint;
 
-  /// No description provided for @eventChatRoleOwner.
+  /// No description provided for @foxerChatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Foxers chats'**
+  String get foxerChatsTitle;
+
+  /// No description provided for @foxerChatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats for this event\'s Foxers only'**
+  String get foxerChatsHint;
+
+  /// No description provided for @foxerChatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Foxers chats yet. Start one for part of the team.'**
+  String get foxerChatsEmpty;
+
+  /// No description provided for @foxerChatNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Foxers chat'**
+  String get foxerChatNew;
+
+  /// No description provided for @foxerChatName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat name'**
+  String get foxerChatName;
+
+  /// No description provided for @foxerChatPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s in it'**
+  String get foxerChatPeople;
+
+  /// No description provided for @foxerChatStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start chat'**
+  String get foxerChatStart;
+
+  /// No description provided for @foxerChatAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Foxers'**
+  String get foxerChatAdd;
+
+  /// No description provided for @foxerChatAddDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get foxerChatAddDone;
+
+  /// No description provided for @foxerChatNoneToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Every Foxer of this event is already in this chat.'**
+  String get foxerChatNoneToAdd;
+
+  /// No description provided for @foxerChatClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The event is over. This chat is read-only.'**
+  String get foxerChatClosed;
+
+  /// No description provided for @groupReadOnlyBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chats are for Foxers now. You can still read this chat or leave it.'**
+  String get groupReadOnlyBar;
+
+  /// No description provided for @groupLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get groupLeave;
+
+  /// No description provided for @groupLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this group? You won\'t see its messages again.'**
+  String get groupLeaveConfirm;
+
+  /// No description provided for @foxerChatClosedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get foxerChatClosedTag;
+
+  /// No description provided for @foxerChatRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Started this chat'**
+  String get foxerChatRoleOwner;
+
+  /// No description provided for @foxerChatRoleAdmin.
   ///
   /// In en, this message translates to:
   /// **'Organizer'**
+  String get foxerChatRoleAdmin;
+
+  /// No description provided for @foxerChatRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} out of this chat?'**
+  String foxerChatRemoveConfirm(String name);
+
+  /// No description provided for @foxerKindOrganizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get foxerKindOrganizer;
+
+  /// No description provided for @foxerKindTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer team'**
+  String get foxerKindTeam;
+
+  /// No description provided for @foxerKindVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get foxerKindVenue;
+
+  /// No description provided for @foxerKindService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get foxerKindService;
+
+  /// No description provided for @foxerKindAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Gear'**
+  String get foxerKindAsset;
+
+  /// No description provided for @eventChatRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
   String get eventChatRoleOwner;
 
   /// No description provided for @eventChatRoleAdmin.
@@ -20589,6 +20793,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report'**
   String get voiceReport;
+
+  /// No description provided for @messageReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get messageReport;
+
+  /// No description provided for @messageReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this message'**
+  String get messageReportTitle;
+
+  /// No description provided for @chatMemberMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String chatMemberMore(String name);
+
+  /// No description provided for @chatBlockedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from someone you blocked'**
+  String get chatBlockedMessage;
+
+  /// No description provided for @chatBlockedMessageShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get chatBlockedMessageShow;
 
   /// No description provided for @voiceOpenCard.
   ///
