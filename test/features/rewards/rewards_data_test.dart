@@ -155,17 +155,23 @@ void main() {
       expect(walletEntryTitle(l10n, entry()), 'Tokens');
     });
 
-    WalletEntry bought(String boughtFor, {int? messages}) => WalletEntry(
+    WalletEntry bought(String boughtFor, {int? messages, int delta = 0}) =>
+        WalletEntry(
           id: 'b',
           isGrant: false,
           boughtFor: boughtFor,
           messages: messages,
-          coinsDelta: 0,
+          coinsDelta: delta,
           createdAt: DateTime(2026),
         );
 
     test('bought Tokens are named by where they came from or went', () {
       expect(walletEntryTitle(l10n, bought('top_up')), 'Topped up Tokens');
+      // Its payment was refunded or disputed.
+      expect(
+        walletEntryTitle(l10n, bought('top_up', delta: -250)),
+        'Tokens reversed',
+      );
       expect(
         walletEntryTitle(l10n, bought('voice_package', messages: 25)),
         '25 voice messages',
