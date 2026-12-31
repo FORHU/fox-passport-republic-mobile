@@ -500,6 +500,13 @@ class ApiEndpoints {
       '/conversations/$id/admins-only';
   static String conversationParticipant(String id, String userId) =>
       '/conversations/$id/participants/$userId';
+  static String conversationParticipants(String id) =>
+      '/conversations/$id/participants';
+
+  /// An event's Foxers, and its Foxers-only side chats.
+  static String eventFoxers(String eventId) => '/events/$eventId/foxers';
+  static String eventFoxerChats(String eventId) =>
+      '/events/$eventId/foxer-chats';
   static String conversationMessagePin(String id, String messageId) =>
       '/conversations/$id/messages/$messageId/pin';
 

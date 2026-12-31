@@ -11733,6 +11733,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventChatTextFoxersHint => 'Only the event\'s Foxers see this.';
 
   @override
+  String get foxerChatsTitle => 'Foxers chats';
+
+  @override
+  String get foxerChatsHint => 'Chats for this event\'s Foxers only';
+
+  @override
+  String get foxerChatsEmpty =>
+      'No Foxers chats yet. Start one for part of the team.';
+
+  @override
+  String get foxerChatNew => 'New Foxers chat';
+
+  @override
+  String get foxerChatName => 'Chat name';
+
+  @override
+  String get foxerChatPeople => 'Who\'s in it';
+
+  @override
+  String get foxerChatStart => 'Start chat';
+
+  @override
+  String get foxerChatAdd => 'Add Foxers';
+
+  @override
+  String get foxerChatAddDone => 'Add';
+
+  @override
+  String get foxerChatNoneToAdd =>
+      'Every Foxer of this event is already in this chat.';
+
+  @override
+  String get foxerChatClosed => 'The event is over. This chat is read-only.';
+
+  @override
+  String get foxerChatClosedTag => 'Closed';
+
+  @override
+  String get foxerChatRoleOwner => 'Started this chat';
+
+  @override
+  String get foxerChatRoleAdmin => 'Organizer';
+
+  @override
+  String foxerChatRemoveConfirm(String name) {
+    return 'Take $name out of this chat?';
+  }
+
+  @override
+  String get foxerKindOrganizer => 'Organizer';
+
+  @override
+  String get foxerKindTeam => 'Organizer team';
+
+  @override
+  String get foxerKindVenue => 'Venue';
+
+  @override
+  String get foxerKindService => 'Service';
+
+  @override
+  String get foxerKindAsset => 'Gear';
+
+  @override
   String get eventChatRoleOwner => 'Organizer';
 
   @override

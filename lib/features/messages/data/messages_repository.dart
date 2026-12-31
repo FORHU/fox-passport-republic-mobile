@@ -9,6 +9,7 @@ import 'package:flutter_template/features/messages/data/photo_picker.dart';
 import 'package:flutter_template/features/messages/data/request_key.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
 import 'package:flutter_template/features/messages/domain/entities/conversation.dart';
+import 'package:flutter_template/features/messages/domain/entities/event_foxer.dart';
 import 'package:flutter_template/shared/voice/data/voice_recorder.dart';
 
 final messagesRepositoryProvider = Provider<MessagesRepository>(
@@ -51,6 +52,27 @@ final pinnedMessageProvider =
         .getPinnedMessage(conversationId);
   },
   retry: (_, __) => null,
+);
+
+/// The event's Foxers-only side chats that I'm in.
+// The family type is long and adds nothing here, so it is left inferred.
+// ignore: specify_nonobvious_property_types
+final foxerChatsProvider =
+    FutureProvider.autoDispose.family<List<Conversation>, String>(
+  (ref, eventId) {
+    ref.watch(currentUserIdProvider);
+    return ref.watch(messagesRepositoryProvider).getFoxerChats(eventId);
+  },
+);
+
+/// Who can be in the event's side chats: its Foxers.
+// ignore: specify_nonobvious_property_types
+final eventFoxersProvider =
+    FutureProvider.autoDispose.family<List<EventFoxer>, String>(
+  (ref, eventId) {
+    ref.watch(currentUserIdProvider);
+    return ref.watch(messagesRepositoryProvider).getEventFoxers(eventId);
+  },
 );
 
 enum VoicePayerAction { stop, resume, take }
@@ -242,6 +264,37 @@ class MessagesRepository {
   }
 
   /// An event chat's Foxer takes a citizen out of it (api#888).
+  Future<List<Conversation>> getFoxerChats(String eventId) async {
+    final payload = await _api.get(ApiEndpoints.eventFoxerChats(eventId));
+    return _dataList(payload)
+        .map(Conversation.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<List<EventFoxer>> getEventFoxers(String eventId) async {
+    final payload = await _api.get(ApiEndpoints.eventFoxers(eventId));
+    return EventFoxer.listFrom(_dataList(payload));
+  }
+
+  /// Starts a Foxers-only side chat of the event and returns its id.
+  Future<String> createFoxerChat(
+    String eventId, {
+    required String name,
+    required List<String> memberIds,
+  }) async {
+    final body = await _api.post(ApiEndpoints.eventFoxerChats(eventId), {
+      'name': name,
+      'memberIds': memberIds,
+    });
+    return _conversationId(body);
+  }
+
+  Future<void> addMembers(String conversationId, List<String> userIds) async {
+    await _api.post(ApiEndpoints.conversationParticipants(conversationId), {
+      'userIds': userIds,
+    });
+  }
+
   Future<void> removeMember(String conversationId, String userId) async {
     await _api.delete(
       ApiEndpoints.conversationParticipant(conversationId, userId),

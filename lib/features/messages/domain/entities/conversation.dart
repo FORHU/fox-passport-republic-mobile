@@ -32,12 +32,16 @@ class Conversation {
     this.myRole = ChatRole.member,
     this.adminsOnly = false,
     this.members = const [],
+    this.foxerEventId,
+    this.foxerEventName,
+    this.isClosed = false,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
     final otherUser = _asMap(json['otherUser']);
     final inbox = _asMap(json['inbox']);
     final lastMessage = _asMap(json['lastMessage']);
+    final foxerEvent = _asMap(json['foxerEvent']);
     final isInbox = json['isInbox'] == true;
     final isGroup = json['isGroup'] == true;
     final rawRoles = otherUser == null ? null : otherUser['roleType'];
@@ -94,6 +98,9 @@ class Conversation {
       myRole: ChatRole.parse(json['myRole']),
       adminsOnly: json['adminsOnly'] == true,
       members: isGroup ? ChatMember.listFrom(json['participants']) : const [],
+      foxerEventId: foxerEvent?['id'] as String?,
+      foxerEventName: foxerEvent?['name'] as String?,
+      isClosed: json['closed'] == true,
     );
   }
 
@@ -149,6 +156,20 @@ class Conversation {
 
   /// The others in a group chat, with their part in it.
   final List<ChatMember> members;
+
+  /// A Foxers-only side chat of this event: typed, for its Foxers only.
+  final String? foxerEventId;
+  final String? foxerEventName;
+
+  /// The side chat's event is over, so it is read-only.
+  final bool isClosed;
+
+  bool get isFoxerChat => foxerEventId != null;
+
+  /// Whoever started the side chat and the event's organizer rename it and
+  /// add or take out people, while it is open.
+  bool get canManageFoxerChat =>
+      isFoxerChat && !isClosed && myRole != ChatRole.member;
 
   /// One of the Foxers running this event's group chat: they type, send
   /// photos, pin, delete any message, take a citizen out and mute it.
