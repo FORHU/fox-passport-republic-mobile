@@ -1714,12 +1714,14 @@ List<Widget> _breakdownLines(
       label: l10n.bookFoxPassportFee,
       value: money(parts.platformFee),
     ),
-    _PriceLine(
-      label: parts.processingFeePct == null
-          ? l10n.bookProcessingFee
-          : l10n.bookProcessingFeePct(pct(parts.processingFeePct!)),
-      value: money(parts.processingFee),
-    ),
+    // None under the one FoxPassport service fee.
+    if (parts.processingFee > 0)
+      _PriceLine(
+        label: parts.processingFeePct == null
+            ? l10n.bookProcessingFee
+            : l10n.bookProcessingFeePct(pct(parts.processingFeePct!)),
+        value: money(parts.processingFee),
+      ),
   ];
   return [
     for (final line in lines) ...[line, const SizedBox(height: 10)],

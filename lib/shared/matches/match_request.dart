@@ -269,7 +269,7 @@ class MatchQuoteLine extends Equatable {
   final String name;
   final int quantity;
 
-  /// The agreed price of one.
+  /// The agreed price of the whole line, for all [quantity] of them.
   final num price;
 
   @override
