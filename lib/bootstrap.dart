@@ -12,6 +12,8 @@ import 'package:flutter_template/core/services/device_requirements.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/logger.dart';
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
+import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/shared/launch/launch_providers.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/voice/data/voice_config.dart';
@@ -114,6 +116,9 @@ Future<void> bootstrap(AppConfig config, {String? dotEnvFile}) async {
         nightfallMotionProvider.overrideWithValue(true),
         publicEventsEnabledProvider.overrideWithValue(
           AppConfig.instance.publicEventsEnabled,
+        ),
+        spaceUnreadProvider.overrideWith(
+          (ref) => ref.watch(notificationInboxProvider).value?.unreadCount ?? 0,
         ),
         voiceCardInAppProvider
             .overrideWithValue(AppConfig.instance.voiceCardInApp),

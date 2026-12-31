@@ -62,6 +62,9 @@ void main() {
     expect(find.text("Lola's garden, Davao City"), findsOneWidget);
     expect(find.text('Host × 2'), findsOneWidget);
     expect(find.textContaining('1,620'), findsOneWidget);
+    // The line's price is for both of them, never doubled.
+    expect(find.textContaining('1,500'), findsNWidgets(2));
+    expect(find.textContaining('3,000'), findsNothing);
     expect(find.text('Maria'), findsOneWidget, reason: 'the Event Foxer');
 
     await tester.tap(find.text('Accept quotation'));

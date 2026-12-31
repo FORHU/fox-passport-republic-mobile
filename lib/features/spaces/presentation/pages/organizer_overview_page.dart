@@ -64,6 +64,7 @@ class OrganizerOverviewPage extends ConsumerWidget {
       for (final a in all)
         if (a.state == AppointmentState.active) a,
     ];
+    final organized = teams.where((a) => a.isOrganizer).length;
     final now = DateTime.now();
     // The event you organize that starts next.
     final next = [
@@ -73,7 +74,7 @@ class OrganizerOverviewPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: l10n.spaceTabOverview),
+      appBar: const SpaceHeaderBar(),
       body: RefreshIndicator(
         color: AppColors.accent,
         backgroundColor: AppColors.surface,
@@ -89,7 +90,9 @@ class OrganizerOverviewPage extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            const OverviewGreeting(),
+            OverviewGreeting(
+              subtitle: organized == 0 ? null : l10n.organizerOf(organized),
+            ),
             const SizedBox(height: 4),
             // The calendar is a tab in the bar below, so no button for it.
             FilledButton.icon(

@@ -8,8 +8,10 @@ import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_repository.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _venues = [
   CatalogItem(
@@ -87,6 +89,36 @@ Widget _app({
   );
 }
 
+/// Search with the free events list behind it, as in the app.
+Widget _routedApp({required bool publicEvents}) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => const SearchPage(autofocus: true),
+      ),
+      GoRoute(
+        path: '/free-events',
+        builder: (_, __) => const Scaffold(body: Text('free events list')),
+      ),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      catalogProvider.overrideWith(
+        (ref, q) async => const CatalogPage(items: [], total: 0),
+      ),
+      favoriteIdsProvider.overrideWith((ref) async => {}),
+      publicEventsEnabledProvider.overrideWithValue(publicEvents),
+    ],
+    child: MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ),
+  );
+}
+
 void main() {
   setUp(() {
     AppConfig.instance = const AppConfig.dev(useMock: true);
@@ -113,7 +145,7 @@ void main() {
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 EVENTS'), findsOneWidget);
+    expect(find.text('1 EVENT'), findsOneWidget);
     expect(find.text('Rooftop Launch Night'), findsOneWidget);
     expect(find.text('Sky Hall'), findsNothing);
   });
@@ -175,6 +207,11 @@ void main() {
 
     expect(find.text('People'), findsOneWidget);
     expect(find.text('Providers'), findsOneWidget);
+    // Side by side, each as wide as its label.
+    expect(
+      tester.getCenter(find.text('People')).dy,
+      tester.getCenter(find.text('Providers')).dy,
+    );
     expect(find.text('Gear'), findsNothing);
     expect(find.text('Services'), findsNothing);
 
@@ -197,7 +234,7 @@ void main() {
     expect(find.text('Sound system'), findsOneWidget);
     expect(find.text('People'), findsOneWidget);
     expect(find.text('2 PROVIDERS'), findsNothing, reason: 'services empty');
-    expect(find.text('1 PROVIDERS'), findsOneWidget);
+    expect(find.text('1 PROVIDER'), findsOneWidget);
   });
 
   testWidgets('a category opens Providers narrowed to it', (tester) async {
@@ -357,11 +394,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('RECOMMENDED'), findsNothing);
-    expect(find.text('1 EVENTS'), findsOneWidget, reason: 'its kind is used');
+    expect(find.text('1 EVENT'), findsOneWidget, reason: 'its kind is used');
 
     // The pick is remembered under Recent next time the box is empty.
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     expect(find.text('RECENT'), findsOneWidget);
+  });
+
+  group('free events in Recommended (mobile#792)', () {
+    testWidgets('a row opens the free events list, and is not a search', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_routedApp(publicEvents: true));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free events to join'), findsOneWidget);
+      expect(find.text('Free entry'), findsOneWidget);
+
+      await tester.tap(find.text('Free events to join'));
+      await tester.pumpAndSettle();
+      expect(find.text('free events list'), findsOneWidget);
+
+      // Back on Search, it was not kept as a recent search.
+      GoRouter.of(tester.element(find.text('free events list'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(find.text('RECOMMENDED'), findsOneWidget);
+      expect(find.text('RECENT'), findsNothing);
+    });
+
+    testWidgets('no row while public events are off', (tester) async {
+      await tester.pumpWidget(_routedApp(publicEvents: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('RECOMMENDED'), findsOneWidget);
+      expect(find.text('Free events to join'), findsNothing);
+    });
   });
 }

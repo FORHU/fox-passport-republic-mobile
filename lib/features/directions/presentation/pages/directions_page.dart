@@ -235,7 +235,7 @@ class _DirectionsPageState extends ConsumerState<DirectionsPage> {
   Future<void> _openMaps() async {
     final opened = await openExternalDirections(widget.ticket);
     if (!opened && mounted) {
-      showTopToast(context, context.l10n.comingSoonMap);
+      showTopToast(context, context.l10n.directionsMapsFailed);
     }
   }
 

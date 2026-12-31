@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/pay_by_line.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
@@ -30,10 +31,15 @@ class ReplacementProposalCard extends ConsumerStatefulWidget {
   const ReplacementProposalCard({
     required this.bookingId,
     this.hostId,
+    this.payBy,
     super.key,
   });
 
   final String bookingId;
+
+  /// When the booking is cancelled if still unpaid (api#815); shown under
+  /// Pay. Null shows nothing.
+  final DateTime? payBy;
 
   /// The event's host; null hides "Ask the host".
   final String? hostId;
@@ -249,6 +255,11 @@ class _ReplacementProposalCardState
                 ),
               ),
             ),
+          ),
+        if (status.payable && widget.payBy != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: PayByLine(payBy: widget.payBy!, note: true),
           ),
       ],
     );

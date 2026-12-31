@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fox mark from the web app's foxonlylogo.svg (500x500), scaled by 0.10 and centred
+     in the 108 dp canvas: its widest reach (the ear tips) stays inside the 72 dp
+     visible circle, so no mask shape crops it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.10"
+        android:scaleY="0.10"
+        android:translateX="28.4"
+        android:translateY="28.85">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M58 38 L182 140 L331 140 L455 39 L437 227 L488 313 L489 321 L372 367 L257 465 L248 460 L139 366 L23 322 L25 314 L76 225 Z M85 87 L93 192 L96 208 L152 164 L163 152 Z M428 86 L350 152 L353 157 L414 209 L418 206 L428 107 Z M92 242 L52 311 L152 350 L206 395 L207 391 L200 371 L177 311 Z M420 242 L336 310 L310 379 L307 393 L317 388 L358 352 L461 311 Z M243 290 A25.5 25.5 0 1 1 269 290 L278 339 L234 339 Z" />
+    </group>
+</vector>

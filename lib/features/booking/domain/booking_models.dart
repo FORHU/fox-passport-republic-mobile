@@ -177,18 +177,51 @@ class VenuePricing extends Equatable {
     this.days = 1,
     this.isSample = false,
     this.breakdown,
+    this.isQuote = false,
   });
 
+  /// `GET …/price-preview`'s answer. An API from before quotes (api#850) sends
+  /// no `periods`, and can't check a total on booking either.
   factory VenuePricing.fromJson(Map<String, dynamic> json, {int days = 1}) {
-    num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
     return VenuePricing(
-      itemsTotal: n(json['itemsTotal']),
-      discountAmount: n(json['discountAmount']),
-      platformFeeAmount: n(json['platformFeeAmount']),
-      totalAmount: n(json['totalAmount']),
+      itemsTotal: _amount(json['itemsTotal']),
+      discountAmount: _amount(json['discountAmount']),
+      platformFeeAmount: _amount(json['platformFeeAmount']),
+      totalAmount: _amount(json['totalAmount']),
       needsApproval: json['needsApproval'] == true,
-      extraGuests: n(json['extraGuests']).toInt(),
+      extraGuests: _amount(json['extraGuests']).toInt(),
       days: days,
+      isQuote: json['periods'] != null,
+    );
+  }
+
+  /// The API's quote for a package over [days]. [breakdown] is the same stay
+  /// worked out from the package page; its item lines are kept only while they
+  /// still add up to what the API charges for them.
+  factory VenuePricing.package(
+    Map<String, dynamic> json, {
+    required int days,
+    QuoteBreakdown? breakdown,
+  }) {
+    final items =
+        breakdown?.items.fold<num>(0, (sum, item) => sum + item.price) ?? 0;
+    final agrees = (items - _amount(json['itemsTotal'])).abs() < 0.01;
+    return VenuePricing(
+      itemsTotal: _amount(json['subtotalAmount']),
+      platformFeeAmount: _amount(json['platformFeeAmount']),
+      totalAmount: _amount(json['totalAmount']),
+      days: days,
+      breakdown: breakdown == null || !agrees
+          ? null
+          : QuoteBreakdown(
+              items: breakdown.items,
+              commission: _amount(json['hostMarkupAmount']),
+              commissionPct: breakdown.commissionPct,
+              platformFee: _amount(json['platformFeeAmount']),
+              processingFee: _amount(json['processingFeeAmount']),
+              processingFeePct: breakdown.processingFeePct,
+            ),
+      isQuote: true,
     );
   }
 
@@ -221,9 +254,16 @@ class VenuePricing extends Equatable {
   final int days;
   final bool isSample;
 
-  /// A package's price in parts, for one day: each item, the commission and
-  /// the fees. Null for a venue, or when the API sent no breakdown.
+  /// A package's price in parts, for every day booked: each item, the
+  /// commission and the fees. Null for a venue, or when the API sent no
+  /// breakdown.
   final QuoteBreakdown? breakdown;
+
+  /// The API worked this out and will check it: booking sends [totalAmount]
+  /// back, and is refused when the price has changed since (api#850).
+  final bool isQuote;
+
+  static num _amount(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
 
   @override
   List<Object?> get props => [
@@ -236,6 +276,7 @@ class VenuePricing extends Equatable {
         days,
         isSample,
         breakdown,
+        isQuote,
       ];
 }
 

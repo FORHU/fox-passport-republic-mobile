@@ -4,10 +4,10 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:intl/intl.dart';
 
-/// A one-month calendar, Monday first. Unavailable and past days are struck
-/// out and cannot be chosen; the chosen day is a lime circle. With
-/// [rangeEnd], both ends are lime circles joined by a band over the days
-/// between them.
+/// A one-month calendar, Monday first. Booked days are struck out (as the
+/// legend says) and past days are faint; neither can be chosen. The chosen
+/// day is a circle. With [rangeEnd], both ends are circles joined by a band
+/// over the days between them.
 class BookingCalendar extends StatelessWidget {
   const BookingCalendar({
     required this.month,
@@ -17,6 +17,7 @@ class BookingCalendar extends StatelessWidget {
     required this.onSelect,
     required this.onMonthChanged,
     this.rangeEnd,
+    this.picked = const {},
     this.monthsAhead = 11,
     super.key,
   });
@@ -30,6 +31,9 @@ class BookingCalendar extends StatelessWidget {
 
   /// The last day of a range, after [selected]; null for a single day.
   final DateTime? rangeEnd;
+
+  /// Separate days chosen one by one, each a circle with no band (api#857).
+  final Set<DateTime> picked;
   final Set<DateTime> unavailable;
   final ValueChanged<DateTime> onSelect;
   final ValueChanged<DateTime> onMonthChanged;
@@ -163,7 +167,7 @@ class BookingCalendar extends StatelessWidget {
     final end = rangeEnd == null ? null : _day(rangeEnd!);
     final isStart = start == date;
     final isEnd = end == date;
-    final isSelected = isStart || isEnd;
+    final isSelected = isStart || isEnd || picked.any((d) => _day(d) == date);
     final isRange = start != null && end != null && end.isAfter(start);
     final isBetween = isRange && date.isAfter(start) && date.isBefore(end);
     // The band runs from the first day's centre to the last day's. It breaks
@@ -241,7 +245,10 @@ class BookingCalendar extends StatelessWidget {
                                 ? AppColors.textPrimary
                                 : AppColors.textFaint,
                   ).copyWith(
-                    decoration: enabled ? null : TextDecoration.lineThrough,
+                    // Struck out means booked, as the legend says; a past
+                    // day is only faint.
+                    decoration:
+                        isTaken && !isPast ? TextDecoration.lineThrough : null,
                     decorationColor: AppColors.textFaint,
                   ),
                 ),

@@ -25,6 +25,8 @@ Future<void> showRedeemSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
+      // The sheet draws its own handle.
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

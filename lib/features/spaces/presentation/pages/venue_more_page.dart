@@ -12,7 +12,6 @@ import 'package:flutter_template/features/spaces/presentation/widgets/leaderboar
 import 'package:flutter_template/features/spaces/presentation/widgets/more_layout.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/more_row.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/passport_more_row.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/space_switcher.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_tour_content.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -57,7 +56,7 @@ class VenueMorePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: l10n.moreTitle, showSwitcher: true),
+      appBar: const SpaceHeaderBar(),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -147,11 +146,7 @@ class VenueMorePage extends ConsumerWidget {
           MoreSectionLabel(l10n.moreSectionYou),
           const PassportMoreRow(space: AppSpace.venue),
           MoreSectionLabel(l10n.moreSectionAccount),
-          MoreRow(
-            icon: Icons.swap_horiz_rounded,
-            title: l10n.spaceSwitchTitle,
-            onTap: () => showSpaceSheet(context),
-          ),
+          const SettingsMoreRow(),
           const SizedBox(height: 8),
           MoreRow(
             icon: Icons.tour_outlined,

@@ -156,7 +156,7 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
     final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: l10n.checkInTitle),
+      appBar: SpaceHeaderBar(title: l10n.checkInTitle),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [

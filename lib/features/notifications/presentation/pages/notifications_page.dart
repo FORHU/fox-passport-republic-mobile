@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/notifications/data/notifications_repository.dart';
 import 'package:flutter_template/features/notifications/domain/entities/user_notification.dart';
 import 'package:flutter_template/features/notifications/domain/notification_category.dart';
@@ -21,7 +22,7 @@ import 'package:intl/intl.dart';
 /// The notifications, filtered by kind (mobile#587): All, Invitations,
 /// Bookings, Payments, Messages, Social and Account. Each chip keeps its own
 /// unread count, so a guest looking for an invitation sees at a glance where
-/// it is. Night out look (`FlowNotifs`): back + title, a chip row, then rows.
+/// it is. Light look (`FlowNotifs`): back + title, a chip row, then rows.
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
@@ -53,8 +54,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   if (Navigator.canPop(context)) ...[
                     FoxIconButton(
                       icon: Icons.chevron_left_rounded,
-                      tooltip:
-                          MaterialLocalizations.of(context).backButtonTooltip,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(width: 12),
@@ -104,15 +106,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   retryLabel: l10n.retry,
                   onRetry: () => ref.invalidate(notificationInboxProvider),
                 ),
-                data: (value) => _tabList(
-                  context,
-                  ref,
-                  _category,
-                  [
-                    for (final n in value.notifications)
-                      if (_category.includes(n.category)) n,
-                  ],
-                ),
+                data: (value) => _tabList(context, ref, _category, [
+                  for (final n in value.notifications)
+                    if (_category.includes(n.category)) n,
+                ]),
               ),
             ),
           ],
@@ -155,8 +152,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             )
           : ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding:
-                  const EdgeInsets.fromLTRB(16, 4, 16, FoxBottomNav.overlap),
+              padding: const EdgeInsets.fromLTRB(
+                16,
+                4,
+                16,
+                FoxBottomNav.overlap,
+              ),
               itemCount: items.length,
               itemBuilder: (context, index) => _NotificationTile(
                 notification: items[index],
@@ -234,7 +235,17 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       );
       return;
     }
-    if (route == null) return;
+    if (route == null) {
+      final link = notification.link;
+      if (link != null && _isAgreementLink(link)) {
+        final opened = await openWebApp(link);
+        if (!context.mounted) return;
+        if (!opened) {
+          showTopToast(context, context.l10n.notificationsUpdateFailed);
+        }
+      }
+      return;
+    }
     // A tab, or a list inside a Space, is switched to; any other screen is
     // pushed over this page, so Back returns here.
     final path = Uri.parse(route).path;
@@ -243,6 +254,20 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     } else {
       unawaited(context.push(route));
     }
+  }
+
+  bool _isAgreementLink(String link) {
+    final uri = Uri.tryParse(link);
+    final segments = uri?.pathSegments;
+    return uri != null &&
+        !uri.hasScheme &&
+        !uri.hasAuthority &&
+        uri.path.startsWith('/') &&
+        segments != null &&
+        segments.length == 3 &&
+        segments[0] == 'user' &&
+        segments[1] == 'agreements' &&
+        segments[2].isNotEmpty;
   }
 
   /// Lists inside a Space's own tabs, which can only be switched to.
@@ -340,9 +365,9 @@ class _NotificationTile extends StatelessWidget {
                   ],
                   const SizedBox(height: 4),
                   Text(
-                    DateFormat.yMMMd(locale).add_jm().format(
-                          notification.createdAt,
-                        ),
+                    DateFormat.yMMMd(
+                      locale,
+                    ).add_jm().format(notification.createdAt),
                     style: AppTypography.body(size: 12, color: fox.muted),
                   ),
                 ],
@@ -376,10 +401,7 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              message,
-              style: AppTypography.body(),
-            ),
+            Text(message, style: AppTypography.body()),
             TextButton(onPressed: onRetry, child: Text(retryLabel)),
           ],
         ),

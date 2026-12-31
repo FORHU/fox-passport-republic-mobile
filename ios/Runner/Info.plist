@@ -86,6 +86,19 @@
 				<string>fb1516141770554323</string>
 			</array>
 		</dict>
+		<!-- The app's own links (mobile#603): the web invitation page's "Open
+		     in the app" button opens foxpassport://app/invite/<token>.
+		     Android already takes it (AndroidManifest.xml). -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.foxpassport.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>foxpassport</string>
+			</array>
+		</dict>
 	</array>
 	<!-- Facebook Login (native). The App ID and Client Token ship in the app and
 	     are not secrets; the App Secret stays on the API. -->

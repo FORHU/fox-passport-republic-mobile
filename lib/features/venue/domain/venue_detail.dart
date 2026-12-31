@@ -21,6 +21,7 @@ class VenueDetail extends Equatable {
     this.currency = kBaseCurrency,
     this.billingRate,
     this.imageUrls = const [],
+    this.videoUrl,
     this.hostName,
     this.spaceTypes = const [],
     this.inclusions = const [],
@@ -56,6 +57,7 @@ class VenueDetail extends Equatable {
     final images = json['images'];
     final inclusions = json['inclusions'];
     final mayor = json['mayor'];
+    final video = json['video'];
 
     return VenueDetail(
       id: '${json['id']}',
@@ -78,6 +80,9 @@ class VenueDetail extends Equatable {
           for (final i in images)
             if (i is Map && i['url'] is String) i['url'] as String,
       ],
+      videoUrl: video is Map && video['url'] is String
+          ? video['url'] as String
+          : null,
       hostName: mayor is Map ? mayor['name']?.toString() : null,
       spaceTypes: strings('spaceType'),
       inclusions: [
@@ -131,6 +136,9 @@ class VenueDetail extends Equatable {
   final String currency;
   final String? billingRate;
   final List<String> imageUrls;
+
+  /// The one video the owner added beside the photos; null for none.
+  final String? videoUrl;
   final String? hostName;
   final List<String> spaceTypes;
   final List<String> inclusions;
@@ -178,6 +186,7 @@ class VenueDetail extends Equatable {
         billingRate,
         coverageArea,
         imageUrls,
+        videoUrl,
         hostName,
         spaceTypes,
         inclusions,

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_template/features/spaces/domain/package_standing.dart';
+import 'package:flutter_template/shared/currency/currency.dart';
 
 /// How a request for your venue stands, as the API's `TransactionStatus`.
 enum RequestStatus {
@@ -683,24 +684,46 @@ class PayoutRow extends Equatable {
     required this.source,
     this.createdAt,
     this.paidAt,
+    this.eligibleAt,
+    this.delayReason,
+    this.onHold = false,
+    this.sent,
   });
 
   /// Null for a row with no id.
   static PayoutRow? tryParse(Object? row) {
     if (row is! Map || row['id'] == null) return null;
-    final amount = row['payoutAmount'];
+    // A decimal column comes back as a string.
+    num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
+    final sent = n(row['settledAmount']);
+    final sentIn = row['settledCurrency'];
+    final currency = row['currency'];
     return PayoutRow(
       id: '${row['id']}',
-      // A decimal column comes back as a string.
-      amount: amount is num ? amount : num.tryParse('$amount') ?? 0,
+      amount: n(row['payoutAmount']) - n(row['reversedAmount']),
       status: '${row['status'] ?? ''}',
       source: '${row['sourceType'] ?? ''}',
       createdAt: DateTime.tryParse('${row['createdAt']}')?.toLocal(),
       paidAt: DateTime.tryParse('${row['paidAt']}')?.toLocal(),
+      eligibleAt: DateTime.tryParse('${row['eligibleAt']}')?.toLocal(),
+      delayReason:
+          row['delayReason'] is String ? row['delayReason'] as String : null,
+      onHold: row['onHold'] == true,
+      sent: row['status'] == 'paid' && sentIn is String && sent > 0
+          ? (
+              amount: sent,
+              currency: sentIn,
+              rate: n(row['payoutAmount']) / sent,
+              from: currency is String ? currency : kBaseCurrency,
+            )
+          : null,
     );
   }
 
   final String id;
+
+  /// What the person keeps: less what refunds took back after it was sent
+  /// (api#928), as the totals count it.
   final num amount;
 
   /// `pending`, `paid` or `failed`.
@@ -710,9 +733,84 @@ class PayoutRow extends Equatable {
   final String source;
   final DateTime? createdAt;
   final DateTime? paidAt;
+  final DateTime? eligibleAt;
+  final String? delayReason;
+  final bool onHold;
+
+  /// What it was really sent as, when that is another currency. The rate says
+  /// how much of the payout's own currency (`from`) one unit of it was.
+  /// Null when nothing was converted.
+  final ({num amount, String currency, num rate, String from})? sent;
 
   @override
-  List<Object?> get props => [id, amount, status, source, createdAt, paidAt];
+  List<Object?> get props => [
+        id,
+        amount,
+        status,
+        source,
+        createdAt,
+        paidAt,
+        eligibleAt,
+        delayReason,
+        onHold,
+        sent,
+      ];
+}
+
+/// Gear and service bookings that can become payouts once the API says they
+/// are eligible. This model never derives an eligibility date or delay.
+class UpcomingPayout extends Equatable {
+  const UpcomingPayout({
+    required this.kind,
+    required this.bookingId,
+    required this.name,
+    required this.amount,
+    required this.currency,
+    required this.endsAt,
+    this.eligibleAt,
+    this.delayReason,
+  });
+
+  static UpcomingPayout? tryParse(Object? row) {
+    if (row is! Map || row['bookingId'] == null) return null;
+    final kind = row['kind'];
+    if (kind != 'asset' && kind != 'service') return null;
+    num n(Object? value) => value is num ? value : num.tryParse('$value') ?? 0;
+    final name = row['name'];
+    final currency = row['currency'];
+    return UpcomingPayout(
+      kind: kind as String,
+      bookingId: '${row['bookingId']}',
+      name: name is String ? name : '',
+      amount: n(row['amount']),
+      currency: currency is String ? currency : kBaseCurrency,
+      endsAt: DateTime.tryParse('${row['endsAt']}')?.toLocal(),
+      eligibleAt: DateTime.tryParse('${row['eligibleAt']}')?.toLocal(),
+      delayReason:
+          row['delayReason'] is String ? row['delayReason'] as String : null,
+    );
+  }
+
+  final String kind;
+  final String bookingId;
+  final String name;
+  final num amount;
+  final String currency;
+  final DateTime? endsAt;
+  final DateTime? eligibleAt;
+  final String? delayReason;
+
+  @override
+  List<Object?> get props => [
+        kind,
+        bookingId,
+        name,
+        amount,
+        currency,
+        endsAt,
+        eligibleAt,
+        delayReason,
+      ];
 }
 
 class PayoutSummary extends Equatable {

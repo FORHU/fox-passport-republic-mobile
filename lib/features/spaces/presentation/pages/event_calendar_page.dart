@@ -13,7 +13,7 @@ class EventCalendarPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: context.l10n.spaceTabCalendar),
+      appBar: SpaceHeaderBar(title: context.l10n.spaceTabCalendar),
       // Nothing here is a ticket the person holds.
       body: CalendarView(onOpenTickets: () {}),
     );

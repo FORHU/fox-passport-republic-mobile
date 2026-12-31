@@ -6,7 +6,7 @@ import 'package:flutter_template/theme/tokens/fox_colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
-/// The app's themes, built from the Night out tokens (`HANDOFF.md` Phase 0).
+/// The app's themes, built from the light tokens (`HANDOFF.md` Phase 0).
 /// The app runs [light]; [dark] is defined for a later dark-mode toggle.
 /// Both carry their [FoxColors], read with `context.fox`.
 class AppTheme {

@@ -8,11 +8,13 @@ import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// "How was it?": stars and an optional note for a booking. Resolves true once
-/// the review is posted.
+/// the review is posted. [itemKind] (`asset` or `service`) says [bookingId] is
+/// a gear or service booking rather than an event's (api#886).
 Future<bool> showWriteReviewSheet(
   BuildContext context, {
   required String bookingId,
   required String title,
+  String? itemKind,
 }) async {
   final posted = await showModalBottomSheet<bool>(
     context: context,
@@ -20,16 +22,25 @@ Future<bool> showWriteReviewSheet(
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: AppColors.surface,
-    builder: (_) => _WriteReview(bookingId: bookingId, title: title),
+    builder: (_) => _WriteReview(
+      bookingId: bookingId,
+      title: title,
+      itemKind: itemKind,
+    ),
   );
   return posted ?? false;
 }
 
 class _WriteReview extends ConsumerStatefulWidget {
-  const _WriteReview({required this.bookingId, required this.title});
+  const _WriteReview({
+    required this.bookingId,
+    required this.title,
+    this.itemKind,
+  });
 
   final String bookingId;
   final String title;
+  final String? itemKind;
 
   @override
   ConsumerState<_WriteReview> createState() => _WriteReviewState();
@@ -56,6 +67,7 @@ class _WriteReviewState extends ConsumerState<_WriteReview> {
     try {
       await ref.read(reviewsRepositoryProvider).create(
             bookingId: widget.bookingId,
+            itemKind: widget.itemKind,
             rating: _rating,
             comment: _comment.text,
           );

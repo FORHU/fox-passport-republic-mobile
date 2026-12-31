@@ -70,6 +70,8 @@ void main() {
 
     expect(find.text("You're booked"), findsOneWidget);
     expect(find.text('Your ticket is in the Bookings tab.'), findsOneWidget);
+    // No date picked: the line starts with the guests, not a dot.
+    expect(find.text('1 guest'), findsOneWidget);
     expect(find.textContaining('Show your ticket'), findsNothing);
     // No guest list to open (a sample): no Invite guests.
     expect(find.text('Invite guests'), findsNothing);
@@ -208,11 +210,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Message the host'), findsOneWidget);
-    expect(find.text('Message the owner'), findsNothing);
+    expect(find.text('Message your host'), findsOneWidget);
+    expect(find.text('Message the venue'), findsNothing);
   });
 
-  testWidgets('a venue booking messages the owner', (tester) async {
+  testWidgets('a venue booking messages the venue', (tester) async {
     await pumpFox(
       tester,
       BookingConfirmedView(
@@ -224,7 +226,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Message the owner'), findsOneWidget);
+    expect(find.text('Message the venue'), findsOneWidget);
   });
 
   test("a package reads its host's id", () {

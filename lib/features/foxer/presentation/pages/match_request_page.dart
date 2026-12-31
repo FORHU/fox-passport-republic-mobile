@@ -119,11 +119,11 @@ class _MatchRequestPageState extends ConsumerState<MatchRequestPage> {
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
-        error: (_, __) => Center(
-          child: Text(
-            l10n.foxerLoadFailed,
-            style: AppTypography.body(color: AppColors.textMuted),
-          ),
+        error: (_, __) => AppStateView(
+          kind: AppStateKind.error,
+          title: l10n.foxerLoadFailed,
+          actionLabel: l10n.retry,
+          onAction: () => ref.invalidate(foxerProfileProvider(widget.item)),
         ),
         data: (profile) {
           // Only Event Foxers receive match requests (api#608).

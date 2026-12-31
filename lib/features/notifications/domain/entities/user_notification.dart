@@ -30,6 +30,7 @@ class UserNotification extends Equatable {
           _claimLinkOf(json['type'], json['metadata']) ??
           _matchRequestLinkOf(json['type'], json['metadata']) ??
           _publicEventLinkOf(json['type'], json['metadata']) ??
+          _venueChangeLinkOf(json['type'], json['metadata']) ??
           _linkOf(json['metadata']) ??
           _postLinkOf(json['type'], json['metadata']),
       eventTemplateId: _waitlistTemplateOf(json['type'], json['metadata']),
@@ -56,7 +57,10 @@ class UserNotification extends Equatable {
   final String? eventTemplateId;
 
   static String? _waitlistTemplateOf(Object? type, Object? metadata) {
-    if (type != waitlistSpotType || metadata is! Map) return null;
+    if ((type != waitlistSpotType && type != waitlistHoldEndedType) ||
+        metadata is! Map) {
+      return null;
+    }
     final id = metadata['templateId'];
     return id is String && id.isNotEmpty ? id : null;
   }
@@ -105,6 +109,9 @@ class UserNotification extends Equatable {
   /// The `type` the API gives a waitlist notification.
   static const waitlistSpotType = 'waitlist_spot_available';
 
+  /// The spot held for you went to the next person (api#865).
+  static const waitlistHoldEndedType = 'waitlist_hold_ended';
+
   /// A Republic reaction, comment or mention names its post, not a link:
   /// the post's own address, with its comments open for the ones about them.
   static String? _postLinkOf(Object? type, Object? metadata) {
@@ -148,6 +155,21 @@ class UserNotification extends Equatable {
     'PUBLIC_EVENT_AGREEMENT_COUNTERED',
     'PUBLIC_EVENT_AGREEMENT_EXPIRED',
   };
+
+  /// A citizen asks to change a booking at this person's venue (mobile#746):
+  /// open the change, where they answer it. Its `metadata.link` is the web's
+  /// booking page, which here would be Tickets, without that booking. A gear or
+  /// service booking's link already opens its own page.
+  static String? _venueChangeLinkOf(Object? type, Object? metadata) {
+    if (type != changeRequestedType) return null;
+    final segments = Uri.tryParse(_linkOf(metadata) ?? '')?.pathSegments;
+    if (segments == null || segments.length != 2) return null;
+    if (segments.first != 'booking' || segments.last.isEmpty) return null;
+    return '/venue-booking-change/${Uri.encodeComponent(segments.last)}';
+  }
+
+  /// The `type` a provider gets when a citizen asks to change a booking.
+  static const changeRequestedType = 'booking_edit_requested';
 
   /// The `type` of that notification.
   static const publicEventPrivateType = 'PUBLIC_EVENT_TURNED_PRIVATE';

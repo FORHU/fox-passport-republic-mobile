@@ -116,6 +116,26 @@ void main() {
     ).called(1);
   });
 
+  // The lifted copy sat outside any Material, so its text took Flutter's
+  // fallback style: a yellow double underline.
+  testWidgets('the held message keeps its own text style', (tester) async {
+    await open(tester);
+
+    await tester.longPress(find.text('Sound check is at 5'));
+    await tester.pumpAndSettle();
+
+    final lifted = tester.widget<RichText>(
+      find
+          .descendant(
+            of: find.text('Sound check is at 5').last,
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    expect(lifted.text.style?.decoration, isNot(TextDecoration.underline));
+    expect(lifted.text.style?.decorationColor, isNot(const Color(0xFFFFFF00)));
+  });
+
   testWidgets('replying sends the id of the quoted message', (tester) async {
     await open(tester);
 
@@ -124,6 +144,30 @@ void main() {
     await tester.tap(find.text('Reply'));
     await tester.pumpAndSettle();
 
+    expect(find.text('REPLYING TO'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'See you there');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => api.post(
+        ApiEndpoints.conversationMessages('c1'),
+        {'content': 'See you there', 'replyToId': 'm1'},
+      ),
+    ).called(1);
+  });
+
+  testWidgets('sliding a message right replies to it', (tester) async {
+    await open(tester);
+
+    // A short slide springs back without replying.
+    await tester.drag(find.text('Sound check is at 5'), const Offset(30, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('REPLYING TO'), findsNothing);
+
+    await tester.drag(find.text('Sound check is at 5'), const Offset(80, 0));
+    await tester.pumpAndSettle();
     expect(find.text('REPLYING TO'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'See you there');

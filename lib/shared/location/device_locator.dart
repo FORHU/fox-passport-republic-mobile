@@ -160,3 +160,21 @@ class GeolocatorDeviceLocator implements DeviceLocator {
 
 final deviceLocatorProvider =
     Provider<DeviceLocator>((ref) => GeolocatorDeviceLocator());
+
+/// Opens where the person can let the app see the location: the phone's
+/// location setting when it is off, else the app's own settings.
+typedef LocationSettingsOpener = Future<void> Function(LocateOutcome outcome);
+
+final locationSettingsOpenerProvider = Provider<LocationSettingsOpener>(
+  (ref) => (outcome) async {
+    try {
+      if (outcome == LocateOutcome.serviceOff) {
+        await Geolocator.openLocationSettings();
+      } else {
+        await Geolocator.openAppSettings();
+      }
+    } on Object {
+      // No settings screen to open (the web build): nothing to do.
+    }
+  },
+);

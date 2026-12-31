@@ -73,7 +73,36 @@ void main() {
     expect(booking.cancellationTerms.name, isNull);
   });
 
-  test('reads the latest refund, and none from a list without refunds', () {
+  test("adds up a cancellation's refunds, without a change's", () {
+    ItemBookingRefund? read(List<Object> refunds) =>
+        ItemBookingRecord.fromJson('asset', {
+          ..._booking(),
+          'refunds': refunds,
+        }).refund;
+    const change = {
+      'status': 'succeeded',
+      'amount': '1575.00',
+      'editRequestId': 'change-1',
+    };
+
+    final done = read([
+      {'status': 'succeeded', 'amount': '525.00', 'editRequestId': null},
+      {'status': 'succeeded', 'amount': '1575.00', 'editRequestId': null},
+      change,
+    ]);
+    expect(done?.status, 'succeeded');
+    expect(done?.amount, 2100);
+
+    final onItsWay = read([
+      {'status': 'succeeded', 'amount': '525.00'},
+      {'status': 'pending', 'amount': '1575.00'},
+    ]);
+    expect(onItsWay?.status, 'pending');
+    expect(onItsWay?.amount, 2100);
+    expect(read([change]), isNull);
+  });
+
+  test('tells the failed refund, and none from a list without refunds', () {
     final withRefunds = ItemBookingRecord.fromJson('asset', {
       ..._booking(),
       'refunds': [
@@ -92,5 +121,58 @@ void main() {
       }).refund,
       isNull,
     );
+  });
+
+  group('what the pass shows (mobile#766)', () {
+    test('gear: photo, Provider, pickup city and note', () {
+      final booking = ItemBookingRecord.fromJson('asset', {
+        ..._booking(),
+        'fulfillmentType': 'pickup',
+        'deliveryAddress': null,
+        'notes': ' Ring the bell ',
+        'asset': {
+          'name': 'PA system',
+          'ownerId': 'supplier',
+          'city': 'Tagaytay',
+          'images': [
+            {'url': 'https://example.com/pa.jpg'},
+            {'url': 'https://example.com/pa-2.jpg'},
+          ],
+          'owner': {'id': 'supplier', 'name': 'Sound Co'},
+        },
+      });
+      expect(booking.photoUrl, 'https://example.com/pa.jpg');
+      expect(booking.ownerName, 'Sound Co');
+      expect(booking.delivery, isFalse);
+      expect(booking.place, 'Tagaytay');
+      expect(booking.note, 'Ring the bell');
+    });
+
+    test('delivered gear shows the delivery address', () {
+      final booking = ItemBookingRecord.fromJson('asset', {
+        ..._booking(),
+        'fulfillmentType': 'delivery',
+        'deliveryAddress': '12 Mabini St, Silang',
+      });
+      expect(booking.delivery, isTrue);
+      expect(booking.place, '12 Mabini St, Silang');
+    });
+
+    test('a service happens at its location', () {
+      final booking = ItemBookingRecord.fromJson('service', {
+        'id': 's1',
+        'userId': 'citizen',
+        'scheduledDate': '2030-05-10T00:00:00.000Z',
+        'status': 'confirmed',
+        'totalAmount': 100,
+        'location': 'Casa Verde, Tagaytay',
+        'service': {'name': 'Host & DJ', 'ownerId': 'dj', 'images': <Object>[]},
+      });
+      expect(booking.place, 'Casa Verde, Tagaytay');
+      expect(booking.delivery, isFalse);
+      expect(booking.photoUrl, isNull);
+      expect(booking.ownerName, isNull);
+      expect(booking.note, isNull);
+    });
   });
 }

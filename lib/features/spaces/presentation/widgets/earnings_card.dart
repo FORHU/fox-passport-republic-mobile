@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -32,11 +31,12 @@ class EarningsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     final change = this.change;
     final weeks = this.weeks;
     return Material(
-      color: AppColors.surface,
+      color: fox.surface,
       borderRadius: AppRadius.brCard,
       child: InkWell(
         borderRadius: AppRadius.brCard,
@@ -45,7 +45,7 @@ class EarningsCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: AppRadius.brCard,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: fox.line),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,9 +58,9 @@ class EarningsCard extends StatelessWidget {
                       style: AppTypography.body(size: 13),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
+                    color: fox.muted,
                   ),
                 ],
               ),
@@ -81,7 +81,7 @@ class EarningsCard extends StatelessWidget {
               if (weeks == null)
                 Text(
                   l10n.earningsChartLater,
-                  style: AppTypography.body(color: AppColors.textMuted),
+                  style: AppTypography.body(color: fox.muted),
                 )
               else ...[
                 _Bars(weeks),
@@ -106,6 +106,7 @@ class _Change extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final up = percent >= 0;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -113,14 +114,14 @@ class _Change extends StatelessWidget {
         Icon(
           up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
           size: 14,
-          color: up ? AppColors.success : AppColors.error,
+          color: up ? fox.success : fox.danger,
         ),
         const SizedBox(width: 2),
         Text(
           context.l10n.earningsChange(percent.abs().round()),
           style: AppTypography.body(
             size: 12,
-            color: up ? AppColors.success : AppColors.error,
+            color: up ? fox.success : fox.danger,
           ),
         ),
       ],
@@ -135,6 +136,7 @@ class _Bars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final top = values.fold<num>(0, math.max);
     return SizedBox(
       height: 72,
@@ -150,8 +152,8 @@ class _Bars extends StatelessWidget {
                 height: top == 0 ? 4 : math.max(4, 72 * (v / top)),
                 decoration: BoxDecoration(
                   color: i == values.length - 1
-                      ? AppColors.accent
-                      : AppColors.borderStrong,
+                      ? fox.primaryStrong
+                      : fox.lineStrong,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),

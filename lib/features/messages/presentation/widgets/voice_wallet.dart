@@ -7,6 +7,7 @@ import 'package:flutter_template/features/messages/data/request_key.dart';
 import 'package:flutter_template/features/messages/data/voice_shop_repository.dart';
 import 'package:flutter_template/features/messages/domain/entities/voice_shop.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/wallet/refresh_wallet.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -70,6 +71,7 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
       ref
         ..invalidate(voiceShopProvider)
         ..invalidate(conversationsProvider);
+      refreshWallet(ref);
     }
   }
 
@@ -131,6 +133,7 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
       ref
         ..invalidate(voiceShopProvider)
         ..invalidate(conversationsProvider);
+      refreshWallet(ref);
     } on PaymentCancelled {
       // Closed without paying: nothing was charged, and the key is kept so
       // opening it again goes on with the same payment.
@@ -156,6 +159,7 @@ class _VoiceWalletState extends ConsumerState<VoiceWallet>
       ref
         ..invalidate(voiceShopProvider)
         ..invalidate(conversationsProvider);
+      refreshWallet(ref);
       showTopToast(context, context.l10n.voiceShopBought(package.messages));
     } on AppException catch (error) {
       if (mounted) showTopToast(context, error.message);

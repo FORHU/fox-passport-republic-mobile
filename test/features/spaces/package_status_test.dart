@@ -277,19 +277,30 @@ void main() {
       await show(tester);
 
       expect(find.text('Garden Wedding Package'), findsOneWidget);
-      expect(find.text('BUILDING THE TEAM'), findsOneWidget);
-      expect(find.text('1 Supplier to replace'), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
       expect(find.text('2 days left to answer'), findsOneWidget);
       expect(
         find.text('Price too low: “Not enough for 150 guests.”'),
         findsOneWidget,
       );
+      expect(find.text('Service, optional'), findsOneWidget);
+      // Nothing to send yet: the button is there but locked, and says why.
       expect(
-        find.text('Service · Optional, not needed to publish'),
+        find.text('Locked: Wedding Photography said no. Swap them first.'),
         findsOneWidget,
       );
-      // Nothing to send yet.
-      expect(find.text('Send for review'), findsNothing);
+      expect(
+        tester
+            .widget<ButtonStyleButton>(
+              find.ancestor(
+                of: find.text('Send for review'),
+                matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.text('Swap'), findsOneWidget);
       expect(find.text('Open in builder'), findsOneWidget);
     });
 

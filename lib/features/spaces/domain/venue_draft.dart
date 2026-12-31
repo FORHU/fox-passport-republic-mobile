@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/video/video_poster.dart';
 
 /// The categories the API accepts for a venue.
 const venueCategories = [
@@ -133,6 +134,33 @@ class VenuePhoto {
   final String url;
 }
 
+/// The one optional video a venue, a listing or an event shows beside its
+/// photos: the id the API links, and where it plays from.
+class DraftVideo {
+  const DraftVideo({required this.fileId, required this.url});
+
+  final String fileId;
+  final String url;
+
+  /// A still to show before it plays, when the server made one.
+  String? get posterUrl => videoPosterUrl(url);
+
+  /// Reads the API's `video: { id, url }`; null for none.
+  static DraftVideo? tryParse(Object? json) =>
+      json is Map && json['id'] is String && json['url'] is String
+          ? DraftVideo(fileId: json['id'] as String, url: json['url'] as String)
+          : null;
+}
+
+/// The `videoFileId` to send: the video's id, null to remove a saved one, or
+/// nothing when there never was one (so an older API is not sent the key).
+Map<String, dynamic> videoJson(DraftVideo? video, {required bool removed}) => {
+      if (video != null)
+        'videoFileId': video.fileId
+      else if (removed)
+        'videoFileId': null,
+    };
+
 /// What a host fills in while creating or editing a venue.
 class VenueDraft {
   const VenueDraft({
@@ -149,6 +177,8 @@ class VenueDraft {
     this.radiusMeters = 300,
     this.coverageArea,
     this.photos = const [],
+    this.video,
+    this.videoRemoved = false,
     this.spaceType = const [],
     this.amenities = const [],
     this.techAv = const [],
@@ -181,6 +211,12 @@ class VenueDraft {
   /// null for a venue saved before it was asked.
   final String? coverageArea;
   final List<VenuePhoto> photos;
+
+  /// One optional video beside the photos; the cover stays a photo.
+  final DraftVideo? video;
+
+  /// A saved video was taken off, so the save must say so.
+  final bool videoRemoved;
   final List<String> spaceType;
   final List<String> amenities;
   final List<String> techAv;
@@ -246,6 +282,8 @@ class VenueDraft {
     double? radiusMeters,
     String? coverageArea,
     List<VenuePhoto>? photos,
+    DraftVideo? video,
+    bool clearVideo = false,
     List<String>? spaceType,
     List<String>? amenities,
     List<String>? techAv,
@@ -273,6 +311,8 @@ class VenueDraft {
         radiusMeters: radiusMeters ?? this.radiusMeters,
         coverageArea: coverageArea ?? this.coverageArea,
         photos: photos ?? this.photos,
+        video: clearVideo ? null : video ?? this.video,
+        videoRemoved: video == null && (clearVideo || videoRemoved),
         spaceType: spaceType ?? this.spaceType,
         amenities: amenities ?? this.amenities,
         techAv: techAv ?? this.techAv,
@@ -303,6 +343,7 @@ class VenueDraft {
         if (center != null) ...{'lat': center!.lat, 'lng': center!.lng},
         if (coverageArea != null) 'coverageArea': coverageArea,
         'imgIds': [for (final p in photos) p.fileId],
+        ...videoJson(video, removed: videoRemoved),
         'spaceType': spaceType,
         'amenities': amenities,
         'techAv': techAv,

@@ -7,6 +7,7 @@ import 'package:flutter_template/features/spaces/presentation/widgets/listing_st
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
+import 'package:flutter_template/shared/widgets/fox/fox_chips.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -88,7 +89,7 @@ class _Hub extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final label = listingStatusLabel(l10n, venue.status);
-    final color = listingStatusColor(venue.status);
+    final fox = context.fox;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
@@ -108,13 +109,9 @@ class _Hub extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: AppRadius.brPill,
-              ),
-              child: Text(label, style: AppTypography.label(color: color)),
+            child: StatusChip(
+              label: label,
+              colors: listingStatusPair(fox, venue.status),
             ),
           ),
         ],

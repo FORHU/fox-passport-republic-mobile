@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/listing_status.dart';
+import 'package:flutter_template/shared/widgets/fox/fox_chips.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -14,7 +14,7 @@ class ListingCard extends StatelessWidget {
     required this.listing,
     required this.onTap,
     this.detail,
-    this.detailColor = AppColors.textSecondary,
+    this.detailColor,
     super.key,
   });
 
@@ -24,14 +24,16 @@ class ListingCard extends StatelessWidget {
   /// An extra line under the status, such as where an event's package stands
   /// (mobile#509).
   final String? detail;
-  final Color detailColor;
+
+  /// The colour of [detail]; the muted text colour when null.
+  final Color? detailColor;
 
   @override
   Widget build(BuildContext context) {
     final label = listingStatusLabel(context.l10n, listing.status);
-    final color = listingStatusColor(listing.status);
+    final fox = context.fox;
     return Material(
-      color: AppColors.surface,
+      color: fox.surface,
       borderRadius: AppRadius.brCard,
       child: InkWell(
         borderRadius: AppRadius.brCard,
@@ -40,7 +42,7 @@ class ListingCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: AppRadius.brCard,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: fox.line),
           ),
           child: Row(
             children: [
@@ -59,7 +61,7 @@ class ListingCard extends StatelessWidget {
                       listing.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(size: 15),
+                      style: AppTypography.cardTitle(color: fox.ink, size: 15),
                     ),
                     const SizedBox(height: 4),
                     // A Wrap, so a large font moves the status to its own
@@ -74,22 +76,15 @@ class ListingCard extends StatelessWidget {
                             listing.city!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTypography.body(size: 12),
+                            style: AppTypography.body(
+                              size: 12,
+                              color: fox.muted,
+                            ),
                           ),
                         if (label != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.12),
-                              borderRadius: AppRadius.brPill,
-                            ),
-                            child: Text(
-                              label,
-                              style: AppTypography.label(color: color),
-                            ),
+                          StatusChip(
+                            label: label,
+                            colors: listingStatusPair(fox, listing.status),
                           ),
                       ],
                     ),
@@ -99,16 +94,16 @@ class ListingCard extends StatelessWidget {
                         detail!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(size: 12, color: detailColor),
+                        style: AppTypography.body(
+                          size: 12,
+                          color: detailColor ?? fox.muted,
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-              ),
+              Icon(Icons.chevron_right_rounded, color: fox.muted),
             ],
           ),
         ),

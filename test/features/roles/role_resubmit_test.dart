@@ -40,7 +40,7 @@ PickedPhoto _photo(String name) =>
 
 const _flagged = RoleRequestSummary(
   id: 'r1',
-  roleType: 'organizer',
+  roleType: 'eventCoordinator',
   status: 'revision_requested',
   flaggedDocuments: ['validId1', 'selfieFile'],
   revisionNote: 'The photo is blurry',
@@ -55,7 +55,7 @@ void main() {
     test('reads what an admin flagged, and why', () {
       final r = RoleRequestSummary.fromJson(const {
         'id': 'r1',
-        'roleType': 'organizer',
+        'roleType': 'eventCoordinator',
         'status': 'revision_requested',
         'flaggedDocuments': ['validId1', 'nbiFile'],
         'revisionNote': 'Blurry',
@@ -69,7 +69,7 @@ void main() {
     test('has nothing flagged when the API sends nothing', () {
       final r = RoleRequestSummary.fromJson(const {
         'id': 'r2',
-        'roleType': 'organizer',
+        'roleType': 'eventCoordinator',
         'status': 'pending',
       });
 
@@ -82,9 +82,9 @@ void main() {
     test('stores each document privately, then sends their ids', () async {
       final api = _MockApi();
       var n = 0;
-      when(() => api.upload(any(), any())).thenAnswer(
-        (_) async => {'success': true, 'fileId': 'file-${++n}'},
-      );
+      when(
+        () => api.upload(any(), any()),
+      ).thenAnswer((_) async => {'success': true, 'fileId': 'file-${++n}'});
       when(() => api.patch(any(), any())).thenAnswer((_) async => {});
 
       await RoleApplicationRepository(api).resubmit('r1', {
@@ -100,35 +100,38 @@ void main() {
       ).called(1);
     });
 
-    test('stores a portfolio as a portfolio, and an ID as a document (app#371)',
-        () async {
-      final api = _MockApi();
-      final forms = <FormData>[];
-      when(() => api.upload(any(), any())).thenAnswer((call) async {
-        forms.add(call.positionalArguments[1] as FormData);
-        return {'fileId': 'file-${forms.length}'};
-      });
-      when(() => api.patch(any(), any())).thenAnswer((_) async => {});
+    test(
+      'stores a portfolio as a portfolio, and an ID as a document (app#371)',
+      () async {
+        final api = _MockApi();
+        final forms = <FormData>[];
+        when(() => api.upload(any(), any())).thenAnswer((call) async {
+          forms.add(call.positionalArguments[1] as FormData);
+          return {'fileId': 'file-${forms.length}'};
+        });
+        when(() => api.patch(any(), any())).thenAnswer((_) async => {});
 
-      await RoleApplicationRepository(api).resubmit('r1', {
-        'validId1': _photo('id.jpg'),
-        'portfolioFile': _photo('cv.pdf'),
-      });
+        await RoleApplicationRepository(api).resubmit('r1', {
+          'validId1': _photo('id.jpg'),
+          'portfolioFile': _photo('cv.pdf'),
+        });
 
-      Map<String, String> fields(FormData f) =>
-          {for (final e in f.fields) e.key: e.value};
-      expect(fields(forms[0]).containsKey('purpose'), isFalse);
-      expect(fields(forms[1])['purpose'], 'portfolio');
-    });
+        Map<String, String> fields(FormData f) => {
+              for (final e in f.fields) e.key: e.value,
+            };
+        expect(fields(forms[0]).containsKey('purpose'), isFalse);
+        expect(fields(forms[1])['purpose'], 'portfolio');
+      },
+    );
 
     test('stops when an upload gives no file id, and sends nothing', () async {
       final api = _MockApi();
       when(() => api.upload(any(), any())).thenAnswer((_) async => {});
 
       await expectLater(
-        RoleApplicationRepository(api).resubmit('r1', {
-          'validId1': _photo('id.jpg'),
-        }),
+        RoleApplicationRepository(
+          api,
+        ).resubmit('r1', {'validId1': _photo('id.jpg')}),
         throwsA(isA<FormatException>()),
       );
       verifyNever(() => api.patch(any(), any()));
@@ -257,7 +260,11 @@ void main() {
       tester,
     ) async {
       await open(tester, const [
-        RoleRequestSummary(id: 'r1', roleType: 'organizer', status: 'pending'),
+        RoleRequestSummary(
+          id: 'r1',
+          roleType: 'eventCoordinator',
+          status: 'pending',
+        ),
       ]);
 
       expect(find.text('Nothing to fix here'), findsOneWidget);

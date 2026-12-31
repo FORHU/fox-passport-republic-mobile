@@ -229,6 +229,9 @@ class ReadinessItem {
   final bool required;
 }
 
+/// The most the API takes as a price.
+const double maxPackagePrice = 9999999.99;
+
 class EventDraft {
   const EventDraft({
     this.title = '',
@@ -236,6 +239,8 @@ class EventDraft {
     this.categoryOther = '',
     this.description = '',
     this.maxAttendees = 100,
+    this.billing = 'per_day',
+    this.eventPrice,
     this.country = '',
     this.state = '',
     this.city = '',
@@ -243,6 +248,8 @@ class EventDraft {
     this.lng,
     this.cancellationPolicyId,
     this.photos = const [],
+    this.video,
+    this.videoRemoved = false,
     this.items = const [],
     this.marginPct = 20,
     this.placeId,
@@ -259,6 +266,13 @@ class EventDraft {
   final String categoryOther;
   final String description;
   final int maxAttendees;
+
+  /// How the package's price is charged (api#858): `per_day` or `per_event`.
+  final String billing;
+
+  /// What a `per_event` package sells for, fees included. The host sets it;
+  /// it is never worked out for them.
+  final double? eventPrice;
   final String country;
   final String state;
   final String city;
@@ -266,6 +280,12 @@ class EventDraft {
   final double? lng;
   final String? cancellationPolicyId;
   final List<VenuePhoto> photos;
+
+  /// One optional video beside the photos; the cover stays a photo.
+  final DraftVideo? video;
+
+  /// A saved video was taken off, so the save must say so.
+  final bool videoRemoved;
   final List<PackageItem> items;
 
   /// The margin the suggested price is worked out with. For the host's eye
@@ -346,8 +366,14 @@ class EventDraft {
   bool get categoryOtherMissing =>
       category == 'Other' && categoryOther.trim().isEmpty;
 
+  /// A per-event package is saved only with its price (api#858).
+  bool get eventPriceMissing =>
+      billing == 'per_event' &&
+      !((eventPrice ?? 0) > 0 && eventPrice! <= maxPackagePrice);
+
   bool get readyToSubmit =>
       readiness.where((l) => l.required).every((l) => l.met) &&
+      !eventPriceMissing &&
       !categoryOtherMissing;
 
   EventDraft copyWith({
@@ -356,6 +382,9 @@ class EventDraft {
     String? categoryOther,
     String? description,
     int? maxAttendees,
+    String? billing,
+    double? eventPrice,
+    bool clearEventPrice = false,
     String? country,
     String? state,
     String? city,
@@ -363,6 +392,8 @@ class EventDraft {
     double? lng,
     String? cancellationPolicyId,
     List<VenuePhoto>? photos,
+    DraftVideo? video,
+    bool clearVideo = false,
     List<PackageItem>? items,
     int? marginPct,
     String? placeId,
@@ -376,6 +407,8 @@ class EventDraft {
         categoryOther: categoryOther ?? this.categoryOther,
         description: description ?? this.description,
         maxAttendees: maxAttendees ?? this.maxAttendees,
+        billing: billing ?? this.billing,
+        eventPrice: clearEventPrice ? null : eventPrice ?? this.eventPrice,
         country: country ?? this.country,
         state: state ?? this.state,
         city: city ?? this.city,
@@ -383,6 +416,8 @@ class EventDraft {
         lng: clearPin ? null : lng ?? this.lng,
         cancellationPolicyId: cancellationPolicyId ?? this.cancellationPolicyId,
         photos: photos ?? this.photos,
+        video: clearVideo ? null : video ?? this.video,
+        videoRemoved: video == null && (clearVideo || videoRemoved),
         items: items ?? this.items,
         marginPct: marginPct ?? this.marginPct,
         placeId: clearPlace ? null : placeId ?? this.placeId,
@@ -402,6 +437,8 @@ class EventDraft {
       'category': eventCategoryValue(category),
       'isPublic': false,
       if (maxAttendees > 0) 'maxAttendees': maxAttendees,
+      'billing': billing,
+      if (billing == 'per_event') 'eventPrice': eventPrice,
       if (cancellationPolicyId != null)
         'cancellationPolicyId': cancellationPolicyId,
       if (city.trim().isNotEmpty) 'targetCity': city.trim(),
@@ -410,6 +447,7 @@ class EventDraft {
       if (lat != null) 'lat': lat,
       if (lng != null) 'lng': lng,
       if (photos.isNotEmpty) 'imgIds': [for (final p in photos) p.fileId],
+      ...videoJson(video, removed: videoRemoved),
     };
   }
 }

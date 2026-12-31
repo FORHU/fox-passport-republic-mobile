@@ -420,9 +420,18 @@ void main() {
     setUp(() {
       api = _MockApi();
       repository = BookingRepository(api, StubPaymentGateway());
+      // An API from before package quotes (api#850); price_quote_test.dart
+      // covers the one that has them.
+      when(
+        () => api.get(
+          ApiEndpoints.packagePricePreview,
+          query: any(named: 'query'),
+        ),
+      ).thenThrow(const ServerException('Not found', statusCode: 404));
     });
 
-    test('prices from the package, without asking the venue preview', () async {
+    test('without an API quote, prices from the package and not the venue',
+        () async {
       final price = await repository.price(
         BookingSelection(
           venue: _item,
@@ -435,7 +444,12 @@ void main() {
       expect(price.itemsTotal, 17000);
       expect(price.platformFeeAmount, 850);
       expect(price.totalAmount, 17850);
-      verifyNever(() => api.get(any(), query: any(named: 'query')));
+      verifyNever(
+        () => api.get(
+          ApiEndpoints.venuePricePreview,
+          query: any(named: 'query'),
+        ),
+      );
     });
 
     test('reads the days it is already booked', () async {

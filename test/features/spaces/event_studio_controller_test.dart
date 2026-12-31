@@ -159,13 +159,67 @@ void main() {
       expect(s.draft.maxAttendees, 100);
     });
 
+    test('Basics holds the way forward until it is complete (mobile#797)',
+        () async {
+      final c = open();
+      final s = studio(c)..next();
+      expect(read(c).step, EventStep.basics);
+      expect(read(c).showErrors, isTrue);
+      expect(read(c).missingIn(EventStep.basics), ['title', 'category']);
+
+      s.goTo(EventStep.review);
+      expect(read(c).step, EventStep.basics);
+
+      s
+        ..edit((d) => d.copyWith(title: 'Bonfire', category: 'Other'))
+        ..next();
+      expect(read(c).step, EventStep.basics);
+      expect(read(c).missingIn(EventStep.basics), ['categoryOther']);
+
+      s
+        ..edit((d) => d.copyWith(categoryOther: 'Reunion'))
+        ..goTo(EventStep.review);
+      // Nothing after Basics holds it back: the venue is a Review line.
+      expect(read(c).step, EventStep.review);
+      expect(read(c).showErrors, isFalse);
+
+      // Going back is always free.
+      s.goTo(EventStep.basics);
+      expect(read(c).step, EventStep.basics);
+    });
+
+    test(
+        'a published event with no "Other" label is not held on Basics '
+        '(mobile#797 review)', () {
+      const other = EventDraft(title: 'Bonfire', category: 'Other');
+      const live = EventStudioState(
+        draft: other,
+        eventId: 'e1',
+        status: 'published',
+      );
+      expect(live.isDraft, isFalse);
+      expect(live.missingIn(EventStep.basics), isEmpty);
+
+      const saved = EventStudioState(
+        draft: other,
+        eventId: 'e1',
+        status: 'draft',
+      );
+      expect(saved.missingIn(EventStep.basics), ['categoryOther']);
+      expect(
+        const EventStudioState(draft: other).missingIn(EventStep.basics),
+        ['categoryOther'],
+      );
+    });
+
     test('steps forward and back, and not past either end', () async {
       final c = open();
       final s = studio(c)
+        ..edit((d) => d.copyWith(title: 'Bonfire', category: 'Social'))
         ..back()
         ..next()
         ..next();
-      expect(read(c).step, EventStep.photos);
+      expect(read(c).step, EventStep.media);
 
       for (var i = 0; i < 10; i++) {
         s.next();

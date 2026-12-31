@@ -22,7 +22,7 @@ void main() {
     expect(AppTypography.textTheme.bodyMedium!.height, 1.45);
   });
 
-  test('the type scale matches the Night out table', () {
+  test('the type scale matches the type table', () {
     const c = Colors.black;
     void check(TextStyle s, String family, double size, FontWeight w) {
       expect(s.fontFamily, startsWith(family));

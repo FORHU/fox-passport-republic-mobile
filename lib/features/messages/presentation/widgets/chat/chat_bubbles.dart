@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/messages/domain/entities/chat_message.dart';
-import 'package:flutter_template/features/messages/presentation/widgets/voice_bubble.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/voice/widgets/voice_pill.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
 import 'package:flutter_template/shared/widgets/network_image_box.dart';
+import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
@@ -47,12 +49,16 @@ class ChatBubble extends StatelessWidget {
     required this.isMine,
     this.onLongPress,
     this.showTime = true,
+    this.senderName,
     super.key,
   });
 
   final ChatMessage message;
   final bool isMine;
   final VoidCallback? onLongPress;
+
+  /// Who sent it, shown over its photos when they open full screen.
+  final String? senderName;
 
   /// Off for the lifted copy while a message is held.
   final bool showTime;
@@ -77,7 +83,15 @@ class ChatBubble extends StatelessWidget {
     final time = DateFormat.jm(Localizations.localeOf(context).toString())
         .format(message.createdAt.toLocal());
     final hasReactions = message.reactions.isNotEmpty;
-    final bubble = Container(
+    final photos = message.attachmentUrls
+        .where((url) => url != message.voice?.url)
+        .toList(growable: false);
+    final hasBody = message.replyToContent != null ||
+        message.sharedPost != null ||
+        message.content.isNotEmpty ||
+        message.voice != null ||
+        photos.isEmpty;
+    final body = Container(
       constraints: const BoxConstraints(maxWidth: 290),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -100,20 +114,27 @@ class ChatBubble extends StatelessWidget {
             SharedPostCard(post: message.sharedPost!, mine: isMine),
           if (message.content.isNotEmpty)
             Text(message.content, style: AppTypography.body(color: ink)),
-          for (final url in message.attachmentUrls.where(isVoiceUrl))
-            VoiceBubble(
-              key: ValueKey(url),
-              url: url,
-              labelColor: isMine ? ink : null,
-            ),
-          if (message.attachmentUrls.any((url) => !isVoiceUrl(url)))
-            ChatAttachments(
-              urls: message.attachmentUrls
-                  .where((url) => !isVoiceUrl(url))
-                  .toList(growable: false),
+          if (message.voice case final voice?)
+            VoicePill(
+              key: ValueKey(voice.url),
+              note: voice,
+              tone: isMine ? VoicePillTone.mine : VoicePillTone.theirs,
             ),
         ],
       ),
+    );
+    // Photos sit outside the bubble, in their own shape, with any text in a
+    // bubble under them.
+    final bubble = Column(
+      crossAxisAlignment:
+          isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (photos.isNotEmpty)
+          ChatAttachments(urls: photos, sender: senderName),
+        if (photos.isNotEmpty && hasBody) const SizedBox(height: 4),
+        if (hasBody) body,
+      ],
     );
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
@@ -157,6 +178,106 @@ class ChatBubble extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Someone else's message in a group, laid out as Discord does: on the first
+/// of a run, a 40 dp face level with their name, the message under the name;
+/// later ones in the run line up under the name. Tapping face or name opens
+/// their profile.
+class GroupSenderRow extends StatelessWidget {
+  const GroupSenderRow({
+    required this.name,
+    required this.child,
+    this.imageUrl,
+    this.time,
+    this.first = true,
+    this.onOpen,
+    super.key,
+  });
+
+  final String name;
+  final String? imageUrl;
+
+  /// When the run started, shown beside the name; the messages under it
+  /// carry no time of their own.
+  final DateTime? time;
+
+  /// The first of a run: the face and name show; later ones leave the room.
+  final bool first;
+  final VoidCallback? onOpen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final named = first && name.isNotEmpty;
+    final at = time;
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 40,
+          child: first
+              ? GestureDetector(
+                  onTap: onOpen,
+                  child: FoxAvatar(
+                    name: name.isEmpty ? null : name,
+                    imageUrl: imageUrl,
+                    size: 40,
+                  ),
+                )
+              : null,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (named)
+                GestureDetector(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.cardTitle(color: fox.ink),
+                          ),
+                        ),
+                        if (at != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            DateFormat.jm(
+                              Localizations.localeOf(context).toString(),
+                            ).format(at.toLocal()),
+                            style: AppTypography.caption(
+                              color: fox.faint,
+                              size: 11,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              child,
+            ],
+          ),
+        ),
+      ],
+    );
+    // A new run stands apart from the one before it.
+    return first
+        ? Padding(padding: const EdgeInsets.only(top: 12), child: row)
+        : row;
   }
 }
 
@@ -270,50 +391,68 @@ class ChatTypingBubble extends StatelessWidget {
   }
 }
 
-/// The photos in a message, opening full screen: one large, several in a
+/// The photos in a message, opening full screen under the [sender]'s name.
+/// One photo keeps its own shape (240 wide, 120 to 360 tall); several make a
 /// 2-column grid of square cells.
 class ChatAttachments extends StatelessWidget {
-  const ChatAttachments({required this.urls, super.key});
+  const ChatAttachments({required this.urls, this.sender, super.key});
 
   final List<String> urls;
+  final String? sender;
+
+  void _open(BuildContext context, int index) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) =>
+              MediaViewer(urls: urls, initialIndex: index, title: sender),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final fox = context.fox;
-    final single = urls.length == 1;
-    final width = single ? 220.0 : 110.0;
-    final height = single ? 165.0 : 110.0;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: SizedBox(
-        width: single ? width : width * 2 + 3,
-        child: Wrap(
-          spacing: 3,
-          runSpacing: 3,
-          children: [
-            for (var i = 0; i < urls.length; i++)
-              GestureDetector(
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => MediaViewer(urls: urls, initialIndex: i),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: AppRadius.brXs,
-                  child: Container(
-                    width: width,
-                    height: height,
-                    color: fox.chip,
-                    child: NetworkImageBox(
-                      url: urls[i],
-                      width: width,
-                      height: height,
-                    ),
-                  ),
-                ),
+    if (urls.length == 1) {
+      return GestureDetector(
+        onTap: () => _open(context, 0),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 120, maxHeight: 360),
+          // A faint edge keeps a pale photo from melting into the chat.
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.photoOutlineDark
+                    : AppColors.photoOutline,
               ),
-          ],
+            ),
+            child: NetworkImageBox(
+              url: urls.single,
+              width: 240,
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
         ),
+      );
+    }
+    return SizedBox(
+      width: 110.0 * 2 + 3,
+      child: Wrap(
+        spacing: 3,
+        runSpacing: 3,
+        children: [
+          for (var i = 0; i < urls.length; i++)
+            GestureDetector(
+              onTap: () => _open(context, i),
+              child: NetworkImageBox(
+                url: urls[i],
+                width: 110,
+                height: 110,
+                borderRadius: AppRadius.brXs,
+              ),
+            ),
+        ],
       ),
     );
   }

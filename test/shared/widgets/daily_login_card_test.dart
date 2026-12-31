@@ -34,11 +34,12 @@ const _claimedToday = DailyLoginStatus(
   cycle: _flat,
 );
 
-WalletSummary _wallet(int coins) => WalletSummary(
+WalletSummary _wallet(int coins, {int bought = 0}) => WalletSummary(
       coins: coins,
       pendingCoins: 0,
       totalEarnedCoins: coins,
       history: const [],
+      purchasedCoins: bought,
     );
 
 void main() {
@@ -49,6 +50,7 @@ void main() {
   Future<void> show(
     WidgetTester tester, {
     int? balance,
+    int bought = 0,
     Size size = const Size(900, 2000),
   }) async {
     tester.view
@@ -63,7 +65,7 @@ void main() {
           // No network: the Tokens chip and the modal read the wallet.
           walletProvider.overrideWith((ref) async {
             if (balance == null) throw Exception('no');
-            return _wallet(balance);
+            return _wallet(balance, bought: bought);
           }),
         ],
         child: MaterialApp(
@@ -430,6 +432,18 @@ void main() {
       expect(find.text('New balance'), findsNothing);
       // Nothing was paid just now, so there is no payment chip.
       expect(find.text('+15 Tokens'), findsNothing);
+    });
+
+    testWidgets('its balance counts bought Tokens, as the Tokens chip does', (
+      tester,
+    ) async {
+      when(() => repo.dailyLogin()).thenAnswer((_) async => _claimedToday);
+      await show(tester, balance: 425, bought: 250);
+      await tester.tap(find.text('Claimed today'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Balance'), findsOneWidget);
+      expect(find.text('675 Tokens'), findsOneWidget);
     });
 
     testWidgets('says what day 7 pays when it pays more', (tester) async {

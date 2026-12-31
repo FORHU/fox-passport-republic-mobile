@@ -10,9 +10,11 @@ import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
 import 'package:flutter_template/features/spaces/presentation/controllers/venue_studio_controller.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_studio_page.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/studio_fields.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -151,7 +153,7 @@ void main() {
         ..back()
         ..next()
         ..next();
-      expect(c.read(venueStudioProvider(null)).step, StudioStep.photos);
+      expect(c.read(venueStudioProvider(null)).step, StudioStep.media);
 
       for (var i = 0; i < 10; i++) {
         studio.next();
@@ -191,13 +193,13 @@ void main() {
         () async {
       final c = container(null);
       final studio = c.read(venueStudioProvider(null).notifier)
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       expect(c.read(venueStudioProvider(null)).step, StudioStep.basics);
 
       studio
         ..edit((_) => _ready)
-        ..goTo(StudioStep.pricing);
-      expect(c.read(venueStudioProvider(null)).step, StudioStep.pricing);
+        ..goTo(StudioStep.offer);
+      expect(c.read(venueStudioProvider(null)).step, StudioStep.offer);
 
       studio.goTo(StudioStep.basics);
       expect(c.read(venueStudioProvider(null)).step, StudioStep.basics);
@@ -647,7 +649,7 @@ void main() {
       );
       c.read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready)
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       await tester.pump();
       return c;
     }
@@ -893,7 +895,7 @@ void main() {
         ..goTo(StudioStep.availability);
       await tester.pump();
 
-      expect(find.text('Availability'), findsWidgets);
+      expect(find.text('5 · Availability'), findsOneWidget);
       expect(find.text('No days closed'), findsOneWidget);
 
       // The day after tomorrow, on whichever month it falls.
@@ -951,8 +953,8 @@ void main() {
       // Required fields carry an asterisk, and nothing is flagged yet.
       expect(find.text('Venue name *'), findsOneWidget);
       expect(find.text('Required'), findsNothing);
-      expect(find.text('Next'), findsOneWidget);
-      expect(find.byTooltip('Back'), findsNothing);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.byKey(const ValueKey('studio-back')), findsOneWidget);
     });
 
     testWidgets('Next on an empty step stays, flags and lists the gaps', (
@@ -960,7 +962,7 @@ void main() {
     ) async {
       await pump(tester);
 
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.text('Continue'));
       await tester.pump();
 
       expect(find.text('New venue'), findsOneWidget);
@@ -987,14 +989,14 @@ void main() {
       await tester.pump();
 
       for (var i = 0; i < StudioStep.values.length - 1; i++) {
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.text('Continue'));
         await tester.pump();
       }
 
       expect(find.text('Ready to send for review'), findsOneWidget);
-      expect(find.text('Save as draft'), findsOneWidget);
-      final submit = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Send for review'),
+      expect(find.text('Save draft'), findsOneWidget);
+      final submit = tester.widget<FoxButton>(
+        find.widgetWithText(FoxButton, 'Send for review'),
       );
       expect(submit.onPressed, isNotNull);
     });
@@ -1015,7 +1017,7 @@ void main() {
             ),
           );
       await tester.pump();
-      await tester.tap(find.text('Next'));
+      await tester.tap(find.text('Continue'));
       await tester.pump();
       await tester.pump();
 
@@ -1044,15 +1046,20 @@ void main() {
       );
       container.read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready.copyWith(clearPrice: true))
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       await tester.pump();
 
-      final price = find.widgetWithText(TextField, 'Price *');
+      final price = find.widgetWithText(StudioField, 'Price *');
       for (final typed in ['1', '15', '150', '1500', '15000']) {
         await tester.enterText(price, typed);
         await tester.pump();
         expect(
-          tester.widget<TextField>(price).controller!.text,
+          tester
+              .widget<TextField>(
+                find.descendant(of: price, matching: find.byType(TextField)),
+              )
+              .controller!
+              .text,
           typed,
           reason: 'after typing $typed',
         );
@@ -1063,7 +1070,15 @@ void main() {
       for (final typed in ['15000.', '15000.5']) {
         await tester.enterText(price, typed);
         await tester.pump();
-        expect(tester.widget<TextField>(price).controller!.text, typed);
+        expect(
+          tester
+              .widget<TextField>(
+                find.descendant(of: price, matching: find.byType(TextField)),
+              )
+              .controller!
+              .text,
+          typed,
+        );
       }
       expect(container.read(venueStudioProvider(null)).draft.price, 15000.5);
     });
@@ -1073,12 +1088,17 @@ void main() {
       ProviderScope.containerOf(tester.element(find.byType(VenueStudioPage)))
           .read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready)
-        ..goTo(StudioStep.pricing);
+        ..goTo(StudioStep.offer);
       await tester.pump();
 
       expect(
         tester
-            .widget<TextField>(find.widgetWithText(TextField, 'Price *'))
+            .widget<TextField>(
+              find.descendant(
+                of: find.widgetWithText(StudioField, 'Price *'),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         '5000',
@@ -1117,7 +1137,7 @@ void main() {
       );
       container.read(venueStudioProvider(null).notifier)
         ..edit((_) => _ready.copyWith(photos: const []))
-        ..goTo(StudioStep.photos);
+        ..goTo(StudioStep.media);
       await tester.pump();
 
       expect(find.text('Add photos'), findsOneWidget);
@@ -1165,7 +1185,7 @@ void main() {
       expect(find.text('Sky Hall'), findsWidgets);
 
       for (var i = 0; i < StudioStep.values.length - 1; i++) {
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.text('Continue'));
         await tester.pump();
       }
       expect(find.text('Ready to send for review'), findsOneWidget);
@@ -1178,7 +1198,7 @@ void main() {
       await pump(tester, venueId: 'v1');
 
       expect(find.text('Try again'), findsOneWidget);
-      expect(find.text('Next'), findsNothing);
+      expect(find.text('Continue'), findsNothing);
     });
   });
 
@@ -1309,7 +1329,7 @@ void main() {
       }
 
       Future<void> goBack(WidgetTester tester) async {
-        await tester.tap(find.byType(BackButton));
+        await tester.tap(find.byKey(const ValueKey('studio-back')));
         await tester.pumpAndSettle();
       }
 

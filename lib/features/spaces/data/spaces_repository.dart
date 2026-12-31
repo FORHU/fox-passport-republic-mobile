@@ -16,6 +16,7 @@ import 'package:flutter_template/features/spaces/domain/space_models.dart';
 import 'package:flutter_template/features/spaces/domain/team_models.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 
 /// What the Venue and Event spaces read and do.
 class SpacesRepository {
@@ -312,10 +313,37 @@ class SpacesRepository {
     return PayoutSummary.fromJson(body);
   }
 
+  /// Gear and service bookings that do not have a payout row yet.
+  Future<List<UpcomingPayout>> upcomingPayouts() async {
+    final body = await _api.get(ApiEndpoints.payoutsUpcoming);
+    final data = body is Map ? body['data'] : null;
+    if (data is! List) {
+      throw const FormatException('Upcoming payouts response is not a list');
+    }
+    return [
+      for (final row in data)
+        if (UpcomingPayout.tryParse(row) case final payout?) payout,
+    ];
+  }
+
   Future<StripeStatus> stripeStatus() async {
     final body = await _api.get(ApiEndpoints.stripeStatus);
     return StripeStatus.fromJson(body);
   }
+
+  /// The Event Foxer's one commission rate, in percent; null when the API
+  /// does not send one.
+  Future<num?> commissionPct() async {
+    final body = await _api.get('${ApiEndpoints.profile}/commission');
+    final data =
+        body is Map && body['data'] is Map ? body['data'] as Map : body;
+    final pct = data is Map ? data['commissionPct'] : null;
+    return pct is num ? pct : null;
+  }
+
+  /// Sets it for every event they create. Booked events keep their rate.
+  Future<void> setCommissionPct(num pct) =>
+      _api.put('${ApiEndpoints.profile}/commission', {'commissionPct': pct});
 
   /// A single-use link to Stripe's payout setup form for the person's own
   /// account, which the API creates on the first call. Reads
@@ -461,7 +489,24 @@ class SpacesRepository {
     final status = live ? null : (submit ? 'pending' : 'draft');
     await _api.put(
       '$base/${Uri.encodeComponent(id)}',
-      draft.toJson(kind, status: status, withPhotos: false),
+      // The API replaces the photos when given some, and refuses none.
+      draft.toJson(kind, status: status, withPhotos: draft.photos.isNotEmpty),
+    );
+  }
+
+  /// Turns an approved listing on or off, sending only its status: gear goes
+  /// between `available` and `archived`, a service between `available` and
+  /// `paused`. The API refuses a listing that is not approved yet.
+  Future<void> setListingStatus(
+    ProviderKind kind,
+    String id, {
+    required bool on,
+  }) async {
+    final base = kind.isGear ? ApiEndpoints.assets : ApiEndpoints.services;
+    final off = kind.isGear ? 'archived' : 'paused';
+    await _api.put(
+      '$base/${Uri.encodeComponent(id)}',
+      {'status': on ? 'available' : off},
     );
   }
 
@@ -478,6 +523,21 @@ class SpacesRepository {
       throw const FormatException('The upload came back without a file id');
     }
     return VenuePhoto(fileId: fileId, url: url);
+  }
+
+  /// Uploads a listing's video. The server checks it, makes it a short
+  /// vertical clip with a poster, and refuses one over its length limit.
+  Future<DraftVideo> uploadVideo(PickedMedia video) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(video.bytes, filename: video.name),
+    });
+    final body = await _api.post(ApiEndpoints.uploadFile, form);
+    final fileId = body is Map ? body['fileId'] : null;
+    final url = body is Map ? body['url'] : null;
+    if (fileId is! String || url is! String) {
+      throw const FormatException('The upload came back without a file id');
+    }
+    return DraftVideo(fileId: fileId, url: url);
   }
 
   /// Other venues' service areas, so a new one can avoid them.
@@ -1092,6 +1152,22 @@ final FutureProvider<PayoutSummary> payoutsProvider =
     FutureProvider.autoDispose<PayoutSummary>(
   (ref) => ref.watch(spacesRepositoryProvider).payouts(),
 );
+
+final FutureProvider<List<UpcomingPayout>> upcomingPayoutsProvider =
+    FutureProvider.autoDispose<List<UpcomingPayout>>(
+  (ref) => ref.watch(spacesRepositoryProvider).upcomingPayouts(),
+);
+
+/// The Event Foxer's commission rate; a failure reads as "unknown" so a card
+/// that shows it still draws.
+final FutureProvider<num?> commissionPctProvider =
+    FutureProvider.autoDispose<num?>((ref) async {
+  try {
+    return await ref.watch(spacesRepositoryProvider).commissionPct();
+  } on Object {
+    return null;
+  }
+});
 
 final FutureProvider<StripeStatus> stripeStatusProvider =
     FutureProvider.autoDispose<StripeStatus>(

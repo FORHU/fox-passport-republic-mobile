@@ -49,6 +49,8 @@ void main() {
           c.roleCoordinator.foreground,
           c.roleCoordinator.background,
         ),
+        'role gear': (c.roleGear.foreground, c.roleGear.background),
+        'role service': (c.roleService.foreground, c.roleService.background),
         'role partner': (c.rolePartner.foreground, c.rolePartner.background),
         'rarity rare': (c.rarityRare.foreground, c.rarityRare.background),
         'rarity common': (c.rarityCommon.foreground, c.rarityCommon.background),
@@ -73,7 +75,7 @@ void main() {
     });
   }
 
-  test('light is the Night out palette from HANDOFF §0.2', () {
+  test('the light palette is the one in HANDOFF §0.2', () {
     expect(FoxColors.light.primaryStrong, const Color(0xFFD1323F));
     expect(FoxColors.light.ink, const Color(0xFF1B1740));
     expect(FoxColors.light.ground, const Color(0xFFF7F6FF));

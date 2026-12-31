@@ -19,6 +19,15 @@ void main() {
       expect(html, contains('"interactive":false'));
     });
 
+    // Mapbox's terms ask for the wordmark and the credit on every map.
+    test('keeps the Mapbox wordmark and map credit', () {
+      final html = buildGlobeHtml(token: 'pk.test');
+
+      expect(html, contains('new mapboxgl.AttributionControl('));
+      expect(html, isNot(contains('.mapboxgl-ctrl-logo')));
+      expect(html, isNot(contains('.mapboxgl-ctrl-attrib')));
+    });
+
     test('lets a finger turn the globe when interactive', () {
       final html = buildGlobeHtml(token: 'pk.test', interactive: true);
 

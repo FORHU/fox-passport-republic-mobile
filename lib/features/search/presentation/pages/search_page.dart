@@ -19,8 +19,12 @@ import 'package:flutter_template/shared/categories/provider_categories.dart';
 import 'package:flutter_template/shared/currency/currency.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
+import 'package:flutter_template/shared/visibility/visibility_repository.dart'
+    show publicEventsEnabledProvider;
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/segmented_pills.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -133,6 +137,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       .add(SearchSuggestion(query: _controller.text, kind: _kind));
 
   void _pick(SearchSuggestion s) {
+    // A row that is a page (free events) opens it; it is not a search, so
+    // it is not kept under Recent.
+    if (s.route case final route?) {
+      _focus.unfocus();
+      unawaited(context.push(route));
+      return;
+    }
     _debounce?.cancel();
     _controller.text = s.query;
     _focus.unfocus();
@@ -279,6 +290,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         CatalogKind.gear || CatalogKind.services => l10n.searchProviders,
       };
 
+  String _countLabel(AppLocalizations l10n, CatalogKind kind, int count) =>
+      switch (kind) {
+        CatalogKind.events => l10n.searchCountEvents(count),
+        CatalogKind.venues => l10n.searchCountVenues(count),
+        CatalogKind.foxers => l10n.searchCountFoxers(count),
+        CatalogKind.gear ||
+        CatalogKind.services =>
+          l10n.searchCountProviders(count),
+      };
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -409,8 +430,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           child: Text(
                             results.asData == null
                                 ? ''
-                                : '${results.asData!.value.total} '
-                                    '${_kindLabel(l10n, _kind).toUpperCase()}',
+                                : _countLabel(
+                                    l10n,
+                                    _kind,
+                                    results.asData!.value.total,
+                                  ).toUpperCase(),
                             style: AppTypography.label(),
                           ),
                         ),
@@ -427,7 +451,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   Expanded(
                     child: SearchSuggestions(
                       recent: ref.watch(recentSearchesProvider),
-                      recommended: searchRecommendations(l10n),
+                      recommended: searchRecommendations(
+                        l10n,
+                        freeEvents: ref.watch(publicEventsEnabledProvider),
+                      ),
                       kindLabel: (s) => _kindLabel(l10n, s.kind),
                       onPick: _pick,
                     ),
@@ -447,11 +474,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             backgroundColor: AppColors.surface,
                             onRefresh: _refresh,
                             child: results.when(
-                              loading: () => const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.accent,
-                                ),
-                              ),
+                              loading: () => const CardsLoading(),
                               error: (_, __) => AppStateView(
                                 kind: AppStateKind.error,
                                 title: l10n.apiLoadFailed,
@@ -977,7 +1000,11 @@ class _CatalogCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  PhotoBox(url: item.imageUrl, height: 160, radius: 18),
+                  ListingHero(
+                    item: item,
+                    child:
+                        PhotoBox(url: item.imageUrl, height: 160, radius: 18),
+                  ),
                   Positioned(
                     top: 10,
                     left: 10,
@@ -1109,7 +1136,6 @@ class _ScopeChip extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.accentTintBg : Colors.transparent,
             borderRadius: AppRadius.brPill,
@@ -1117,12 +1143,16 @@ class _ScopeChip extends StatelessWidget {
               color: selected ? AppColors.accent : AppColors.borderStrong,
             ),
           ),
-          child: Text(
-            label,
-            style: AppTypography.body(
-              size: 13,
-              color: selected ? AppColors.accent : AppColors.textSecondary,
-              weight: FontWeight.w600,
+          // Sized to the label, so the chips sit side by side.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: AppTypography.body(
+                size: 13,
+                color: selected ? AppColors.accent : AppColors.textSecondary,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         ),

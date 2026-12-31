@@ -6,6 +6,7 @@ import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/catalog/catalog_labels.dart'
     show catalogPriceLabel;
 import 'package:flutter_template/shared/currency/currency_providers.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
@@ -50,7 +51,10 @@ class PackagesRow extends ConsumerWidget {
                 children: [
                   SizedBox(
                     width: double.infinity,
-                    child: PhotoBox(url: item.imageUrl, height: 112),
+                    child: ListingHero(
+                      item: item,
+                      child: PhotoBox(url: item.imageUrl, height: 112),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(

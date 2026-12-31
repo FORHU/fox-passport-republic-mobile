@@ -2,13 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
 /// [n] as a person types it: 15000, not 15000.0. Empty for none.
 String plainNumber(num? n) {
   if (n == null) return '';
   return n == n.roundToDouble() ? '${n.round()}' : '$n';
+}
+
+/// Keeps a peso amount typeable: up to 7 digits and 2 decimals. A pasted
+/// "₱45,000.50" loses its sign and separators; anything else that isn't an
+/// amount is refused whole, never cut down to a different one.
+class PriceFormatter extends TextInputFormatter {
+  const PriceFormatter();
+
+  static final _amount = RegExp(r'^\d{0,7}(\.\d{0,2})?$');
+  static final _grouped = RegExp(r'^\d{1,3}(,\d{3})+(\.\d{0,2})?$');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var text = newValue.text.replaceAll(RegExp(r'[₱\s]'), '');
+    if (_grouped.hasMatch(text)) text = text.replaceAll(',', '');
+    if (!_amount.hasMatch(text)) return oldValue;
+    if (text == newValue.text) return newValue;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
 }
 
 /// A text field for a studio form. It keeps its own cursor while the draft
@@ -80,23 +104,52 @@ class _StudioFieldState extends State<StudioField> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: TextField(
-          controller: _controller,
-          maxLines: widget.maxLines,
-          inputFormatters: widget.formatters,
-          keyboardType: widget.number
-              ? const TextInputType.numberWithOptions(decimal: true)
-              : null,
-          decoration: InputDecoration(
-            labelText: widget.required ? '${widget.label} *' : widget.label,
-            hintText: widget.hintText,
-            errorText: widget.errorText,
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final label = widget.required ? '${widget.label} *' : widget.label;
+    // The label sits above the field, as on the Foxer Spaces boards; the
+    // field still carries it for screen readers.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Text(
+              label,
+              style: AppTypography.display(size: 13, color: fox.ink),
+            ),
           ),
-          onChanged: widget.onChanged,
-        ),
-      );
+          const SizedBox(height: 6),
+          Semantics(
+            label: label,
+            child: TextField(
+              controller: _controller,
+              maxLines: widget.maxLines,
+              inputFormatters: widget.formatters,
+              style: AppTypography.body(size: 15, color: fox.ink).copyWith(
+                fontFeatures:
+                    widget.number ? const [FontFeature.tabularFigures()] : null,
+              ),
+              keyboardType: widget.number
+                  ? const TextInputType.numberWithOptions(decimal: true)
+                  : null,
+              decoration: InputDecoration(
+                hintText: widget.hintText,
+                errorText: widget.errorText,
+                // 48 high on one line, as the boards draw it.
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+              ),
+              onChanged: widget.onChanged,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Country, state and city as dropdowns that narrow down in turn, with a
@@ -216,7 +269,8 @@ class PlaceFields extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               problem,
-              style: AppTypography.body(size: 13, color: AppColors.warning),
+              style:
+                  AppTypography.body(size: 13, color: context.fox.socialText),
             ),
           ),
         const SizedBox(height: 16),

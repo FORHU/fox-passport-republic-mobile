@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -34,6 +33,7 @@ class FirstStepsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final done = steps.where((s) => s.done).length;
     if (steps.isEmpty || done == steps.length) return const SizedBox.shrink();
     final l10n = context.l10n;
@@ -49,9 +49,9 @@ class FirstStepsCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: fox.surface,
         borderRadius: AppRadius.brCard,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: fox.line),
       ),
       child: Column(
         children: [
@@ -81,7 +81,7 @@ class FirstStepsCard extends StatelessWidget {
             ),
           ),
           for (var i = 0; i < steps.length; i++) ...[
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: fox.line),
             _StepRow(
               number: i + 1,
               step: steps[i],
@@ -109,9 +109,10 @@ class _OneLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final l10n = context.l10n;
     return Material(
-      color: AppColors.surface,
+      color: fox.surface,
       borderRadius: AppRadius.brCard,
       child: InkWell(
         borderRadius: AppRadius.brCard,
@@ -121,7 +122,7 @@ class _OneLine extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: AppRadius.brCard,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: fox.line),
           ),
           child: Row(
             children: [
@@ -145,9 +146,9 @@ class _OneLine extends StatelessWidget {
                 ),
               ),
               if (next.onTap != null)
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
+                  color: fox.muted,
                 ),
             ],
           ),
@@ -170,6 +171,7 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     final tappable = !step.done && step.onTap != null;
     return InkWell(
       onTap: tappable ? step.onTap : null,
@@ -185,18 +187,17 @@ class _StepRow extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: step.done ? AppColors.accent : AppColors.clear,
+                  color: step.done ? fox.primaryStrong : Colors.transparent,
                   border: Border.all(
-                    color:
-                        step.done ? AppColors.accent : AppColors.borderStrong,
+                    color: step.done ? fox.primaryStrong : fox.lineStrong,
                     width: 1.5,
                   ),
                 ),
                 child: step.done
-                    ? const Icon(
+                    ? Icon(
                         Icons.check_rounded,
                         size: 16,
-                        color: AppColors.onAccent,
+                        color: fox.onPrimary,
                       )
                     : Text(
                         '$number',
@@ -209,17 +210,17 @@ class _StepRow extends StatelessWidget {
                   step.label,
                   style: AppTypography.body(
                     color: step.done
-                        ? AppColors.textSecondary
+                        ? fox.muted
                         : isNext
-                            ? AppColors.textPrimary
-                            : AppColors.textMuted,
+                            ? fox.ink
+                            : fox.muted,
                   ),
                 ),
               ),
               if (tappable)
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
+                  color: fox.muted,
                 ),
             ],
           ),
@@ -285,7 +286,11 @@ class _ProgressRingState extends State<ProgressRing>
             builder: (context, _) {
               final shown = target * _eased.value;
               return CustomPaint(
-                painter: _RingPainter(shown),
+                painter: _RingPainter(
+                  shown,
+                  track: context.fox.sunken,
+                  fill: context.fox.primaryStrong,
+                ),
                 child: Center(
                   child: Text(
                     '${(shown * 100).round()}%',
@@ -302,29 +307,32 @@ class _ProgressRingState extends State<ProgressRing>
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.value);
+  _RingPainter(this.value, {required this.track, required this.fill});
 
   final double value;
+  final Color track;
+  final Color fill;
 
   @override
   void paint(Canvas canvas, Size size) {
     const stroke = 7.0;
     final rect = Offset.zero & size;
     final arc = rect.deflate(stroke / 2);
-    final track = Paint()
+    final trackPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = AppColors.surfaceRaised;
-    final fill = Paint()
+      ..color = track;
+    final fillPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.accent;
+      ..color = fill;
     canvas
-      ..drawArc(arc, 0, 2 * math.pi, false, track)
-      ..drawArc(arc, -math.pi / 2, 2 * math.pi * value, false, fill);
+      ..drawArc(arc, 0, 2 * math.pi, false, trackPaint)
+      ..drawArc(arc, -math.pi / 2, 2 * math.pi * value, false, fillPaint);
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.value != value;
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.track != track || old.fill != fill;
 }

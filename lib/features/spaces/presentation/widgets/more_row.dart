@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -27,6 +27,7 @@ class MoreRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadius.brMd,
@@ -37,13 +38,13 @@ class MoreRow extends StatelessWidget {
           vertical: 10,
         ),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: fox.surface,
           borderRadius: AppRadius.brMd,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: fox.line),
         ),
         child: Row(
           children: [
-            Icon(icon, size: compact ? 20 : 22, color: AppColors.textMuted),
+            Icon(icon, size: compact ? 20 : 22, color: fox.muted),
             SizedBox(width: compact ? 10 : 12),
             Expanded(
               child: Column(
@@ -54,7 +55,10 @@ class MoreRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.display(size: compact ? 14 : 15),
+                    style: AppTypography.cardTitle(
+                      color: fox.ink,
+                      size: compact ? 14 : 15,
+                    ),
                   ),
                   if (subtitle != null) subtitle!,
                 ],
@@ -65,19 +69,15 @@ class MoreRow extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+                  color: fox.primaryStrong,
                   borderRadius: AppRadius.brPill,
                 ),
                 child: Text(
                   badge!,
-                  style: AppTypography.label(color: AppColors.onAccent),
+                  style: AppTypography.button(color: fox.onPrimary, size: 11),
                 ),
               ),
-            if (!compact)
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-              ),
+            if (!compact) Icon(Icons.chevron_right_rounded, color: fox.muted),
           ],
         ),
       ),

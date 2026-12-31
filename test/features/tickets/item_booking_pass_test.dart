@@ -37,13 +37,15 @@ ItemBookingRecord _gear({
   String status = 'confirmed',
   ItemCancellationTerms? cancellationTerms,
   ItemBookingRefund? refund,
+  DateTime? start,
+  DateTime? end,
 }) =>
     ItemBookingRecord(
       id: 'a1',
       kind: 'asset',
       title: 'PA system',
-      start: DateTime(2030, 3, 5),
-      end: DateTime(2030, 3, 6),
+      start: start ?? DateTime(2030, 3, 5),
+      end: end ?? DateTime(2030, 3, 6),
       status: status,
       total: 3000,
       currency: 'PHP',
@@ -97,6 +99,44 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'a booking that is over offers no Cancel, only Report a problem '
+    '(api#894)',
+    (tester) async {
+      when(() => bookings.byId('asset', 'a1')).thenAnswer(
+        (_) async => _gear(
+          start: DateTime.now().subtract(const Duration(days: 3)),
+          end: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+      );
+      await open(tester, 'citizen');
+
+      expect(find.byKey(const Key('item-pass-citizen-cancel')), findsNothing);
+      expect(find.byKey(const Key('item-pass-report')), findsOneWidget);
+      // The supplier's own cancel is a separate rule and stays.
+      await open(tester, 'supplier');
+      expect(
+        find.byKey(const Key('item-pass-supplier-cancel')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  test('canCitizenCancel follows the API: open and not over (api#894)', () {
+    final now = DateTime(2030, 3, 6, 12);
+    expect(_gear(end: DateTime(2030, 3, 7)).canCitizenCancel(now: now), true);
+    expect(
+      _gear(end: DateTime(2030, 3, 6, 12)).canCitizenCancel(now: now),
+      false,
+    );
+    expect(_gear(end: DateTime(2030, 3, 5)).canCitizenCancel(now: now), false);
+    expect(
+      _gear(status: 'completed', end: DateTime(2030, 3, 7))
+          .canCitizenCancel(now: now),
+      false,
+    );
+  });
+
   testWidgets('the citizen says the gear arrived, or reports a problem',
       (tester) async {
     when(() => bookings.confirmArrival('asset', 'a1')).thenAnswer((_) async {});
@@ -118,6 +158,18 @@ void main() {
     await tester.tap(find.byKey(const Key('reason-send')));
     await tester.pumpAndSettle();
     verify(() => bookings.reportProblem('asset', 'a1', 'Never came')).called(1);
+  });
+
+  // The API takes "it arrived" once; after that the booking is active.
+  testWidgets('an arrived booking no longer offers "it arrived"', (
+    tester,
+  ) async {
+    when(() => bookings.byId('asset', 'a1'))
+        .thenAnswer((_) async => _gear(status: 'active'));
+    await open(tester, 'citizen');
+
+    expect(find.byKey(const Key('item-pass-arrived')), findsNothing);
+    expect(find.byKey(const Key('item-pass-report')), findsOneWidget);
   });
 
   testWidgets(

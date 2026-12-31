@@ -30,8 +30,8 @@ class UserEntity extends Equatable {
   /// `user` | `admin_secretary` | `admin` — mirrors the API's `SystemRole`.
   final String systemRole;
 
-  /// Supply-side capabilities (`venueFoxer`, `eventFoxer`, `providerFoxer`,
-  /// `investor`, `organizer`). Empty for a
+  /// Account roles (`venueFoxer`, `eventFoxer`, `providerFoxer`, `investor`).
+  /// Empty for a
   /// plain Citizen — see CONTEXT.md in the web repo.
   final List<String> roleType;
   final bool isEmailVerified;
@@ -66,11 +66,8 @@ class UserEntity extends Equatable {
   /// still decides every booking.
   final bool isIdentityVerified;
 
-  /// Whether they are an Event Coordinator. Before /profile answers, the
-  /// legacy `organizer` role decides, which every Coordinator migrated
-  /// before the change still holds.
-  bool get eventCoordinator =>
-      isEventCoordinator ?? roleType.contains('organizer');
+  /// Whether they are an Event Coordinator, from the /profile flag.
+  bool get eventCoordinator => isEventCoordinator ?? false;
 
   /// The same user with another [name], as after they edit their profile.
   UserEntity withName(String name) => withProfile(name: name);
@@ -102,9 +99,10 @@ class UserEntity extends Equatable {
   bool get isAdmin => systemRole == 'admin' || systemRole == 'admin_secretary';
   bool hasRole(String role) => roleType.contains(role);
 
-  /// Whether they may post and repost on Republic (api#644): venue, provider
-  /// and event Foxers, Partners, and admins. The API refuses anyone else.
-  bool get canPostOnRepublic =>
+  /// Whether their Republic posts take a Foxer's allowance, 10 photos and a
+  /// video: venue, provider and event Foxers, Partners, and admins. Everyone
+  /// else posts too, with up to 4 photos or one video (api#882).
+  bool get hasFullPostAllowance =>
       systemRole == 'admin' || roleType.any(_postingRoles.contains);
 
   static const _postingRoles = {

@@ -9,7 +9,7 @@ void main() {
       FoxerRole.of(['eventFoxer', 'investor', 'venueFoxer', 'eventFoxer']),
       [FoxerRole.event, FoxerRole.venue],
     );
-    expect(FoxerRole.of(['organizer']), [FoxerRole.coordinator]);
+    expect(FoxerRole.of(['eventCoordinator']), [FoxerRole.coordinator]);
     expect(FoxerRole.of(const []), isEmpty);
   });
 

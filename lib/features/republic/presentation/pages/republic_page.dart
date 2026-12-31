@@ -69,11 +69,6 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
     return false;
   }
 
-  /// Posting is for Foxers (api#644). Signed out, it is still offered, and
-  /// asks them to sign in.
-  bool get _mayPost =>
-      ref.watch(authControllerProvider).user?.canPostOnRepublic ?? true;
-
   PostActions get _actions => PostActions(context, ref, _tab);
 
   void _applySearch(String term) {
@@ -263,17 +258,15 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
                       tooltip: l10n.republicSearchHint,
                       onPressed: () => setState(() => _searching = true),
                     ),
-                    // Posting is for Foxers (api#644); signed out it asks them
-                    // to sign in.
-                    if (_mayPost) ...[
-                      const SizedBox(width: 8),
-                      FoxIconButton(
-                        icon: Icons.add_rounded,
-                        tooltip: l10n.republicCompose,
-                        variant: FoxIconButtonVariant.filledPrimary,
-                        onPressed: () => unawaited(_compose()),
-                      ),
-                    ],
+                    // Everyone posts (api#882); signed out it asks them to
+                    // sign in.
+                    const SizedBox(width: 8),
+                    FoxIconButton(
+                      icon: Icons.add_rounded,
+                      tooltip: l10n.republicCompose,
+                      variant: FoxIconButtonVariant.filledPrimary,
+                      onPressed: () => unawaited(_compose()),
+                    ),
                   ],
                 ),
               ),
@@ -347,7 +340,6 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
   /// for a new mix.
   Widget _feedList(BuildContext context, FeedState state, String term) {
     final l10n = context.l10n;
-    final mayPost = _mayPost;
     final fox = context.fox;
     return RefreshIndicator(
       color: fox.primary,
@@ -362,9 +354,7 @@ class _RepublicPageState extends ConsumerState<RepublicPage> {
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, i) {
           if (i == 0) {
-            return mayPost
-                ? _ComposerRow(onTap: () => unawaited(_compose()))
-                : const SizedBox.shrink();
+            return _ComposerRow(onTap: () => unawaited(_compose()));
           }
           if (i == state.posts.length + 1) {
             return state.posts.isEmpty

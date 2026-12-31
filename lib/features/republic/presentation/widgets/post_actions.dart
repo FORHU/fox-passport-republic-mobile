@@ -155,9 +155,9 @@ class PostActions {
     final result = await showShareSheet(
       context,
       post: post,
-      // A repost cannot be reposted; share the original instead. Reposting
-      // is posting, so only Foxers get it (api#644).
-      canRepost: post.original == null && (me?.canPostOnRepublic ?? false),
+      // A repost cannot be reposted; share the original instead. Everyone
+      // signed in may repost (api#882).
+      canRepost: post.original == null && me != null,
       canCopyLink: link != null,
       isOwner: me != null && me.id == post.author.id,
     );

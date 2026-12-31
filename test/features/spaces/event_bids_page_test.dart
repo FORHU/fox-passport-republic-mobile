@@ -120,12 +120,36 @@ void main() {
     await _pump(tester, [_pending, _accepted]);
 
     expect(find.text('DJ Rex'), findsOneWidget);
-    expect(find.text('Club set'), findsOneWidget);
+    expect(find.textContaining('Club set'), findsOneWidget);
     expect(find.textContaining('Music'), findsOneWidget);
-    expect(find.text('Par cans × 4'), findsOneWidget);
+    expect(find.textContaining('Par cans × 4'), findsOneWidget);
     // Only the pending bid can be answered.
     expect(find.text('Accept'), findsOneWidget);
     expect(find.text('Accepted'), findsOneWidget);
+  });
+
+  testWidgets('marks the cheapest of several offers for a slot', (
+    tester,
+  ) async {
+    const dearer = Bid(
+      id: 'b3',
+      isService: true,
+      status: BidStatus.pending,
+      provider: 'Neon Static',
+      offer: 'Club set',
+      price: 7000,
+      currency: 'PHP',
+      slot: 'Music',
+    );
+    await _pump(tester, [_pending, dearer]);
+
+    expect(find.text('Lowest'), findsOneWidget);
+  });
+
+  testWidgets('does not mark a lone offer as the lowest', (tester) async {
+    await _pump(tester, [_pending]);
+
+    expect(find.text('Lowest'), findsNothing);
   });
 
   testWidgets('shows an empty state', (tester) async {
@@ -148,7 +172,7 @@ void main() {
   testWidgets('declines a bid', (tester) async {
     final repo = await _pump(tester, [_pending]);
 
-    await tester.tap(find.text('Decline'));
+    await tester.tap(find.byKey(const ValueKey('bidDecline')));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle(const Duration(seconds: 5));
 

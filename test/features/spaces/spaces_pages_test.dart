@@ -14,6 +14,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/venue_reques
 import 'package:flutter_template/features/spaces/presentation/widgets/booking_decline_sheet.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -303,31 +304,22 @@ void main() {
       expect(find.text('Bonfire Night'), findsOneWidget);
       expect(find.text('Baguio'), findsOneWidget);
       expect(find.text('Live'), findsOneWidget);
-      // The first steps sit above the events, so the second one is below.
-      await tester.scrollUntilVisible(
-        find.text('Garden Party'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
       expect(find.text('Garden Party'), findsOneWidget);
-      expect(find.text('2 events'), findsOneWidget);
+      expect(find.text('All 2'), findsOneWidget);
     });
 
-    testWidgets('New event floats at the bottom, with no Calendar button', (
+    testWidgets('the Dashboard has no floating button and no Calendar button', (
       tester,
     ) async {
       api_(events: [event('e1', 'Bonfire Night', 'published')]);
       await pump(tester, const EventOverviewPage());
 
-      expect(
-        find.widgetWithText(FloatingActionButton, 'New event'),
-        findsOneWidget,
-      );
+      expect(find.byType(FloatingActionButton), findsNothing);
       // The calendar is a tab, not a button here too.
       expect(find.text('Calendar'), findsNothing);
     });
 
-    testWidgets('shows events live and in review, and My events', (
+    testWidgets('shows events live and in review, and Your packages', (
       tester,
     ) async {
       api_(
@@ -335,16 +327,17 @@ void main() {
           event('e1', 'Live One', 'published', city: 'Baguio'),
           event('e2', 'Waiting One', 'pending'),
           event('e3', 'Draft One', 'draft'),
+          event('e4', 'Fourth One', 'draft'),
         ],
       );
       await pump(tester, const EventOverviewPage());
-      // The live count, in the numbers above My events.
+      // The live count, in the numbers above Your packages.
       await tester.scrollUntilVisible(
-        find.text('1 of 3'),
+        find.text('Live package'),
         100,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('1 of 3'), findsOneWidget);
+      expect(find.text('Live package'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('Waiting One'),
@@ -355,8 +348,9 @@ void main() {
 
       expect(find.text('Live One'), findsOneWidget);
       expect(find.text('Waiting One'), findsOneWidget);
-      // Two at most.
-      expect(find.text('Draft One'), findsNothing);
+      expect(find.text('Draft One'), findsOneWidget);
+      // Three at most.
+      expect(find.text('Fourth One'), findsNothing);
     });
 
     // A draft package with one line per Supplier answer (mobile#509).
@@ -430,18 +424,6 @@ void main() {
       );
     });
 
-    testWidgets('shows the earnings card with its total', (tester) async {
-      api_(events: [event('e1', 'Bonfire Night', 'published')]);
-      await pump(tester, const EventOverviewPage());
-      await tester.scrollUntilVisible(
-        find.text('Total earnings'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-
-      expect(find.textContaining('chart here'), findsOneWidget);
-    });
-
     testWidgets('says when all is clear', (tester) async {
       api_(events: [event('e1', 'Bonfire Night', 'published')]);
       await pump(tester, const EventOverviewPage());
@@ -491,7 +473,6 @@ void main() {
 
       expect(find.text('Draft One'), findsOneWidget);
       expect(find.text('Live One'), findsNothing);
-      expect(find.text('1 of 2 events'), findsOneWidget);
     });
 
     testWidgets('filters by status and searches by name', (tester) async {
@@ -500,6 +481,9 @@ void main() {
           event('e1', 'Bonfire Night', 'published', city: 'Baguio'),
           event('e2', 'Garden Party', 'published', city: 'Sydney'),
           event('e3', 'Old Draft', 'draft'),
+          event('e4', 'Draft Two', 'draft'),
+          event('e5', 'Draft Three', 'draft'),
+          event('e6', 'Draft Four', 'draft'),
         ],
       );
       await pump(tester, const EventsPage());
@@ -529,13 +513,13 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('New event is a filled button with a plus, not a list row', (
+    testWidgets('New package is a filled button with a plus, not a list row', (
       tester,
     ) async {
       api_();
       await pump(tester, const EventsPage());
 
-      final button = find.widgetWithText(FilledButton, 'New event');
+      final button = find.widgetWithText(FoxButton, 'New package');
       expect(button, findsOneWidget);
       expect(
         find.descendant(of: button, matching: find.byIcon(Icons.add_rounded)),
@@ -665,8 +649,9 @@ void main() {
 
       await pump(tester, const EventOverviewPage());
 
-      expect(find.textContaining('declined Event'), findsNWidgets(5));
-      expect(find.text('and 2 more need a replacement'), findsOneWidget);
+      // The first is the card on top, then five rows.
+      expect(find.textContaining('declined Event'), findsNWidgets(6));
+      expect(find.text('and 1 more event needs a replacement'), findsOneWidget);
     });
 
     testWidgets('is all clear when no event has lost a Supplier', (

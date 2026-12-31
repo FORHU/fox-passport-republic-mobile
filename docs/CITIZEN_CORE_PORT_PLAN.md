@@ -85,7 +85,7 @@ lib/features/
 ```
 
 Shell navigation (bottom bar): **Home · Republic · Bookings · Messages ·
-Passport** (Night out redesign, 2026-12-10, `HANDOFF.md` Phase 1; replaces the
+Passport** (light redesign, 2026-12-10, `HANDOFF.md` Phase 1; replaces the
 2026-10-15 plan of Home · Search · Bookings · Messages · Passport). Search is
 in the Home header and the Map is a floating button on Home. Map becomes a List / Map switch inside Search; Bookings holds
 tickets, requests and the calendar; profile and settings open from Passport.

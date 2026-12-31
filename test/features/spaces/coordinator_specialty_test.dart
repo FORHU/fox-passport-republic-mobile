@@ -9,8 +9,7 @@ import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// api#527: an Event Coordinator is a Provider with the event_coordinators
-/// specialty. The API says so on /profile as `isEventCoordinator`; until then
-/// the legacy `organizer` role answers.
+/// specialty. The API says so on /profile as `isEventCoordinator`.
 class _Session extends AuthController {
   _Session(this.user);
 
@@ -40,20 +39,18 @@ void main() {
   group('the Coordinator space', () {
     test('opens for a Provider the API calls an Event Coordinator', () {
       final roles = rolesFor(user(['providerFoxer'], coordinator: true));
-      expect(roles, contains('organizer'));
+      expect(roles, contains('eventCoordinator'));
       expect(AppSpace.availableTo(roles), contains(AppSpace.organizer));
     });
 
-    test('stays shut once the API says they are not one, legacy role or not',
-        () {
-      final roles =
-          rolesFor(user(['providerFoxer', 'organizer'], coordinator: false));
+    test('stays shut when the API says they are not one', () {
+      final roles = rolesFor(user(['providerFoxer'], coordinator: false));
       expect(roles, isNot(contains('organizer')));
       expect(AppSpace.availableTo(roles), isNot(contains(AppSpace.organizer)));
     });
 
-    test('follows the legacy role before /profile has answered', () {
-      expect(rolesFor(user(['organizer'])), contains('organizer'));
+    test('does not infer Coordinator status from account roles', () {
+      expect(rolesFor(user(['providerFoxer'])), isNot(contains('organizer')));
       expect(rolesFor(user(['providerFoxer'])), isNot(contains('organizer')));
     });
   });

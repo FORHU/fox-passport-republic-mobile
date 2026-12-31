@@ -18,7 +18,9 @@ class FoxMapMarker {
     this.width = 48,
     this.height = 48,
     this.anchor = Alignment.center,
-  }) : painter = null;
+  })  : painter = null,
+        id = null,
+        onTap = null;
 
   /// A marker drawn by [painter]. The native map draws it itself, so it
   /// stays on its spot while the map is dragged (mobile#713); a widget
@@ -31,7 +33,25 @@ class FoxMapMarker {
     this.width = 48,
     this.height = 48,
     this.anchor = Alignment.center,
-  }) : child = CustomPaint(painter: painter);
+  })  : child = CustomPaint(painter: painter),
+        id = null,
+        onTap = null;
+
+  /// A pin the native map draws itself from [painter], so it stays on its
+  /// spot while the map moves, and that answers taps ([onTap]). [id] names
+  /// what it shows: the same id is not drawn again, so change it when the
+  /// look changes. The flat map (tests, no token) lays [child] instead.
+  const FoxMapMarker.sticky({
+    required this.lat,
+    required this.lng,
+    required CustomPainter this.painter,
+    required String this.id,
+    required this.child,
+    this.onTap,
+    this.width = 48,
+    this.height = 48,
+    this.anchor = Alignment.center,
+  });
 
   final double lat;
   final double lng;
@@ -40,8 +60,14 @@ class FoxMapMarker {
   final Alignment anchor;
   final Widget child;
 
-  /// Set for a [FoxMapMarker.painted] marker.
+  /// Set for a [FoxMapMarker.painted] or [FoxMapMarker.sticky] marker.
   final CustomPainter? painter;
+
+  /// What a [FoxMapMarker.sticky] marker shows; its drawing is kept by it.
+  final String? id;
+
+  /// A tap on a [FoxMapMarker.sticky] marker on the native map.
+  final VoidCallback? onTap;
 }
 
 /// A line on the map, such as a route. Lines draw in list order, the first
@@ -154,6 +180,7 @@ class FoxMap extends StatelessWidget {
     this.onTap,
     this.onTapAt,
     this.onIdle,
+    this.onZoom,
     this.token,
     super.key,
   });
@@ -190,6 +217,10 @@ class FoxMap extends StatelessWidget {
   /// The camera stopped; its centre.
   final ValueChanged<FoxMapPoint>? onIdle;
 
+  /// The zoom, as the map opens and whenever it changes by a quarter level
+  /// or more, so pins can cluster as the camera rises.
+  final ValueChanged<double>? onZoom;
+
   /// The Mapbox public token; the app's configured one unless a test sets it.
   final String? token;
 
@@ -223,6 +254,7 @@ class FoxMap extends StatelessWidget {
         controller: controller,
         onTap: onTap,
         onTapAt: onTapAt,
+        onZoom: onZoom,
       );
     }
     return FoxMapNative(
@@ -242,6 +274,7 @@ class FoxMap extends StatelessWidget {
       onTap: onTap,
       onTapAt: onTapAt,
       onIdle: onIdle,
+      onZoom: onZoom,
     );
   }
 }

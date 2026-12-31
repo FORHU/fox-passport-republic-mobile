@@ -15,6 +15,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/earnings_pag
 import 'package:flutter_template/features/spaces/presentation/pages/venue_hub_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_overview_page.dart';
+import 'package:flutter_template/features/spaces/presentation/pages/venue_request_detail_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venues_page.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/booking_decline_sheet.dart';
@@ -100,6 +101,7 @@ void main() {
     List<SpaceListing> venues = const [],
     List<VenueRequest> requests = const [],
     PayoutSummary payouts = const PayoutSummary(),
+    List<UpcomingPayout> upcoming = const [],
     StripeStatus stripe = const StripeStatus(),
     List<CalendarEntry> calendar = const [],
     PartnerLists partners = const PartnerLists(),
@@ -153,6 +155,7 @@ void main() {
           venueRequestsProvider
               .overrideWith((ref) => requestsLoad ?? Future.value(requests)),
           payoutsProvider.overrideWith((ref) async => payouts),
+          upcomingPayoutsProvider.overrideWith((ref) async => upcoming),
           stripeStatusProvider.overrideWith((ref) async => stripe),
           venueCalendarProvider.overrideWith((ref, range) async => calendar),
           partnersProvider.overrideWith((ref) async => partners),
@@ -252,7 +255,7 @@ void main() {
       expect(
         find.descendant(
           of: find.ancestor(
-            of: find.text('Bookings, next 30 days'),
+            of: find.text('Upcoming'),
             matching: find.byType(KpiTile),
           ),
           matching: find.text('2'),
@@ -260,10 +263,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('₱12,000'), findsOneWidget); // paid out
-      expect(find.text('₱5,000 pending'), findsOneWidget);
     });
 
-    testWidgets('puts a request that needs a reply on top, to answer there', (
+    testWidgets('puts requests that need a reply in one card on top', (
       tester,
     ) async {
       await pump(
@@ -272,19 +274,17 @@ void main() {
         requests: [_request('r1'), _request('r2', needsReply: false)],
       );
 
-      expect(find.text('Needs your reply'), findsWidgets);
-      // Only the one waiting for a reply is offered here.
-      expect(find.text('Accept'), findsOneWidget);
+      // Only the one waiting for a reply is counted.
+      expect(find.text('1 request needs an answer'), findsOneWidget);
+      // Answering happens on the request screen, not here.
+      expect(find.text('Accept'), findsNothing);
 
-      await tester.tap(find.text('Accept'));
+      await tester.tap(find.text('Review requests'));
       await tester.pumpAndSettle();
-
-      verify(
-        () => api.patch(
-          ApiEndpoints.requestReview('r1'),
-          {'type': 'venue', 'action': 'confirm'},
-        ),
-      ).called(1);
+      expect(
+        find.text('AT ${RouteNames.spaceVenueRequests}'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a request says by when to reply, with a real time', (
@@ -442,7 +442,7 @@ void main() {
           partners: PartnerLists(asMayor: [application('a')]),
         );
 
-        expect(find.text('Accept'), findsOneWidget);
+        expect(find.text('1 request needs an answer'), findsOneWidget);
         expect(find.text('1 partner application is waiting'), findsOneWidget);
         expect(find.text('1 draft to finish'), findsOneWidget);
       });
@@ -454,7 +454,7 @@ void main() {
       await pump(tester, const VenueOverviewPage());
 
       final attention = tester.getTopLeft(find.text('NEEDS YOUR ATTENTION')).dy;
-      final numbers = tester.getTopLeft(find.text('NUMBERS')).dy;
+      final numbers = tester.getTopLeft(find.text('Venues live')).dy;
       expect(attention, lessThan(numbers));
     });
 
@@ -473,7 +473,7 @@ void main() {
         payouts: const PayoutSummary(totals: PayoutTotals(pending: 5000)),
       );
 
-      await tester.tap(find.text('Total earnings'));
+      await tester.tap(find.text('Paid out'));
       await tester.pumpAndSettle();
       expect(find.text('AT ${RouteNames.spaceVenueEarnings}'), findsOneWidget);
     });
@@ -504,7 +504,8 @@ void main() {
       // Each row's tiles start at the same height and are as tall as each
       // other, however their labels wrap.
       for (final pair in [
-        ('Venues live', 'Bookings, next 30 days'),
+        ('Venues live', 'Upcoming'),
+        ('Upcoming', 'Paid out'),
       ]) {
         expect(
           tester.getTopLeft(tile(pair.$1)).dy,
@@ -517,93 +518,14 @@ void main() {
       }
     });
 
-    testWidgets('has no Calendar button: the calendar is a tab', (
+    testWidgets('has no Calendar or Add venue button: both are tabs', (
       tester,
     ) async {
       await pump(tester, const VenueOverviewPage());
 
       expect(find.text('Calendar'), findsNothing);
-      // The same floating Add venue as the Venues tab.
-      expect(
-        find.widgetWithText(FloatingActionButton, 'Add venue'),
-        findsOneWidget,
-      );
-    });
-
-    PayoutRow paid(int daysAgo, num amount) => PayoutRow(
-          id: 'p$daysAgo',
-          amount: amount,
-          status: 'paid',
-          source: 'event_venue_transaction',
-          paidAt: DateTime.now().subtract(Duration(days: daysAgo)),
-        );
-
-    testWidgets('charts the weeks once there are three payouts', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        const VenueOverviewPage(),
-        venues: const [_sky],
-        payouts: PayoutSummary(
-          totals: const PayoutTotals(paid: 9000),
-          rows: [paid(1, 3000), paid(8, 3000), paid(15, 3000)],
-        ),
-      );
-      await tester.scrollUntilVisible(
-        find.text('Total earnings'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-
-      expect(find.text('Last 8 weeks'), findsOneWidget);
-      expect(find.textContaining('chart here'), findsNothing);
-    });
-
-    testWidgets('a new Foxer is told when the chart will appear', (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        const VenueOverviewPage(),
-        payouts: PayoutSummary(
-          totals: const PayoutTotals(paid: 3000),
-          rows: [paid(1, 3000)],
-        ),
-      );
-      await tester.scrollUntilVisible(
-        find.text('Total earnings'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-
-      expect(find.textContaining('chart here'), findsOneWidget);
-      expect(find.text('Last 8 weeks'), findsNothing);
-    });
-
-    testWidgets('shows My venues as photo cards, two at most', (tester) async {
-      await pump(
-        tester,
-        const VenueOverviewPage(),
-        venues: const [
-          _sky,
-          _barn,
-          SpaceListing(id: 'v3', name: 'Harbour', status: 'draft'),
-        ],
-      );
-      await tester.scrollUntilVisible(
-        find.text('MY VENUES'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Sky Hall'), findsOneWidget);
-      expect(find.text('Old Barn'), findsOneWidget);
-      expect(find.text('Harbour'), findsNothing);
-      await tester.tap(find.text('View all'));
-      await tester.pumpAndSettle();
-      expect(find.text('AT ${RouteNames.spaceVenueVenues}'), findsOneWidget);
+      // Add venue lives on the Venues tab only.
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
     testWidgets('getting started is one line once a step is done', (
@@ -619,6 +541,54 @@ void main() {
       expect(find.text('Next: Connect your payout account'), findsOneWidget);
       // The other steps are not listed.
       expect(find.text('Approve an Event Foxer'), findsNothing);
+    });
+  });
+
+  group('Request detail', () {
+    testWidgets('shows the facts and answers from the bottom bar', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const VenueRequestDetailPage(requestId: 'r1'),
+        requests: [_request('r1')],
+      );
+
+      expect(find.text('Ada Birthday'), findsOneWidget);
+      expect(find.text('Sky Hall'), findsOneWidget);
+      expect(find.text('₱25,000'), findsOneWidget);
+      expect(find.text('Decline'), findsOneWidget);
+
+      await tester.tap(find.text('Accept request'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => api.patch(
+          ApiEndpoints.requestReview('r1'),
+          {'type': 'venue', 'action': 'confirm'},
+        ),
+      ).called(1);
+    });
+
+    testWidgets('offers no answer once it has been answered', (tester) async {
+      await pump(
+        tester,
+        const VenueRequestDetailPage(requestId: 'r1'),
+        requests: [_request('r1', needsReply: false)],
+      );
+
+      expect(find.text('Accept request'), findsNothing);
+      expect(find.text('Decline'), findsNothing);
+    });
+
+    testWidgets('says so when the request is gone', (tester) async {
+      await pump(
+        tester,
+        const VenueRequestDetailPage(requestId: 'missing'),
+        requests: [_request('r1')],
+      );
+
+      expect(find.text('This request is no longer here.'), findsOneWidget);
     });
   });
 
@@ -850,6 +820,7 @@ void main() {
               amount: 8000,
               status: 'paid',
               source: 'event_venue_transaction',
+              sent: (amount: 124, currency: 'USD', rate: 64.516, from: 'PHP'),
             ),
             PayoutRow(
               id: 'p2',
@@ -864,10 +835,73 @@ void main() {
       expect(find.text('₱5,000'), findsWidgets);
       expect(find.text('₱12,000'), findsOneWidget);
       expect(find.text('₱8,000'), findsOneWidget);
+      expect(
+        find.text('Sent as USD 124.00 (1 USD = 64.52 PHP)'),
+        findsOneWidget,
+      );
       expect(find.text('Paid'), findsOneWidget);
       expect(find.text('Pending'), findsWidgets);
       expect(find.textContaining('Venue booking'), findsOneWidget);
       expect(find.textContaining('Other'), findsOneWidget);
+    });
+
+    testWidgets('shows API payout dates, delay reasons, and holds', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const EarningsPage(),
+        payouts: const PayoutSummary(
+          rows: [
+            PayoutRow(
+              id: 'p1',
+              amount: 1000,
+              status: 'pending',
+              source: 'event_asset_transaction',
+              onHold: true,
+            ),
+          ],
+        ),
+        upcoming: [
+          UpcomingPayout(
+            kind: 'service',
+            bookingId: 'b1',
+            name: 'Photo session',
+            amount: 2500,
+            currency: 'PHP',
+            endsAt: DateTime(2030, 2, 3, 14),
+            eligibleAt: DateTime(2030, 2, 6, 14),
+            delayReason: 'agreement_disputed',
+          ),
+          UpcomingPayout(
+            kind: 'asset',
+            bookingId: 'b2',
+            name: 'Camera',
+            amount: 1000,
+            currency: 'PHP',
+            endsAt: DateTime(2030, 2, 4, 14),
+            eligibleAt: DateTime(2030, 2, 7, 14),
+            delayReason: 'protection_period',
+          ),
+        ],
+      );
+
+      expect(
+        find.textContaining('On hold. Contact support for details.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          'Waiting: a dispute about your agreement with FoxPassport',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Payable from Feb 7, 2030'),
+        findsOneWidget,
+      );
+      expect(find.text('Photo session'), findsOneWidget);
+      expect(find.text('Camera'), findsOneWidget);
     });
 
     testWidgets('invites them to set up payouts when they are not on', (
@@ -922,13 +956,11 @@ void main() {
         'Requests',
         'Check-in',
         'Messages',
-        'Switch space',
+        'Settings',
         'Manage on the web',
       ]) {
         expect(find.text(row), findsOneWidget, reason: row);
       }
-      // The photo in the corner opens Settings, so it has no row here.
-      expect(find.text('Settings'), findsNothing);
     });
 
     testWidgets('has no requests to go public while public events are off', (
@@ -975,10 +1007,10 @@ void main() {
       expect(find.text('Take the tour'), findsOneWidget);
     });
 
-    testWidgets('has the space switcher in the top bar too', (tester) async {
+    testWidgets('has the space switcher in the header', (tester) async {
       await pump(tester, const VenueMorePage());
 
-      expect(find.byTooltip('Switch space'), findsOneWidget);
+      expect(find.bySemanticsLabel('Switch space'), findsOneWidget);
     });
 
     testWidgets('shows how many requests need a reply', (tester) async {
@@ -1005,7 +1037,7 @@ void main() {
       }
       expect(top('GROW'), lessThan(top('Partners')));
       expect(top('YOU'), lessThan(top('Passport')));
-      expect(top('ACCOUNT'), lessThan(top('Switch space')));
+      expect(top('ACCOUNT'), lessThan(top('Settings')));
       // Grow is a tidy two by two: Team and Leaderboard share the second row.
       expect(top('Partners'), top('Promotions'));
       expect(top('Team'), top('Leaderboard'));

@@ -9,8 +9,12 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/booked_days_notice.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/voucher_line.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -23,8 +27,10 @@ import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
-import 'package:flutter_template/shared/payments/stripe_card_input.dart';
+import 'package:flutter_template/shared/payments/card_chooser.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
 import 'package:flutter_template/shared/visibility/unsaved_visibility_notice.dart';
 import 'package:flutter_template/shared/visibility/visibility_repository.dart';
@@ -83,9 +89,25 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   _Step _step = _Step.dates;
   Set<DateTime> _unavailable = {};
 
+  /// The booked days could not be loaded, so every day looks free.
+  bool _unavailableFailed = false;
+
+  /// What the person already has booked over the chosen days (#718's check,
+  /// as gear and services have it). A slower earlier answer never replaces a
+  /// newer one.
+  List<ScheduleConflict> _conflicts = const [];
+  int _conflictsToken = 0;
+
   VenuePricing? _pricing;
   String? _priceError;
   bool _priceLoading = false;
+
+  /// Why the voucher in use was dropped, shown under the price.
+  String? _voucherNotice;
+
+  /// Counts price requests, so a slower earlier answer never replaces a
+  /// newer one after a quick edit on Review.
+  int _priceToken = 0;
 
   /// The guest list, kept here until there is a booking to save it to.
   List<Guest> _guestList = const [];
@@ -93,6 +115,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// "Who can come?" is a step of its own while public events are on.
   late final bool _asksWho = ref.read(publicEventsEnabledProvider);
   EventVisibility _visibility = const EventVisibility();
+
+  /// The payment dialog tapped, so "You're booked" after it does not.
+  bool _celebrated = false;
 
   BookingReceipt? _receipt;
 
@@ -102,13 +127,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   BookingSelection? _receiptFor;
   bool _paying = false;
 
-  /// A whole card is typed into the Pay screen's card field.
-  bool _cardComplete = false;
+  /// The card chosen on the Pay screen: a saved one, or a whole card typed
+  /// into the card field. Null until one is.
+  CardChoice? _card;
 
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
-  bool get _canPay => _agreed && (!_cardOnScreen || _cardComplete);
+  bool get _canPay =>
+      _agreed && _policyShown && (!_cardOnScreen || _card != null);
+
+  /// The cancellation policy the box agrees to is on screen: loaded, or known
+  /// to be none (mobile#829).
+  bool get _policyShown => ref.read(_cancellationProvider) is AsyncData;
 
   /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
   /// sheet asks for it when Pay is tapped.
@@ -128,6 +159,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   }
 
   Future<void> _loadUnavailable() async {
+    if (_unavailableFailed) setState(() => _unavailableFailed = false);
     try {
       final days = await ref.read(bookingRepositoryProvider).unavailableDates(
             widget.venue,
@@ -136,27 +168,85 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           );
       if (mounted) setState(() => _unavailable = days);
     } on Object {
-      // Without the list every day is offered; the server still refuses a
-      // day that is taken.
+      // Every day is still offered and the server refuses a taken one, but
+      // the calendar says it could not check, and can ask again.
+      if (mounted) setState(() => _unavailableFailed = true);
     }
   }
 
   Future<void> _loadPrice() async {
+    // Already booked at this price, only not paid yet. Asking again would
+    // refuse a voucher for one use: this very booking holds it.
+    if (_pricing != null && _receipt != null && _receiptFor == _selection) {
+      return;
+    }
+    final token = ++_priceToken;
     setState(() {
       _priceLoading = true;
       _priceError = null;
       _pricing = null;
     });
     final l10n = context.l10n;
+    bool current() => mounted && token == _priceToken;
     try {
       final price = await ref.read(bookingRepositoryProvider).price(_selection);
-      if (mounted) setState(() => _pricing = price);
+      if (current()) setState(() => _pricing = price);
     } on AppException catch (e) {
-      if (mounted) setState(() => _priceError = e.message);
+      if (!current()) return;
+      if (_selection.voucherCode.isNotEmpty && isRefused(e)) {
+        // The code no longer holds for these choices: say so, and price
+        // without it.
+        _selection = _selection.copyWith(voucherCode: '');
+        _voucherNotice = e.message;
+        unawaited(_loadPrice());
+        return;
+      }
+      setState(() => _priceError = e.message);
     } on Object {
-      if (mounted) setState(() => _priceError = l10n.bookPriceFailed);
+      if (current()) setState(() => _priceError = l10n.bookPriceFailed);
     } finally {
-      if (mounted) setState(() => _priceLoading = false);
+      if (current()) setState(() => _priceLoading = false);
+    }
+  }
+
+  /// Prices the booking with [code]. The price on screen stays when the API
+  /// refuses it; the answer says why.
+  Future<String?> _applyVoucher(String code) async {
+    final l10n = context.l10n;
+    final token = ++_priceToken;
+    final wanted = _selection.copyWith(voucherCode: code);
+    try {
+      final price = await ref.read(bookingRepositoryProvider).price(wanted);
+      if (mounted && token == _priceToken) {
+        setState(() {
+          _selection = wanted;
+          _pricing = price;
+          _voucherNotice = null;
+        });
+      }
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    } on Object {
+      return l10n.bookVoucherFailed;
+    }
+  }
+
+  void _removeVoucher() {
+    _selection = _selection.copyWith(voucherCode: '');
+    _voucherNotice = null;
+    unawaited(_loadPrice());
+  }
+
+  /// Looks up what the person already has on the chosen days. The page is
+  /// behind sign-in, and a failed check shows nothing.
+  Future<void> _loadConflicts() async {
+    final token = ++_conflictsToken;
+    final selection = _selection;
+    final found =
+        await ref.read(bookingRepositoryProvider).conflicts(selection);
+    if (mounted && token == _conflictsToken) {
+      setState(() => _conflicts = found);
     }
   }
 
@@ -176,6 +266,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         });
     if (!makesRange) {
       setState(() => _selection = _selection.withDates(day, null));
+      unawaited(_loadConflicts());
       return;
     }
     final range = _selection.withDates(start, day);
@@ -184,6 +275,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       return;
     }
     setState(() => _selection = range);
+    unawaited(_loadConflicts());
   }
 
   void _go(_Step step) {
@@ -191,7 +283,10 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     if (step == _Step.review) unawaited(_loadPrice());
   }
 
+  /// Leaves the step, unless a booking or payment is going through: leaving
+  /// then would hide whether it worked.
   void _back() {
+    if (_paying) return;
     switch (_step) {
       case _Step.dates:
       case _Step.done:
@@ -240,6 +335,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// booking stands whether or not this works; the result screen says, and can
   /// try again.
   void _saveChoices(BookingReceipt receipt) {
+    _refreshBookings();
     if (receipt.isSample) return;
     if (_guestList.isNotEmpty) {
       unawaited(
@@ -253,6 +349,12 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             .save(receipt.id, _visibility),
       );
     }
+  }
+
+  /// The Bookings tab stays open behind this page, so it is told to load
+  /// again: otherwise it shows the list from before this booking.
+  void _refreshBookings() {
+    if (mounted) ref.invalidate(upcomingTicketsProvider);
   }
 
   /// A public event (api#578): the booking is made and the owner asked;
@@ -269,6 +371,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           : await ref.read(bookingRepositoryProvider).create(selection, price);
       _receipt = receipt;
       _receiptFor = selection;
+      _refreshBookings();
       if (receipt.isSample) {
         if (mounted) setState(() => _step = _Step.done);
         return;
@@ -291,15 +394,21 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         context.pushReplacement(RouteNames.publicAgreement(receipt.id));
       }
     } on Object catch (e) {
-      if (mounted) {
-        showTopToast(
-          context,
-          e is AppException ? e.message : context.l10n.bookFailed,
-        );
-      }
+      _bookingFailed(e);
     } finally {
       if (mounted) setState(() => _paying = false);
     }
+  }
+
+  /// Says why nothing was booked or paid. When the price has changed, it goes
+  /// back to Review, which loads the new one.
+  void _bookingFailed(Object e) {
+    if (!mounted) return;
+    showTopToast(
+      context,
+      e is AppException ? e.message : context.l10n.bookFailed,
+    );
+    if (isPriceChanged(e)) _go(_Step.review);
   }
 
   /// Review's button: a request is sent as is; otherwise on to payment.
@@ -326,12 +435,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       });
       _saveChoices(receipt);
     } on Object catch (e) {
-      if (mounted) {
-        showTopToast(
-          context,
-          e is AppException ? e.message : context.l10n.bookFailed,
-        );
-      }
+      _bookingFailed(e);
     } finally {
       if (mounted) setState(() => _paying = false);
     }
@@ -393,6 +497,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     final price = _pricing;
     if (price == null || _paying) return;
     final onScreen = _cardOnScreen;
+    final card = _card ?? const NewCard();
     if (!_canPay) return;
     final l10n = context.l10n;
     final repo = ref.read(bookingRepositoryProvider);
@@ -410,10 +515,13 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // Suppliers asked first answer before it can be paid; it is paid later
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) {
-        await repo.pay(receipt, cardOnScreen: onScreen);
+        await repo.pay(receipt, cardOnScreen: onScreen, card: card);
         if (mounted) {
           // Paid: the button stops spinning behind the dialog.
-          setState(() => _paying = false);
+          setState(() {
+            _paying = false;
+            _celebrated = true;
+          });
           await showPaymentSuccessDialog(
             context,
             amount: formatMoney(
@@ -434,9 +542,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     } on PaymentCancelled {
       if (mounted) showTopToast(context, l10n.bookPaymentCancelled);
     } on Object catch (e) {
-      if (mounted) {
-        showTopToast(context, e is AppException ? e.message : l10n.bookFailed);
-      }
+      _bookingFailed(e);
     } finally {
       if (mounted) setState(() => _paying = false);
     }
@@ -491,6 +597,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                                 : _inviteGuests,
                             onMessageOwner: _messageOwner,
                             onBackHome: () => context.go(RouteNames.home),
+                            vibrate: !_celebrated,
                           ),
             _ => Column(
                 children: [
@@ -503,7 +610,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
                         : Icons.arrow_back_rounded,
                     leadingLabel:
                         _step == _Step.dates ? l10n.bookClose : l10n.bookBack,
-                    onLeading: _back,
+                    onLeading: _paying ? null : _back,
                     counter: filled == 0
                         ? null
                         : l10n.bookStepCounter(filled, steps),
@@ -548,6 +655,17 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               onSelect: _pickDate,
               onMonthChanged: (m) => setState(() => _month = m),
             ),
+            if (_unavailableFailed) ...[
+              const SizedBox(height: 12),
+              BookedDaysNotice(onRetry: _loadUnavailable),
+            ],
+            if (_conflicts.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ScheduleConflictNote(
+                _conflicts,
+                key: const Key('booking-conflicts'),
+              ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -562,6 +680,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
               ),
             ),
             if (_selection.package != null) ...[
+              // The package calendar closes any day one of its Suppliers is
+              // busy (api#815).
+              const SizedBox(height: 8),
+              Text(
+                l10n.bookPackageDaysHint,
+                key: const Key('book-package-days'),
+                style: AppTypography.body(size: 12),
+              ),
               const SizedBox(height: 12),
               _StartTime(
                 hour: _selection.startHour,
@@ -588,11 +714,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             if (_selection.isOverCapacity) ...[
               const SizedBox(height: 12),
               _Notice(
-                text: l10n.bookOverCapacity(_selection.overCapacity),
+                // A package's host answers; otherwise the venue (mobile#782).
+                text: _selection.package?.hostId != null
+                    ? l10n.bookOverCapacityHost(_selection.overCapacity)
+                    : l10n.bookOverCapacity(_selection.overCapacity),
               ),
             ],
             const SizedBox(height: 24),
-            Text(l10n.bookNotesTitle, style: AppTypography.display(size: 15)),
+            Text(
+              _selection.package?.hostId != null
+                  ? l10n.bookNotesTitleHost
+                  : l10n.bookNotesTitle,
+              style: AppTypography.display(size: 15),
+            ),
             const SizedBox(height: 10),
             _NotesField(
               controller: _notes,
@@ -615,6 +749,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
         ),
       _Step.review => _Review(
           selection: _selection,
+          conflicts: _conflicts,
           who: !_asksWho
               ? null
               : _visibility.isPublic
@@ -628,11 +763,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           formatter: ref.watch(moneyFormatterProvider),
           onEditDate: () => _go(_Step.dates),
           onEditGuests: () => _go(_Step.guests),
-          onVoucher: () => showTopToast(context, l10n.comingSoonVoucher),
-          // A venue booking shows the venue's own terms.
-          cancellation: _selection.package == null
-              ? ref.watch(venueCancellationProvider(_selection.venue)).value
-              : null,
+          onRetry: _loadPrice,
+          // Event packages take no vouchers, and a sample has no server.
+          voucher: _selection.package != null || _selection.venue.isSample
+              ? null
+              : VoucherLine(
+                  code: _selection.voucherCode,
+                  notice: _voucherNotice,
+                  onApply: _applyVoucher,
+                  onRemove: _removeVoucher,
+                ),
+          // The venue's own terms, or the event package's (mobile#829).
+          cancellation: _cancellation(),
+          onRetryCancellation: _retryCancellation,
         ),
       _Step.pay => _Pay(
           total: _pricing?.totalAmount ?? 0,
@@ -642,26 +785,44 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
           onTap: _confirmAndPay,
-          onBreakdown: () => _go(_Step.review),
+          onBreakdown: _back,
           terms: PayTermsCheckbox(
             value: _agreed,
             onChanged: (v) => setState(() => _agreed = v),
             onTerms: _openTerms,
-            onCancellation: () => _go(_Step.review),
+            onCancellation: _back,
+            policy: _cancellation(),
           ),
           card: _cardOnScreen
-              ? StripeCardInput(
+              ? CardChooser(
                   enabled: !_paying,
-                  onComplete: (complete) {
-                    if (complete != _cardComplete) {
-                      setState(() => _cardComplete = complete);
-                    }
-                  },
+                  onChanged: (card) => setState(() => _card = card),
                 )
               : null,
         ),
       _Step.done => const SizedBox.shrink(),
     };
+  }
+
+  /// The cancellation terms this booking follows: the venue's, or the event
+  /// package's.
+  AsyncValue<CancellationTerms?> _cancellation() =>
+      ref.watch(_cancellationProvider);
+
+  FutureProvider<CancellationTerms?> get _cancellationProvider {
+    final package = _selection.package;
+    return package == null
+        ? venueCancellationProvider(_selection.venue)
+        : packageCancellationProvider(package);
+  }
+
+  void _retryCancellation() {
+    final package = _selection.package;
+    if (package == null) {
+      ref.invalidate(venueCancellationProvider(_selection.venue));
+    } else {
+      ref.invalidate(packageCancellationProvider(package));
+    }
   }
 
   Widget _bottomBar(AppLocalizations l10n, String locale) {
@@ -763,7 +924,9 @@ class _Header extends StatelessWidget {
   final String? title2;
   final IconData leadingIcon;
   final String leadingLabel;
-  final VoidCallback onLeading;
+
+  /// Null while a booking or payment is going through.
+  final VoidCallback? onLeading;
   final String? counter;
   final int filled;
   final int steps;
@@ -1243,28 +1406,8 @@ class _NotesField extends StatelessWidget {
       minLines: 4,
       maxLines: 6,
       maxLength: 500,
-      cursorColor: AppColors.accent,
-      style: AppTypography.body(color: AppColors.textPrimary),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: AppTypography.body(color: AppColors.textMuted),
-        counterText: '',
-        filled: true,
-        fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.all(14),
-        border: OutlineInputBorder(
-          borderRadius: AppRadius.brMd,
-          borderSide: const BorderSide(color: AppColors.inputBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadius.brMd,
-          borderSide: const BorderSide(color: AppColors.inputBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadius.brMd,
-          borderSide: const BorderSide(color: AppColors.accent),
-        ),
-      ),
+      // The app's field from the theme, as on the gear and service booking.
+      decoration: InputDecoration(hintText: hint, counterText: ''),
     );
   }
 }
@@ -1282,9 +1425,12 @@ class _Review extends StatelessWidget {
     required this.onEditDate,
     required this.onEditGuests,
     required this.onEditWho,
-    required this.onVoucher,
+    required this.onRetry,
+    required this.voucher,
+    required this.cancellation,
+    required this.onRetryCancellation,
+    this.conflicts = const [],
     this.who,
-    this.cancellation,
   });
 
   final BookingSelection selection;
@@ -1296,19 +1442,32 @@ class _Review extends StatelessWidget {
   final VoidCallback onEditDate;
   final VoidCallback onEditGuests;
   final VoidCallback onEditWho;
-  final VoidCallback onVoucher;
+
+  /// Asks for the price again after it could not be loaded.
+  final VoidCallback onRetry;
+
+  /// The voucher line, or null where none can be used.
+  final Widget? voucher;
+
+  /// What the person already has booked over these days.
+  final List<ScheduleConflict> conflicts;
 
   /// Who can come; null while that isn't asked.
   final String? who;
 
-  /// The venue's own cancellation terms (mobile#502), when known.
-  final CancellationTerms? cancellation;
+  /// The cancellation terms the booking follows (mobile#502, mobile#829):
+  /// null data is no policy, a full refund before the start.
+  final AsyncValue<CancellationTerms?> cancellation;
+
+  /// Reads the cancellation terms again after they could not be loaded.
+  final VoidCallback onRetryCancellation;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final venue = selection.venue;
     final price = pricing;
+    final perEvent = selection.package?.billing == 'per_event';
     final currency = venue.currency;
     String money(num v) => formatter.format(v, currency, locale: locale);
     String charged(num v) => formatMoney(v, currency, locale: locale);
@@ -1369,6 +1528,13 @@ class _Review extends StatelessWidget {
             ],
           ),
         ),
+        if (conflicts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ScheduleConflictNote(
+            conflicts,
+            key: const Key('booking-conflicts'),
+          ),
+        ],
         const SizedBox(height: 12),
         _Card(
           child: loading
@@ -1379,9 +1545,19 @@ class _Review extends StatelessWidget {
                   ),
                 )
               : price == null
-                  ? Text(
-                      error ?? l10n.bookPriceFailed,
-                      style: AppTypography.body(color: AppColors.error),
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          error ?? l10n.bookPriceFailed,
+                          style: AppTypography.body(color: AppColors.error),
+                        ),
+                        TextButton(
+                          key: const Key('booking-price-retry'),
+                          onPressed: onRetry,
+                          child: Text(l10n.retry),
+                        ),
+                      ],
                     )
                   : Column(
                       children: [
@@ -1390,7 +1566,9 @@ class _Review extends StatelessWidget {
                         else ...[
                           _PriceLine(
                             label: selection.package != null
-                                ? price.days > 1
+                                // Once for the whole event, or each day
+                                // (api#858).
+                                ? price.days > 1 && !perEvent
                                     ? l10n.bookRateLine(
                                         money(price.itemsTotal / price.days),
                                         l10n.bookDayCount(price.days),
@@ -1405,7 +1583,9 @@ class _Review extends StatelessWidget {
                           const SizedBox(height: 10),
                           _PriceLine(
                             label: l10n.bookServiceFee,
-                            value: money(price.platformFeeAmount),
+                            value: perEvent
+                                ? l10n.bookFeeIncluded
+                                : money(price.platformFeeAmount),
                           ),
                           const SizedBox(height: 10),
                         ],
@@ -1414,17 +1594,8 @@ class _Review extends StatelessWidget {
                             label: l10n.bookDiscount,
                             value: '-${money(price.discountAmount)}',
                             accent: true,
-                          )
-                        else
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onVoucher,
-                            child: _PriceLine(
-                              label: l10n.bookVoucher,
-                              value: l10n.bookAddCode,
-                              accent: true,
-                            ),
                           ),
+                        if (voucher case final line?) line,
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
                           child: Divider(
@@ -1451,15 +1622,31 @@ class _Review extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                cancellation == null
-                    ? l10n.bookCancelPolicy
-                    : cancellationTermsText(l10n, cancellation!),
+                switch (cancellation) {
+                  AsyncData(:final value) => value == null
+                      ? l10n.bookCancelPolicy
+                      : cancellationTermsText(l10n, value),
+                  AsyncError() => l10n.bookCancelPolicyFailed,
+                  _ => l10n.bookCancelPolicyLoading,
+                },
                 key: const Key('booking-cancellation'),
-                style: AppTypography.body(size: 12),
+                style: AppTypography.body(
+                  size: 12,
+                  color: cancellation is AsyncError ? AppColors.error : null,
+                ),
               ),
             ),
           ],
         ),
+        if (cancellation is AsyncError)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('booking-cancellation-retry'),
+              onPressed: onRetryCancellation,
+              child: Text(l10n.retry),
+            ),
+          ),
         if (price != null && formatter.converts(currency)) ...[
           const SizedBox(height: 8),
           Text(
@@ -1563,24 +1750,26 @@ List<Widget> _breakdownLines(
       _PriceLine(
         label:
             days > 1 ? '${item.name} · ${l10n.bookDayCount(days)}' : item.name,
-        value: money(item.price * days),
+        value: money(item.price),
       ),
     _PriceLine(
       label: parts.commissionPct == null
           ? l10n.bookCommission
           : l10n.bookCommissionPct(pct(parts.commissionPct!)),
-      value: money(parts.commission * days),
+      value: money(parts.commission),
     ),
     _PriceLine(
       label: l10n.bookFoxPassportFee,
-      value: money(parts.platformFee * days),
+      value: money(parts.platformFee),
     ),
-    _PriceLine(
-      label: parts.processingFeePct == null
-          ? l10n.bookProcessingFee
-          : l10n.bookProcessingFeePct(pct(parts.processingFeePct!)),
-      value: money(parts.processingFee * days),
-    ),
+    // None under the one FoxPassport service fee.
+    if (parts.processingFee > 0)
+      _PriceLine(
+        label: parts.processingFeePct == null
+            ? l10n.bookProcessingFee
+            : l10n.bookProcessingFeePct(pct(parts.processingFeePct!)),
+        value: money(parts.processingFee),
+      ),
   ];
   return [
     for (final line in lines) ...[line, const SizedBox(height: 10)],

@@ -34,6 +34,7 @@ class CatalogItem extends Equatable {
     this.currency = kBaseCurrency,
     this.billingRate,
     this.imageUrl,
+    this.videoUrl,
     this.rating,
     this.category,
     this.host,
@@ -62,9 +63,13 @@ class CatalogItem extends Equatable {
   /// ISO 4217 code the [price] is in.
   final String currency;
 
-  /// `hourly` | `daily` | `weekly` | `monthly` | `yearly` | `one_time`.
+  /// `hourly` | `daily` | `weekly` | `monthly` | `yearly` | `one_time` |
+  /// `flat` (gear: one price whatever the quantity).
   final String? billingRate;
   final String? imageUrl;
+
+  /// The one video the owner added beside the photos; null for none.
+  final String? videoUrl;
   final double? rating;
 
   /// What kind of event or space it is: `birthday`, `wedding`, `indoor`...
@@ -105,6 +110,7 @@ class CatalogItem extends Equatable {
         currency,
         billingRate,
         imageUrl,
+        videoUrl,
         rating,
         category,
         host,

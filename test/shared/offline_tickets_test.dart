@@ -9,6 +9,8 @@ import 'package:flutter_template/features/spaces/data/active_space.dart';
 import 'package:flutter_template/features/spaces/domain/app_space.dart';
 import 'package:flutter_template/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
+import 'package:flutter_template/shared/realtime/realtime_service.dart';
+import 'package:flutter_template/shared/tickets/booking_problems_repository.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
 import 'package:flutter_template/shared/tickets/tickets_cache.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
@@ -257,11 +259,28 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final saved = DateTime(2026, 10, 20, 9, 30);
-      final ticket = Ticket.fromCache(_ticket('a').toCache(), saved);
+      // A start that never reads 9:30 or Oct 20, the saved time, whenever
+      // the test runs (mobile#808).
+      final now = DateTime.now();
+      var start = DateTime(now.year, now.month, now.day + 2, 14);
+      if (start.month == 10 && start.day == 20) {
+        start = start.add(const Duration(days: 1));
+      }
+      final ticket = Ticket.fromCache(
+        _ticket('a', start: start).toCache(),
+        saved,
+      );
+      final bookingProblemsApi = _MockApi();
+      when(() => bookingProblemsApi.get(any()))
+          .thenAnswer((_) async => {'data': <Object>[]});
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            bookingProblemsRepositoryProvider.overrideWithValue(
+              BookingProblemsRepository(bookingProblemsApi),
+            ),
+            realtimeServiceProvider.overrideWithValue(null),
             availableSpacesProvider.overrideWithValue(const [AppSpace.citizen]),
             upcomingTicketsProvider.overrideWith((ref) async => [ticket]),
             pastTicketsProvider.overrideWith((ref) async => <Ticket>[]),

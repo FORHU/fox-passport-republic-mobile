@@ -16,6 +16,7 @@ class FoxMapFlat extends StatefulWidget {
     this.controller,
     this.onTap,
     this.onTapAt,
+    this.onZoom,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class FoxMapFlat extends StatefulWidget {
   final FoxMapController? controller;
   final VoidCallback? onTap;
   final ValueChanged<FoxMapPoint>? onTapAt;
+  final ValueChanged<double>? onZoom;
 
   @override
   State<FoxMapFlat> createState() => _FoxMapFlatState();
@@ -44,6 +46,12 @@ class _FoxMapFlatState extends State<FoxMapFlat> implements FoxMapDriver {
   void initState() {
     super.initState();
     widget.controller?.driver = this;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _zoomed());
+  }
+
+  /// Tells [FoxMapFlat.onZoom] the zoom after it may have changed.
+  void _zoomed() {
+    if (mounted) widget.onZoom?.call(_zoom);
   }
 
   @override
@@ -71,6 +79,7 @@ class _FoxMapFlatState extends State<FoxMapFlat> implements FoxMapDriver {
       _lng = lng;
       _zoom = zoom ?? _zoom;
     });
+    if (zoom != null) _zoomed();
   }
 
   @override
@@ -97,6 +106,7 @@ class _FoxMapFlatState extends State<FoxMapFlat> implements FoxMapDriver {
       _lng = (lngs.reduce(math.max) + lngs.reduce(math.min)) / 2;
       _zoom = math.min(maxZoom, math.min(zoomX, zoomY));
     });
+    _zoomed();
   }
 
   @override

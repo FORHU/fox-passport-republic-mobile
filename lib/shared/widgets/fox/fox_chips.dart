@@ -164,11 +164,18 @@ class RoleChip extends StatelessWidget {
 /// A status label, such as "Live" or "Pending", in a status pair from
 /// `FoxColors` (for example `context.fox.statusLive`).
 class StatusChip extends StatelessWidget {
-  const StatusChip({required this.label, required this.colors, super.key});
+  const StatusChip({
+    required this.label,
+    required this.colors,
+    this.icon,
+    super.key,
+  });
 
   final String label;
   final FoxPair colors;
+  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => _Pill(label: label, colors: colors);
+  Widget build(BuildContext context) =>
+      _Pill(label: label, colors: colors, icon: icon);
 }

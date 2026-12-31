@@ -16,6 +16,7 @@ import 'package:flutter_template/features/messages/presentation/pages/messages_c
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
 import 'package:flutter_template/shared/widgets/media_viewer.dart';
+import 'package:flutter_template/shared/widgets/network_image_box.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -212,5 +213,49 @@ void main() {
     expect(viewer.urls, hasLength(2));
     // The second tile was tapped, so the viewer starts on the second photo.
     expect(viewer.initialIndex, 1);
+  });
+
+  testWidgets(
+      'one photo sits outside the bubble and opens under its sender, '
+      'with an X to close', (tester) async {
+    await open(
+      tester,
+      messages: [
+        _photoMessage(const ['https://cdn.example.com/1.png']),
+      ],
+    );
+
+    // No coloured bubble around a photo on its own.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).borderRadius is BorderRadius &&
+            ((w.decoration! as BoxDecoration).borderRadius! as BorderRadius)
+                    .topLeft ==
+                const Radius.circular(18),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.byType(NetworkImageBox));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(MediaViewer), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Rico Rival'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byType(CloseButton));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(MediaViewer), findsNothing);
   });
 }

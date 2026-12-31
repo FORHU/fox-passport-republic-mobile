@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/auth/presentation/widgets/sign_out.dart';
 import 'package:flutter_template/features/settings/presentation/widgets/delete_account_sheet.dart';
@@ -13,6 +16,7 @@ import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/location/area_sheet.dart';
 import 'package:flutter_template/shared/tour/citizen_tour.dart';
 import 'package:flutter_template/shared/widgets/avatar_image.dart';
+import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/colors.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
@@ -131,6 +135,21 @@ class SettingsPage extends ConsumerWidget {
             title: l10n.settingsTakeTour,
             onTap: () => restartCitizenTour(ref, context, RouteNames.home),
           ),
+          // Read again any time, not only when signing up or paying.
+          const SizedBox(height: 8),
+          _Row(
+            key: const Key('settings-terms'),
+            icon: Icons.description_outlined,
+            title: l10n.registerTermsLink,
+            onTap: () => unawaited(_openLegal(context, '/terms')),
+          ),
+          const SizedBox(height: 8),
+          _Row(
+            key: const Key('settings-privacy'),
+            icon: Icons.privacy_tip_outlined,
+            title: l10n.registerPrivacyLink,
+            onTap: () => unawaited(_openLegal(context, '/privacy')),
+          ),
           const SizedBox(height: 24),
           _Section(label: l10n.settingsPreferences),
           _Row(
@@ -177,6 +196,14 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
+/// Opens a legal page of the web app, as sign-up and checkout do.
+Future<void> _openLegal(BuildContext context, String path) async {
+  final opened = await openWebApp(path);
+  if (!opened && context.mounted) {
+    showTopToast(context, context.l10n.registerLegalUnavailable);
+  }
+}
+
 class _Section extends StatelessWidget {
   const _Section({required this.label});
 
@@ -197,6 +224,7 @@ class _Row extends StatelessWidget {
     this.leading,
     this.value,
     this.danger = false,
+    super.key,
   });
 
   /// An icon, or [leading] to put something else (a photo) in its place.

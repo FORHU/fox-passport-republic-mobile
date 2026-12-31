@@ -16,7 +16,10 @@ import 'package:flutter_template/shared/catalog/catalog_labels.dart';
 import 'package:flutter_template/shared/currency/currency_providers.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/favorites/favorites_repository.dart';
+import 'package:flutter_template/shared/video/listing_video.dart';
 import 'package:flutter_template/shared/widgets/fox/fox.dart';
+import 'package:flutter_template/shared/widgets/listing_hero.dart';
+import 'package:flutter_template/shared/widgets/loading_outlines.dart';
 import 'package:flutter_template/shared/widgets/location_card.dart';
 import 'package:flutter_template/shared/widgets/photo_box.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
@@ -126,8 +129,11 @@ class _EventDetailPageState extends ConsumerState<EventDetailPage> {
     return Scaffold(
       backgroundColor: context.fox.ground,
       body: async.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: context.fox.primaryStrong),
+        // The photo at once, so one carried over from a card lands on it.
+        loading: () => DetailLoading(
+          item: widget.item,
+          photoHeight: _Header.photoHeight,
+          showBack: true,
         ),
         error: (_, __) => _Failed(
           title: widget.item.title,
@@ -262,9 +268,12 @@ class _Loaded extends ConsumerWidget {
             now: DateTime.now(),
           );
     final openingNotice = _openingNotice(context, package, opening);
-    final bookable = package.isPriced && !package.isFull && opening.isOpen;
+    // A spot held for you (api#865) is counted as taken, but it's yours.
+    final held = waitlist.isHeld;
+    final bookable =
+        package.isPriced && (!package.isFull || held) && opening.isOpen;
     // The only thing left to do on a full event is to wait for a place.
-    final waiting = package.isFull && !package.isSample;
+    final waiting = package.isFull && !package.isSample && !held;
     // Every event has a venue (api#477) or the host's own Place: name it
     // wherever the place shows.
     final venueName = package.items
@@ -314,6 +323,10 @@ class _Loaded extends ConsumerWidget {
           icon: Icons.payments_outlined,
           label: l10n.joinFactPrice,
           value: format(quote.total),
+          // Per day or per event (api#858).
+          sub: package.billing == 'per_event'
+              ? l10n.packagePerEvent
+              : l10n.packagePerDay,
         ),
       if (place.isNotEmpty)
         _Fact(
@@ -339,6 +352,7 @@ class _Loaded extends ConsumerWidget {
           child: CustomScrollView(
             slivers: [
               _Header(
+                item: item,
                 title: package.name.isEmpty ? item.title : package.name,
                 photoUrl: package.imageUrl ?? item.imageUrl,
                 actions: [
@@ -396,6 +410,10 @@ class _Loaded extends ConsumerWidget {
                         const SizedBox(height: 10),
                         EyebrowLabel(l10n.eventSampleNote),
                       ],
+                      if (package.videoUrl != null) ...[
+                        const SizedBox(height: 16),
+                        ListingVideo(url: package.videoUrl!),
+                      ],
                       const SizedBox(height: 18),
                       _FactGrid(facts: facts),
                       if (package.unavailableItemCount > 0) ...[
@@ -450,7 +468,9 @@ class _Loaded extends ConsumerWidget {
                         if (optional.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
-                            l10n.eventOptionalHint,
+                            package.billing == 'per_event'
+                                ? l10n.eventOptionalHintPerEvent
+                                : l10n.eventOptionalHint,
                             style: AppTypography.body(
                               size: 12,
                               color: fox.muted,
@@ -461,7 +481,13 @@ class _Loaded extends ConsumerWidget {
                             _ItemRow(
                               item: it,
                               included: !excluded.contains(it.id),
-                              price: format(it.price),
+                              // Leaving it out doesn't lower a per-event
+                              // price (api#858).
+                              price: package.billing == 'per_event'
+                                  ? null
+                                  // What it adds to the total, fees
+                                  // included.
+                                  : format(it.charge?.total ?? it.price),
                               trailing: Switch(
                                 value: !excluded.contains(it.id),
                                 activeThumbColor: fox.onPrimary,
@@ -471,7 +497,16 @@ class _Loaded extends ConsumerWidget {
                             ),
                         ],
                       ],
-                      if (package.isFull) ...[
+                      if (held) ...[
+                        const SizedBox(height: 16),
+                        _Notice(
+                          text: l10n.eventWaitlistHeld(
+                            DateFormat.jm(
+                              Localizations.localeOf(context).toString(),
+                            ).format(waitlist.heldUntil!),
+                          ),
+                        ),
+                      ] else if (package.isFull) ...[
                         const SizedBox(height: 16),
                         _Notice(
                           text: !waiting
@@ -540,6 +575,7 @@ class _Loaded extends ConsumerWidget {
 /// (mobile#713).
 class _Header extends StatelessWidget {
   const _Header({
+    required this.item,
     required this.title,
     required this.photoUrl,
     required this.actions,
@@ -549,6 +585,9 @@ class _Header extends StatelessWidget {
   static const double barHeight = 64;
 
   final String title;
+
+  /// The listing, so its photo carries over from the card (mobile#785).
+  final CatalogItem item;
   final String? photoUrl;
   final List<Widget> actions;
 
@@ -589,10 +628,13 @@ class _Header extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               FlexibleSpaceBar(
-                background: PhotoBox(
-                  url: photoUrl,
-                  height: photoHeight,
-                  radius: 0,
+                background: ListingHero(
+                  item: item,
+                  child: PhotoBox(
+                    url: photoUrl,
+                    height: photoHeight,
+                    radius: 0,
+                  ),
                 ),
               ),
               Positioned(

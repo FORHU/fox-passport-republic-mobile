@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
+import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/services/api_service.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
+import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
+import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/payments/stripe_payment_gateway.dart';
+import 'package:flutter_template/shared/policies/cancellation_policy_reader.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 
 // Tests and the booking page reach the gateway through here.
@@ -16,6 +20,21 @@ export 'package:flutter_template/shared/payments/payments_repository.dart'
         PaymentGateway,
         PaymentsUnavailable,
         StubPaymentGateway;
+
+/// The booking was refused because its price is no longer the one shown
+/// (api#850). Nothing was booked: load the price again and show it.
+bool isPriceChanged(Object error) =>
+    error is ServerException &&
+    error.statusCode == 409 &&
+    switch (error.body) {
+      {'code': 'PRICE_CHANGED'} => true,
+      _ => false,
+    };
+
+/// The API answered that these choices can't be priced as they are, rather
+/// than failing to answer.
+bool isRefused(Object error) =>
+    error is ServerException && error.statusCode == 400;
 
 /// Venue booking: availability, price, the booking itself and its payment.
 class BookingRepository {
@@ -31,9 +50,15 @@ class BookingRepository {
     final body = await _api.get(ApiEndpoints.venueById(venue.id));
     // `{ venue: {...} }`, or the venue itself.
     final data = body is Map ? (body['venue'] ?? body['data'] ?? body) : null;
-    return data is Map
-        ? CancellationTerms.fromPolicy(data['cancellationPolicy'])
-        : null;
+    return data is Map ? readListingCancellation(_api, data) : null;
+  }
+
+  /// The terms a booking of [package] follows (mobile#829): the policy the
+  /// package names, else its first venue's or service's. Null: no policy, a
+  /// full refund before the start.
+  Future<CancellationTerms?> packageCancellationTerms(EventPackage package) {
+    if (package.isSample) return Future.value();
+    return readCancellationPolicy(_api, package.cancellationPolicyId);
   }
 
   /// Days that cannot be booked, from [from] for a year.
@@ -85,23 +110,33 @@ class BookingRepository {
     return out;
   }
 
+  /// What the person already has booked over [s]'s days; empty for a sample,
+  /// with no day picked, or when the check fails (it is only a heads-up).
+  Future<List<ScheduleConflict>> conflicts(BookingSelection s) async {
+    final start = s.startAt;
+    final end = s.endAt;
+    if (s.venue.isSample || start == null || end == null) return const [];
+    try {
+      final body = await _api.get(
+        ApiEndpoints.bookingScheduleConflicts,
+        query: {
+          'startDate': start.toUtc().toIso8601String(),
+          'endDate': end.toUtc().toIso8601String(),
+        },
+      );
+      final data = body is Map ? body['data'] : body;
+      return [
+        for (final c in data is List ? data : const [])
+          if (c is Map<String, dynamic>) ScheduleConflict.fromJson(c),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
   Future<VenuePricing> price(BookingSelection s) async {
     final package = s.package;
-    if (package != null) {
-      // The server computes the real total when the booking is made; this is
-      // the same arithmetic the web shows before that.
-      // A package costs its price for each day booked, as the server charges.
-      final quote = package.quote(s.excluded);
-      final days = s.days;
-      return VenuePricing(
-        itemsTotal: quote.package * days,
-        platformFeeAmount: quote.fee * days,
-        totalAmount: quote.total * days,
-        days: days,
-        isSample: package.isSample,
-        breakdown: quote.breakdown,
-      );
-    }
+    if (package != null) return _packagePrice(s, package);
     final venue = s.venue;
     if (venue.isSample) {
       return VenuePricing.estimate(
@@ -124,6 +159,67 @@ class BookingRepository {
     final data = body is Map ? body['data'] : null;
     if (data is! Map) throw StateError('No price in the response');
     return VenuePricing.fromJson(data.cast<String, dynamic>(), days: s.days);
+  }
+
+  /// A package's price from the API (api#850). An API from before that answers
+  /// 404, and a sample has none: then it is worked out here, a day's price for
+  /// each day booked, and the server still computes the real total.
+  Future<VenuePricing> _packagePrice(
+    BookingSelection s,
+    EventPackage package,
+  ) async {
+    final quote = package.quote(s.excluded);
+    final days = s.days;
+    final breakdown = quote.breakdown?.times(days);
+    if (!package.isSample) {
+      final (:start, :end) = _packageTimes(s);
+      try {
+        final body = await _api.get(
+          ApiEndpoints.packagePricePreview,
+          query: {
+            'templateId': package.id,
+            'startAt': start.toUtc().toIso8601String(),
+            'endAt': end.toUtc().toIso8601String(),
+            'excludedAssetIds':
+                package.excludedOf(PackageItemKind.gear, s.excluded).join(','),
+            'excludedServiceIds': package
+                .excludedOf(PackageItemKind.service, s.excluded)
+                .join(','),
+          },
+        );
+        final data = body is Map ? body['data'] : null;
+        if (data is! Map) throw StateError('No price in the response');
+        return VenuePricing.package(
+          data.cast<String, dynamic>(),
+          days: days,
+          breakdown: breakdown,
+        );
+      } on ServerException catch (e) {
+        if (e.statusCode != 404) rethrow;
+      }
+    }
+    // Once for the whole event, or for each day (api#858).
+    final times = package.billing == 'per_event' ? 1 : days;
+    return VenuePricing(
+      itemsTotal: quote.package * times,
+      platformFeeAmount: quote.fee * times,
+      totalAmount: quote.total * times,
+      days: days,
+      isSample: package.isSample,
+      breakdown: breakdown,
+    );
+  }
+
+  /// From the picked hour on the first day to six hours after that hour on
+  /// the last (the web always starts at 18:00).
+  static ({DateTime start, DateTime end}) _packageTimes(BookingSelection s) {
+    final day = s.date!;
+    final last = s.lastDate!;
+    return (
+      start: DateTime(day.year, day.month, day.day, s.startHour),
+      end: DateTime(last.year, last.month, last.day, s.startHour)
+          .add(const Duration(hours: BookingSelection.packageHours)),
+    );
   }
 
   /// Creates the booking. When [VenuePricing.needsApproval] it is a request and
@@ -150,6 +246,7 @@ class BookingRepository {
       'guestCount': s.guests,
       if (notes.isNotEmpty) 'specialRequests': notes,
       if (s.voucherCode.isNotEmpty) 'voucherCode': s.voucherCode,
+      if (p.isQuote) 'quotedTotal': p.totalAmount,
     });
     final data = body is Map ? body['data'] : null;
     if (data is! Map) throw StateError('No booking in the response');
@@ -171,13 +268,7 @@ class BookingRepository {
     VenuePricing p,
   ) async {
     final package = s.package!;
-    final day = s.date!;
-    final last = s.lastDate!;
-    // From the picked hour on the first day to six hours after that hour on
-    // the last (the web always starts at 18:00).
-    final start = DateTime(day.year, day.month, day.day, s.startHour);
-    final end = DateTime(last.year, last.month, last.day, s.startHour)
-        .add(const Duration(hours: BookingSelection.packageHours));
+    final (:start, :end) = _packageTimes(s);
     final body = await _api.post(ApiEndpoints.bookingFromTemplate, {
       'templateId': package.id,
       'guestCount': s.guests,
@@ -186,6 +277,7 @@ class BookingRepository {
       'excludedAssetIds': package.excludedOf(PackageItemKind.gear, s.excluded),
       'excludedServiceIds':
           package.excludedOf(PackageItemKind.service, s.excluded),
+      if (p.isQuote) 'quotedTotal': p.totalAmount,
     });
     final data = body is Map ? body['data'] : null;
     final booking = data is Map ? data['booking'] : null;
@@ -233,9 +325,14 @@ class BookingRepository {
   bool get takesCardOnScreen => _gateway is StripePaymentGateway;
 
   /// Takes the payment for a created booking and confirms it. With
-  /// [cardOnScreen], the card typed into the Pay screen's card field is
-  /// charged; otherwise Stripe's payment sheet asks for one.
-  Future<void> pay(BookingReceipt booking, {bool cardOnScreen = false}) async {
+  /// [cardOnScreen], the [card] chosen on the Pay screen is charged: a saved
+  /// card, or one typed into the card field (kept for next time when asked);
+  /// otherwise Stripe's payment sheet asks for one.
+  Future<void> pay(
+    BookingReceipt booking, {
+    bool cardOnScreen = false,
+    CardChoice card = const NewCard(),
+  }) async {
     String? secret;
     String? intentId;
     if (!booking.isSample) {
@@ -252,7 +349,7 @@ class BookingRepository {
     }
     final gateway = _gateway;
     final paid = cardOnScreen && gateway is StripePaymentGateway
-        ? await gateway.payWithCardField(clientSecret: secret)
+        ? await gateway.payWithCardField(clientSecret: secret, card: card)
         : await gateway.pay(
             clientSecret: secret,
             amount: booking.totalAmount,
@@ -275,17 +372,24 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
 );
 
 /// A venue's cancellation terms for the booking review (mobile#502). Null
-/// while there are none to show, or when they could not be read: the review
-/// then keeps its general line.
+/// when it has none (a full refund before the start). A failure stays an
+/// error, so the review says so and offers Try again (mobile#829).
 // The family type is not exported by flutter_riverpod, so it is inferred.
 // ignore: specify_nonobvious_property_types
 final venueCancellationProvider =
     FutureProvider.autoDispose.family<CancellationTerms?, CatalogItem>(
-  (ref, venue) async {
-    try {
-      return await ref.read(bookingRepositoryProvider).cancellationTerms(venue);
-    } on Object {
-      return null;
-    }
-  },
+  (ref, venue) => ref.read(bookingRepositoryProvider).cancellationTerms(venue),
+  // Try again is on the screen; no retry behind it.
+  retry: (_, __) => null,
+);
+
+/// The cancellation terms of an event package booking (mobile#829), read
+/// the same way as [venueCancellationProvider].
+// ignore: specify_nonobvious_property_types
+final packageCancellationProvider =
+    FutureProvider.autoDispose.family<CancellationTerms?, EventPackage>(
+  (ref, package) =>
+      ref.read(bookingRepositoryProvider).packageCancellationTerms(package),
+  // Try again is on the screen; no retry behind it.
+  retry: (_, __) => null,
 );

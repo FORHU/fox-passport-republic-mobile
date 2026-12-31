@@ -231,6 +231,7 @@ void main() {
         'category': 'social',
         'isPublic': false,
         'maxAttendees': 80,
+        'billing': 'per_day',
         'cancellationPolicyId': 'p1',
         'targetCity': 'Baguio',
         'targetState': 'Benguet',

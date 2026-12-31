@@ -30,7 +30,7 @@ class TeamPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: bids ? l10n.bidsTitle : l10n.teamTitle),
+      appBar: SpaceHeaderBar(title: bids ? l10n.bidsTitle : l10n.teamTitle),
       body: targets.when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),

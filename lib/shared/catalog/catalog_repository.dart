@@ -294,6 +294,8 @@ class CatalogRepository {
     final title = (row['name'] ?? row['title'])?.toString();
     if (id == null || title == null || title.isEmpty) return null;
 
+    // A Foxer row sends its average as `avgRating` (api#983).
+    final rated = row['rating'] ?? row['averageRating'] ?? row['avgRating'];
     String? image;
     final images = row['images'];
     if (images is List && images.isNotEmpty) {
@@ -310,6 +312,7 @@ class CatalogRepository {
     }
     image ??= (row['imageUrl'] ?? row['avatar'] ?? row['image'] ?? row['imgId'])
         ?.toString();
+    final video = row['video'];
 
     return CatalogItem(
       id: id,
@@ -325,9 +328,13 @@ class CatalogRepository {
       eventStartAt: DateTime.tryParse('${row['startAt']}')?.toLocal(),
       // Rows without a currency are priced in the platform's own.
       currency: (row['currency'] as String?) ?? kBaseCurrency,
-      billingRate: row['billingRate'] as String?,
+      // A package says per day or per event (api#858): per day reads as a
+      // daily price, per event as one price.
+      billingRate: (row['billingRate'] as String?) ??
+          (row['billing'] == 'per_day' ? 'daily' : null),
       imageUrl: image,
-      rating: _num(row['rating'] ?? row['averageRating'])?.toDouble(),
+      videoUrl: video is Map ? video['url']?.toString() : null,
+      rating: _num(rated)?.toDouble(),
       category: ((row['category'] ?? row['eventCategory']) as String?)?.trim(),
       host: row['owner'] is Map
           ? (row['owner'] as Map)['name']?.toString()

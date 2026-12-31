@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
+import 'package:flutter_template/features/tickets/presentation/widgets/pay_by_line.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/ticket_card.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -157,6 +158,10 @@ class NextUpCard extends ConsumerWidget {
                     ].join(' · '),
                     style: AppTypography.body(color: fox.muted),
                   ),
+                  if (ticket.payByFrom(DateTime.now()) case final by?) ...[
+                    const SizedBox(height: 8),
+                    PayByLine(payBy: by),
+                  ],
                   const SizedBox(height: 14),
                   FoxButton(
                     key: const Key('next-up-show-pass'),

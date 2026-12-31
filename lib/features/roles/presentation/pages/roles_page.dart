@@ -93,6 +93,9 @@ class RolesPage extends ConsumerWidget {
     }
     if (mine.any((r) => r.needsRevision)) return _RoleStatus.revision;
     if (mine.any((r) => r.isPending)) return _RoleStatus.review;
+    // The newest application decides: one turned down and not followed by
+    // another (api returns newest first) shows why (mobile#799).
+    if (mine.firstOrNull?.isRejected ?? false) return _RoleStatus.rejected;
     return _RoleStatus.none;
   }
 
@@ -125,6 +128,9 @@ class RolesPage extends ConsumerWidget {
                     if (covered.contains(r.roleType) && r.isPending) r,
                 ]
               : const [],
+          status == _RoleStatus.rejected
+              ? requests.where((r) => covered.contains(r.roleType)).firstOrNull
+              : null,
         ),
       );
     }
@@ -135,8 +141,9 @@ class RolesPage extends ConsumerWidget {
     WidgetRef ref,
     RoleCatalogEntry role,
     _RoleStatus status,
-    List<RoleRequestSummary> underReview,
-  ) async {
+    List<RoleRequestSummary> underReview, [
+    RoleRequestSummary? rejected,
+  ]) async {
     final choice = await showModalBottomSheet<_SheetChoice>(
       context: context,
       isScrollControlled: true,
@@ -148,6 +155,7 @@ class RolesPage extends ConsumerWidget {
         role: role,
         status: status,
         underReview: underReview,
+        rejected: rejected,
       ),
     );
     if (choice == null || !context.mounted) return;
@@ -201,7 +209,7 @@ String requestTitle(RoleCatalogEntry role, RoleRequestSummary request) {
   return role.title;
 }
 
-enum _RoleStatus { none, review, revision, active }
+enum _RoleStatus { none, review, revision, active, rejected }
 
 /// How the role sheet was closed: apply, or withdraw one application.
 sealed class _SheetChoice {
@@ -236,6 +244,7 @@ class _RoleCard extends StatelessWidget {
       _RoleStatus.active => (l10n.onboardingStatusActive, AppColors.success),
       _RoleStatus.review => (l10n.onboardingStatusReview, AppColors.warning),
       _RoleStatus.revision => (l10n.onboardingStatusRevision, AppColors.error),
+      _RoleStatus.rejected => (l10n.rolesStatusNotApproved, context.fox.danger),
       _RoleStatus.none => null,
     };
     return InkWell(
@@ -303,10 +312,14 @@ class _RoleSheet extends StatelessWidget {
     required this.role,
     required this.status,
     this.underReview = const [],
+    this.rejected,
   });
 
   final RoleCatalogEntry role;
   final _RoleStatus status;
+
+  /// The application an admin turned down, when that is the latest one.
+  final RoleRequestSummary? rejected;
 
   /// The applications under review on this card, each one withdrawable.
   final List<RoleRequestSummary> underReview;
@@ -326,6 +339,29 @@ class _RoleSheet extends StatelessWidget {
             Text(role.title, style: AppTypography.display(size: 20)),
             const SizedBox(height: 4),
             Text(role.desc, style: AppTypography.body()),
+            if (status == _RoleStatus.rejected) ...[
+              const SizedBox(height: 12),
+              Container(
+                key: const Key('roles-rejected-note'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: context.fox.danger.withValues(alpha: 0.08),
+                  borderRadius: AppRadius.brSm,
+                  border: Border.all(
+                    color: context.fox.danger.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  rejected?.rejectionReason == null
+                      ? l10n.rolesRejected
+                      : l10n.rolesRejectedWhy(rejected!.rejectionReason!),
+                  style: AppTypography.body(
+                    size: 13,
+                    color: context.fox.ink,
+                  ),
+                ),
+              ),
+            ],
             if (role.subsections.isNotEmpty) ...[
               const SizedBox(height: 14),
               const _Heading('Provider Subsections'),

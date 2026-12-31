@@ -17,7 +17,7 @@ class VenueCalendarPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: context.l10n.spaceTabCalendar),
+      appBar: SpaceHeaderBar(title: context.l10n.spaceTabCalendar),
       body: CalendarView(
         manageVenues: true,
         initialVenueId: venueId,

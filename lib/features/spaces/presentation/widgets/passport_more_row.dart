@@ -32,3 +32,19 @@ class PassportMoreRow extends ConsumerWidget {
     );
   }
 }
+
+/// The Settings row of a space's More tab: the way to Profile and Sign out,
+/// since the space header has no photo.
+class SettingsMoreRow extends StatelessWidget {
+  const SettingsMoreRow({this.compact = false, super.key});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => MoreRow(
+        icon: Icons.person_outline_rounded,
+        title: context.l10n.settingsTitle,
+        compact: compact,
+        onTap: () => context.push(RouteNames.settings),
+      );
+}

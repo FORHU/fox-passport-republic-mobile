@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:flutter_template/features/reviews/presentation/widgets/write_review_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/add_items_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/cancel_sheet.dart';
 import 'package:flutter_template/features/tickets/presentation/widgets/edit_request_sheet.dart';
@@ -22,6 +21,7 @@ import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/location/area.dart';
 import 'package:flutter_template/shared/messages/direct_chat_repository.dart';
 import 'package:flutter_template/shared/personal_code/personal_qr_box.dart';
+import 'package:flutter_template/shared/reviews/write_review_sheet.dart';
 import 'package:flutter_template/shared/tickets/directions_link.dart';
 import 'package:flutter_template/shared/tickets/event_perks.dart';
 import 'package:flutter_template/shared/tickets/ticket.dart';
@@ -319,6 +319,7 @@ class TicketCard extends ConsumerWidget {
           ReplacementProposalCard(
             bookingId: ticket.id,
             hostId: ticket.hostId,
+            payBy: ticket.payByFrom(DateTime.now()),
           ),
         if (_mayHaveProposal)
           SupplierWithdrawalPriceReviewCard(bookingId: ticket.id),
@@ -646,7 +647,7 @@ Future<void> openTicketDirections(BuildContext context, Ticket ticket) async {
   }
   final opened = await openExternalDirections(ticket);
   if (!opened && context.mounted) {
-    showTopToast(context, context.l10n.comingSoonMap);
+    showTopToast(context, context.l10n.directionsMapsFailed);
   }
 }
 

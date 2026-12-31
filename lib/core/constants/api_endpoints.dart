@@ -7,6 +7,8 @@ class ApiEndpoints {
 
   // ── Auth (Better Auth) ─────────────────────────────────────────────────
   static const String login = '/auth/sign-in/email';
+  static const String consentCurrent = '/consent/documents/current';
+  static const String consentAcceptances = '/consent/acceptances';
   // Sign-up, email confirmed before the password (api#817): start mails a
   // code, verify-email trades it for a token, complete creates the account.
   static const String signUpStart = '/auth/sign-up/start';
@@ -240,6 +242,7 @@ class ApiEndpoints {
       '/venue-affiliations/$id/cancel';
   static String venueAffiliation(String id) => '/venue-affiliations/$id';
   static const String payoutsMe = '/payouts/me';
+  static const String payoutsUpcoming = '/payouts/me/upcoming';
 
   /// How far the person's payout account (Stripe) is set up.
   static const String stripeStatus = '/stripe-connect/status';
@@ -285,14 +288,21 @@ class ApiEndpoints {
 
   /// Gear or a service added to an unpaid booking (`Idempotency-Key` needed).
   static String bookingItems(String bookingId) => '/bookings/$bookingId/items';
+  static String bookingItemPrices(String bookingId) =>
+      '/bookings/$bookingId/items/prices';
 
   /// What the signed-in person already has booked between `startDate` and
   /// `endDate`: events, venues, gear and services. A heads-up, never a block.
   static const String bookingScheduleConflicts = '/bookings/schedule-conflicts';
   static const String bookingsAvailability = '/bookings/availability';
   static const String venuePricePreview = '/bookings/venue-price-preview';
+
+  /// A package's price for its dates and left-out items (api#850).
+  static const String packagePricePreview = '/bookings/package-price-preview';
   static String bookingsOfUser(String userId) => '/bookings/user/$userId';
   static String bookingById(String id) => '/bookings/$id';
+  static String bookingProblems(String id) =>
+      '/bookings/${Uri.encodeComponent(id)}/problems';
   static String bookingAttendees(String id) => '/bookings/$id/attendees';
   static String bookingVisibility(String id) => '/bookings/$id/visibility';
 
@@ -330,6 +340,10 @@ class ApiEndpoints {
   static String bookingCloseGuests(String id) => '/bookings/$id/finalize';
   static String bookingReopenGuests(String id) => '/bookings/$id/reopen-guests';
   static const String bookingEditRequests = '/booking-edit-requests';
+
+  /// What a change would cost, without asking for it (api#851).
+  static const String bookingEditRequestPreview =
+      '/booking-edit-requests/preview';
   static String bookingEditRequestWithdraw(String id) =>
       '/booking-edit-requests/$id/withdraw';
 
@@ -364,6 +378,12 @@ class ApiEndpoints {
   static String feedHide(String id) => '/feed/$id/hide';
   static const String feedSaved = '/feed/saved';
   static const String feedReels = '/feed/reels';
+
+  /// Foxers with a listing in a category and no reel yet (api#871).
+  static const String feedProviders = '/feed/providers';
+
+  /// The Home map's pins near a place: events, venues and Foxers (api#871).
+  static const String feedMap = '/feed/map';
   static const String feedNewCount = '/feed/new-count';
   static const String feedMentionSearch = '/feed/mentions/search';
   static const String reports = '/reports';
@@ -378,6 +398,10 @@ class ApiEndpoints {
 
   // ── Payments ────────────────────────────────────────────────────────────
   static const String createPaymentIntent = '/payments/create-intent';
+
+  /// The signed-in person's saved cards (api#879).
+  static const String paymentCards = '/payments/cards';
+  static String paymentCard(String id) => '$paymentCards/$id';
 
   // ── Passport ────────────────────────────────────────────────────────────
   static const String passportMe = '/passport/me';
@@ -469,9 +493,28 @@ class ApiEndpoints {
   static const String uploadPrivate = '/files/upload-private';
   static const String venueBoundaries = '/venues/boundaries';
   static const String cancellationPolicies = '/cancellation-policies';
+  static String cancellationPolicy(String id) =>
+      '/cancellation-policies/${Uri.encodeComponent(id)}';
   static const String fxRates = '/fx/rates';
   static String conversationMute(String id) => '/conversations/$id/mute';
   static String conversationPin(String id) => '/conversations/$id/pin';
+  static String conversationAdminsOnly(String id) =>
+      '/conversations/$id/admins-only';
+  static String conversationParticipant(String id, String userId) =>
+      '/conversations/$id/participants/$userId';
+  static String conversationParticipants(String id) =>
+      '/conversations/$id/participants';
+
+  /// An event's Foxers, and its Foxers-only side chats.
+  static String eventFoxers(String eventId) => '/events/$eventId/foxers';
+  static String eventFoxerChats(String eventId) =>
+      '/events/$eventId/foxer-chats';
+  static String conversationMessagePin(String id, String messageId) =>
+      '/conversations/$id/messages/$messageId/pin';
+
+  /// The chat's pinned message, or null data when none is pinned (api#888).
+  static String conversationPinnedMessage(String id) =>
+      '/conversations/$id/pinned-message';
   static String conversationMessage(String id, String messageId) =>
       '/conversations/$id/messages/$messageId';
   static String conversationReaction(String id, String messageId) =>

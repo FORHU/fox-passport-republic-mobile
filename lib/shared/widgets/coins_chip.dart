@@ -16,7 +16,8 @@ String _coins(BuildContext context, int n) =>
     NumberFormat.decimalPattern(Localizations.localeOf(context).toString())
         .format(n);
 
-/// The signed-in person's Tokens, as a small chip that opens the Wallet. It
+/// The signed-in person's Tokens, earned and bought, as a small chip that
+/// opens the Wallet. It
 /// takes no room until the balance is known: while it loads, when it fails and
 /// when nobody is signed in, the screen around it is left as it was. Foxer
 /// spaces do not show it: a Foxer earns Tokens only as a citizen.
@@ -66,7 +67,7 @@ class CoinsChip extends ConsumerWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    _coins(context, wallet.coins),
+                    _coins(context, wallet.totalCoins),
                     style: AppTypography.display(
                       size: 14,
                       color: context.fox.socialText,
@@ -130,7 +131,8 @@ class WalletRow extends ConsumerWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    '${_coins(context, wallet.coins)} ${l10n.rewardsCoins}',
+                    '${_coins(context, wallet.totalCoins)} '
+                    '${l10n.rewardsCoins}',
                     style: AppTypography.body(),
                   ),
                 ),

@@ -24,7 +24,11 @@ class ItemBookingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final fox = context.fox;
     final l10n = context.l10n;
-    final when = DateFormat.MMMd().format(booking.start);
+    // "Jan 16 · 2 sessions" for separate sessions (api#857).
+    final when = booking.hasSessions
+        ? '${DateFormat.MMMd().format(booking.sessions.first.start)} · '
+            '${l10n.bookSessionCount(booking.sessions.length)}'
+        : DateFormat.MMMd().format(booking.start);
     final who = showCitizen ? booking.citizenName : null;
     return ListTile(
       key: Key('item-booking-${booking.id}'),

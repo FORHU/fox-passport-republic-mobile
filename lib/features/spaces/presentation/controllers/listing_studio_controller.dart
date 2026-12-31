@@ -7,10 +7,21 @@ import 'package:flutter_template/features/spaces/domain/listing_draft.dart';
 import 'package:flutter_template/features/spaces/domain/provider_kind.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 import 'package:flutter_template/shared/photos/photo_picker.dart';
 
 /// Which listing the studio is for: a kind, and the id to edit (null to add).
 typedef ListingTarget = ({ProviderKind kind, String? id});
+
+/// The steps of the gear and service studio, in order.
+enum ListingStep { basics, price, media, review }
+
+/// Which of [ListingDraft.missing]'s keys each step is responsible for.
+const _stepRequires = <ListingStep, Set<String>>{
+  ListingStep.basics: {'category', 'name', 'description', 'place'},
+  ListingStep.price: {'price'},
+  ListingStep.media: {'photos'},
+};
 
 /// Where the form stands while a provider fills in a service or gear.
 class ListingStudioState {
@@ -30,7 +41,49 @@ class ListingStudioState {
     this.stateCode,
     this.locating = false,
     this.locateProblem,
+    this.step = ListingStep.basics,
+    this.showErrors = false,
+    this.dirty = false,
+    this.pendingPhotos = const [],
+    this.uploadingVideo = false,
+    this.videoError,
   });
+
+  final ListingStep step;
+
+  /// True once the person tried to leave a step that is not complete, so its
+  /// missing fields are flagged.
+  final bool showErrors;
+
+  /// Changes not saved: leaving asks first.
+  final bool dirty;
+
+  /// Photos chosen and still uploading, shown as previews until they land.
+  final List<PickedPhoto> pendingPhotos;
+
+  /// The video is uploading.
+  final bool uploadingVideo;
+
+  /// Why the last video did not go in: `large`, the server's words, or empty
+  /// for no reason given.
+  final String? videoError;
+
+  /// What the draft still lacks on [s], for a listing of [kind].
+  List<String> missingIn(ListingStep s, ProviderKind kind) {
+    final wanted = _stepRequires[s] ?? const <String>{};
+    return [
+      for (final key in draft.missing(kind))
+        if (wanted.contains(key)) key,
+    ];
+  }
+
+  /// The step that asks for [key], one of [ListingDraft.missing]'s.
+  ListingStep stepOf(String key) => _stepRequires.entries
+      .firstWhere(
+        (e) => e.value.contains(key),
+        orElse: () => const MapEntry(ListingStep.basics, <String>{}),
+      )
+      .key;
 
   final ListingDraft draft;
   final bool loading;
@@ -74,8 +127,23 @@ class ListingStudioState {
     bool? locating,
     String? locateProblem,
     bool clearLocateProblem = false,
+    ListingStep? step,
+    bool? showErrors,
+    bool? dirty,
+    List<PickedPhoto>? pendingPhotos,
+    bool? uploadingVideo,
+    String? videoError,
+    bool clearVideoError = false,
   }) =>
       ListingStudioState(
+        step: step ?? this.step,
+        showErrors: showErrors ?? this.showErrors,
+        // Any change to the draft is unsaved until saved; loading and saving
+        // say otherwise.
+        dirty: dirty ?? (draft != null || this.dirty),
+        pendingPhotos: pendingPhotos ?? this.pendingPhotos,
+        uploadingVideo: uploadingVideo ?? this.uploadingVideo,
+        videoError: clearVideoError ? null : videoError ?? this.videoError,
         draft: draft ?? this.draft,
         loading: loading ?? this.loading,
         loadFailed: loadFailed ?? this.loadFailed,
@@ -117,6 +185,7 @@ class ListingStudioController extends Notifier<ListingStudioState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         draft: saved.draft,
+        dirty: false,
         live: const {'available', 'reserved'}.contains(saved.status),
         loading: false,
       );
@@ -252,27 +321,104 @@ class ListingStudioController extends Notifier<ListingStudioState> {
     state = state.copyWith(locating: false);
   }
 
-  /// Uploads a photo and adds it, up to five. Only when adding: the API
-  /// cannot change a saved listing's photos.
-  Future<void> addPhoto(PickedPhoto photo) async {
-    if (state.draft.photos.length >= 5) return;
-    state = state.copyWith(uploading: true, clearError: true);
+  /// Moves to [step]. Going back is always free. Going forward stops at the
+  /// first step that is not complete and flags what it lacks; "Save draft"
+  /// is not held back by any of this.
+  void goTo(ListingStep step) {
+    final from = state.step.index;
+    if (step.index > from) {
+      for (var i = from; i < step.index; i++) {
+        final s = ListingStep.values[i];
+        if (state.missingIn(s, target.kind).isNotEmpty) {
+          state = state.copyWith(step: s, showErrors: true);
+          return;
+        }
+      }
+    }
+    state = state.copyWith(step: step, showErrors: false);
+  }
+
+  void next() {
+    final i = state.step.index;
+    if (i < ListingStep.values.length - 1) goTo(ListingStep.values[i + 1]);
+  }
+
+  void back() {
+    final i = state.step.index;
+    if (i > 0) goTo(ListingStep.values[i - 1]);
+  }
+
+  /// How many more photos can be chosen now.
+  int get photoRoom =>
+      5 - state.draft.photos.length - state.pendingPhotos.length;
+
+  /// Uploads a photo and adds it, up to five.
+  Future<void> addPhoto(PickedPhoto photo) => addPhotos([photo]);
+
+  /// Uploads several photos chosen at once, in the order chosen so the first
+  /// stays the cover. One that fails is left out and said; the rest go in.
+  Future<void> addPhotos(List<PickedPhoto> photos) async {
+    final batch = photos.take(photoRoom).toList();
+    if (batch.isEmpty) return;
+    state = state.copyWith(
+      pendingPhotos: [...state.pendingPhotos, ...batch],
+      uploading: true,
+      clearError: true,
+    );
+    String? why;
+    var failed = false;
+    for (final photo in batch) {
+      try {
+        final uploaded = await _repo.uploadVenuePhoto(photo);
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          pendingPhotos: _without(photo),
+          draft:
+              state.draft.copyWith(photos: [...state.draft.photos, uploaded]),
+        );
+      } on Object catch (e) {
+        if (!ref.mounted) return;
+        failed = true;
+        why ??= e is AppException ? e.message : null;
+        state = state.copyWith(pendingPhotos: _without(photo));
+      }
+    }
+    state = state.copyWith(
+      uploading: false,
+      error: failed ? 'photo' : null,
+      errorDetail: why,
+    );
+  }
+
+  List<PickedPhoto> _without(PickedPhoto photo) => [
+        for (final p in state.pendingPhotos)
+          if (!identical(p, photo)) p,
+      ];
+
+  /// Uploads the listing's video and shows it, in place of any before it.
+  Future<void> addVideo(PickedMedia video) async {
+    if (state.uploadingVideo) return;
+    state = state.copyWith(uploadingVideo: true, clearVideoError: true);
     try {
-      final uploaded = await _repo.uploadVenuePhoto(photo);
+      final uploaded = await _repo.uploadVideo(video);
       if (!ref.mounted) return;
       state = state.copyWith(
-        uploading: false,
-        draft: state.draft.copyWith(photos: [...state.draft.photos, uploaded]),
+        uploadingVideo: false,
+        draft: state.draft.copyWith(video: uploaded),
       );
     } on Object catch (e) {
       if (!ref.mounted) return;
       state = state.copyWith(
-        uploading: false,
-        error: 'photo',
-        errorDetail: e is AppException ? e.message : null,
+        uploadingVideo: false,
+        videoError: e is AppException ? e.message : '',
       );
     }
   }
+
+  /// The chosen video was too big to send.
+  void videoTooLarge() => state = state.copyWith(videoError: 'large');
+
+  void removeVideo() => edit((d) => d.copyWith(clearVideo: true));
 
   void removePhoto(String fileId) {
     edit(
@@ -288,7 +434,13 @@ class ListingStudioController extends Notifier<ListingStudioState> {
   /// Saves it. [submit] sends a new or draft listing for review; a live one
   /// just keeps its changes. Returns whether it worked.
   Future<bool> save({required bool submit}) async {
-    if (state.saving || !state.draft.isComplete(target.kind)) return false;
+    if (state.saving) return false;
+    // Sending needs everything; a draft only what the API needs to keep one.
+    if (submit
+        ? !state.draft.isComplete(target.kind)
+        : !state.draft.canSaveDraft) {
+      return false;
+    }
     state = state.copyWith(saving: true, clearError: true);
     try {
       final id = target.id;
@@ -304,7 +456,7 @@ class ListingStudioController extends Notifier<ListingStudioState> {
         );
       }
       if (!ref.mounted) return true;
-      state = state.copyWith(saving: false);
+      state = state.copyWith(saving: false, dirty: false);
       return true;
     } on Object catch (e) {
       if (!ref.mounted) return false;

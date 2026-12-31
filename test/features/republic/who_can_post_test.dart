@@ -34,22 +34,24 @@ UserEntity _user({List<String> roles = const [], String system = 'user'}) =>
 void main() {
   setUpAll(() => AppConfig.instance = const AppConfig.dev());
 
-  test('venue, provider and event Foxers, Partners and admins may post', () {
+  test('venue, provider and event Foxers, Partners and admins post the most',
+      () {
     for (final role in [
       'venueFoxer',
       'providerFoxer',
       'eventFoxer',
       'investor',
     ]) {
-      expect(_user(roles: [role]).canPostOnRepublic, isTrue, reason: role);
+      expect(_user(roles: [role]).hasFullPostAllowance, isTrue, reason: role);
     }
-    expect(_user(system: 'admin').canPostOnRepublic, isTrue);
+    expect(_user(system: 'admin').hasFullPostAllowance, isTrue);
   });
 
-  test('a Citizen, an organizer alone and a secretary may not', () {
-    expect(_user().canPostOnRepublic, isFalse);
-    expect(_user(roles: ['organizer']).canPostOnRepublic, isFalse);
-    expect(_user(system: 'admin_secretary').canPostOnRepublic, isFalse);
+  test("a Citizen, an organizer alone and a secretary post a citizen's way",
+      () {
+    expect(_user().hasFullPostAllowance, isFalse);
+    expect(_user(roles: ['organizer']).hasFullPostAllowance, isFalse);
+    expect(_user(system: 'admin_secretary').hasFullPostAllowance, isFalse);
   });
 
   Future<void> open(WidgetTester tester, UserEntity? user) async {
@@ -90,24 +92,19 @@ void main() {
 
   const composer = "What's on your mind?";
 
-  testWidgets('a Citizen reads and shares, but is offered no way to post', (
+  testWidgets('a Citizen can compose, and repost as well as share (api#882)', (
     tester,
   ) async {
     await open(tester, _user());
 
     expect(find.text('Come to the bonfire'), findsOneWidget);
-    expect(find.text(composer), findsNothing);
+    expect(find.text(composer), findsOneWidget);
+    expect(find.byTooltip('New post'), findsOneWidget);
 
     await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
-    expect(find.text('Repost'), findsNothing);
+    expect(find.text('Repost'), findsOneWidget);
     expect(find.text('SEND IN MESSAGES'), findsOneWidget);
-  });
-
-  testWidgets('a Citizen gets no + in the header', (tester) async {
-    await open(tester, _user());
-
-    expect(find.byTooltip('New post'), findsNothing);
   });
 
   testWidgets('a Foxer can compose and repost', (tester) async {

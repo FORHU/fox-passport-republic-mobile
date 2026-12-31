@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/theme/tokens/radius.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -15,7 +15,7 @@ class MoreSectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Text(
         label.toUpperCase(),
-        style: AppTypography.label(color: AppColors.textSecondary),
+        style: AppTypography.eyebrow(color: context.fox.muted),
       ),
     );
   }
@@ -40,6 +40,7 @@ class MoreQuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fox = context.fox;
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadius.brMd,
@@ -47,9 +48,9 @@ class MoreQuickTile extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 88),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: fox.surface,
           borderRadius: AppRadius.brMd,
-          border: Border.all(color: AppColors.borderStrong),
+          border: Border.all(color: fox.line),
         ),
         child: Stack(
           clipBehavior: Clip.none,
@@ -58,14 +59,14 @@ class MoreQuickTile extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 26, color: AppColors.accent),
+                  Icon(icon, size: 26, color: fox.primaryStrong),
                   const SizedBox(height: 8),
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: AppTypography.display(size: 13),
+                    style: AppTypography.cardTitle(color: fox.ink, size: 13),
                   ),
                 ],
               ),
@@ -80,12 +81,12 @@ class MoreQuickTile extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.accent,
+                    color: fox.primaryStrong,
                     borderRadius: AppRadius.brPill,
                   ),
                   child: Text(
                     badge!,
-                    style: AppTypography.label(color: AppColors.onAccent),
+                    style: AppTypography.button(color: fox.onPrimary, size: 11),
                   ),
                 ),
               ),

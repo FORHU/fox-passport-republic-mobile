@@ -168,6 +168,54 @@ class IncomingVoiceRequest extends Equatable {
   List<Object?> get props => [request, from, hello, foundIn, stamps];
 }
 
+/// A request I sent, as the sender's list shows it: who it went to, and when
+/// it closes.
+class OutgoingVoiceRequest extends Equatable {
+  const OutgoingVoiceRequest({
+    required this.request,
+    required this.to,
+    required this.expiresAt,
+  });
+
+  factory OutgoingVoiceRequest.fromJson(Map<String, dynamic> json) {
+    final to = json['to'];
+    final sentAt = voiceRequestFromJson(json).sentAt;
+    return OutgoingVoiceRequest(
+      request: voiceRequestFromJson(json),
+      to: VoiceCard.fromJson(
+        to is Map ? to.cast<String, dynamic>() : const {},
+      ),
+      expiresAt: DateTime.tryParse('${json['expiresAt']}') ??
+          sentAt.add(voiceRequestTtl),
+    );
+  }
+
+  final VoiceRequest request;
+  final VoiceCard to;
+  final DateTime expiresAt;
+
+  /// Still waiting for an answer.
+  bool isWaiting(DateTime now) =>
+      request.status == VoiceRequestStatus.pending && now.isBefore(expiresAt);
+
+  /// Whether the Messages list shows it: waiting, or declined or unanswered
+  /// within the last 48 h. An accepted request is a chat now.
+  bool shownInInbox(DateTime now) {
+    if (isWaiting(now)) return true;
+    final closedAt = switch (request.status) {
+      VoiceRequestStatus.pending => expiresAt,
+      VoiceRequestStatus.declined ||
+      VoiceRequestStatus.expired =>
+        request.answeredAt ?? expiresAt,
+      VoiceRequestStatus.accepted || VoiceRequestStatus.cancelled => null,
+    };
+    return closedAt != null && now.difference(closedAt) < voiceRequestTtl;
+  }
+
+  @override
+  List<Object?> get props => [request, to, expiresAt];
+}
+
 /// A request as the API sends it.
 VoiceRequest voiceRequestFromJson(Map<String, dynamic> json) {
   DateTime? at(Object? v) => v is String ? DateTime.tryParse(v) : null;

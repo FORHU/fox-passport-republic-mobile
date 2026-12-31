@@ -1,7 +1,7 @@
 # FoxPassport Mobile — Design Spec
 
 > **Superseded for colour, shadows and the bottom bar (2026-12-10).** The app
-> is being redesigned to the light **"Night out"** look. `HANDOFF.md` (repo
+> is being redesigned to the light look. `HANDOFF.md` (repo
 > root) and its Phase 0 tokens (`lib/theme/tokens/fox_colors.dart`, read with
 > `context.fox`) are the source of truth for colour, type scale, radii and
 > elevation. The dark / lime rules in sections 2 and 3, the "no shadows, no
@@ -79,7 +79,7 @@ Rules:
 - Lime is for **one primary action per screen**, the active tab, and small
   uppercase labels. Everything else is white or grey on dark.
 - ~~No gradients, glows or blurred blobs. Flat fills and hairline borders.~~
-  Superseded: Night out uses shadows on floating things (bottom bar, map
+  Superseded: the light design uses shadows on floating things (bottom bar, map
   buttons, sheets over maps, menus, pills). See `AppEffects` and `HANDOFF.md`
   §0.6. Cards stay flat with a 1px `line` border.
 - No hard-coded colours in widgets. Everything goes through `AppColors`.

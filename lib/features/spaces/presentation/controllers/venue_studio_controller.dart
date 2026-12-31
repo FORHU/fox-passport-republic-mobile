@@ -7,14 +7,18 @@ import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/venue_detail.dart';
 import 'package:flutter_template/features/spaces/domain/venue_draft.dart';
 import 'package:flutter_template/shared/location/device_locator.dart';
+import 'package:flutter_template/shared/photos/media_picker.dart';
 
 /// The steps of the studio, in order.
 enum StudioStep {
   basics,
   location,
-  photos,
-  details,
-  pricing,
+
+  /// Photos and the optional video.
+  media,
+
+  /// What is included, the price and the cancellation terms.
+  offer,
   availability,
   review,
 }
@@ -24,8 +28,8 @@ enum StudioStep {
 const _stepRequires = <StudioStep, Set<String>>{
   StudioStep.basics: {'name', 'category', 'description', 'capacity'},
   StudioStep.location: {'address', 'district', 'location'},
-  StudioStep.photos: {'photos'},
-  StudioStep.pricing: {'price'},
+  StudioStep.media: {'photos'},
+  StudioStep.offer: {'price'},
 };
 
 /// Where the studio stands while a host fills in a venue.
@@ -56,7 +60,16 @@ class VenueStudioState {
     this.locateProblem,
     this.showErrors = false,
     this.dirty = false,
+    this.uploadingVideo = false,
+    this.videoError,
   });
+
+  /// The video is uploading.
+  final bool uploadingVideo;
+
+  /// Why the last video did not go in: `large`, the server's words, or empty
+  /// for no reason given.
+  final String? videoError;
 
   final VenueDraft draft;
   final StudioStep step;
@@ -79,6 +92,14 @@ class VenueStudioState {
         if (wanted.contains(key)) key,
     ];
   }
+
+  /// The step that asks for [key], one of [VenueDraft.missing]'s.
+  StudioStep stepOf(String key) => _stepRequires.entries
+      .firstWhere(
+        (e) => e.value.contains(key),
+        orElse: () => const MapEntry(StudioStep.basics, <String>{}),
+      )
+      .key;
 
   /// Reading the venue to edit.
   final bool loading;
@@ -168,8 +189,13 @@ class VenueStudioState {
     bool clearLocateProblem = false,
     bool? showErrors,
     bool? dirty,
+    bool? uploadingVideo,
+    String? videoError,
+    bool clearVideoError = false,
   }) =>
       VenueStudioState(
+        uploadingVideo: uploadingVideo ?? this.uploadingVideo,
+        videoError: clearVideoError ? null : videoError ?? this.videoError,
         showErrors: showErrors ?? this.showErrors,
         // Any change to the draft is unsaved until saved; loading and saving
         // say otherwise.
@@ -588,6 +614,31 @@ class VenueStudioController extends Notifier<VenueStudioState> {
       ),
     );
   }
+
+  /// Uploads the venue's video and shows it, in place of any before it.
+  Future<void> addVideo(PickedMedia video) async {
+    if (state.uploadingVideo) return;
+    state = state.copyWith(uploadingVideo: true, clearVideoError: true);
+    try {
+      final uploaded = await _repo.uploadVideo(video);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        uploadingVideo: false,
+        draft: state.draft.copyWith(video: uploaded),
+      );
+    } on Object catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        uploadingVideo: false,
+        videoError: e is AppException ? e.message : '',
+      );
+    }
+  }
+
+  /// The chosen video was too big to send.
+  void videoTooLarge() => state = state.copyWith(videoError: 'large');
+
+  void removeVideo() => edit((d) => d.copyWith(clearVideo: true));
 
   /// Saves the venue. [submit] sends a new or draft venue for review; a live
   /// venue just keeps its changes. Returns whether it worked.

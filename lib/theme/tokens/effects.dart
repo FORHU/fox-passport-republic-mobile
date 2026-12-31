@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 /// Design tokens — elevation and effects (`HANDOFF.md` §0.6).
 ///
-/// Night out brings shadows back for floating things only: the bottom bar,
-/// round buttons on maps, sheets over maps, menus and pills. Cards stay flat
-/// with a 1px `line` border.
+/// Shadows are for floating things only: the bottom bar, round buttons on
+/// maps, sheets over maps, menus and pills. Cards stay flat with a 1px `line`
+/// border.
 class AppEffects {
   AppEffects._();
 

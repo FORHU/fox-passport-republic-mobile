@@ -169,6 +169,10 @@ class _Quote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Line(l10n.cancelPaid, money(quote.totalPaid)),
+          if (quote.wasReduced) ...[
+            const SizedBox(height: 8),
+            _Line(l10n.cancelStillBooked, money(quote.stillBooked!)),
+          ],
           const SizedBox(height: 8),
           _Line(
             l10n.cancelRefund,

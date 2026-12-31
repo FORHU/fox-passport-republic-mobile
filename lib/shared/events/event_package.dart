@@ -119,6 +119,23 @@ class QuoteBreakdown extends Equatable {
   final num processingFee;
   final num? processingFeePct;
 
+  /// The same parts for a stay of [days], as a package costs its price for
+  /// each day.
+  QuoteBreakdown times(int days) => QuoteBreakdown(
+        items: [
+          for (final item in items)
+            (
+              name: item.name,
+              price: item.price * days,
+            ),
+        ],
+        commission: commission * days,
+        commissionPct: commissionPct,
+        platformFee: platformFee * days,
+        processingFee: processingFee * days,
+        processingFeePct: processingFeePct,
+      );
+
   @override
   List<Object?> get props => [
         items,
@@ -145,10 +162,12 @@ class EventPackage extends Equatable {
     this.lat,
     this.lng,
     this.imageUrl,
+    this.videoUrl,
     this.hostName,
     this.hostId,
     this.placeName,
     this.maxAttendees,
+    this.billing = 'per_day',
     this.currentAttendees = 0,
     this.items = const [],
     this.unavailableItemCount = 0,
@@ -156,6 +175,7 @@ class EventPackage extends Equatable {
     this.isSample = false,
     this.priorityOpenAt,
     this.publicOpenAt,
+    this.cancellationPolicyId,
   });
 
   /// Reads `GET /event-templates/browse/:id`.
@@ -219,6 +239,19 @@ class EventPackage extends Equatable {
       return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
+    // The policy a refund follows, found the way the API stamps it when
+    // payment starts (`stampAgreedPolicies`): the package's own, else its
+    // first venue's, else its first service's. Only the first row counts,
+    // even when it has no policy and a later one does. Null: none, so a full
+    // refund before the start.
+    String? policyOf(String key, String nested) {
+      final rows = json[key];
+      final first = rows is List && rows.isNotEmpty ? rows.first : null;
+      final listing = first is Map ? first[nested] : null;
+      final id = listing is Map ? listing['cancellationPolicyId'] : null;
+      return id is String && id.isNotEmpty ? id : null;
+    }
+
     // A missing pin stays null; `n` would turn it into 0, 0.
     double? coordinate(Object? v) => v is num ? v.toDouble() : null;
 
@@ -243,6 +276,7 @@ class EventPackage extends Equatable {
       return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
+    final video = json['video'];
     return EventPackage(
       id: '${json['id']}',
       name: text('name') ?? '',
@@ -254,10 +288,14 @@ class EventPackage extends Equatable {
       lat: coordinate(json['lat']),
       lng: coordinate(json['lng']),
       imageUrl: image,
+      videoUrl: video is Map && video['url'] is String
+          ? video['url'] as String
+          : null,
       hostName: owner is Map ? owner['name']?.toString() : null,
       hostId:
           (owner is Map ? owner['id'] : null)?.toString() ?? text('ownerId'),
       maxAttendees: (json['maxAttendees'] as num?)?.toInt(),
+      billing: json['billing'] == 'per_event' ? 'per_event' : 'per_day',
       currentAttendees: (json['currentAttendees'] as num?)?.toInt() ?? 0,
       estimatedTotal: n(json['estimatedTotal']),
       platformFeeAmount: n(json['platformFeeAmount']),
@@ -269,6 +307,9 @@ class EventPackage extends Equatable {
         ...read('templateServices', 'service', PackageItemKind.service),
       ],
       unavailableItemCount: unavailableItemCount,
+      cancellationPolicyId: text('cancellationPolicyId') ??
+          policyOf('templateVenues', 'venue') ??
+          policyOf('templateServices', 'service'),
     );
   }
 
@@ -323,11 +364,18 @@ class EventPackage extends Equatable {
   final double? lat;
   final double? lng;
   final String? imageUrl;
+
+  /// The one video the host added beside the photos; null for none.
+  final String? videoUrl;
   final String? hostName;
 
   /// The host's (the Event Foxer's) user id, to message them.
   final String? hostId;
   final int? maxAttendees;
+
+  /// How the price is charged (api#858): `per_day` (for each day booked, and
+  /// what an older API means) or `per_event` (once for the whole event).
+  final String billing;
   final int currentAttendees;
 
   /// The API's estimate for the whole package, platform fee included.
@@ -343,6 +391,10 @@ class EventPackage extends Equatable {
   /// open to all. See [bookingOpening].
   final DateTime? priorityOpenAt;
   final DateTime? publicOpenAt;
+
+  /// The cancellation policy a booking of this package follows, or null when
+  /// there is none (a full refund before the start).
+  final String? cancellationPolicyId;
 
   /// Whether this viewer can book now, and if not, from when. Mirrors the
   /// API's rule (`booking-window.ts`) for display only: the API decides every
@@ -390,6 +442,15 @@ class EventPackage extends Equatable {
   /// package, and the fee is taken again at the same rate. The server
   /// computes the real total when the booking is made; this is the preview.
   PackageQuote quote(Set<String> excluded) {
+    // One price the Event Foxer set, fees inside: leaving an item out doesn't
+    // change it (api#858).
+    if (billing == 'per_event') {
+      return PackageQuote(
+        package: estimatedTotal,
+        fee: 0,
+        total: estimatedTotal,
+      );
+    }
     // With the API's breakdown for every item, add up the lines still in:
     // the same sums the server charges (api#264), each line rounded alone.
     if (items.isNotEmpty && items.every((i) => i.charge != null)) {
@@ -455,10 +516,12 @@ class EventPackage extends Equatable {
         lat,
         lng,
         imageUrl,
+        videoUrl,
         hostName,
         hostId,
         maxAttendees,
         currentAttendees,
+        billing,
         estimatedTotal,
         platformFeeAmount,
         items,
@@ -467,6 +530,7 @@ class EventPackage extends Equatable {
         isSample,
         priorityOpenAt,
         publicOpenAt,
+        cancellationPolicyId,
       ];
 }
 

@@ -6,7 +6,7 @@ version of the web app `fox-passport-republic-app` and talks to
 
 ## Design — read before building or restyling any screen
 
-- **`HANDOFF.md` is the source of truth for the Night out redesign** (light,
+- **`HANDOFF.md` is the source of truth for the light redesign** (light,
   coral, from 2026-12-10): colour, type scale, radii, elevation, shared
   components and each screen's new layout. Colours come from `FoxColors`
   (`lib/theme/tokens/fox_colors.dart`), read with `context.fox`; new code does

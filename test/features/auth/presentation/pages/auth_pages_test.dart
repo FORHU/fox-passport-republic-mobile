@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
 import 'package:flutter_template/core/errors/failure.dart';
 import 'package:flutter_template/core/services/storage_service.dart';
 import 'package:flutter_template/core/utils/validators.dart';
+import 'package:flutter_template/features/auth/data/datasources/consent_remote_datasource.dart';
+import 'package:flutter_template/features/auth/data/models/consent_document_model.dart';
 import 'package:flutter_template/features/auth/data/repositories/auth_repository.dart';
 import 'package:flutter_template/features/auth/domain/entities/user_entity.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
@@ -184,6 +187,9 @@ void main() {
 /// exhaustive parity check); these tests prove the forms wire them up.
 class MockAuthRepository extends Mock implements AuthRepository {}
 
+class _MockConsentRemoteDataSource extends Mock
+    implements ConsentRemoteDataSource {}
+
 void authValidationTests() {
   late SharedPreferences prefs;
 
@@ -240,10 +246,53 @@ void authValidationTests() {
     await tester.pump(Duration.zero);
   }
 
+  Future<void> tapRichText(WidgetTester tester, String text) async {
+    final finder = find.byWidgetPredicate(
+      (widget) =>
+          widget is RichText && widget.text.toPlainText().contains(text),
+    );
+    await scrollTo(tester, finder);
+    final richText = tester.widget<RichText>(finder);
+    final paragraph = tester.renderObject<RenderParagraph>(finder);
+    final index = richText.text.toPlainText().indexOf(text);
+    final caret = paragraph.getOffsetForCaret(
+      TextPosition(offset: index + 1),
+      Rect.zero,
+    );
+    await tester.tapAt(tester.getTopLeft(finder) + caret + const Offset(2, 8));
+    await tester.pumpAndSettle();
+  }
+
   late MockAuthRepository repo;
+  late _MockConsentRemoteDataSource consent;
 
   setUp(() {
     repo = MockAuthRepository();
+    consent = _MockConsentRemoteDataSource();
+    when(() => consent.registrationDocuments()).thenAnswer(
+      (_) async => const [
+        ConsentDocumentModel(
+          type: 'terms',
+          version: 'draft-1',
+          sha256: 'a',
+          status: 'draft',
+          canonicalMarkdown: 'test terms body',
+        ),
+        ConsentDocumentModel(
+          type: 'privacy',
+          version: 'draft-1',
+          sha256: 'b',
+          status: 'draft',
+          canonicalMarkdown: 'test privacy body',
+        ),
+      ],
+    );
+    when(
+      () => consent.recordRegistrationAcceptance(
+        userId: any(named: 'userId'),
+        documents: any(named: 'documents'),
+      ),
+    ).thenAnswer((_) async {});
     when(() => repo.startSignUp(any()))
         .thenAnswer((_) async => const Right(null));
     when(() => repo.verifySignUpEmail(any(), any())).thenAnswer(
@@ -286,6 +335,7 @@ void authValidationTests() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           authRepositoryProvider.overrideWithValue(repo),
+          consentRemoteDataSourceProvider.overrideWithValue(consent),
         ],
         child: MaterialApp(
           theme: AppTheme.dark,
@@ -449,6 +499,25 @@ void authValidationTests() {
       expect(find.text('Resend code in 0:30'), findsOneWidget);
     });
 
+    testWidgets('shows the fetched document version and text before signup',
+        (tester) async {
+      await showRegister(tester);
+      await toPasswordStep(tester);
+
+      await tapRichText(tester, 'Terms of Service');
+      expect(find.text('Version draft-1 · draft'), findsOneWidget);
+      expect(find.text('test terms body'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await tapRichText(tester, 'Privacy Policy');
+      expect(find.text('test privacy body'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      verify(() => consent.registrationDocuments()).called(1);
+    });
+
     testWidgets('back from the code keeps the details and sends no new code',
         (tester) async {
       await showRegister(tester);
@@ -515,9 +584,76 @@ void authValidationTests() {
           password: 'Abcdefghijklmn1!',
         ),
       ).called(1);
+      verify(
+        () => consent.recordRegistrationAcceptance(
+          userId: 'u1',
+          documents: any(named: 'documents'),
+        ),
+      ).called(1);
+      verify(() => consent.registrationDocuments()).called(1);
       expect(
         find.text('Account created! Now pick a username.'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('an empty consent registry still shows account created',
+        (tester) async {
+      when(() => consent.registrationDocuments()).thenAnswer(
+        (_) async => const [],
+      );
+      await showRegister(tester);
+      await toPasswordStep(tester);
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'Create account');
+
+      expect(
+        find.text('Account created! Now pick a username.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Account created, but the acceptance record could not be saved.',
+        ),
+        findsNothing,
+      );
+      verifyNever(
+        () => consent.recordRegistrationAcceptance(
+          userId: any(named: 'userId'),
+          documents: any(named: 'documents'),
+        ),
+      );
+    });
+
+    testWidgets('a consent registry read failure keeps the warning',
+        (tester) async {
+      when(() => consent.registrationDocuments()).thenThrow(
+        Exception('offline'),
+      );
+      await showRegister(tester);
+      await toPasswordStep(tester);
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'Create account');
+
+      expect(
+        find.text(
+          'Account created, but the acceptance record could not be saved.',
+        ),
+        findsOneWidget,
+      );
+      verifyNever(
+        () => consent.recordRegistrationAcceptance(
+          userId: any(named: 'userId'),
+          documents: any(named: 'documents'),
+        ),
       );
     });
 

@@ -296,6 +296,17 @@ void main() {
     }
   });
 
+  test("a Foxer card reads the list's avgRating (api#983)", () {
+    final item = CatalogRepository.parse(CatalogKind.foxers, {
+      'id': 'f1',
+      'name': 'Ana',
+      'avgRating': 4.5,
+      'reviewCount': 4,
+    });
+
+    expect(item?.rating, 4.5);
+  });
+
   test('an event card names its venue with the city (api#511)', () {
     final item = CatalogRepository.parse(CatalogKind.events, {
       'id': 't1',

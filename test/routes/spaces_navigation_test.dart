@@ -24,6 +24,7 @@ import 'package:flutter_template/features/spaces/presentation/pages/organizer_ov
 import 'package:flutter_template/features/spaces/presentation/pages/partners_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_more_page.dart';
 import 'package:flutter_template/features/spaces/presentation/pages/venue_requests_page.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/routes/app_routes.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/realtime/realtime_service.dart';
@@ -32,9 +33,10 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Session extends AuthController {
-  _Session(this.roles);
+  _Session(this.roles, {this.isEventCoordinator = false});
 
   final List<String> roles;
+  final bool isEventCoordinator;
 
   @override
   AuthState build() => AuthState(
@@ -43,6 +45,7 @@ class _Session extends AuthController {
           email: 'ada@example.com',
           name: 'Ada',
           roleType: roles,
+          isEventCoordinator: isEventCoordinator,
         ),
       );
 }
@@ -54,6 +57,7 @@ void main() {
   Future<void> boot(
     WidgetTester tester, {
     required List<String> roles,
+    bool isEventCoordinator = false,
     String? savedSpace,
     List<Override> overrides = const [],
     bool seenTours = true,
@@ -75,7 +79,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        authControllerProvider.overrideWith(() => _Session(roles)),
+        authControllerProvider.overrideWith(
+          () => _Session(roles, isEventCoordinator: isEventCoordinator),
+        ),
         realtimeServiceProvider.overrideWithValue(null),
         ...overrides,
       ],
@@ -261,10 +267,12 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('an Organizer has a space with five tabs', (tester) async {
+  testWidgets('an Event Coordinator has a space with five tabs',
+      (tester) async {
     await boot(
       tester,
-      roles: const ['organizer'],
+      roles: const ['providerFoxer'],
+      isEventCoordinator: true,
       overrides: [
         myAppointmentsProvider.overrideWith((ref) async => const []),
       ],
@@ -452,7 +460,7 @@ void main() {
     router.go(RouteNames.spaceEvent);
     await settle(tester);
 
-    await tester.tap(find.text('New event'));
+    await tester.tap(find.text('New package'));
     await settle(tester);
     expect(find.byType(EventStudioPage), findsOneWidget);
     expect(find.text('New event'), findsOneWidget);
@@ -552,10 +560,17 @@ void main() {
     await boot(tester, roles: const ['venueFoxer'], savedSpace: 'venue');
     expect(where(), RouteNames.spaceVenue);
 
-    // The switcher is in the top bar of More, where switching lives.
+    // The switcher is the pill in the space header.
     router.go(RouteNames.spaceVenueMore);
     await settle(tester);
-    await tester.tap(find.byTooltip('Switch space'));
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(SpaceHeaderBar),
+            matching: find.text('Venue'),
+          )
+          .hitTestable(),
+    );
     await settle(tester);
     expect(
       find.text('Your profile, tabs and tools change with the space.'),

@@ -8,7 +8,7 @@ extension L10nExtension on BuildContext {
 }
 
 extension FoxColorsExtension on BuildContext {
-  /// The Night out colour tokens of the current theme (`HANDOFF.md` Phase 0).
+  /// The colour tokens of the current theme (`HANDOFF.md` Phase 0).
   /// Falls back to the light set under a theme built without them (tests).
   FoxColors get fox => Theme.of(this).extension<FoxColors>() ?? FoxColors.light;
 }

@@ -5,14 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/listing_card.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/commission_tile.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/listing_filters.dart';
-import 'package:flutter_template/features/spaces/presentation/widgets/package_status_line.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/package_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/widgets/app_state_view.dart';
-import 'package:flutter_template/theme/tokens/colors.dart';
+import 'package:flutter_template/shared/widgets/fox/fox.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 
@@ -56,7 +56,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
     final l10n = context.l10n;
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.fox.surface,
       builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -115,14 +115,16 @@ class _EventsPageState extends ConsumerState<EventsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fox = context.fox;
     final events = ref.watch(myEventsProvider);
+    final commission = ref.watch(commissionPctProvider).asData?.value;
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: SpaceAppBar(title: l10n.spaceTabEvents),
+      backgroundColor: fox.ground,
+      appBar: const SpaceHeaderBar(),
       body: events.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: fox.primaryStrong),
         ),
         error: (_, __) => AppStateView(
           kind: AppStateKind.error,
@@ -144,8 +146,8 @@ class _EventsPageState extends ConsumerState<EventsPage> {
           ];
 
           return RefreshIndicator(
-            color: AppColors.accent,
-            backgroundColor: AppColors.surface,
+            color: fox.primaryStrong,
+            backgroundColor: fox.surface,
             onRefresh: () async {
               ref.invalidate(myEventsProvider);
               try {
@@ -159,55 +161,55 @@ class _EventsPageState extends ConsumerState<EventsPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      FilledButton.icon(
-                        onPressed: () =>
-                            context.push(RouteNames.spaceEventStudio),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(l10n.eventsNewOnWeb),
+                      Text(
+                        l10n.spaceTabEvents,
+                        style: AppTypography.screenTitle(color: fox.ink),
                       ),
-                      const SizedBox(height: 16),
-                      if (all.isNotEmpty) ...[
-                        ListingSearchField(
-                          controller: _search,
-                          hint: l10n.eventsSearchHint,
-                          onChanged: (v) => setState(() => _query = v),
-                          onClear: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.eventsSubtitle,
+                        style: AppTypography.body(size: 13, color: fox.muted),
+                      ),
                     ]),
                   ),
                 ),
+                if (commission != null)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    sliver: SliverToBoxAdapter(
+                      child: CommissionTile(pct: commission),
+                    ),
+                  ),
                 if (all.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ListingFilterBar(
-                          counts: counts,
-                          total: all.length,
-                          selected: group,
-                          onSelected: (g) => setState(() => _group = g),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                          child: Text(
-                            shown.length == all.length
-                                ? l10n.eventsCount(all.length)
-                                : l10n.eventsCountOf(shown.length, all.length),
-                            style: AppTypography.label(),
-                          ),
-                        ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ListingFilterBar(
+                        counts: counts,
+                        total: all.length,
+                        selected: group,
+                        onSelected: (g) => setState(() => _group = g),
+                      ),
+                    ),
+                  ),
+                // Search is for finding one among many, so a short list has
+                // none.
+                if (all.length > 5)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    sliver: SliverToBoxAdapter(
+                      child: ListingSearchField(
+                        controller: _search,
+                        hint: l10n.eventsSearchHint,
+                        onChanged: (v) => setState(() => _query = v),
+                        onClear: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
                     ),
                   ),
                 if (shown.isEmpty)
@@ -222,7 +224,7 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                             ? l10n.listingsEventsEmpty
                             : l10n.eventsNoMatch,
                         textAlign: TextAlign.center,
-                        style: AppTypography.body(color: AppColors.textMuted),
+                        style: AppTypography.body(color: fox.muted),
                       ),
                     ),
                   )
@@ -233,19 +235,26 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                       itemCount: shown.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
-                        final package = shown[i].package;
-                        final line = package == null
-                            ? null
-                            : packageStatusLine(l10n, package);
-                        return ListingCard(
+                        return PackageCard(
                           listing: shown[i],
-                          detail: line?.text,
-                          detailColor: line?.color ?? AppColors.textSecondary,
+                          commissionPct: commission,
                           onTap: () => _openEvent(context, shown[i]),
                         );
                       },
                     ),
                   ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                  sliver: SliverToBoxAdapter(
+                    child: FoxButton(
+                      label: l10n.eventsNewPackage,
+                      icon: Icons.add_rounded,
+                      expand: true,
+                      onPressed: () =>
+                          context.push(RouteNames.spaceEventStudio),
+                    ),
+                  ),
+                ),
               ],
             ),
           );
