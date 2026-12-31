@@ -485,7 +485,9 @@ class _Loaded extends ConsumerWidget {
                               // price (api#858).
                               price: package.billing == 'per_event'
                                   ? null
-                                  : format(it.price),
+                                  // What it adds to the total, fees
+                                  // included.
+                                  : format(it.charge?.total ?? it.price),
                               trailing: Switch(
                                 value: !excluded.contains(it.id),
                                 activeThumbColor: fox.onPrimary,

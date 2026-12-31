@@ -22501,8 +22501,26 @@ abstract class AppLocalizations {
   /// No description provided for @addItemsBody.
   ///
   /// In en, this message translates to:
-  /// **'Each one waits for its Supplier to confirm. You pay once they have all answered.'**
+  /// **'Prices include all fees. Each one is added to your total right away, and comes off if its Supplier says no. You pay once they have all answered.'**
   String get addItemsBody;
+
+  /// No description provided for @addItemsInTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} in total'**
+  String addItemsInTotal(String price);
+
+  /// No description provided for @addItemsBeforeFees.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} before fees'**
+  String addItemsBeforeFees(String price);
+
+  /// No description provided for @addItemsPricesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the full prices. Try again.'**
+  String get addItemsPricesFailed;
 
   /// No description provided for @addItemsAdd.
   ///
@@ -22659,6 +22677,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Commission'**
   String get eventKpiCommission;
+
+  /// No description provided for @commissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your commission: {pct}%'**
+  String commissionTitle(String pct);
+
+  /// No description provided for @commissionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn nothing on your events until you set it.'**
+  String get commissionNone;
+
+  /// No description provided for @commissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the price customers see. Booked events keep the rate they were booked with.'**
+  String get commissionBody;
+
+  /// No description provided for @commissionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your commission'**
+  String get commissionEdit;
+
+  /// No description provided for @commissionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 to 100, like 10 or 12.5.'**
+  String get commissionInvalid;
+
+  /// No description provided for @commissionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commissionSave;
+
+  /// No description provided for @commissionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commissionCancel;
+
+  /// No description provided for @commissionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your commission is now {pct}%.'**
+  String commissionSaved(String pct);
+
+  /// No description provided for @commissionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your commission. Try again.'**
+  String get commissionFailed;
 
   /// No description provided for @eventBidsWaiting.
   ///

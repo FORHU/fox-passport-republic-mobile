@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/features/spaces/data/spaces_repository.dart';
 import 'package:flutter_template/features/spaces/domain/space_models.dart';
+import 'package:flutter_template/features/spaces/presentation/widgets/commission_tile.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/listing_filters.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/package_card.dart';
 import 'package:flutter_template/features/spaces/presentation/widgets/space_top_actions.dart';
@@ -175,6 +176,13 @@ class _EventsPageState extends ConsumerState<EventsPage> {
                     ]),
                   ),
                 ),
+                if (commission != null)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    sliver: SliverToBoxAdapter(
+                      child: CommissionTile(pct: commission),
+                    ),
+                  ),
                 if (all.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
