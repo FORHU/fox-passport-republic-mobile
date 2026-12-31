@@ -411,12 +411,13 @@ class _QuoteCard extends StatelessWidget {
           for (final l in quote.lines)
             line(
               l.quantity > 1 ? '${l.name} × ${l.quantity}' : l.name,
-              money(l.price * l.quantity),
+              money(l.price),
             ),
           const Divider(color: AppColors.border, height: 20),
           line(l10n.mrQuoteItems, money(quote.itemsTotal)),
           line(l10n.mrQuotePlatformFee, money(quote.platformFee)),
-          line(l10n.mrQuoteProcessingFee, money(quote.processingFee)),
+          if (quote.processingFee > 0)
+            line(l10n.mrQuoteProcessingFee, money(quote.processingFee)),
           line(l10n.mrQuoteTotal, money(quote.total), strong: true),
           if (quote.note case final note?) ...[
             const SizedBox(height: 10),

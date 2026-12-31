@@ -51,7 +51,7 @@ Map<String, dynamic> requestJson({
             {
               'kind': 'service',
               'quantity': 2,
-              'agreedPrice': '750.00',
+              'agreedPrice': '1500.00',
               'service': {'id': 's1', 'name': 'Host'},
             },
           ],
@@ -90,7 +90,7 @@ void main() {
       expect(open.total, 1620);
       expect(open.lines.single.name, 'Host');
       expect(open.lines.single.quantity, 2);
-      expect(open.lines.single.price, 750);
+      expect(open.lines.single.price, 1500);
       expect(detail.quotes.last.declineReason, 'Too much');
     });
 
