@@ -13392,7 +13392,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addItemsBody =>
-      'Each one waits for its Supplier to confirm. You pay once they have all answered.';
+      'Prices include all fees. Each one is added to your total right away, and comes off if its Supplier says no. You pay once they have all answered.';
+
+  @override
+  String addItemsInTotal(String price) {
+    return '$price in total';
+  }
+
+  @override
+  String addItemsBeforeFees(String price) {
+    return '$price before fees';
+  }
+
+  @override
+  String get addItemsPricesFailed =>
+      'Couldn\'t load the full prices. Try again.';
 
   @override
   String get addItemsAdd => 'Add';
@@ -13540,6 +13554,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventKpiCommission => 'Commission';
+
+  @override
+  String commissionTitle(String pct) {
+    return 'Your commission: $pct%';
+  }
+
+  @override
+  String get commissionNone =>
+      'You earn nothing on your events until you set it.';
+
+  @override
+  String get commissionBody =>
+      'Added to the price customers see. Booked events keep the rate they were booked with.';
+
+  @override
+  String get commissionEdit => 'Set your commission';
+
+  @override
+  String get commissionInvalid => 'Enter 0 to 100, like 10 or 12.5.';
+
+  @override
+  String get commissionSave => 'Save';
+
+  @override
+  String get commissionCancel => 'Cancel';
+
+  @override
+  String commissionSaved(String pct) {
+    return 'Your commission is now $pct%.';
+  }
+
+  @override
+  String get commissionFailed => 'Couldn\'t save your commission. Try again.';
 
   @override
   String eventBidsWaiting(int count) {

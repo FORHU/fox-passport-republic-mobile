@@ -36,6 +36,22 @@ void main() {
       },
     );
     when(() => api.postOnce(any(), any(), any())).thenAnswer((_) async => {});
+    when(
+      () => api.get(
+        ApiEndpoints.bookingItemPrices('b1'),
+        query: any(named: 'query'),
+      ),
+    ).thenAnswer((call) async {
+      final query = call.namedArguments[#query] as Map<String, dynamic>;
+      return {
+        'data': {
+          'items': [
+            if (query['kind'] == 'asset')
+              {'itemId': 'a1', 'currency': 'PHP', 'amount': 3540},
+          ],
+        },
+      };
+    });
   });
 
   test('lists what can be added and adds it once, with a key', () async {
@@ -87,6 +103,20 @@ void main() {
     expect(find.text('Photographer'), findsOneWidget);
     expect(find.text('PA system'), findsOneWidget);
     expect(find.text('Gear'), findsNothing);
+    // The full price first; no adding what the API didn't price.
+    expect(find.textContaining('3,540'), findsOneWidget);
+    expect(find.textContaining('before fees'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(
+            find.descendant(
+              of: find.byKey(const Key('add-item-s1')),
+              matching: find.byType(TextButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('add-item-a1')),

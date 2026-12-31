@@ -5,6 +5,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/shared/formatting/money.dart';
 import 'package:flutter_template/shared/tickets/booking_items_repository.dart';
 import 'package:flutter_template/shared/tickets/event_edit_proposals_repository.dart';
+import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/widgets/top_toast.dart';
 import 'package:flutter_template/theme/tokens/typography.dart';
 
@@ -41,7 +42,9 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
       if (!mounted) return;
       setState(() => _added.add(item.id));
       showTopToast(context, l10n.addItemsAdded);
-      ref.invalidate(replacementStatusProvider(widget.bookingId));
+      ref
+        ..invalidate(replacementStatusProvider(widget.bookingId))
+        ..invalidate(upcomingTicketsProvider);
     } on AppException catch (e) {
       if (mounted) showTopToast(context, e.message);
     } on Object {
@@ -56,6 +59,7 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
     final l10n = context.l10n;
     final fox = context.fox;
     final items = ref.watch(addableItemsProvider);
+    final prices = ref.watch(addableItemPricesProvider(widget.bookingId));
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.75,
       child: Padding(
@@ -74,6 +78,13 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
               style: AppTypography.body(color: fox.muted, size: 13),
             ),
             const SizedBox(height: 12),
+            if (items.hasValue && prices.hasError && !prices.isLoading)
+              TextButton(
+                key: const Key('add-items-prices-retry'),
+                onPressed: () =>
+                    ref.invalidate(addableItemPricesProvider(widget.bookingId)),
+                child: Text(l10n.addItemsPricesFailed),
+              ),
             Expanded(
               child: items.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -94,7 +105,14 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
                               title: Text(item.name),
                               subtitle: Text(
                                 [
-                                  formatMoney(item.price, item.currency),
+                                  if (prices.value?[item.id] case final full?)
+                                    l10n.addItemsInTotal(
+                                      formatMoney(full.amount, full.currency),
+                                    )
+                                  else
+                                    l10n.addItemsBeforeFees(
+                                      formatMoney(item.price, item.currency),
+                                    ),
                                   if (item.ownerName case final who?) who,
                                 ].join(' · '),
                               ),
@@ -108,7 +126,8 @@ class _AddItemsSheetState extends ConsumerState<_AddItemsSheet> {
                                           ),
                                         )
                                       : TextButton(
-                                          onPressed: _adding == null
+                                          onPressed: _adding == null &&
+                                                  prices.value?[item.id] != null
                                               ? () => _add(item)
                                               : null,
                                           child: Text(l10n.addItemsAdd),

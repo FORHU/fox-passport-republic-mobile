@@ -341,6 +341,10 @@ class SpacesRepository {
     return pct is num ? pct : null;
   }
 
+  /// Sets it for every event they create. Booked events keep their rate.
+  Future<void> setCommissionPct(num pct) =>
+      _api.put('${ApiEndpoints.profile}/commission', {'commissionPct': pct});
+
   /// A single-use link to Stripe's payout setup form for the person's own
   /// account, which the API creates on the first call. Reads
   /// `{ data: { url } }`; throws [FormatException] without an https link.
