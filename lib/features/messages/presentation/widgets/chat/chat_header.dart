@@ -280,6 +280,7 @@ enum ChatMenuChoice {
   members,
   adminsOnly,
   foxerChats,
+  leave,
 }
 
 /// The ⋯ popover (HANDOFF `FlowChatMenu`), under the button.
@@ -357,6 +358,15 @@ Future<ChatMenuChoice?> showChatMenu(
                     subtitle: l10n.eventChatAdminsOnlyHint,
                     onTap: () => Navigator.of(dialogContext)
                         .pop(ChatMenuChoice.adminsOnly),
+                  ),
+                // A citizen in an old group reads it, and can leave it.
+                if (conversation.isReadOnly)
+                  FoxMenuItem(
+                    icon: Icons.logout_rounded,
+                    label: l10n.groupLeave,
+                    destructive: true,
+                    onTap: () =>
+                        Navigator.of(dialogContext).pop(ChatMenuChoice.leave),
                   ),
                 if (!conversation.isGroup &&
                     !conversation.isInbox &&

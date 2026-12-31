@@ -20092,6 +20092,24 @@ abstract class AppLocalizations {
   /// **'The event is over. This chat is read-only.'**
   String get foxerChatClosed;
 
+  /// No description provided for @groupReadOnlyBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chats are for Foxers now. You can still read this chat or leave it.'**
+  String get groupReadOnlyBar;
+
+  /// No description provided for @groupLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get groupLeave;
+
+  /// No description provided for @groupLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this group? You won\'t see its messages again.'**
+  String get groupLeaveConfirm;
+
   /// No description provided for @foxerChatClosedTag.
   ///
   /// In en, this message translates to:
