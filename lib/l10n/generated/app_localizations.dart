@@ -62,7 +62,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -85,11 +85,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
@@ -6112,6 +6112,12 @@ abstract class AppLocalizations {
   /// **'Waiting for the booking to be completed.'**
   String get payoutWaitBookingNotCompleted;
 
+  /// No description provided for @payoutSentAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent as {currency} {amount} (1 {currency} = {rate} {from})'**
+  String payoutSentAs(String currency, String amount, String rate, String from);
+
   /// No description provided for @moreTitle.
   ///
   /// In en, this message translates to:
@@ -8647,7 +8653,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookCancelPolicyFailed.
   ///
   /// In en, this message translates to:
-  /// **'We couldn't load the cancellation policy.'**
+  /// **'We couldn\'t load the cancellation policy.'**
   String get bookCancelPolicyFailed;
 
   /// No description provided for @bookSampleAmounts.
@@ -22758,9 +22764,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

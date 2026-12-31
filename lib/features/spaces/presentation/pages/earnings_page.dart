@@ -463,6 +463,16 @@ class _PayoutTile extends StatelessWidget {
                     onHold: row.onHold,
                     locale: locale,
                   ),
+                if (row.sent case final sent?)
+                  Text(
+                    l10n.payoutSentAs(
+                      sent.currency,
+                      sent.amount.toStringAsFixed(2),
+                      sent.rate.toStringAsFixed(2),
+                      sent.from,
+                    ),
+                    style: AppTypography.body(size: 12, color: fox.muted),
+                  ),
               ],
             ),
           ),

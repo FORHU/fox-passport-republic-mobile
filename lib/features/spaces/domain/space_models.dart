@@ -687,6 +687,7 @@ class PayoutRow extends Equatable {
     this.eligibleAt,
     this.delayReason,
     this.onHold = false,
+    this.sent,
   });
 
   /// Null for a row with no id.
@@ -694,6 +695,9 @@ class PayoutRow extends Equatable {
     if (row is! Map || row['id'] == null) return null;
     // A decimal column comes back as a string.
     num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
+    final sent = n(row['settledAmount']);
+    final sentIn = row['settledCurrency'];
+    final currency = row['currency'];
     return PayoutRow(
       id: '${row['id']}',
       amount: n(row['payoutAmount']) - n(row['reversedAmount']),
@@ -705,6 +709,14 @@ class PayoutRow extends Equatable {
       delayReason:
           row['delayReason'] is String ? row['delayReason'] as String : null,
       onHold: row['onHold'] == true,
+      sent: row['status'] == 'paid' && sentIn is String && sent > 0
+          ? (
+              amount: sent,
+              currency: sentIn,
+              rate: n(row['payoutAmount']) / sent,
+              from: currency is String ? currency : kBaseCurrency,
+            )
+          : null,
     );
   }
 
@@ -725,6 +737,11 @@ class PayoutRow extends Equatable {
   final String? delayReason;
   final bool onHold;
 
+  /// What it was really sent as, when that is another currency. The rate says
+  /// how much of the payout's own currency (`from`) one unit of it was.
+  /// Null when nothing was converted.
+  final ({num amount, String currency, num rate, String from})? sent;
+
   @override
   List<Object?> get props => [
         id,
@@ -736,6 +753,7 @@ class PayoutRow extends Equatable {
         eligibleAt,
         delayReason,
         onHold,
+        sent,
       ];
 }
 
