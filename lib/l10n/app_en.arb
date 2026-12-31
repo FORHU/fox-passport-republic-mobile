@@ -1158,6 +1158,8 @@
   "payoutWaitProtectionPeriod": "Payable from {date}, if the client doesn't report a problem.",
   "@payoutWaitProtectionPeriod": {"placeholders":{"date":{"type":"String"}}},
   "payoutWaitBookingNotCompleted": "Waiting for the booking to be completed.",
+  "payoutSentAs": "Sent as {currency} {amount} (1 {currency} = {rate} {from})",
+  "@payoutSentAs": {"placeholders":{"currency":{"type":"String"},"amount":{"type":"String"},"rate":{"type":"String"},"from":{"type":"String"}}},
   "moreTitle": "More",
   "moreSectionGrow": "Grow",
   "moreSectionYou": "You",

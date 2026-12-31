@@ -54,6 +54,30 @@ void main() {
     expect(row?.onHold, isTrue);
   });
 
+  test('a converted payout keeps what was sent and the rate (D20)', () {
+    final json = {
+      'id': 'p1',
+      'payoutAmount': '100',
+      'currency': 'PHP',
+      'status': 'paid',
+      'settledAmount': '1.55',
+      'settledCurrency': 'USD',
+    };
+
+    final sent = PayoutRow.tryParse(json)?.sent;
+    expect(sent?.amount, 1.55);
+    expect(sent?.currency, 'USD');
+    expect(sent?.from, 'PHP');
+    expect(sent?.rate, closeTo(64.52, 0.01));
+    expect(PayoutRow.tryParse({...json, 'status': 'pending'})?.sent, isNull);
+    expect(
+      PayoutRow.tryParse(
+        {...json, 'settledAmount': null, 'settledCurrency': null},
+      )?.sent,
+      isNull,
+    );
+  });
+
   test('upcoming rows keep the API eligibility and delay unchanged', () {
     final row = UpcomingPayout.tryParse({
       'kind': 'asset',

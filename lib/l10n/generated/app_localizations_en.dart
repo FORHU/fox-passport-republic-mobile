@@ -3464,6 +3464,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Waiting for the booking to be completed.';
 
   @override
+  String payoutSentAs(
+      String currency, String amount, String rate, String from) {
+    return 'Sent as $currency $amount (1 $currency = $rate $from)';
+  }
+
+  @override
   String get moreTitle => 'More';
 
   @override
@@ -4940,7 +4946,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookCancelPolicyLoading => 'Loading the cancellation policy…';
 
   @override
-  String get bookCancelPolicyFailed => 'We couldn\'t load the cancellation policy.';
+  String get bookCancelPolicyFailed =>
+      'We couldn\'t load the cancellation policy.';
 
   @override
   String get bookSampleAmounts => 'Sample amounts';

@@ -820,6 +820,7 @@ void main() {
               amount: 8000,
               status: 'paid',
               source: 'event_venue_transaction',
+              sent: (amount: 124, currency: 'USD', rate: 64.516, from: 'PHP'),
             ),
             PayoutRow(
               id: 'p2',
@@ -834,6 +835,10 @@ void main() {
       expect(find.text('₱5,000'), findsWidgets);
       expect(find.text('₱12,000'), findsOneWidget);
       expect(find.text('₱8,000'), findsOneWidget);
+      expect(
+        find.text('Sent as USD 124.00 (1 USD = 64.52 PHP)'),
+        findsOneWidget,
+      );
       expect(find.text('Paid'), findsOneWidget);
       expect(find.text('Pending'), findsWidgets);
       expect(find.textContaining('Venue booking'), findsOneWidget);
