@@ -53,6 +53,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   String? _codeSentTo;
   String? _token;
   List<ConsentDocumentModel> _registrationDocuments = const [];
+  bool _registrationDocumentsFetchFailed = false;
 
   Timer? _timer;
   int _secondsLeft = 0;
@@ -128,6 +129,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (token == null) return _showError();
 
     var documents = const <ConsentDocumentModel>[];
+    var documentsFetchFailed = false;
     try {
       documents = await ref
           .read(consentRemoteDataSourceProvider)
@@ -135,11 +137,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     } on Object {
       // Enforcement stays off while the Owner supplies the document versions.
       // The registration screen can still be used while the registry is empty.
+      documentsFetchFailed = true;
     }
     if (!mounted) return;
     setState(() {
       _token = token;
       _registrationDocuments = documents;
+      _registrationDocumentsFetchFailed = documentsFetchFailed;
       _step = 3;
     });
   }
@@ -182,20 +186,22 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!mounted) return;
     if (created) {
       final userId = ref.read(authControllerProvider).user?.id;
-      if (userId == null || consentDocuments.length != 2) {
+      if (userId == null || _registrationDocumentsFetchFailed) {
         showTopToast(context, context.l10n.registerConsentRecordFailed);
         return;
       }
-      try {
-        await consentApi.recordRegistrationAcceptance(
-          userId: userId,
-          documents: consentDocuments,
-        );
-      } on Object {
-        if (mounted) {
-          showTopToast(context, context.l10n.registerConsentRecordFailed);
+      if (consentDocuments.length == 2) {
+        try {
+          await consentApi.recordRegistrationAcceptance(
+            userId: userId,
+            documents: consentDocuments,
+          );
+        } on Object {
+          if (mounted) {
+            showTopToast(context, context.l10n.registerConsentRecordFailed);
+          }
+          return;
         }
-        return;
       }
       if (!mounted) return;
       // Signed in: the router moves on to choosing a username.

@@ -597,6 +597,66 @@ void authValidationTests() {
       );
     });
 
+    testWidgets('an empty consent registry still shows account created',
+        (tester) async {
+      when(() => consent.registrationDocuments()).thenAnswer(
+        (_) async => const [],
+      );
+      await showRegister(tester);
+      await toPasswordStep(tester);
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'Create account');
+
+      expect(
+        find.text('Account created! Now pick a username.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Account created, but the acceptance record could not be saved.',
+        ),
+        findsNothing,
+      );
+      verifyNever(
+        () => consent.recordRegistrationAcceptance(
+          userId: any(named: 'userId'),
+          documents: any(named: 'documents'),
+        ),
+      );
+    });
+
+    testWidgets('a consent registry read failure keeps the warning',
+        (tester) async {
+      when(() => consent.registrationDocuments()).thenThrow(
+        Exception('offline'),
+      );
+      await showRegister(tester);
+      await toPasswordStep(tester);
+      await tester.enterText(field('Password'), 'Abcdefghijklmn1!');
+      await tester.enterText(field('Confirm password'), 'Abcdefghijklmn1!');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'Create account');
+
+      expect(
+        find.text(
+          'Account created, but the acceptance record could not be saved.',
+        ),
+        findsOneWidget,
+      );
+      verifyNever(
+        () => consent.recordRegistrationAcceptance(
+          userId: any(named: 'userId'),
+          documents: any(named: 'documents'),
+        ),
+      );
+    });
+
     testWidgets('the rules tick off as the password meets them',
         (tester) async {
       await showRegister(tester);
