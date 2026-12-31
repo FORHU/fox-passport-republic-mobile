@@ -14,6 +14,7 @@ import 'package:flutter_template/features/booking/presentation/widgets/booked_da
 import 'package:flutter_template/features/booking/presentation/widgets/booking_result_views.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/voucher_line.dart';
 import 'package:flutter_template/features/messages/data/messages_repository.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
@@ -101,6 +102,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   String? _priceError;
   bool _priceLoading = false;
 
+  /// Why the voucher in use was dropped, shown under the price.
+  String? _voucherNotice;
+
   /// Counts price requests, so a slower earlier answer never replaces a
   /// newer one after a quick edit on Review.
   int _priceToken = 0;
@@ -171,6 +175,11 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   }
 
   Future<void> _loadPrice() async {
+    // Already booked at this price, only not paid yet. Asking again would
+    // refuse a voucher for one use: this very booking holds it.
+    if (_pricing != null && _receipt != null && _receiptFor == _selection) {
+      return;
+    }
     final token = ++_priceToken;
     setState(() {
       _priceLoading = true;
@@ -183,12 +192,50 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       final price = await ref.read(bookingRepositoryProvider).price(_selection);
       if (current()) setState(() => _pricing = price);
     } on AppException catch (e) {
-      if (current()) setState(() => _priceError = e.message);
+      if (!current()) return;
+      if (_selection.voucherCode.isNotEmpty && isRefused(e)) {
+        // The code no longer holds for these choices: say so, and price
+        // without it.
+        _selection = _selection.copyWith(voucherCode: '');
+        _voucherNotice = e.message;
+        unawaited(_loadPrice());
+        return;
+      }
+      setState(() => _priceError = e.message);
     } on Object {
       if (current()) setState(() => _priceError = l10n.bookPriceFailed);
     } finally {
       if (current()) setState(() => _priceLoading = false);
     }
+  }
+
+  /// Prices the booking with [code]. The price on screen stays when the API
+  /// refuses it; the answer says why.
+  Future<String?> _applyVoucher(String code) async {
+    final l10n = context.l10n;
+    final token = ++_priceToken;
+    final wanted = _selection.copyWith(voucherCode: code);
+    try {
+      final price = await ref.read(bookingRepositoryProvider).price(wanted);
+      if (mounted && token == _priceToken) {
+        setState(() {
+          _selection = wanted;
+          _pricing = price;
+          _voucherNotice = null;
+        });
+      }
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    } on Object {
+      return l10n.bookVoucherFailed;
+    }
+  }
+
+  void _removeVoucher() {
+    _selection = _selection.copyWith(voucherCode: '');
+    _voucherNotice = null;
+    unawaited(_loadPrice());
   }
 
   /// Looks up what the person already has on the chosen days. The page is
@@ -717,7 +764,15 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           onEditDate: () => _go(_Step.dates),
           onEditGuests: () => _go(_Step.guests),
           onRetry: _loadPrice,
-          onVoucher: () => showTopToast(context, l10n.comingSoonVoucher),
+          // Event packages take no vouchers, and a sample has no server.
+          voucher: _selection.package != null || _selection.venue.isSample
+              ? null
+              : VoucherLine(
+                  code: _selection.voucherCode,
+                  notice: _voucherNotice,
+                  onApply: _applyVoucher,
+                  onRemove: _removeVoucher,
+                ),
           // The venue's own terms, or the event package's (mobile#829).
           cancellation: _cancellation(),
           onRetryCancellation: _retryCancellation,
@@ -1371,7 +1426,7 @@ class _Review extends StatelessWidget {
     required this.onEditGuests,
     required this.onEditWho,
     required this.onRetry,
-    required this.onVoucher,
+    required this.voucher,
     required this.cancellation,
     required this.onRetryCancellation,
     this.conflicts = const [],
@@ -1390,7 +1445,9 @@ class _Review extends StatelessWidget {
 
   /// Asks for the price again after it could not be loaded.
   final VoidCallback onRetry;
-  final VoidCallback onVoucher;
+
+  /// The voucher line, or null where none can be used.
+  final Widget? voucher;
 
   /// What the person already has booked over these days.
   final List<ScheduleConflict> conflicts;
@@ -1537,17 +1594,8 @@ class _Review extends StatelessWidget {
                             label: l10n.bookDiscount,
                             value: '-${money(price.discountAmount)}',
                             accent: true,
-                          )
-                        else
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onVoucher,
-                            child: _PriceLine(
-                              label: l10n.bookVoucher,
-                              value: l10n.bookAddCode,
-                              accent: true,
-                            ),
                           ),
+                        if (voucher case final line?) line,
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
                           child: Divider(

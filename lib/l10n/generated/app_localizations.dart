@@ -8626,6 +8626,36 @@ abstract class AppLocalizations {
   /// **'Add code'**
   String get bookAddCode;
 
+  /// No description provided for @bookVoucherCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher code'**
+  String get bookVoucherCode;
+
+  /// No description provided for @bookVoucherUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher ({code})'**
+  String bookVoucherUsed(String code);
+
+  /// No description provided for @bookVoucherApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get bookVoucherApply;
+
+  /// No description provided for @bookVoucherRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get bookVoucherRemove;
+
+  /// No description provided for @bookVoucherFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not apply this code.'**
+  String get bookVoucherFailed;
+
   /// No description provided for @bookDiscount.
   ///
   /// In en, this message translates to:
@@ -8907,12 +8937,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Messages are coming soon'**
   String get comingSoonMessages;
-
-  /// No description provided for @comingSoonVoucher.
-  ///
-  /// In en, this message translates to:
-  /// **'Voucher codes are coming soon'**
-  String get comingSoonVoucher;
 
   /// No description provided for @map.
   ///
