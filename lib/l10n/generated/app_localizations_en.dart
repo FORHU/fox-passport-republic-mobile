@@ -1532,6 +1532,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String chatRequestWaiting(String name) {
+    return 'Waiting for $name to accept your message request. You can send more once they do.';
+  }
+
+  @override
+  String get chatRequestWaitingShort =>
+      'They haven\'t accepted your message request yet.';
+
+  @override
   String get chatViewProfile => 'View profile';
 
   @override

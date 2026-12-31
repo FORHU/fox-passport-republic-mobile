@@ -52,6 +52,9 @@ class MessagesChatPage extends ConsumerStatefulWidget {
 /// (api#888).
 const _adminsOnlyCode = 'CHAT_ADMINS_ONLY';
 
+/// The API's answer to a second message while my message request waits.
+const _requestPendingCode = 'REQUEST_PENDING';
+
 class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
@@ -165,6 +168,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         conversation.hasPendingRequest &&
         !_requestResolved;
     final typing = ref.watch(typingProvider).contains(conversation.id);
+    final waiting = _waitingForAccept(conversation, messages);
     final otherUserId = conversation.otherUserId;
     // A one-to-one voice chat between citizens (not an event group chat).
     final privateVoice = conversation.isVoiceOnly &&
@@ -410,6 +414,8 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                   ? null
                   : () => _textTheFoxers(conversation.eventId!),
             ),
+          // A message request I sent waits, once its first message is in.
+          if (waiting) ChatRequestWaitingBar(name: conversation.title),
           SafeArea(
             top: false,
             // The voice composer fills the bottom inset itself.
@@ -481,6 +487,7 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
                                   sending: _sending,
                                   onSend: _send,
                                   onAttach: _pickPhoto,
+                                  enabled: !waiting,
                                   onChanged: _signalTyping,
                                   onVoice: conversation.isChatAdmin ||
                                           conversation.isFoxerChat
@@ -494,6 +501,21 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
         ],
       ),
     );
+  }
+
+  /// A typed chat I started that still waits for the other person to accept,
+  /// after my one message while it waits.
+  bool _waitingForAccept(
+    Conversation conversation,
+    AsyncValue<List<ChatMessage>> messages,
+  ) {
+    if (!conversation.hasPendingRequest ||
+        conversation.isIncomingRequest ||
+        conversation.isVoiceOnly) {
+      return false;
+    }
+    final me = ref.watch(currentUserIdProvider);
+    return messages.value?.any((m) => m.senderId == me && !m.isSystem) ?? false;
   }
 
   /// The message the pinned banner shows in an event chat, if any.
@@ -598,6 +620,13 @@ class _MessagesChatPageState extends ConsumerState<MessagesChatPage> {
       if (_isAdminsOnly(error)) {
         ref.invalidate(conversationsProvider);
         _tellAdminsOnly();
+      } else if (error is UnauthorizedException &&
+          error.code == _requestPendingCode) {
+        // The request already has its one message: show the waiting state.
+        ref
+          ..invalidate(conversationsProvider)
+          ..invalidate(chatMessagesProvider(widget.conversationId));
+        _showError(context.l10n.chatRequestWaitingShort);
       } else {
         _showError(error.message);
       }
