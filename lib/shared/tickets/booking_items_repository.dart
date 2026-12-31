@@ -139,6 +139,7 @@ final FutureProvider<List<AddableItem>> addableItemsProvider =
 );
 
 /// What each listing adds to the booking's total. Read again after each add.
+// ignore: specify_nonobvious_property_types -- Riverpod family type is verbose.
 final addableItemPricesProvider = FutureProvider.autoDispose
     .family<Map<String, ({num amount, String currency})>, String>(
   (ref, bookingId) async => ref
