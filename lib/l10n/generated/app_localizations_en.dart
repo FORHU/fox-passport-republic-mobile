@@ -3487,7 +3487,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String payoutSentAs(
-      String currency, String amount, String rate, String from) {
+    String currency,
+    String amount,
+    String rate,
+    String from,
+  ) {
     return 'Sent as $currency $amount (1 $currency = $rate $from)';
   }
 
@@ -3795,7 +3799,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'This is permanent. All your data, including bookings, badges, stamps and listings, will be erased. Cancel any active bookings first.';
+      'This can\'t be undone. You\'ll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. Cancel any active bookings first.';
 
   @override
   String get deleteAccountPassword => 'Confirm your password';
@@ -11830,7 +11834,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foxerKindAsset => 'Gear';
 
   @override
-  String get eventChatRoleOwner => 'Organizer';
+  String get eventChatRoleOwner => 'Host';
 
   @override
   String get eventChatRoleAdmin => 'Foxer';
