@@ -3496,11 +3496,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String payoutSentAs(
-    String currency,
-    String amount,
-    String rate,
-    String from,
-  ) {
+      String currency, String amount, String rate, String from) {
     return 'Sent as $currency $amount (1 $currency = $rate $from)';
   }
 
