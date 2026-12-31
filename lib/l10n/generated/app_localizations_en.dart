@@ -4968,6 +4968,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookAddCode => 'Add code';
 
   @override
+  String get bookVoucherCode => 'Voucher code';
+
+  @override
+  String bookVoucherUsed(String code) {
+    return 'Voucher ($code)';
+  }
+
+  @override
+  String get bookVoucherApply => 'Apply';
+
+  @override
+  String get bookVoucherRemove => 'Remove';
+
+  @override
+  String get bookVoucherFailed => 'Could not apply this code.';
+
+  @override
   String get bookDiscount => 'Discount';
 
   @override
@@ -5115,9 +5132,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoonMessages => 'Messages are coming soon';
-
-  @override
-  String get comingSoonVoucher => 'Voucher codes are coming soon';
 
   @override
   String get map => 'Map';

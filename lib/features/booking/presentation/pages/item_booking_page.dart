@@ -8,7 +8,7 @@ import 'package:flutter_template/core/utils/context_extensions.dart';
 import 'package:flutter_template/core/utils/web_app_launcher.dart';
 import 'package:flutter_template/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:flutter_template/features/booking/data/booking_repository.dart'
-    show isPriceChanged;
+    show isPriceChanged, isRefused;
 import 'package:flutter_template/features/booking/data/item_booking_repository.dart';
 import 'package:flutter_template/features/booking/domain/booking_models.dart';
 import 'package:flutter_template/features/booking/domain/schedule_conflict.dart';
@@ -18,6 +18,7 @@ import 'package:flutter_template/features/booking/presentation/widgets/event_pla
 import 'package:flutter_template/features/booking/presentation/widgets/item_booking_steps.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/pay_dialogs.dart';
 import 'package:flutter_template/features/booking/presentation/widgets/schedule_conflict_note.dart';
+import 'package:flutter_template/features/booking/presentation/widgets/voucher_line.dart';
 import 'package:flutter_template/l10n/generated/app_localizations.dart';
 import 'package:flutter_template/routes/route_names.dart';
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
@@ -108,6 +109,12 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
   String? _priceError;
   int _priceToken = 0;
 
+  /// The voucher the price was worked out with; empty when there is none.
+  String _voucher = '';
+
+  /// Why the voucher in use was dropped, shown under the price.
+  String? _voucherNotice;
+
   BookingReceipt? _receipt;
 
   /// What [_receipt] was created for. It is reused only while the choices are
@@ -147,7 +154,9 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
     super.dispose();
   }
 
-  ItemBookingRequest get _request => ItemBookingRequest(
+  ItemBookingRequest get _request => _requestWith(_voucher);
+
+  ItemBookingRequest _requestWith(String voucher) => ItemBookingRequest(
         item: widget.item,
         start: _start ?? _today,
         days: _separate ? 1 : _days,
@@ -157,6 +166,7 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         address: _address,
         location: _eventLocation,
         notes: _notes.text,
+        voucherCode: voucher,
       );
 
   Future<void> _loadBlocked() async {
@@ -207,6 +217,14 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
       if (mounted && token == _priceToken) setState(() => _pricing = price);
     } on AppException catch (e) {
       if (mounted && token == _priceToken) {
+        if (_voucher.isNotEmpty && isRefused(e)) {
+          // The code no longer holds for these choices: say so, and price
+          // without it.
+          _voucher = '';
+          _voucherNotice = e.message;
+          unawaited(_reprice());
+          return;
+        }
         setState(() {
           _pricing = null;
           _priceError = e.message;
@@ -224,6 +242,36 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
         setState(() => _priceLoading = false);
       }
     }
+  }
+
+  /// Prices the booking with [code]. The price on screen stays when the API
+  /// refuses it; the answer says why.
+  Future<String?> _applyVoucher(String code) async {
+    final l10n = context.l10n;
+    final token = ++_priceToken;
+    try {
+      final price = await ref
+          .read(itemBookingRepositoryProvider)
+          .price(_requestWith(code));
+      if (mounted && token == _priceToken) {
+        setState(() {
+          _voucher = code;
+          _pricing = price;
+          _voucherNotice = null;
+        });
+      }
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    } on Object {
+      return l10n.bookVoucherFailed;
+    }
+  }
+
+  void _removeVoucher() {
+    _voucher = '';
+    _voucherNotice = null;
+    unawaited(_reprice());
   }
 
   /// Like the event calendar: the first tap picks the first day, a later
@@ -814,6 +862,16 @@ class _ItemBookingPageState extends ConsumerState<ItemBookingPage> {
             l10n: l10n,
             formatter: money,
             onRetry: _reprice,
+            // A sample has no server to check a code with.
+            voucher: item.isSample
+                ? null
+                : VoucherLine(
+                    code: _voucher,
+                    notice: _voucherNotice,
+                    enabled: !_priceLoading,
+                    onApply: _applyVoucher,
+                    onRemove: _removeVoucher,
+                  ),
           ),
           const SizedBox(height: 12),
           // What "I agree to the cancellation policy" on Pay refers to.
@@ -1126,7 +1184,11 @@ class _PriceBox extends StatelessWidget {
     required this.l10n,
     required this.formatter,
     required this.onRetry,
+    this.voucher,
   });
+
+  /// The voucher line, or null where none can be used.
+  final Widget? voucher;
 
   /// What is booked, for the first line ("Baguio Lechon and Buffet").
   final String label;
@@ -1204,6 +1266,7 @@ class _PriceBox extends StatelessWidget {
           if (p.discountAmount > 0)
             row(l10n.bookDiscount, '-${m(p.discountAmount)}'),
           row(l10n.bookServiceFee, m(p.platformFeeAmount)),
+          if (voucher case final line?) line,
           const Divider(color: AppColors.border),
           row(l10n.bookTotal, m(p.totalAmount), strong: true),
           if (p.isSample)
