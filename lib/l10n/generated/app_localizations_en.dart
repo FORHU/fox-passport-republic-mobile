@@ -1020,6 +1020,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageFilterGroups => 'Groups';
 
   @override
+  String get messageFilterFoxers => 'Foxers';
+
+  @override
+  String messageFoxerChatLine(String event) {
+    return 'Foxers chat · $event';
+  }
+
+  @override
+  String messageFoxerChatClosedLine(String event) {
+    return 'Closed · $event';
+  }
+
+  @override
   String get messageFilterRequests => 'Requests';
 
   @override

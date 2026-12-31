@@ -22,7 +22,8 @@ import 'package:flutter_template/theme/tokens/typography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-enum _ConversationFilter { all, bookings, groups, requests }
+/// Foxers is an event's Foxers-only side chats, shown only to someone in one.
+enum _ConversationFilter { all, bookings, groups, foxers, requests }
 
 /// The inbox (HANDOFF Phase 7, board `FlowMessages`).
 class MessagesPage extends ConsumerStatefulWidget {
@@ -53,6 +54,8 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
     final l10n = context.l10n;
     final fox = context.fox;
     final conversations = ref.watch(conversationsProvider);
+    final hasFoxerChats =
+        conversations.asData?.value.any((c) => c.isFoxerChat) ?? false;
     final voice = ref.watch(voiceRequestsOnProvider)
         ? ref.watch(incomingVoiceRequestsProvider).asData?.value ?? const []
         : const <IncomingVoiceRequest>[];
@@ -141,18 +144,19 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
               child: Row(
                 children: [
                   for (final filter in _ConversationFilter.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FoxChip(
-                        selected: _filter == filter,
-                        label: _filterLabel(l10n, filter),
-                        count: filter == _ConversationFilter.requests &&
-                                requestCount > 0
-                            ? requestCount
-                            : null,
-                        onTap: () => setState(() => _filter = filter),
+                    if (filter != _ConversationFilter.foxers || hasFoxerChats)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FoxChip(
+                          selected: _filter == filter,
+                          label: _filterLabel(l10n, filter),
+                          count: filter == _ConversationFilter.requests &&
+                                  requestCount > 0
+                              ? requestCount
+                              : null,
+                          onTap: () => setState(() => _filter = filter),
+                        ),
                       ),
-                    ),
                 ],
               ),
             ),
@@ -176,7 +180,12 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
   Widget _list(BuildContext context, List<Conversation> items) {
     final l10n = context.l10n;
     final fox = context.fox;
-    final visible = items.where(_matches).toList(growable: false);
+    // A side chat whose event is over sits below the open ones.
+    final matching = items.where(_matches);
+    final visible = [
+      ...matching.where((c) => !(c.isFoxerChat && c.isClosed)),
+      ...matching.where((c) => c.isFoxerChat && c.isClosed),
+    ];
     final onAll = _filter == _ConversationFilter.all && _query.isEmpty;
     final requests = onAll
         ? items.where((item) => item.isIncomingRequest).toList()
@@ -300,16 +309,17 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
       _ConversationFilter.all => true,
       _ConversationFilter.bookings =>
         conversation.contextLabel != null || conversation.isInbox,
-      _ConversationFilter.groups => conversation.isGroup,
+      _ConversationFilter.groups =>
+        conversation.isGroup && !conversation.isFoxerChat,
+      _ConversationFilter.foxers => conversation.isFoxerChat,
       _ConversationFilter.requests => conversation.hasPendingRequest,
     };
     if (!filterMatches) return false;
     if (_query.isEmpty) return true;
-    return conversation.title.toLowerCase().contains(_query.toLowerCase()) ||
-        (conversation.contextLabel?.toLowerCase().contains(
-                  _query.toLowerCase(),
-                ) ??
-            false);
+    final query = _query.toLowerCase();
+    return conversation.title.toLowerCase().contains(query) ||
+        (conversation.contextLabel?.toLowerCase().contains(query) ?? false) ||
+        (conversation.foxerEventName?.toLowerCase().contains(query) ?? false);
   }
 
   String _filterLabel(AppLocalizations l10n, _ConversationFilter filter) =>
@@ -317,6 +327,7 @@ class _MessagesPageState extends ConsumerState<MessagesPage> {
         _ConversationFilter.all => l10n.messageFilterAll,
         _ConversationFilter.bookings => l10n.messageFilterBookings,
         _ConversationFilter.groups => l10n.messageFilterGroups,
+        _ConversationFilter.foxers => l10n.messageFilterFoxers,
         _ConversationFilter.requests => l10n.messageFilterRequests,
       };
 }
@@ -410,8 +421,16 @@ class _ConversationTile extends ConsumerWidget {
         : conversation.inboxType == 'event'
             ? l10n.messageEventInbox
             : l10n.messageVenueInbox;
-    // A booking chat names its booking on a line of its own.
-    final booking = conversation.isInbox ? null : conversation.contextLabel;
+    // A booking chat names its booking on a line of its own, and a side chat
+    // its event.
+    final event = conversation.foxerEventName;
+    final booking = conversation.isFoxerChat
+        ? (conversation.isClosed
+            ? l10n.messageFoxerChatClosedLine(event ?? '')
+            : l10n.messageFoxerChatLine(event ?? ''))
+        : conversation.isInbox
+            ? null
+            : conversation.contextLabel;
     final said = switch (conversation.preview) {
       LastMessageText(:final text) => text,
       LastMessagePost() => l10n.messageSentPost,
@@ -523,7 +542,9 @@ class _ConversationTile extends ConsumerWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.confirmation_number_outlined,
+                          conversation.isFoxerChat
+                              ? Icons.groups_2_outlined
+                              : Icons.confirmation_number_outlined,
                           size: 13,
                           color: fox.muted,
                         ),
