@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
@@ -221,9 +219,8 @@ void main() {
       expect(sheet.calls.where((c) => c == 'present'), isEmpty);
     });
 
-    testWidgets(
-        "in the app it takes the card in our sheet, not Stripe's, and "
-        'closing it is a cancel', (tester) async {
+    testWidgets('uses Stripe native sheet when the app is mounted',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -236,30 +233,22 @@ void main() {
           ),
         ),
       );
-      final host = tester.element(find.byType(Scaffold));
       final sheet = _FakeSheet();
       final gateway = StripePaymentGateway(
         merchantName: 'Fox Passport',
         sheet: sheet,
-        hostContext: () => host,
       );
-      Object? outcome;
-      unawaited(
-        gateway
-            .pay(clientSecret: 'pi_7_secret_y', amount: 500, currency: 'PHP')
-            .then<Object?>((id) => id, onError: (Object e) => e)
-            .then((v) => outcome = v),
+      final id = await gateway.pay(
+        clientSecret: 'pi_7_secret_y',
+        amount: 500,
+        currency: 'PHP',
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('card-pay-sheet')), findsOneWidget);
-      expect(find.text('Pay ₱500.00'), findsOneWidget);
-      expect(sheet.calls, isEmpty, reason: "Stripe's sheet never opens");
-
-      Navigator.of(tester.element(find.byKey(const Key('card-pay-sheet'))))
-          .pop();
-      await tester.pumpAndSettle();
-      expect(outcome, isA<PaymentCancelled>());
-      expect(sheet.calls, isEmpty);
+      expect(id, 'pi_7');
+      expect(sheet.calls, [
+        'prepare pi_7_secret_y as Fox Passport',
+        'present',
+      ]);
     });
   });
 

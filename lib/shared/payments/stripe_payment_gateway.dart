@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
-import 'package:flutter_template/core/navigation/root_navigator.dart';
-import 'package:flutter_template/shared/payments/card_pay_sheet.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
 import 'package:flutter_template/shared/payments/saved_cards.dart';
 
@@ -135,17 +133,10 @@ class StripePaymentGateway implements PaymentGateway {
   const StripePaymentGateway({
     required this.merchantName,
     this.sheet = const FlutterStripeSheet(),
-    this.hostContext = _rootContext,
   });
 
   final String merchantName;
   final PaymentSheetDriver sheet;
-
-  /// Where [pay] shows its card sheet. With none (no app running), Stripe's
-  /// own payment sheet takes the card instead.
-  final BuildContext? Function() hostContext;
-
-  static BuildContext? _rootContext() => rootNavigatorKey.currentContext;
 
   @override
   Future<String> pay({
@@ -158,17 +149,8 @@ class StripePaymentGateway implements PaymentGateway {
       // The API did not mint a payment: nothing to take a card for.
       throw const ServerException('The payment could not be started.');
     }
-    final host = hostContext();
-    if (host != null && host.mounted) {
-      // Our own sheet with Stripe's card field, like the Pay screen.
-      await showCardPaySheet(
-        host,
-        amount: amount,
-        currency: currency,
-        confirm: (card) => confirmWith(secret, card),
-      );
-      return paymentIntentIdOf(secret);
-    }
+    // Use Stripe's native sheet for card entry and confirmation. The app
+    // owned CardField is not interactive inside the Android modal sheet.
     await sheet.prepare(clientSecret: secret, merchantName: merchantName);
     await sheet.present();
     return paymentIntentIdOf(secret);

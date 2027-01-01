@@ -27,8 +27,6 @@ import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
-import 'package:flutter_template/shared/payments/card_chooser.dart';
-import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
 import 'package:flutter_template/shared/visibility/event_visibility.dart';
@@ -127,24 +125,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   BookingSelection? _receiptFor;
   bool _paying = false;
 
-  /// The card chosen on the Pay screen: a saved one, or a whole card typed
-  /// into the card field. Null until one is.
-  CardChoice? _card;
-
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
-  bool get _canPay =>
-      _agreed && _policyShown && (!_cardOnScreen || _card != null);
+  bool get _canPay => _agreed && _policyShown;
 
   /// The cancellation policy the box agrees to is on screen: loaded, or known
   /// to be none (mobile#829).
   bool get _policyShown => ref.read(_cancellationProvider) is AsyncData;
-
-  /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
-  /// sheet asks for it when Pay is tapped.
-  bool get _cardOnScreen =>
-      ref.read(bookingRepositoryProvider).takesCardOnScreen;
 
   @override
   void initState() {
@@ -496,8 +484,6 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   Future<void> _pay() async {
     final price = _pricing;
     if (price == null || _paying) return;
-    final onScreen = _cardOnScreen;
-    final card = _card ?? const NewCard();
     if (!_canPay) return;
     final l10n = context.l10n;
     final repo = ref.read(bookingRepositoryProvider);
@@ -515,7 +501,7 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // Suppliers asked first answer before it can be paid; it is paid later
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) {
-        await repo.pay(receipt, cardOnScreen: onScreen, card: card);
+        await repo.pay(receipt);
         if (mounted) {
           // Paid: the button stops spinning behind the dialog.
           setState(() {
@@ -793,12 +779,6 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             onCancellation: _back,
             policy: _cancellation(),
           ),
-          card: _cardOnScreen
-              ? CardChooser(
-                  enabled: !_paying,
-                  onChanged: (card) => setState(() => _card = card),
-                )
-              : null,
         ),
       _Step.done => const SizedBox.shrink(),
     };
@@ -1886,17 +1866,12 @@ class _Pay extends StatelessWidget {
     required this.onTap,
     required this.onBreakdown,
     required this.terms,
-    this.card,
   });
 
   /// The Terms of Service checkbox, ticked before paying.
   final Widget terms;
 
   final MoneyFormatter formatter;
-
-  /// Stripe's card field, when the card is typed here; without it the rows
-  /// below open Stripe's payment sheet.
-  final Widget? card;
 
   /// Back to Review, where each line of the price is.
   final VoidCallback onBreakdown;
@@ -1956,23 +1931,19 @@ class _Pay extends StatelessWidget {
         const SizedBox(height: 12),
         const Center(child: _SecuredByStripe()),
         const SizedBox(height: 16),
-        if (card case final card?)
-          card
-        else ...[
-          _FieldTile(
-            icon: Icons.credit_card_rounded,
-            text: l10n.bookCardNumber,
-            onTap: onTap,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _FieldTile(text: l10n.bookExpiry, onTap: onTap)),
-              const SizedBox(width: 10),
-              Expanded(child: _FieldTile(text: l10n.bookCvc, onTap: onTap)),
-            ],
-          ),
-        ],
+        _FieldTile(
+          icon: Icons.credit_card_rounded,
+          text: l10n.bookCardNumber,
+          onTap: onTap,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(child: _FieldTile(text: l10n.bookExpiry, onTap: onTap)),
+            const SizedBox(width: 10),
+            Expanded(child: _FieldTile(text: l10n.bookCvc, onTap: onTap)),
+          ],
+        ),
         const SizedBox(height: 12),
         Row(
           children: [

@@ -8,8 +8,6 @@ import 'package:flutter_template/features/booking/domain/schedule_conflict.dart'
 import 'package:flutter_template/shared/catalog/catalog_item.dart';
 import 'package:flutter_template/shared/events/event_package.dart';
 import 'package:flutter_template/shared/payments/payments_repository.dart';
-import 'package:flutter_template/shared/payments/saved_cards.dart';
-import 'package:flutter_template/shared/payments/stripe_payment_gateway.dart';
 import 'package:flutter_template/shared/policies/cancellation_policy_reader.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 
@@ -320,19 +318,9 @@ class BookingRepository {
     );
   }
 
-  /// Whether the Pay screen can show Stripe's card field in place of the
-  /// payment sheet: only with real Stripe, never against the mock or in tests.
-  bool get takesCardOnScreen => _gateway is StripePaymentGateway;
-
-  /// Takes the payment for a created booking and confirms it. With
-  /// [cardOnScreen], the [card] chosen on the Pay screen is charged: a saved
-  /// card, or one typed into the card field (kept for next time when asked);
-  /// otherwise Stripe's payment sheet asks for one.
-  Future<void> pay(
-    BookingReceipt booking, {
-    bool cardOnScreen = false,
-    CardChoice card = const NewCard(),
-  }) async {
+  /// Takes payment for a created booking with Stripe's native payment sheet,
+  /// then confirms the booking with the API.
+  Future<void> pay(BookingReceipt booking) async {
     String? secret;
     String? intentId;
     if (!booking.isSample) {
@@ -347,14 +335,11 @@ class BookingRepository {
         intentId = data['paymentIntentId']?.toString();
       }
     }
-    final gateway = _gateway;
-    final paid = cardOnScreen && gateway is StripePaymentGateway
-        ? await gateway.payWithCardField(clientSecret: secret, card: card)
-        : await gateway.pay(
-            clientSecret: secret,
-            amount: booking.totalAmount,
-            currency: booking.currency,
-          );
+    final paid = await _gateway.pay(
+      clientSecret: secret,
+      amount: booking.totalAmount,
+      currency: booking.currency,
+    );
     if (booking.isSample) return;
     await _api.post(ApiEndpoints.bookingConfirm(booking.id), {
       'amount': booking.totalAmount,
