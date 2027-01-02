@@ -333,8 +333,10 @@ class BookingRepository {
       _pay(booking, savedCard: savedCard);
 
   /// Takes a new Android card, with optional consent to save it for next time.
-  Future<void> payWithNewCard(BookingReceipt booking,
-          {bool saveCard = false}) =>
+  Future<void> payWithNewCard(
+    BookingReceipt booking, {
+    bool saveCard = false,
+  }) =>
       _pay(booking, saveCard: saveCard);
 
   Future<void> _pay(
