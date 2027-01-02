@@ -66,18 +66,21 @@ AppConfig _config({String stripeKey = '', bool mock = false}) => AppConfig(
 
 void main() {
   group('StripePaymentGateway', () {
-    testWidgets('pays with the card on screen without opening the sheet',
-        (tester) async {
-      final sheet = _FakeSheet();
-      final gateway =
-          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+    testWidgets(
+      'pays with the card on screen without opening the sheet',
+      (tester) async {
+        final sheet = _FakeSheet();
+        final gateway =
+            StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
 
-      final id =
-          await gateway.payWithCardField(clientSecret: 'pi_3Abc_secret_xyz');
+        final id =
+            await gateway.payWithCardField(clientSecret: 'pi_3Abc_secret_xyz');
 
-      expect(id, 'pi_3Abc');
-      expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+        expect(id, 'pi_3Abc');
+        expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
 
     testWidgets(
       'a card typed with "Save this card" is kept for next time (api#879)',

@@ -211,7 +211,9 @@ void main() {
     (tester) async {
       await toPay(tester);
       expect(
-          find.byKey(const Key('booking-saved-card-pm_visa')), findsOneWidget);
+        find.byKey(const Key('booking-saved-card-pm_visa')),
+        findsOneWidget,
+      );
       await pay(tester);
 
       expect(sheet.calls, ['prepare', 'present']);
