@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +28,6 @@ import 'package:flutter_template/shared/guests/guest.dart';
 import 'package:flutter_template/shared/guests/guest_list_pages.dart';
 import 'package:flutter_template/shared/guests/guests_repository.dart';
 import 'package:flutter_template/shared/guests/unsaved_guests_notice.dart';
-import 'package:flutter_template/shared/payments/card_chooser.dart';
 import 'package:flutter_template/shared/payments/saved_cards.dart';
 import 'package:flutter_template/shared/policies/cancellation_terms.dart';
 import 'package:flutter_template/shared/tickets/tickets_repository.dart';
@@ -126,25 +126,20 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   /// guests and amount.
   BookingSelection? _receiptFor;
   bool _paying = false;
-
-  /// The card chosen on the Pay screen: a saved one, or a whole card typed
-  /// into the card field. Null until one is.
-  CardChoice? _card;
+  SavedCard? _savedCard;
+  // A saved card is never charged just because it exists or finishes loading.
+  // The payer must tap its row to select it.
+  bool _useNewCard = true;
+  bool _saveCardForNextTime = false;
 
   /// The Terms of Service and cancellation policy are agreed to.
   bool _agreed = false;
 
-  bool get _canPay =>
-      _agreed && _policyShown && (!_cardOnScreen || _card != null);
+  bool get _canPay => _agreed && _policyShown;
 
   /// The cancellation policy the box agrees to is on screen: loaded, or known
   /// to be none (mobile#829).
   bool get _policyShown => ref.read(_cancellationProvider) is AsyncData;
-
-  /// The card is typed on the Pay screen (real Stripe); otherwise Stripe's
-  /// sheet asks for it when Pay is tapped.
-  bool get _cardOnScreen =>
-      ref.read(bookingRepositoryProvider).takesCardOnScreen;
 
   @override
   void initState() {
@@ -472,6 +467,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   Future<void> _confirmAndPay() async {
     final price = _pricing;
     if (price == null || _paying || !_canPay) return;
+    // Freeze the payment choice on the tap. Saved cards can finish loading
+    // while the confirmation dialog is open; a card that wasn't shown then
+    // must never silently become the card charged.
+    final cardsAtTap = ref.read(savedCardsProvider).value ?? const [];
+    final usableCardsAtTap =
+        cardsAtTap.where((card) => !card.expiredAt(DateTime.now())).toList();
+    final savedCardAtTap = _useNewCard
+        ? null
+        : usableCardsAtTap
+                .where((card) => card.id == _savedCard?.id)
+                .firstOrNull ??
+            usableCardsAtTap.firstOrNull;
+    final saveCardAtTap = _saveCardForNextTime;
     final locale = Localizations.localeOf(context).toString();
     final ok = await showPayConfirmSheet(
       context,
@@ -483,7 +491,14 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       venue: _selection.venue.title,
       when: _selection.dateLabel(locale) ?? '',
     );
-    if (ok && mounted) await _pay();
+    if (ok && mounted) {
+      await _pay(
+        savedCard: savedCardAtTap,
+        saveCard: savedCardAtTap == null &&
+            defaultTargetPlatform == TargetPlatform.android &&
+            saveCardAtTap,
+      );
+    }
   }
 
   Future<void> _openTerms() async {
@@ -493,11 +508,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
     }
   }
 
-  Future<void> _pay() async {
+  Future<void> _pay({SavedCard? savedCard, bool saveCard = false}) async {
     final price = _pricing;
     if (price == null || _paying) return;
-    final onScreen = _cardOnScreen;
-    final card = _card ?? const NewCard();
     if (!_canPay) return;
     final l10n = context.l10n;
     final repo = ref.read(bookingRepositoryProvider);
@@ -515,7 +528,13 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       // Suppliers asked first answer before it can be paid; it is paid later
       // from the booking, once they have.
       if (receipt.awaitingSuppliers == 0) {
-        await repo.pay(receipt, cardOnScreen: onScreen, card: card);
+        if (savedCard != null) {
+          await repo.payWithSavedCard(receipt, savedCard);
+        } else if (repo.usesAndroidNativeSheet) {
+          await repo.payWithNewCard(receipt, saveCard: saveCard);
+        } else {
+          await repo.pay(receipt);
+        }
         if (mounted) {
           // Paid: the button stops spinning behind the dialog.
           setState(() {
@@ -640,6 +659,13 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   }
 
   Widget _body(AppLocalizations l10n, String locale) {
+    final savedCards = ref.watch(savedCardsProvider).value ?? const [];
+    final usableCards =
+        savedCards.where((card) => !card.expiredAt(DateTime.now())).toList();
+    final selectedCard = _useNewCard
+        ? null
+        : usableCards.where((card) => card.id == _savedCard?.id).firstOrNull ??
+            usableCards.firstOrNull;
     return switch (_step) {
       _Step.dates => ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -784,6 +810,18 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
           when: _selection.dateLabel(locale) ?? '',
           locale: locale,
           formatter: ref.watch(moneyFormatterProvider),
+          savedCards: savedCards,
+          selectedCard: selectedCard,
+          showSaveCard:
+              ref.read(bookingRepositoryProvider).usesAndroidNativeSheet &&
+                  selectedCard == null,
+          saveCard: _saveCardForNextTime,
+          onSaveCardChanged: (save) =>
+              setState(() => _saveCardForNextTime = save),
+          onSelectCard: (card) => setState(() {
+            _savedCard = card;
+            _useNewCard = card == null;
+          }),
           onTap: _confirmAndPay,
           onBreakdown: _back,
           terms: PayTermsCheckbox(
@@ -793,12 +831,6 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
             onCancellation: _back,
             policy: _cancellation(),
           ),
-          card: _cardOnScreen
-              ? CardChooser(
-                  enabled: !_paying,
-                  onChanged: (card) => setState(() => _card = card),
-                )
-              : null,
         ),
       _Step.done => const SizedBox.shrink(),
     };
@@ -1883,20 +1915,27 @@ class _Pay extends StatelessWidget {
     required this.when,
     required this.locale,
     required this.formatter,
+    required this.savedCards,
+    required this.selectedCard,
+    required this.showSaveCard,
+    required this.saveCard,
+    required this.onSaveCardChanged,
+    required this.onSelectCard,
     required this.onTap,
     required this.onBreakdown,
     required this.terms,
-    this.card,
   });
 
   /// The Terms of Service checkbox, ticked before paying.
   final Widget terms;
 
   final MoneyFormatter formatter;
-
-  /// Stripe's card field, when the card is typed here; without it the rows
-  /// below open Stripe's payment sheet.
-  final Widget? card;
+  final List<SavedCard> savedCards;
+  final SavedCard? selectedCard;
+  final bool showSaveCard;
+  final bool saveCard;
+  final ValueChanged<bool> onSaveCardChanged;
+  final ValueChanged<SavedCard?> onSelectCard;
 
   /// Back to Review, where each line of the price is.
   final VoidCallback onBreakdown;
@@ -1956,21 +1995,53 @@ class _Pay extends StatelessWidget {
         const SizedBox(height: 12),
         const Center(child: _SecuredByStripe()),
         const SizedBox(height: 16),
-        if (card case final card?)
-          card
-        else ...[
+        if (savedCards
+            .where((card) => !card.expiredAt(DateTime.now()))
+            .isNotEmpty) ...[
+          for (final card in savedCards.where(
+            (card) => !card.expiredAt(DateTime.now()),
+          ))
+            _SavedCardOption(
+              card: card,
+              selected: card == selectedCard,
+              onTap: () => onSelectCard(card),
+            ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const Key('booking-use-new-card'),
+            onPressed: () => onSelectCard(null),
+            child: Text(l10n.cardUseAnother),
+          ),
+        ],
+        if (savedCards
+                .where((card) => !card.expiredAt(DateTime.now()))
+                .isEmpty ||
+            selectedCard == null) ...[
           _FieldTile(
             icon: Icons.credit_card_rounded,
-            text: l10n.bookCardNumber,
+            text: l10n.bookContinuePay,
             onTap: onTap,
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _FieldTile(text: l10n.bookExpiry, onTap: onTap)),
-              const SizedBox(width: 10),
-              Expanded(child: _FieldTile(text: l10n.bookCvc, onTap: onTap)),
-            ],
+        ],
+        if (showSaveCard) ...[
+          const SizedBox(height: 4),
+          InkWell(
+            key: const Key('booking-save-card'),
+            onTap: () => onSaveCardChanged(!saveCard),
+            borderRadius: AppRadius.brSm,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Checkbox(
+                    value: saveCard,
+                    onChanged: (value) => onSaveCardChanged(value ?? false),
+                  ),
+                ),
+                Expanded(child: Text(l10n.cardSaveForNextTime)),
+              ],
+            ),
           ),
         ],
         const SizedBox(height: 12),
@@ -1984,7 +2055,7 @@ class _Pay extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${l10n.bookStripeNote} ${l10n.bookCardOnly}',
+                l10n.bookStripeNote,
                 style: AppTypography.body(size: 12),
               ),
             ),
@@ -1993,6 +2064,59 @@ class _Pay extends StatelessWidget {
         const SizedBox(height: 8),
         terms,
       ],
+    );
+  }
+}
+
+class _SavedCardOption extends StatelessWidget {
+  const _SavedCardOption({
+    required this.card,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SavedCard card;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fox = context.fox;
+    final l10n = context.l10n;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        key: Key('booking-saved-card-${card.id}'),
+        onTap: onTap,
+        borderRadius: AppRadius.brSm,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: AppRadius.brSm,
+            border: Border.all(
+              color: selected ? fox.primary : AppColors.border,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.credit_card_rounded, color: fox.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.cardSavedLabel(card.brandName, card.last4),
+                  style: AppTypography.body(color: fox.ink),
+                ),
+              ),
+              if (selected)
+                Icon(Icons.check_circle_rounded, color: fox.primary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -140,9 +141,6 @@ class StripePaymentGateway implements PaymentGateway {
 
   final String merchantName;
   final PaymentSheetDriver sheet;
-
-  /// Where [pay] shows its card sheet. With none (no app running), Stripe's
-  /// own payment sheet takes the card instead.
   final BuildContext? Function() hostContext;
 
   static BuildContext? _rootContext() => rootNavigatorKey.currentContext;
@@ -158,9 +156,17 @@ class StripePaymentGateway implements PaymentGateway {
       // The API did not mint a payment: nothing to take a card for.
       throw const ServerException('The payment could not be started.');
     }
+    // Android's app-owned CardField is not interactive. Keep the native sheet
+    // as the new-card path for every Android payment flow, not only bookings.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return payWithNativeSheet(
+        clientSecret: secret,
+        amount: amount,
+        currency: currency,
+      );
+    }
     final host = hostContext();
     if (host != null && host.mounted) {
-      // Our own sheet with Stripe's card field, like the Pay screen.
       await showCardPaySheet(
         host,
         amount: amount,
@@ -168,6 +174,25 @@ class StripePaymentGateway implements PaymentGateway {
         confirm: (card) => confirmWith(secret, card),
       );
       return paymentIntentIdOf(secret);
+    }
+    return payWithNativeSheet(
+      clientSecret: secret,
+      amount: amount,
+      currency: currency,
+    );
+  }
+
+  /// Booking on Android uses Stripe's native sheet because its CardField is
+  /// not interactive in the app-owned modal there. Other card flows keep the
+  /// app-owned chooser through [pay].
+  Future<String> payWithNativeSheet({
+    required String? clientSecret,
+    required num amount,
+    required String currency,
+  }) async {
+    final secret = clientSecret;
+    if (secret == null || secret.isEmpty) {
+      throw const ServerException('The payment could not be started.');
     }
     await sheet.prepare(clientSecret: secret, merchantName: merchantName);
     await sheet.present();
@@ -183,6 +208,14 @@ class StripePaymentGateway implements PaymentGateway {
     final secret = clientSecret;
     if (secret == null || secret.isEmpty) {
       throw const ServerException('The payment could not be started.');
+    }
+    // Keep Android on Stripe's native form even when a caller uses the
+    // card-choice API directly instead of [pay]. Saved cards still use their
+    // selected payment method below.
+    if (defaultTargetPlatform == TargetPlatform.android && card is NewCard) {
+      await sheet.prepare(clientSecret: secret, merchantName: merchantName);
+      await sheet.present();
+      return paymentIntentIdOf(secret);
     }
     await confirmWith(secret, card);
     return paymentIntentIdOf(secret);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/constants/api_endpoints.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -42,6 +43,10 @@ class BookingRepository {
 
   final ApiService _api;
   final PaymentGateway _gateway;
+
+  bool get usesAndroidNativeSheet =>
+      defaultTargetPlatform == TargetPlatform.android &&
+      _gateway is StripePaymentGateway;
 
   /// The venue's cancellation terms (mobile#502), to show before paying.
   /// Null for a sample venue, or one with no policy to read.
@@ -320,18 +325,24 @@ class BookingRepository {
     );
   }
 
-  /// Whether the Pay screen can show Stripe's card field in place of the
-  /// payment sheet: only with real Stripe, never against the mock or in tests.
-  bool get takesCardOnScreen => _gateway is StripePaymentGateway;
+  /// Takes payment for a created booking, then confirms it with the API.
+  Future<void> pay(BookingReceipt booking) => _pay(booking);
 
-  /// Takes the payment for a created booking and confirms it. With
-  /// [cardOnScreen], the [card] chosen on the Pay screen is charged: a saved
-  /// card, or one typed into the card field (kept for next time when asked);
-  /// otherwise Stripe's payment sheet asks for one.
-  Future<void> pay(
+  /// Takes payment with a card already saved to the signed-in Stripe customer.
+  Future<void> payWithSavedCard(BookingReceipt booking, SavedCard savedCard) =>
+      _pay(booking, savedCard: savedCard);
+
+  /// Takes a new Android card, with optional consent to save it for next time.
+  Future<void> payWithNewCard(
     BookingReceipt booking, {
-    bool cardOnScreen = false,
-    CardChoice card = const NewCard(),
+    bool saveCard = false,
+  }) =>
+      _pay(booking, saveCard: saveCard);
+
+  Future<void> _pay(
+    BookingReceipt booking, {
+    SavedCard? savedCard,
+    bool saveCard = false,
   }) async {
     String? secret;
     String? intentId;
@@ -340,6 +351,7 @@ class BookingRepository {
         'amount': booking.totalAmount,
         'currency': booking.currency,
         'bookingId': booking.id,
+        'saveCard': saveCard,
       });
       final data = body is Map ? body['data'] : null;
       if (data is Map) {
@@ -347,14 +359,27 @@ class BookingRepository {
         intentId = data['paymentIntentId']?.toString();
       }
     }
+    final String paid;
     final gateway = _gateway;
-    final paid = cardOnScreen && gateway is StripePaymentGateway
-        ? await gateway.payWithCardField(clientSecret: secret, card: card)
-        : await gateway.pay(
-            clientSecret: secret,
-            amount: booking.totalAmount,
-            currency: booking.currency,
-          );
+    if (savedCard != null && gateway is StripePaymentGateway) {
+      paid = await gateway.payWithCardField(
+        clientSecret: secret,
+        card: UseSavedCard(savedCard),
+      );
+    } else if (defaultTargetPlatform == TargetPlatform.android &&
+        gateway is StripePaymentGateway) {
+      paid = await gateway.payWithNativeSheet(
+        clientSecret: secret,
+        amount: booking.totalAmount,
+        currency: booking.currency,
+      );
+    } else {
+      paid = await _gateway.pay(
+        clientSecret: secret,
+        amount: booking.totalAmount,
+        currency: booking.currency,
+      );
+    }
     if (booking.isSample) return;
     await _api.post(ApiEndpoints.bookingConfirm(booking.id), {
       'amount': booking.totalAmount,

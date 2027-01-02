@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
@@ -68,31 +66,38 @@ AppConfig _config({String stripeKey = '', bool mock = false}) => AppConfig(
 
 void main() {
   group('StripePaymentGateway', () {
-    test('pays with the card on screen without opening the sheet', () async {
-      final sheet = _FakeSheet();
-      final gateway =
-          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+    testWidgets(
+      'pays with the card on screen without opening the sheet',
+      (tester) async {
+        final sheet = _FakeSheet();
+        final gateway =
+            StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
 
-      final id =
-          await gateway.payWithCardField(clientSecret: 'pi_3Abc_secret_xyz');
+        final id =
+            await gateway.payWithCardField(clientSecret: 'pi_3Abc_secret_xyz');
 
-      expect(id, 'pi_3Abc');
-      expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
-    });
+        expect(id, 'pi_3Abc');
+        expect(sheet.calls, ['card pi_3Abc_secret_xyz']);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
 
-    test('a card typed with "Save this card" is kept for next time (api#879)',
-        () async {
-      final sheet = _FakeSheet();
-      final gateway =
-          StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+    testWidgets(
+      'a card typed with "Save this card" is kept for next time (api#879)',
+      (tester) async {
+        final sheet = _FakeSheet();
+        final gateway =
+            StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
 
-      await gateway.payWithCardField(
-        clientSecret: 'pi_3Abc_secret_xyz',
-        card: const NewCard(save: true),
-      );
+        await gateway.payWithCardField(
+          clientSecret: 'pi_3Abc_secret_xyz',
+          card: const NewCard(save: true),
+        );
 
-      expect(sheet.calls, ['card pi_3Abc_secret_xyz saved']);
-    });
+        expect(sheet.calls, ['card pi_3Abc_secret_xyz saved']);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
 
     test('a saved card pays by its id, with no card typed', () async {
       final sheet = _FakeSheet();
@@ -146,7 +151,7 @@ void main() {
       final gateway =
           StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
 
-      final id = await gateway.pay(
+      final id = await gateway.payWithNativeSheet(
         clientSecret: 'pi_3Abc_secret_xyz',
         amount: 26250,
         currency: 'PHP',
@@ -221,9 +226,8 @@ void main() {
       expect(sheet.calls.where((c) => c == 'present'), isEmpty);
     });
 
-    testWidgets(
-        "in the app it takes the card in our sheet, not Stripe's, and "
-        'closing it is a cancel', (tester) async {
+    testWidgets('uses Stripe native sheet when the app is mounted',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -236,31 +240,82 @@ void main() {
           ),
         ),
       );
-      final host = tester.element(find.byType(Scaffold));
       final sheet = _FakeSheet();
       final gateway = StripePaymentGateway(
         merchantName: 'Fox Passport',
         sheet: sheet,
-        hostContext: () => host,
       );
-      Object? outcome;
-      unawaited(
-        gateway
-            .pay(clientSecret: 'pi_7_secret_y', amount: 500, currency: 'PHP')
-            .then<Object?>((id) => id, onError: (Object e) => e)
-            .then((v) => outcome = v),
+      final id = await gateway.pay(
+        clientSecret: 'pi_7_secret_y',
+        amount: 500,
+        currency: 'PHP',
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('card-pay-sheet')), findsOneWidget);
-      expect(find.text('Pay ₱500.00'), findsOneWidget);
-      expect(sheet.calls, isEmpty, reason: "Stripe's sheet never opens");
-
-      Navigator.of(tester.element(find.byKey(const Key('card-pay-sheet'))))
-          .pop();
-      await tester.pumpAndSettle();
-      expect(outcome, isA<PaymentCancelled>());
-      expect(sheet.calls, isEmpty);
+      expect(id, 'pi_7');
+      expect(sheet.calls, [
+        'prepare pi_7_secret_y as Fox Passport',
+        'present',
+      ]);
     });
+
+    testWidgets(
+      'Android new-card payments use native sheet even when app is mounted',
+      (tester) async {
+        late BuildContext host;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                host = context;
+                return const Scaffold();
+              },
+            ),
+          ),
+        );
+        final sheet = _FakeSheet();
+        final gateway = StripePaymentGateway(
+          merchantName: 'Fox Passport',
+          sheet: sheet,
+          hostContext: () => host,
+        );
+
+        final id = await gateway.pay(
+          clientSecret: 'pi_android_secret_x',
+          amount: 500,
+          currency: 'PHP',
+        );
+        await tester.pumpAndSettle();
+
+        expect(id, 'pi_android');
+        expect(find.byKey(const Key('card-pay-sheet')), findsNothing);
+        expect(sheet.calls, [
+          'prepare pi_android_secret_x as Fox Passport',
+          'present',
+        ]);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+
+    testWidgets(
+      'Android direct new-card choice also uses native sheet',
+      (tester) async {
+        final sheet = _FakeSheet();
+        final gateway =
+            StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
+
+        final id = await gateway.payWithCardField(
+          clientSecret: 'pi_android_direct_secret_x',
+          card: const NewCard(save: true),
+        );
+
+        expect(id, 'pi_android_direct');
+        expect(sheet.calls, [
+          'prepare pi_android_direct_secret_x as Fox Passport',
+          'present',
+        ]);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
   });
 
   group('which gateway the app uses', () {
