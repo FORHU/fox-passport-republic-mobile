@@ -144,7 +144,7 @@ void main() {
       final gateway =
           StripePaymentGateway(merchantName: 'Fox Passport', sheet: sheet);
 
-      final id = await gateway.pay(
+      final id = await gateway.payWithNativeSheet(
         clientSecret: 'pi_3Abc_secret_xyz',
         amount: 26250,
         currency: 'PHP',

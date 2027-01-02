@@ -407,15 +407,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pay ₱26,250'), findsOneWidget);
-    expect(find.text('Card number'), findsOneWidget);
-    // Card only: no Apple Pay or Google Pay buttons, and it says so.
-    expect(find.byIcon(Icons.apple), findsNothing);
-    expect(find.byIcon(Icons.g_mobiledata_rounded), findsNothing);
+    expect(find.text('Continue to payment'), findsOneWidget);
+    expect(find.text('Card number'), findsNothing);
+    expect(find.text('Expiry'), findsNothing);
+    expect(find.text('CVC'), findsNothing);
     expect(find.text('Secured by Stripe'), findsOneWidget);
-    expect(
-      find.text('Payment handled by Stripe. Card only for now.'),
-      findsOneWidget,
-    );
+    expect(find.text('Payment handled by Stripe.'), findsOneWidget);
 
     // The breakdown is the review, one tap back.
     await tester.tap(find.text('See the breakdown'));

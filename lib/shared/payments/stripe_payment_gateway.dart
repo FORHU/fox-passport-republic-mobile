@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
+import 'package:flutter_template/core/navigation/root_navigator.dart';
+import 'package:flutter_template/shared/payments/card_pay_sheet.dart';
 import 'package:flutter_template/shared/payments/payment_gateway.dart';
 import 'package:flutter_template/shared/payments/saved_cards.dart';
 
@@ -133,10 +135,14 @@ class StripePaymentGateway implements PaymentGateway {
   const StripePaymentGateway({
     required this.merchantName,
     this.sheet = const FlutterStripeSheet(),
+    this.hostContext = _rootContext,
   });
 
   final String merchantName;
   final PaymentSheetDriver sheet;
+  final BuildContext? Function() hostContext;
+
+  static BuildContext? _rootContext() => rootNavigatorKey.currentContext;
 
   @override
   Future<String> pay({
@@ -149,8 +155,35 @@ class StripePaymentGateway implements PaymentGateway {
       // The API did not mint a payment: nothing to take a card for.
       throw const ServerException('The payment could not be started.');
     }
-    // Use Stripe's native sheet for card entry and confirmation. The app
-    // owned CardField is not interactive inside the Android modal sheet.
+    final host = hostContext();
+    if (host != null && host.mounted) {
+      await showCardPaySheet(
+        host,
+        amount: amount,
+        currency: currency,
+        confirm: (card) => confirmWith(secret, card),
+      );
+      return paymentIntentIdOf(secret);
+    }
+    return payWithNativeSheet(
+      clientSecret: secret,
+      amount: amount,
+      currency: currency,
+    );
+  }
+
+  /// Booking on Android uses Stripe's native sheet because its CardField is
+  /// not interactive in the app-owned modal there. Other card flows keep the
+  /// app-owned chooser through [pay].
+  Future<String> payWithNativeSheet({
+    required String? clientSecret,
+    required num amount,
+    required String currency,
+  }) async {
+    final secret = clientSecret;
+    if (secret == null || secret.isEmpty) {
+      throw const ServerException('The payment could not be started.');
+    }
     await sheet.prepare(clientSecret: secret, merchantName: merchantName);
     await sheet.present();
     return paymentIntentIdOf(secret);
