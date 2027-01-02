@@ -209,6 +209,14 @@ class StripePaymentGateway implements PaymentGateway {
     if (secret == null || secret.isEmpty) {
       throw const ServerException('The payment could not be started.');
     }
+    // Keep Android on Stripe's native form even when a caller uses the
+    // card-choice API directly instead of [pay]. Saved cards still use their
+    // selected payment method below.
+    if (defaultTargetPlatform == TargetPlatform.android && card is NewCard) {
+      await sheet.prepare(clientSecret: secret, merchantName: merchantName);
+      await sheet.present();
+      return paymentIntentIdOf(secret);
+    }
     await confirmWith(secret, card);
     return paymentIntentIdOf(secret);
   }

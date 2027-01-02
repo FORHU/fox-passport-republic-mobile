@@ -127,7 +127,9 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   BookingSelection? _receiptFor;
   bool _paying = false;
   SavedCard? _savedCard;
-  bool _useNewCard = false;
+  // A saved card is never charged just because it exists or finishes loading.
+  // The payer must tap its row to select it.
+  bool _useNewCard = true;
   bool _saveCardForNextTime = false;
 
   /// The Terms of Service and cancellation policy are agreed to.

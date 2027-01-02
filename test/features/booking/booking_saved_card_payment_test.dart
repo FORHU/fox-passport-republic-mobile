@@ -198,9 +198,27 @@ void main() {
   testWidgets('pays with a saved card without typed card details',
       (tester) async {
     await toPay(tester);
+    await tester.tap(
+      find.byKey(const Key('booking-saved-card-pm_visa')),
+    );
+    await tester.pumpAndSettle();
     await pay(tester);
     expect(sheet.calls, ['saved pm_visa']);
   });
+
+  testWidgets(
+    'Android does not charge an available saved card until it is selected',
+    (tester) async {
+      await toPay(tester);
+      expect(
+          find.byKey(const Key('booking-saved-card-pm_visa')), findsOneWidget);
+      await pay(tester);
+
+      expect(sheet.calls, ['prepare', 'present']);
+      expect(saveRequests, [false]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets(
     'Android booking uses the native sheet for a new card',
