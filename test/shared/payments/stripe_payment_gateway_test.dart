@@ -250,6 +250,44 @@ void main() {
         'present',
       ]);
     });
+
+    testWidgets(
+      'Android new-card payments use native sheet even when app is mounted',
+      (tester) async {
+        late BuildContext host;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                host = context;
+                return const Scaffold();
+              },
+            ),
+          ),
+        );
+        final sheet = _FakeSheet();
+        final gateway = StripePaymentGateway(
+          merchantName: 'Fox Passport',
+          sheet: sheet,
+          hostContext: () => host,
+        );
+
+        final id = await gateway.pay(
+          clientSecret: 'pi_android_secret_x',
+          amount: 500,
+          currency: 'PHP',
+        );
+        await tester.pumpAndSettle();
+
+        expect(id, 'pi_android');
+        expect(find.byKey(const Key('card-pay-sheet')), findsNothing);
+        expect(sheet.calls, [
+          'prepare pi_android_secret_x as Fox Passport',
+          'present',
+        ]);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
   });
 
   group('which gateway the app uses', () {

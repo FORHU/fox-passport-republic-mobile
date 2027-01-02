@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/core/config/app_config.dart';
@@ -121,6 +123,7 @@ void main() {
 
   Future<void> toPay(
     WidgetTester tester, {
+    Future<List<SavedCard>>? later,
     List<SavedCard> cards = const [
       SavedCard(
         id: 'pm_visa',
@@ -145,7 +148,7 @@ void main() {
           authControllerProvider.overrideWith(_Session.new),
           upcomingTicketsProvider.overrideWith((ref) async => const []),
           venueCancellationProvider.overrideWith((ref, v) async => null),
-          savedCardsProvider.overrideWith((_) async => cards),
+          savedCardsProvider.overrideWith((_) => later ?? Future.value(cards)),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -207,6 +210,35 @@ void main() {
       await pay(tester);
       expect(sheet.calls, ['prepare', 'present']);
       expect(saveRequests, [true]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'Android uses the card state shown when Pay was tapped',
+    (tester) async {
+      final later = Completer<List<SavedCard>>();
+      await toPay(tester, later: later.future);
+      expect(find.textContaining('4242'), findsNothing);
+
+      await tester.tap(find.textContaining('Pay').last);
+      await tester.pumpAndSettle();
+      later.complete(const [
+        SavedCard(
+          id: 'pm_visa',
+          brand: 'visa',
+          last4: '4242',
+          expMonth: 12,
+          expYear: 2040,
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('pay-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(sheet.calls, ['prepare', 'present']);
+      expect(saveRequests, [false]);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );

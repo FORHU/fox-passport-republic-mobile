@@ -465,6 +465,19 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
   Future<void> _confirmAndPay() async {
     final price = _pricing;
     if (price == null || _paying || !_canPay) return;
+    // Freeze the payment choice on the tap. Saved cards can finish loading
+    // while the confirmation dialog is open; a card that wasn't shown then
+    // must never silently become the card charged.
+    final cardsAtTap = ref.read(savedCardsProvider).value ?? const [];
+    final usableCardsAtTap =
+        cardsAtTap.where((card) => !card.expiredAt(DateTime.now())).toList();
+    final savedCardAtTap = _useNewCard
+        ? null
+        : usableCardsAtTap
+                .where((card) => card.id == _savedCard?.id)
+                .firstOrNull ??
+            usableCardsAtTap.firstOrNull;
+    final saveCardAtTap = _saveCardForNextTime;
     final locale = Localizations.localeOf(context).toString();
     final ok = await showPayConfirmSheet(
       context,
@@ -477,20 +490,11 @@ class _BookingFlowPageState extends ConsumerState<BookingFlowPage> {
       when: _selection.dateLabel(locale) ?? '',
     );
     if (ok && mounted) {
-      final savedCards = ref.read(savedCardsProvider).value ?? const [];
-      final usableCards =
-          savedCards.where((card) => !card.expiredAt(DateTime.now())).toList();
-      final selected = _useNewCard
-          ? null
-          : usableCards
-                  .where((card) => card.id == _savedCard?.id)
-                  .firstOrNull ??
-              usableCards.firstOrNull;
       await _pay(
-        savedCard: selected,
-        saveCard: selected == null &&
+        savedCard: savedCardAtTap,
+        saveCard: savedCardAtTap == null &&
             defaultTargetPlatform == TargetPlatform.android &&
-            _saveCardForNextTime,
+            saveCardAtTap,
       );
     }
   }

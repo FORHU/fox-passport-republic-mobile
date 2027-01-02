@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_template/core/errors/exceptions.dart';
@@ -154,6 +155,15 @@ class StripePaymentGateway implements PaymentGateway {
     if (secret == null || secret.isEmpty) {
       // The API did not mint a payment: nothing to take a card for.
       throw const ServerException('The payment could not be started.');
+    }
+    // Android's app-owned CardField is not interactive. Keep the native sheet
+    // as the new-card path for every Android payment flow, not only bookings.
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return payWithNativeSheet(
+        clientSecret: secret,
+        amount: amount,
+        currency: currency,
+      );
     }
     final host = hostContext();
     if (host != null && host.mounted) {
